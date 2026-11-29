@@ -675,12 +675,20 @@ impl Store {
             .execute(&self.pool).await?;
         sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_canonical_latest_cover ON reports(provider,owner,repo,created_at DESC) INCLUDE(source,commit_sha,top_language,total_code,total_lines) WHERE options_canonical")
             .execute(&self.pool).await?;
-        // The two halves of `eligible_reports!`. The first carries every column
-        // those queries read, so it answers with index-only scans; the second
-        // is probed once per repository and fetches only the rows it matches.
+        // The two halves of `eligible_reports!`, each carrying every column
+        // those queries read so both answer with index-only scans. Without the
+        // columns the planner probed the sampler half through
+        // idx_reports_canonical_latest_cover instead, filtering a repository's
+        // whole history (about 20 rows) per probe.
         sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_public_latest ON reports(provider,owner,repo,created_at DESC) INCLUDE(id,top_language,primary_language,total_code,total_lines,total_files,stars,access_count,last_accessed_at) WHERE options_canonical AND source <> 'sloc_backfill'")
             .execute(&self.pool).await?;
-        sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_sampler_commit ON reports(provider,owner,repo,commit_sha) WHERE options_canonical AND source = 'sloc_backfill'")
+        sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_sampler_commit ON reports(provider,owner,repo,commit_sha) INCLUDE(id,created_at,top_language,primary_language,total_code,total_lines,total_files,stars,access_count,last_accessed_at) WHERE options_canonical AND source = 'sloc_backfill'")
+            .execute(&self.pool).await?;
+        // `live_snapshots` holds one row per repository. Per-column statistics
+        // put that at 19k for 12k repositories, enough for the planner to
+        // prefer scanning the whole sampler index (240k rows) over probing it
+        // once per repository; the multi-column count corrects the estimate.
+        sqlx::query("CREATE STATISTICS IF NOT EXISTS sloc_snapshots_repo_ndistinct (ndistinct) ON provider, owner, repo FROM sloc_snapshots")
             .execute(&self.pool).await?;
         // `live_snapshots` is an index-only scan of the live snapshots, which
         // falls back to the heap on pages the visibility map has not marked
@@ -2963,8 +2971,10 @@ impl Store {
                 owner, repo, top_language, total_code, total_lines, created_at
             FROM "#,
             eligible_reports!("$1"),
+            // `id` settles a same-microsecond tie the way every other list
+            // does, and keeps the probe on the sampler index, which carries it.
             r#" reports
-            ORDER BY provider, owner, repo, created_at DESC
+            ORDER BY provider, owner, repo, created_at DESC, id
             "#
         ))
         .bind(provider_to_str(&provider))
