@@ -4573,26 +4573,29 @@ pub fn rank_related(
             a.to_lowercase() == b.to_lowercase()
         }
     }
+    // The two computed keys, once per candidate rather than once per comparison.
+    struct Ranked<'a> {
+        same_language: bool,
+        distance: f64,
+        candidate: &'a RelatedCandidate,
+    }
     let source_size = (total_code.max(1) as f64).ln();
-    let distance =
-        |c: &RelatedCandidate| ((c.total_code.unwrap_or(0).max(1) as f64).ln() - source_size).abs();
-    let same_language =
-        |c: &RelatedCandidate| top_language.is_some() && c.top_language.as_deref() == top_language;
-    let rank = |a: &RelatedCandidate, b: &RelatedCandidate| {
-        same_language(b)
-            .cmp(&same_language(a))
-            .then_with(|| distance(a).total_cmp(&distance(b)))
+    let rank = |a: &Ranked, b: &Ranked| {
+        let (x, y) = (a.candidate, b.candidate);
+        b.same_language
+            .cmp(&a.same_language)
+            .then_with(|| a.distance.total_cmp(&b.distance))
             // `total_lines DESC NULLS LAST`
-            .then_with(|| match (a.total_lines, b.total_lines) {
+            .then_with(|| match (x.total_lines, y.total_lines) {
                 (Some(a), Some(b)) => b.cmp(&a),
                 (a, b) => a.is_none().cmp(&b.is_none()),
             })
-            .then_with(|| b.created_at.cmp(&a.created_at))
-            .then_with(|| a.owner.cmp(&b.owner))
-            .then_with(|| a.repo.cmp(&b.repo))
+            .then_with(|| y.created_at.cmp(&x.created_at))
+            .then_with(|| x.owner.cmp(&y.owner))
+            .then_with(|| x.repo.cmp(&y.repo))
     };
 
-    let mut survivors: std::collections::HashMap<(Option<i64>, Option<i64>), &RelatedCandidate> =
+    let mut survivors: std::collections::HashMap<(Option<i64>, Option<i64>), Ranked> =
         std::collections::HashMap::new();
     for candidate in candidates {
         let is_source = same_name(&candidate.owner, owner) && same_name(&candidate.repo, repo);
@@ -4602,21 +4605,33 @@ pub fn rank_related(
         if is_source || is_mirror {
             continue;
         }
-        survivors
-            .entry((candidate.total_code, candidate.total_lines))
-            .and_modify(|kept| {
-                if rank(candidate, kept).is_lt() {
-                    *kept = candidate;
+        let ranked = Ranked {
+            same_language: top_language.is_some()
+                && candidate.top_language.as_deref() == top_language,
+            distance: ((candidate.total_code.unwrap_or(0).max(1) as f64).ln() - source_size).abs(),
+            candidate,
+        };
+        match survivors.entry((candidate.total_code, candidate.total_lines)) {
+            std::collections::hash_map::Entry::Occupied(mut kept) => {
+                if rank(&ranked, kept.get()).is_lt() {
+                    kept.insert(ranked);
                 }
-            })
-            .or_insert(candidate);
+            }
+            std::collections::hash_map::Entry::Vacant(slot) => {
+                slot.insert(ranked);
+            }
+        }
     }
-    let mut ranked: Vec<&RelatedCandidate> = survivors.into_values().collect();
-    ranked.sort_by(|a, b| rank(a, b));
-    ranked.truncate(limit.clamp(1, 24) as usize);
+    let mut ranked: Vec<Ranked> = survivors.into_values().collect();
+    let limit = limit.clamp(1, 24) as usize;
+    if ranked.len() > limit {
+        ranked.select_nth_unstable_by(limit - 1, rank);
+        ranked.truncate(limit);
+    }
+    ranked.sort_by(rank);
     ranked
         .into_iter()
-        .map(|candidate| RelatedReportRow {
+        .map(|Ranked { candidate, .. }| RelatedReportRow {
             provider,
             owner: candidate.owner.clone(),
             repo: candidate.repo.clone(),
@@ -7756,6 +7771,101 @@ mod tests {
             .save_report(report, AnalysisSource::Unknown)
             .await
             .unwrap();
+    }
+
+    /// `rank_related` keeps a top-N selection over cached keys; the reference
+    /// sorts everything and recomputes the keys per comparison, the plain
+    /// reading of the SQL it replaced. Sizes collide often on purpose, so the
+    /// size-signature dedupe and every tie-break get exercised.
+    #[test]
+    fn rank_related_matches_a_full_sort() {
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = move |modulo: u64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed % modulo
+        };
+        let languages = [None, Some("Rust"), Some("Go"), Some("C")];
+        let base = chrono::Utc::now();
+        let candidates: Vec<super::RelatedCandidate> = (0..3_000)
+            .map(|i| super::RelatedCandidate {
+                owner: format!("owner{}", next(40)),
+                repo: format!("repo{i}"),
+                top_language: languages[next(4) as usize].map(str::to_string),
+                total_code: (next(10) > 0)
+                    .then(|| [0, 1, 999, 1_000, 5_000][next(5) as usize] + next(60) as i64 * 37),
+                total_lines: (next(10) > 0).then(|| 2_000 + next(8) as i64),
+                created_at: base - Duration::seconds(next(50) as i64),
+            })
+            .collect();
+        let reference = |language: Option<&str>, code: i64, lines: i64, limit: usize| {
+            let distance = |c: &super::RelatedCandidate| {
+                ((c.total_code.unwrap_or(0).max(1) as f64).ln() - (code.max(1) as f64).ln()).abs()
+            };
+            let same = |c: &super::RelatedCandidate| {
+                language.is_some() && c.top_language.as_deref() == language
+            };
+            let rank = |a: &&super::RelatedCandidate, b: &&super::RelatedCandidate| {
+                same(b)
+                    .cmp(&same(a))
+                    .then_with(|| distance(a).total_cmp(&distance(b)))
+                    .then_with(|| match (a.total_lines, b.total_lines) {
+                        (Some(x), Some(y)) => y.cmp(&x),
+                        (x, y) => x.is_none().cmp(&y.is_none()),
+                    })
+                    .then_with(|| b.created_at.cmp(&a.created_at))
+                    .then_with(|| a.owner.cmp(&b.owner))
+                    .then_with(|| a.repo.cmp(&b.repo))
+            };
+            let mut kept: Vec<&super::RelatedCandidate> = Vec::new();
+            for c in candidates.iter().filter(|c| {
+                !(c.owner == "owner7" && c.repo.eq_ignore_ascii_case("REPO7"))
+                    && !(c.total_code == Some(code) && c.total_lines == Some(lines))
+            }) {
+                match kept
+                    .iter_mut()
+                    .find(|k| (k.total_code, k.total_lines) == (c.total_code, c.total_lines))
+                {
+                    Some(k) => {
+                        if rank(&c, k).is_lt() {
+                            *k = c
+                        }
+                    }
+                    None => kept.push(c),
+                }
+            }
+            kept.sort_by(rank);
+            kept.truncate(limit);
+            kept.iter().map(|c| c.repo.clone()).collect::<Vec<_>>()
+        };
+        for language in languages {
+            for (code, lines) in [
+                (1_000, 2_003),
+                (0, 2_000),
+                (5_000 + 37 * 3, 2_001),
+                (123_456, 1),
+            ] {
+                for limit in [1, 6, 24] {
+                    let ranked = super::rank_related(
+                        &candidates,
+                        RepositoryProvider::GitHub,
+                        "OWNER7",
+                        "repo7",
+                        language,
+                        code,
+                        lines,
+                        limit,
+                    );
+                    let names: Vec<String> = ranked.iter().map(|row| row.repo.clone()).collect();
+                    assert_eq!(
+                        names,
+                        reference(language, code, lines, limit as usize),
+                        "{language:?} {code} {lines} {limit}"
+                    );
+                }
+            }
+        }
     }
 
     fn related_full_names(rows: &[super::RelatedReportRow]) -> Vec<String> {
