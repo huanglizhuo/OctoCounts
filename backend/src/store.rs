@@ -108,8 +108,9 @@ macro_rules! live_snapshots_cte {
     };
 }
 
-/// [`latest_eligible!`] for a query that visits a large share of `reports`:
-/// the public lists, the sitemap, the cleanup pass.
+/// [`latest_eligible!`] for a query that visits many `reports` rows: the
+/// cleanup pass and the compare-sitemap existence check. The public lists and
+/// the sitemap read the same rows through [`eligible_reports!`] instead.
 ///
 /// Same test, answered from a set built once by [`live_snapshots_cte!`] and
 /// hashed by the planner. The correlated form runs its snapshot subquery once
