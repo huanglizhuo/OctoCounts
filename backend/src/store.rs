@@ -139,6 +139,59 @@ macro_rules! latest_eligible_hashed {
     };
 }
 
+/// The canonical-options rows [`latest_eligible_hashed!`] admits, as a derived
+/// table to select `FROM ... reports`. Same rows, without the full pass.
+///
+/// Nine in ten `reports` rows are SLOC-history samples, and almost none of
+/// them is eligible, yet the hashed test still visited every one: about a
+/// second per public list, sitemap or related lookup on the production corpus
+/// (265k rows, 12k repositories). Eligible rows come in two kinds, so each is
+/// read from its own partial index instead:
+///
+/// * every source but the sampler, always eligible (`idx_reports_public_latest`,
+///   about 7% of the table, carrying every column these queries read);
+/// * sampler rows whose commit is the repository's newest live snapshot
+///   (`idx_reports_sampler_commit`, probed once per `live_snapshots` row).
+///
+/// `live_snapshots` holds one row per repository, so the join adds no
+/// duplicates and the union is exactly the hashed test's set. Requires
+/// [`live_snapshots_cte!`] as the host query's first CTE; the one-argument
+/// form restricts the always-eligible half to one provider and must match
+/// that CTE's provider (the sampler half follows the CTE).
+macro_rules! eligible_reports {
+    ($provider:literal) => {
+        concat!(
+            "(SELECT id, provider, owner, repo, created_at, top_language, primary_language, ",
+            "total_code, total_lines, total_files, stars, access_count, last_accessed_at ",
+            "FROM reports WHERE options_canonical AND source <> 'sloc_backfill' AND provider = ",
+            $provider,
+            " UNION ALL ",
+            eligible_reports!(@sampler),
+            ")"
+        )
+    };
+    () => {
+        concat!(
+            "(SELECT id, provider, owner, repo, created_at, top_language, primary_language, ",
+            "total_code, total_lines, total_files, stars, access_count, last_accessed_at ",
+            "FROM reports WHERE options_canonical AND source <> 'sloc_backfill'",
+            " UNION ALL ",
+            eligible_reports!(@sampler),
+            ")"
+        )
+    };
+    (@sampler) => {
+        concat!(
+            "SELECT r.id, r.provider, r.owner, r.repo, r.created_at, r.top_language, ",
+            "r.primary_language, r.total_code, r.total_lines, r.total_files, r.stars, ",
+            "r.access_count, r.last_accessed_at ",
+            "FROM live_snapshots s JOIN reports r ON r.provider = s.provider ",
+            "AND r.owner = s.owner AND r.repo = s.repo AND r.commit_sha = s.commit_sha ",
+            "WHERE r.options_canonical AND r.source = 'sloc_backfill'"
+        )
+    };
+}
+
 /// Whether a `reports` row was counted under [`AnalysisOptions::canonical`] —
 /// the public-surface profile the indexed corpus was produced with.
 ///
@@ -621,6 +674,21 @@ impl Store {
         sqlx::query("CREATE INDEX IF NOT EXISTS idx_sloc_live_latest_cover ON sloc_snapshots(provider,owner,repo,snapshot_date DESC) INCLUDE(commit_sha) WHERE superseded_at IS NULL")
             .execute(&self.pool).await?;
         sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_canonical_latest_cover ON reports(provider,owner,repo,created_at DESC) INCLUDE(source,commit_sha,top_language,total_code,total_lines) WHERE options_canonical")
+            .execute(&self.pool).await?;
+        // The two halves of `eligible_reports!`. The first carries every column
+        // those queries read, so it answers with index-only scans; the second
+        // is probed once per repository and fetches only the rows it matches.
+        sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_public_latest ON reports(provider,owner,repo,created_at DESC) INCLUDE(id,top_language,primary_language,total_code,total_lines,total_files,stars,access_count,last_accessed_at) WHERE options_canonical AND source <> 'sloc_backfill'")
+            .execute(&self.pool).await?;
+        sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_sampler_commit ON reports(provider,owner,repo,commit_sha) WHERE options_canonical AND source = 'sloc_backfill'")
+            .execute(&self.pool).await?;
+        // `live_snapshots` is an index-only scan of the live snapshots, which
+        // falls back to the heap on pages the visibility map has not marked
+        // all-visible. At the default 20% threshold the table went a week
+        // between vacuums with two thirds of its pages unmarked (98k of the
+        // 166k live rows read from the heap, November 2026). The table is
+        // small, so vacuuming it often is cheap.
+        sqlx::query("ALTER TABLE sloc_snapshots SET (autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.02)")
             .execute(&self.pool).await?;
         crate::edge_cache::migrate(&self.pool).await?;
         Ok(())
@@ -2778,13 +2846,9 @@ impl Store {
             r#"
                 SELECT DISTINCT ON (provider, owner, repo)
                     total_files, total_code, total_lines, primary_language
-                FROM reports
-                WHERE provider = 'github' AND "#,
-            canonical_options_sql!("reports"),
-            r#"
-                  AND "#,
-            latest_eligible_hashed!("reports"),
-            r#"
+                FROM "#,
+            eligible_reports!("'github'"),
+            r#" reports
                 ORDER BY provider, owner, repo, created_at DESC, id
             )
             SELECT primary_language AS language,
@@ -2832,14 +2896,10 @@ impl Store {
             r#"
                 SELECT DISTINCT ON (provider, owner, repo)
                     id, owner, repo, total_files, total_code, total_lines, stars, top_language
-                FROM reports
-                WHERE provider = 'github' AND "#,
-            canonical_options_sql!("reports"),
-            r#"
-                  AND "#,
-            latest_eligible_hashed!("reports"),
-            r#"
-                  AND primary_language = $3
+                FROM "#,
+            eligible_reports!("'github'"),
+            r#" reports
+                WHERE primary_language = $3
                 ORDER BY provider, owner, repo, created_at DESC, id
             )
             SELECT
@@ -2883,28 +2943,50 @@ impl Store {
             .collect()
     }
 
-    /// Repositories similar to a given one, for the "similar repositories"
-    /// interlinking module on report pages.
+    /// Every repository's newest eligible canonical report for one provider,
+    /// narrowed to what [`rank_related`] reads: the candidate pool of the
+    /// "similar repositories" module.
     ///
-    /// Similarity is deterministic: same top language first, then closest
-    /// total code size, then largest, newest, and finally owner/repo name so
-    /// ties never reorder between requests. When the repository itself has no
-    /// top language (or no size), the ranking degrades to that same order
-    /// rather than returning nothing. The query reads only the materialized
-    /// stat columns -- no report bodies are detoasted.
-    ///
-    /// Quality guards against the failure modes seen on real data:
-    /// - Self-exclusion is case-insensitive (`Facebook/React` vs
-    ///   `facebook/react` are the same repository as far as GitHub is
-    ///   concerned).
-    /// - Mirrors and renamed copies of the source repo carry an identical
-    ///   `(total_code, total_lines)` signature and are excluded outright.
-    /// - More generally, at most one repository survives per distinct
-    ///   `(total_code, total_lines)` signature: several repos of exactly the
-    ///   same size add link-farm noise, not variety.
-    /// - Size distance is relative (`|ln(code) - ln(source)|`) so a
-    ///   1k-line source is not recommended a 300k-line monolith just because
-    ///   the absolute difference to some tiny repo happened to be smaller.
+    /// The pool is the same for every source repository, so the handler
+    /// builds it once per cache generation and ranks each request in memory.
+    /// Ranking in SQL rebuilt it for every report page, about a second each
+    /// on the production corpus, and the edge only waits a second for it.
+    pub async fn related_candidates(
+        &self,
+        provider: RepositoryProvider,
+    ) -> anyhow::Result<Vec<RelatedCandidate>> {
+        let rows = sqlx::query(concat!(
+            "WITH ",
+            live_snapshots_cte!("$1"),
+            r#"
+            SELECT DISTINCT ON (provider, owner, repo)
+                owner, repo, top_language, total_code, total_lines, created_at
+            FROM "#,
+            eligible_reports!("$1"),
+            r#" reports
+            ORDER BY provider, owner, repo, created_at DESC
+            "#
+        ))
+        .bind(provider_to_str(&provider))
+        .fetch_all(&self.pool)
+        .await?;
+
+        rows.into_iter()
+            .map(|row| {
+                Ok(RelatedCandidate {
+                    owner: row.try_get("owner")?,
+                    repo: row.try_get("repo")?,
+                    top_language: row.try_get("top_language")?,
+                    total_code: row.try_get("total_code")?,
+                    total_lines: row.try_get("total_lines")?,
+                    created_at: row.try_get("created_at")?,
+                })
+            })
+            .collect()
+    }
+
+    /// [`rank_related`] over a freshly read pool; the handler caches the pool.
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub async fn related_reports(
         &self,
@@ -2916,90 +2998,17 @@ impl Store {
         total_lines: i64,
         limit: i64,
     ) -> anyhow::Result<Vec<RelatedReportRow>> {
-        let rows = sqlx::query(concat!(
-            "WITH ",
-            live_snapshots_cte!("$1"),
-            r#"
-            SELECT
-                deduped.provider AS provider,
-                deduped.owner AS owner,
-                deduped.repo AS repo,
-                deduped.top_language AS top_language,
-                deduped.total_code AS total_code,
-                deduped.total_lines AS total_lines
-            FROM (
-                -- One row per distinct size signature: `DISTINCT ON` keeps the
-                -- first row of each (total_code, total_lines) group under the
-                -- relevance ordering, so the surviving representative is
-                -- deterministic.
-                SELECT DISTINCT ON (filtered.total_code, filtered.total_lines)
-                    filtered.provider, filtered.owner, filtered.repo,
-                    filtered.top_language, filtered.total_code,
-                    filtered.total_lines, filtered.created_at
-                FROM (
-                    SELECT DISTINCT ON (provider, owner, repo)
-                        provider, owner, repo, top_language, total_code, total_lines, created_at
-                    FROM reports
-                    WHERE provider = $1
-                      AND "#,
-            canonical_options_sql!("reports"),
-            r#"
-                      AND "#,
-            latest_eligible_hashed!("reports"),
-            r#"
-                    ORDER BY provider, owner, repo, created_at DESC
-                ) filtered
-                WHERE NOT (lower(filtered.owner) = lower($2) AND lower(filtered.repo) = lower($3))
-                  -- NULL-safe mirror exclusion: rows with an unknown size
-                  -- signature stay eligible, only exact matches on BOTH
-                  -- columns are dropped.
-                  AND (filtered.total_code IS DISTINCT FROM $5
-                       OR filtered.total_lines IS DISTINCT FROM $6)
-                ORDER BY filtered.total_code, filtered.total_lines,
-                    COALESCE(filtered.top_language = $4, false) DESC,
-                    ABS(ln(GREATEST(COALESCE(filtered.total_code, 0), 1)::float8)
-                        - ln(GREATEST($5, 1)::float8)) ASC,
-                    filtered.total_lines DESC NULLS LAST,
-                    filtered.created_at DESC,
-                    filtered.owner ASC,
-                    filtered.repo ASC
-            ) deduped
-            ORDER BY
-                COALESCE(deduped.top_language = $4, false) DESC,
-                ABS(ln(GREATEST(COALESCE(deduped.total_code, 0), 1)::float8)
-                    - ln(GREATEST($5, 1)::float8)) ASC,
-                deduped.total_lines DESC NULLS LAST,
-                deduped.created_at DESC,
-                deduped.owner ASC,
-                deduped.repo ASC
-            LIMIT $7
-            "#
+        let candidates = self.related_candidates(provider).await?;
+        Ok(rank_related(
+            &candidates,
+            provider,
+            owner,
+            repo,
+            top_language,
+            total_code,
+            total_lines,
+            limit,
         ))
-        .bind(provider_to_str(&provider))
-        .bind(owner)
-        .bind(repo)
-        .bind(top_language)
-        .bind(total_code)
-        .bind(total_lines)
-        .bind(limit.clamp(1, 24))
-        .fetch_all(&self.pool)
-        .await?;
-
-        rows.into_iter()
-            .map(|row| {
-                let provider: String = row.try_get("provider")?;
-                Ok(RelatedReportRow {
-                    provider: provider_from_str(&provider).ok_or_else(|| {
-                        anyhow::anyhow!("unknown provider in database: {provider}")
-                    })?,
-                    owner: row.try_get("owner")?,
-                    repo: row.try_get("repo")?,
-                    top_language: row.try_get("top_language")?,
-                    total_code: row.try_get("total_code")?,
-                    total_lines: row.try_get("total_lines")?,
-                })
-            })
-            .collect()
     }
 
     /// Which of the requested provider/owner/repo pairs have at least one
@@ -3107,13 +3116,9 @@ impl Store {
                 SELECT id, created_at
                 FROM (
                     SELECT DISTINCT ON (provider, owner, repo) id, created_at
-                    FROM reports
-                    WHERE provider = 'github' AND "#,
-            canonical_options_sql!("reports"),
-            r#"
-                      AND "#,
-            latest_eligible_hashed!("reports"),
-            r#"
+                    FROM "#,
+            eligible_reports!("'github'"),
+            r#" reports
                     ORDER BY provider, owner, repo, created_at DESC, id
                 ) latest
                 ORDER BY created_at DESC
@@ -3155,15 +3160,14 @@ impl Store {
     }
 
     pub async fn growth_stats(&self) -> anyhow::Result<GrowthStats> {
-        let (totals, windows, sources, languages, top_repositories, recent_repositories) =
-            tokio::try_join!(
-                self.growth_totals(),
-                self.growth_windows(),
-                self.growth_sources(),
-                self.growth_languages(),
-                self.growth_repository_list(ReportOrder::Monolith, 12),
-                self.growth_repository_list(ReportOrder::Recent, 12),
-            )?;
+        let (totals, windows, sources, languages, top_repositories, recent_repositories) = tokio::try_join!(
+            self.growth_totals(),
+            self.growth_windows(),
+            self.growth_sources(),
+            self.growth_languages(),
+            self.growth_repository_list(ReportOrder::Monolith, 12),
+            self.growth_repository_list(ReportOrder::Recent, 12),
+        )?;
 
         Ok(GrowthStats {
             totals,
@@ -4194,13 +4198,9 @@ impl ReportOrder {
                         SELECT id, created_at
                         FROM (
                             SELECT DISTINCT ON (provider, owner, repo) id, created_at, total_files
-                            FROM reports
-                            WHERE "#,
-                    canonical_options_sql!("reports"),
-                    r#"
-                              AND "#,
-                    latest_eligible_hashed!("reports"),
-                    r#"
+                            FROM "#,
+                    eligible_reports!(),
+                    r#" reports
                             ORDER BY provider, owner, repo, created_at DESC
                         ) latest
                         WHERE total_files >= $4
@@ -4223,13 +4223,9 @@ impl ReportOrder {
                         FROM (
                             SELECT DISTINCT ON (provider, owner, repo)
                                 id, stars, access_count, last_accessed_at, created_at, total_files
-                            FROM reports
-                            WHERE "#,
-                    canonical_options_sql!("reports"),
-                    r#"
-                              AND "#,
-                    latest_eligible_hashed!("reports"),
-                    r#"
+                            FROM "#,
+                    eligible_reports!(),
+                    r#" reports
                             ORDER BY provider, owner, repo, stars DESC NULLS LAST, access_count DESC, last_accessed_at DESC, created_at DESC
                         ) popular
                         WHERE total_files >= $4
@@ -4260,7 +4256,7 @@ fn monolith_card_sql() -> &'static str {
     static SQL: OnceLock<String> = OnceLock::new();
     SQL.get_or_init(|| {
         format!(
-            "{projection}{head}{canonical}{middle}{eligible}{tail}",
+            "{projection}{head}{eligible}{tail}",
             projection = card_projection!(),
             head = concat!(
                 r#"
@@ -4271,14 +4267,10 @@ fn monolith_card_sql() -> &'static str {
                         per_repository AS (
                             SELECT DISTINCT ON (provider, owner, repo)
                                 id, total_code, total_files, top_language, stars, access_count, created_at
-                            FROM reports
-                            WHERE provider = 'github' AND "#,
+                            FROM "#,
             ),
-            canonical = canonical_options_sql!("reports"),
-            middle = r#"
-                              AND "#,
-            eligible = latest_eligible_hashed!("reports"),
-            tail = r#"
+            eligible = eligible_reports!("'github'"),
+            tail = r#" reports
                             ORDER BY provider, owner, repo, created_at DESC, id
                         ),
                         codebases AS (
@@ -4512,6 +4504,117 @@ pub struct RelatedReportRow {
     pub top_language: Option<String>,
     pub total_code: Option<i64>,
     pub total_lines: Option<i64>,
+}
+
+/// One repository in the [`Store::related_candidates`] pool.
+#[derive(Clone, Debug)]
+pub struct RelatedCandidate {
+    pub owner: String,
+    pub repo: String,
+    pub top_language: Option<String>,
+    pub total_code: Option<i64>,
+    pub total_lines: Option<i64>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Repositories similar to a given one, for the "similar repositories"
+/// interlinking module on report pages, ranked from a
+/// [`Store::related_candidates`] pool.
+///
+/// Similarity is deterministic: same top language first, then closest
+/// total code size, then largest, newest, and finally owner/repo name so
+/// ties never reorder between requests. When the repository itself has no
+/// top language (or no size), the ranking degrades to that same order
+/// rather than returning nothing.
+///
+/// Quality guards against the failure modes seen on real data:
+/// - Self-exclusion is case-insensitive (`Facebook/React` vs
+///   `facebook/react` are the same repository as far as GitHub is
+///   concerned).
+/// - Mirrors and renamed copies of the source repo carry an identical
+///   `(total_code, total_lines)` signature and are excluded outright.
+/// - More generally, at most one repository survives per distinct
+///   `(total_code, total_lines)` signature: several repos of exactly the
+///   same size add link-farm noise, not variety. The survivor is the one the
+///   ranking below puts first.
+/// - Size distance is relative (`|ln(code) - ln(source)|`) so a
+///   1k-line source is not recommended a 300k-line monolith just because
+///   the absolute difference to some tiny repo happened to be smaller.
+///
+/// This is the ranking the SQL version of this query applied, key for key.
+/// The final owner/repo tie-break compares bytes where Postgres used the
+/// database collation; it only decides between two repositories of the same
+/// language, size signature and creation microsecond.
+#[allow(clippy::too_many_arguments)]
+pub fn rank_related(
+    candidates: &[RelatedCandidate],
+    provider: RepositoryProvider,
+    owner: &str,
+    repo: &str,
+    top_language: Option<&str>,
+    total_code: i64,
+    total_lines: i64,
+    limit: i64,
+) -> Vec<RelatedReportRow> {
+    fn same_name(a: &str, b: &str) -> bool {
+        if a.is_ascii() && b.is_ascii() {
+            a.eq_ignore_ascii_case(b)
+        } else {
+            a.to_lowercase() == b.to_lowercase()
+        }
+    }
+    let source_size = (total_code.max(1) as f64).ln();
+    let distance =
+        |c: &RelatedCandidate| ((c.total_code.unwrap_or(0).max(1) as f64).ln() - source_size).abs();
+    let same_language =
+        |c: &RelatedCandidate| top_language.is_some() && c.top_language.as_deref() == top_language;
+    let rank = |a: &RelatedCandidate, b: &RelatedCandidate| {
+        same_language(b)
+            .cmp(&same_language(a))
+            .then_with(|| distance(a).total_cmp(&distance(b)))
+            // `total_lines DESC NULLS LAST`
+            .then_with(|| match (a.total_lines, b.total_lines) {
+                (Some(a), Some(b)) => b.cmp(&a),
+                (a, b) => a.is_none().cmp(&b.is_none()),
+            })
+            .then_with(|| b.created_at.cmp(&a.created_at))
+            .then_with(|| a.owner.cmp(&b.owner))
+            .then_with(|| a.repo.cmp(&b.repo))
+    };
+
+    let mut survivors: std::collections::HashMap<(Option<i64>, Option<i64>), &RelatedCandidate> =
+        std::collections::HashMap::new();
+    for candidate in candidates {
+        let is_source = same_name(&candidate.owner, owner) && same_name(&candidate.repo, repo);
+        // NULL-safe mirror exclusion: an unknown size never matches.
+        let is_mirror =
+            candidate.total_code == Some(total_code) && candidate.total_lines == Some(total_lines);
+        if is_source || is_mirror {
+            continue;
+        }
+        survivors
+            .entry((candidate.total_code, candidate.total_lines))
+            .and_modify(|kept| {
+                if rank(candidate, kept).is_lt() {
+                    *kept = candidate;
+                }
+            })
+            .or_insert(candidate);
+    }
+    let mut ranked: Vec<&RelatedCandidate> = survivors.into_values().collect();
+    ranked.sort_by(|a, b| rank(a, b));
+    ranked.truncate(limit.clamp(1, 24) as usize);
+    ranked
+        .into_iter()
+        .map(|candidate| RelatedReportRow {
+            provider,
+            owner: candidate.owner.clone(),
+            repo: candidate.repo.clone(),
+            top_language: candidate.top_language.clone(),
+            total_code: candidate.total_code,
+            total_lines: candidate.total_lines,
+        })
+        .collect()
 }
 
 #[derive(Clone, Copy, Debug)]

@@ -18,7 +18,7 @@ use crate::{
         AnalysisOptions, AnalysisProfile, LanguageReport, LanguageStats, Report, ReportRefKind,
         RepositoryProvider,
     },
-    store::{provider_from_str, provider_to_str, RelatedReportRow, ReportCard},
+    store::{provider_from_str, provider_to_str, rank_related, RelatedReportRow, ReportCard},
 };
 
 enum SeoLookupError {
@@ -210,9 +210,10 @@ pub async fn related(
     }
 
     let provider = parse_provider(&query.provider)?;
-    // A miss is a multi-second scan, and the edge stops waiting after a second
-    // (the links are optional). Run it detached so a dropped request still
-    // fills the cache for the next render instead of being cancelled with it.
+    // The first miss of a generation builds the candidate pool, and the edge
+    // stops waiting after a second (the links are optional). Run it detached
+    // so a dropped request still fills the cache for the next render instead
+    // of being cancelled with it.
     let (owner, repo) = (query.owner.clone(), query.repo.clone());
     let cached = tokio::spawn(async move {
         let cache = state.caches.seo_related.clone();
@@ -227,27 +228,39 @@ pub async fn related(
                 else {
                     return Err(SeoLookupError::NotFound);
                 };
-                let reports: Vec<RelatedReport> = state
-                    .coordinator
-                    .store()
-                    .related_reports(
-                        provider,
-                        &card.owner,
-                        &card.repo,
-                        card.languages
-                            .first()
-                            .map(|language| language.name.as_str()),
-                        card.total.code as i64,
-                        // The source's own line total feeds the mirror exclusion: a
-                        // copy of this repo matches BOTH its code and line counts exactly.
-                        card.total.lines as i64,
-                        RELATED_LIMIT,
+                let candidates = state
+                    .caches
+                    .related_candidates
+                    .try_get_with(
+                        format!("{generation}:{}", provider_to_str(&provider)),
+                        async {
+                            state
+                                .coordinator
+                                .store()
+                                .related_candidates(provider)
+                                .await
+                                .map(Arc::new)
+                        },
                     )
                     .await
-                    .map_err(SeoLookupError::Internal)?
-                    .into_iter()
-                    .map(related_report)
-                    .collect();
+                    .map_err(|error| SeoLookupError::Internal(anyhow::anyhow!("{error:#}")))?;
+                let reports: Vec<RelatedReport> = rank_related(
+                    &candidates,
+                    provider,
+                    &card.owner,
+                    &card.repo,
+                    card.languages
+                        .first()
+                        .map(|language| language.name.as_str()),
+                    card.total.code as i64,
+                    // The source's own line total feeds the mirror exclusion: a
+                    // copy of this repo matches BOTH its code and line counts exactly.
+                    card.total.lines as i64,
+                    RELATED_LIMIT,
+                )
+                .into_iter()
+                .map(related_report)
+                .collect();
                 let list = RelatedList { reports };
                 let cache_tag = related_cache_tag(&list);
                 let body = Bytes::from(
@@ -293,7 +306,11 @@ pub async fn report(
     let cache_key = format!("{generation}:{}", seo_report_cache_key(&query));
     if let Some(cached) = state.caches.seo_report.get(&cache_key).await {
         return Ok(json_bytes_response(
-            seo_report_response_headers(&cached.public_path, cached.total_files, reference.is_some()),
+            seo_report_response_headers(
+                &cached.public_path,
+                cached.total_files,
+                reference.is_some(),
+            ),
             cached.body,
         ));
     }
@@ -1101,11 +1118,8 @@ pub async fn language(
             let reports = rows
                 .into_iter()
                 .map(|row| {
-                    let public_path = repository_public_path(
-                        RepositoryProvider::GitHub,
-                        &row.owner,
-                        &row.repo,
-                    );
+                    let public_path =
+                        repository_public_path(RepositoryProvider::GitHub, &row.owner, &row.repo);
                     let canonical_url = format!("https://octocounts.com{public_path}");
                     anyhow::Ok(LanguageLeaderboardEntry {
                         repo_full_name: format!("{}/{}", row.owner, row.repo),
@@ -1124,8 +1138,7 @@ pub async fn language(
                         },
                         stars: row.stars,
                         top_language: row.top_language,
-                        generated_at: DateTime::parse_from_rfc3339(&row.generated_at)?
-                            .to_rfc3339(),
+                        generated_at: DateTime::parse_from_rfc3339(&row.generated_at)?.to_rfc3339(),
                     })
                 })
                 .collect::<anyhow::Result<Vec<_>>>()?;

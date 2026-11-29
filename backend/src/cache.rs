@@ -10,7 +10,10 @@ use axum::http::HeaderValue;
 use bytes::Bytes;
 use moka::{future::Cache, policy::EvictionPolicy};
 
-use crate::seo::{LanguageIndex, SitemapInventory};
+use crate::{
+    seo::{LanguageIndex, SitemapInventory},
+    store::RelatedCandidate,
+};
 
 /// Pre-serialized `/api/seo/report` response plus the two fields needed to
 /// build response headers (`Link: canonical` vs `X-Robots-Tag: noindex`)
@@ -51,6 +54,10 @@ pub struct AppCaches {
     pub seo_monoliths: Cache<String, Bytes>,
     pub seo_sitemap: Cache<String, Arc<SitemapInventory>>,
     pub seo_related: Cache<String, CachedRelated>,
+    /// The pool every `seo_related` miss ranks, one entry per provider and
+    /// generation. Building it is the expensive half of a related lookup;
+    /// ranking it is microseconds.
+    pub related_candidates: Cache<String, Arc<Vec<RelatedCandidate>>>,
     /// The per-language leaderboard index (one entry) and each language's
     /// leaderboard. Both read materialized columns only, so a miss is cheap;
     /// the TTL keeps a page from moving under a crawler mid-crawl.
@@ -90,6 +97,7 @@ impl AppCaches {
         self.report_json.invalidate_all();
         self.seo_report.invalidate_all();
         self.seo_related.invalidate_all();
+        self.related_candidates.invalidate_all();
         self.seo_recent.invalidate_all();
         self.seo_popular.invalidate_all();
         self.seo_monoliths.invalidate_all();
@@ -122,9 +130,13 @@ impl AppCaches {
             seo_sitemap: ttl_cache(1, Duration::from_secs(900)),
             seo_languages: ttl_cache(1, Duration::from_secs(900)),
             seo_language: ttl_cache(200, Duration::from_secs(900)),
-            // Sized for the whole report inventory: a miss is a multi-second
-            // scan, and peers only change when new reports land.
+            // Sized for the whole report inventory: peers only change when new
+            // reports land.
             seo_related: ttl_cache(10_000, Duration::from_secs(21_600)),
+            // Writes to `reports` change the generation; the TTL bounds what
+            // they cannot announce, such as a superseded SLOC snapshot moving
+            // which history sample is a repository's current report.
+            related_candidates: ttl_cache(2, Duration::from_secs(900)),
             seo_repo_history: ttl_cache(5_000, Duration::from_secs(3_600)),
             og_png: ttl_cache(500, Duration::from_secs(86_400)),
             og_latest: ttl_cache(500, Duration::from_secs(300)),
