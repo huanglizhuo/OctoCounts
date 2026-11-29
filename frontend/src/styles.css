@@ -4164,6 +4164,15 @@ td.lang .row-share {
    before React mounts (createRoot().render discards the block), so they style
    the pre-hydration table without touching the app's own tables (those use
    .report / .compare-table) or the app's own <main class="page">. */
+/* Below the first section the server-rendered prose is off-screen on first
+   paint, and React replaces the whole block on mount: skip laying it out
+   until it is scrolled to (FCP -15% on report pages, slow-4G lab). */
+#root > main.oc-ssr > section ~ section,
+#root > main.oc-ssr > nav {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
 #root > main.oc-ssr {
   max-width: 72rem;
   margin: 0 auto;

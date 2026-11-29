@@ -2973,8 +2973,9 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
   // ~180 KB of modulepreloaded JavaScript, it painted ~1.9 s into a slow-4G
   // load; without the preloads the scripts follow their entry module and the
   // card paints ~0.6 s sooner. The page above is complete without scripts,
-  // so only the client takeover waits for them.
-  return report.isSnapshot ? html : html.replace(/<link rel="modulepreload"[^>]*>\s*/g, () => "");
+  // so only the client takeover waits for them. The preloaded font is the
+  // topbar wordmark's, and this markup has no topbar until React renders one.
+  return report.isSnapshot ? html : html.replace(/<link rel="(?:modulepreload|preload" as="font)"[^>]*>\s*/g, () => "");
 }
 
 /// "Top language: Go 98.5%." (or "Top programming language: …" when data or
