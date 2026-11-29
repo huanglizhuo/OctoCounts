@@ -230,3 +230,26 @@ test("Explore layouts handle long names in both locales and themes at mobile and
     }
   }
 });
+
+test("A collection keeps its rendered links through a theme and a language change", async ({ page }) => {
+  await page.route("**/api/seo/**", (route) => route.fulfill({ json: { page: 1, limit: 36, hasNext: false, reports } }));
+  await page.route("**/api/stats", (route) => route.fulfill({ json: stats }));
+  await page.goto("/recent");
+  const link = page.locator(".explore-repo").first();
+  await expect(link).toBeVisible();
+  // Tag the link that is on screen: a page rebuilt on its next render replaces
+  // it, and keyboard focus and scroll position go with it.
+  await link.evaluate((element) => { (element as HTMLElement).dataset.kept = "yes"; });
+  const kept = page.locator('.explore-repo[data-kept="yes"]').first();
+  await kept.focus();
+  await page.evaluate(() => { document.documentElement.dataset.scheme = "paper"; });
+  await expect(kept).toBeFocused();
+  // The click moves focus to the button, so here only the node has to survive.
+  // The language bundle loads first: wait for the switch to take effect, which
+  // is the render that used to rebuild the page.
+  await page.locator(".topbar-controls .lang-btn").filter({ hasText: "中文" }).click();
+  await expect(page.locator(".lang-btn[aria-current='true']").first()).toHaveText("中文");
+  await expect(kept).toHaveCount(1);
+  await kept.focus();
+  await expect(kept).toBeFocused();
+});

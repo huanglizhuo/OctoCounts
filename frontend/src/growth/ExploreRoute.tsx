@@ -1,4 +1,4 @@
-import React, { Suspense } from "react";
+import React, { Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MarketingShell } from "./MarketingShell";
 import { ExploreModuleError, ExploreSkeleton } from "./ExploreLoading";
@@ -14,7 +14,11 @@ class ExploreBoundary extends React.Component<{ children: React.ReactNode; kind:
 }
 
 export function ExploreRoute({ kind }: { kind: ExploreKind }) {
-  const Page = loadedExplorePages()?.ExploreApp ?? Explore;
+  // Fixed for the life of this route. Once the page module has loaded, a render
+  // that read it again would swap the lazy wrapper for the module's component:
+  // a different element type, so React rebuilds the whole page, and keyboard
+  // focus and scroll position go with it.
+  const [Page] = useState(() => loadedExplorePages()?.ExploreApp ?? Explore);
   return <ExploreBoundary kind={kind}><Suspense fallback={<ExploreFrame kind={kind}><ExploreSkeleton kind={kind} /></ExploreFrame>}>
     <Page />
   </Suspense></ExploreBoundary>;
