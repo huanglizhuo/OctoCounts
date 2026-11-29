@@ -193,9 +193,7 @@ pub async fn report(
             ReportLookupError::NotFound => {
                 ApiError::not_found("report_not_found", "report was not found")
             }
-            ReportLookupError::Internal(err) => {
-                ApiError::internal(anyhow::anyhow!("{err:#}"))
-            }
+            ReportLookupError::Internal(err) => ApiError::internal(anyhow::anyhow!("{err:#}")),
         })?;
 
     Ok((

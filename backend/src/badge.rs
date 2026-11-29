@@ -411,9 +411,7 @@ fn render_from_stats(
         Some("lines") => single_badge_svg("lines", &format_stat(total.lines), "#58a6ff"),
         Some("files") => single_badge_svg("files", &format_stat(total.files), "#d29922"),
         Some("comments") => single_badge_svg("comments", &format_stat(total.comments), "#d2a8ff"),
-        Some("languages") => {
-            single_badge_svg("languages", &format_stat(language_count), "#79c0ff")
-        }
+        Some("languages") => single_badge_svg("languages", &format_stat(language_count), "#79c0ff"),
         Some("top-language") => match languages.first() {
             Some(language) => {
                 let color = language_color(&language.name.to_lowercase());
@@ -453,7 +451,12 @@ fn try_render_from_card(card: &ReportCard, params: &BadgeParams) -> Option<Strin
 }
 
 fn render_for_params(report: &Report, params: &BadgeParams) -> String {
-    render_from_stats(&report.total, &report.languages, report.languages.len(), params)
+    render_from_stats(
+        &report.total,
+        &report.languages,
+        report.languages.len(),
+        params,
+    )
 }
 
 fn normalize_badge_type(value: &str) -> &str {

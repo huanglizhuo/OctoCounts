@@ -185,7 +185,9 @@ pub(crate) async fn ensure_repo_history(
         store.sloc_history(provider, &owner, &repo),
         async {
             if history_enabled {
-                store.sloc_backfill_in_progress(provider, &owner, &repo).await
+                store
+                    .sloc_backfill_in_progress(provider, &owner, &repo)
+                    .await
             } else {
                 Ok(false)
             }
@@ -308,8 +310,7 @@ pub async fn repo_history(
     };
 
     let body = Bytes::from(
-        serde_json::to_vec(&response)
-            .map_err(|error| ApiError::internal(error.into()))?,
+        serde_json::to_vec(&response).map_err(|error| ApiError::internal(error.into()))?,
     );
 
     // Skip the cache while either backfill is still running so repeat polls
@@ -330,7 +331,8 @@ pub async fn repo_history(
 }
 
 fn repo_history_cache_headers() -> HeaderMap {
-    let mut headers = cache_headers("public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400");
+    let mut headers =
+        cache_headers("public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400");
     headers.insert(
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/json"),

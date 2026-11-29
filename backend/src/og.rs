@@ -8,12 +8,7 @@ use axum::{
 use bytes::Bytes;
 use serde::Deserialize;
 
-use crate::{
-    api::AppState,
-    cache::AppCaches,
-    models::RepositoryProvider,
-    store::OgReportSummary,
-};
+use crate::{api::AppState, cache::AppCaches, models::RepositoryProvider, store::OgReportSummary};
 
 /// DejaVu Sans Mono, embedded so that rendering never touches the filesystem and
 /// the runtime image does not need `fonts-dejavu-core` / `fontconfig`.
