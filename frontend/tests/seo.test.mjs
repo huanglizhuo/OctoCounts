@@ -471,6 +471,13 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     assert.doesNotMatch(html, /OctoCounts: count lines of code in GitHub repositories<\/h1>/);
     assert.match(html, /\/compare\/rust-vs-go/);
     assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600");
+    // First paint needs only the document: the shell's stylesheet is inline,
+    // and the OG card (the LCP element) is not queued behind modulepreloads.
+    assert.match(html, /<style>@font-face/);
+    assert.doesNotMatch(html, /rel="stylesheet"/);
+    assert.doesNotMatch(html, /rel="modulepreload"/);
+    assert.match(html, /<script type="module" crossorigin src="\/assets\/index-[^"]+\.js"><\/script>/);
+    assert.match(html, /<link rel="preload" as="image" href="https:\/\/api\.test\/og\/github\/octo-org\/octo-repo" fetchpriority="high" \/>/);
   } finally {
     globalThis.fetch = originalFetch;
   }

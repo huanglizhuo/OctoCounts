@@ -2956,7 +2956,7 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
   // first/last sample numbers render client-side and are never invented here.
   const growthSsrHtml = `<p class="growth-ssr">Play the growth animation for ${escapeHtml(report.repoFullName)} on this page — ${formatNumber(report.total.code)} code lines across ${formatNumber(languageCount(report))} languages, counted by tokei.</p>`;
   const jsonSummary = reportSummaryJson(report);
-  return injectHeadAndNoscript(index, {
+  const html = injectHeadAndNoscript(index, {
     title: report.title,
     description: report.description,
     canonical: report.canonicalUrl,
@@ -2969,6 +2969,12 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
 <script type="application/json" id="octocounts-report-summary">${escapeScriptJson(jsonSummary)}</script>`,
     bodyContent: table + `<p>${escapeHtml(reportLanguageLine(report))} Generated on <time datetime="${escapeAttr(isoMilliseconds(report.generatedAt))}">${escapeHtml(readableDate(report.generatedAt))}</time>.</p><section><h2>Counting rules and retention</h2><p>${escapeHtml(reportPolicyText(report))}</p><p>Saved reports remain subject to cache cleanup and replacement. Export the JSON or text for durable citation; live repository URLs can change.</p></section>` + reportReproduceHtml(report) + faqHtml + similarReposHtml + growthSsrHtml + internalLinks,
   });
+  // The OG card is this page's LCP element. Downloading alongside the shell's
+  // ~180 KB of modulepreloaded JavaScript, it painted ~1.9 s into a slow-4G
+  // load; without the preloads the scripts follow their entry module and the
+  // card paints ~0.6 s sooner. The page above is complete without scripts,
+  // so only the client takeover waits for them.
+  return report.isSnapshot ? html : html.replace(/<link rel="modulepreload"[^>]*>\s*/g, () => "");
 }
 
 /// "Top language: Go 98.5%." (or "Top programming language: …" when data or
