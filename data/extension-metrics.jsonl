@@ -289,3 +289,6 @@
 {"date":"2026-11-29","store":"chrome","users":185,"rating":5,"ratingCount":null,"version":"0.5.3"}
 {"date":"2026-11-29","store":"firefox","users":4,"rating":0,"ratingCount":null,"version":"0.4.1"}
 {"date":"2026-11-29","store":"edge","users":24,"rating":0,"ratingCount":0,"version":null}
+{"date":"2026-11-30","store":"chrome","users":null,"rating":5,"ratingCount":null,"version":"0.5.3"}
+{"date":"2026-11-30","store":"firefox","users":4,"rating":0,"ratingCount":null,"version":"0.4.1"}
+{"date":"2026-11-30","store":"edge","users":24,"rating":0,"ratingCount":0,"version":null}
