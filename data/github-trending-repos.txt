@@ -1,4 +1,4 @@
-# GitHub Trending daily snapshot generated 2026-12-01T19:10:11.527Z
+# GitHub Trending daily snapshot generated 2026-12-03T00:22:50.302Z
 elementalsouls/Claude-BugHunter
 obra/superpowers
 HKUDS/CLI-Anything
