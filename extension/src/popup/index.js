@@ -120,56 +120,62 @@ async function checkPageStatus() {
     return;
   }
 
-  try {
-    const status = await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_STATUS' });
-    if (status?.isPrivateRepo) {
-      $('noticeText').textContent  = t('popup.privateNotice');
-      $('noticeSection').hidden    = false;
-      setTabStatus('private');
-    } else if (status?.isRepoPage) {
-      chrome.storage.local.set({ welcomed: true }).catch(() => {});
-      if (status.owner && status.repo) {
-        await initRepoPill(status.owner, status.repo);
-      } else {
-        setTabStatus('active');
-      }
-      // A skipped fork is configured behavior, not a mount failure, but it is
-      // the one skip reason the user cannot see anywhere on the page.
-      if (status.mountState === 'skipped_fork') {
-        $('forkSkipSection').hidden = false;
-      }
-      // Subfolders are a deliberate no-card context: GitHub serves them without
-      // the sidebar the card lives in. Point at the page where the card is.
-      if (status.mountState === 'tree_view' && status.owner && status.repo) {
-        showTreeViewBanner(tab, status.owner, status.repo);
-      }
-      // The card is there (or silent mode is waiting), but its analysis
-      // failed — an API failure, not a DOM mount failure, so it is not
-      // reportable as a layout break. The repo pill alone reads as healthy;
-      // the detailed error card below comes from `lastError`.
-      if (status.mountState === 'api_error') {
-        $('noticeText').textContent = t('card.error.title');
-        $('noticeSection').hidden = false;
-      }
-      // A missing trustworthy mount point or visibility signal both indicate
-      // that GitHub changed a page contract the extension depends on.
-      if (status.mountState === 'mount_failed' || status.mountState === 'visibility_unknown') {
-        await showMountFailure(tab, status.mountState);
-      }
-    } else {
-      setTabStatus('idle');
-      showWelcomeBanner();
-    }
-  } catch (_) {
+  const status = await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_STATUS' }).catch(() => null);
+  if (!status) {
     setTabStatus('idle');
-    // No answer from the content script. On a repo URL the symptom is identical
-    // to a failed mount from the user's point of view, so it gets the same path.
-    if (isRepoTabUrl(tab.url)) {
-      await showMountFailure(tab, 'no_content_script');
-    } else {
-      showWelcomeBanner();
-    }
+    if (isRepoTabUrl(tab.url)) showPageConnectionNotice(tab.id);
+    else showWelcomeBanner();
+    return;
   }
+  if (status.isPrivateRepo) {
+    $('noticeText').textContent = t('popup.privateNotice');
+    $('noticeSection').hidden = false;
+    setTabStatus('private');
+    return;
+  }
+  if (!status.isRepoPage) {
+    setTabStatus('idle');
+    showWelcomeBanner();
+    return;
+  }
+
+  chrome.storage.local.set({ welcomed: true }).catch(() => {});
+  setTabStatus('active');
+  if (status.owner && status.repo) {
+    await initRepoPill(status.owner, status.repo).catch(() => {});
+  }
+  // A skipped fork is configured behavior that is otherwise invisible on the page.
+  if (status.mountState === 'skipped_fork') {
+    $('forkSkipSection').hidden = false;
+  }
+  // GitHub subfolder pages have no sidebar. Point at the page where the card is.
+  if (status.mountState === 'tree_view' && status.owner && status.repo) {
+    showTreeViewBanner(tab, status.owner, status.repo);
+  }
+  // The detailed analysis error card below reads from lastError.
+  if (status.mountState === 'api_error') {
+    $('noticeText').textContent = t('card.error.title');
+    $('noticeSection').hidden = false;
+  }
+  if (status.mountState === 'mount_failed' || status.mountState === 'visibility_unknown') {
+    await showMountFailure(tab, status.mountState);
+  }
+}
+
+function showPageConnectionNotice(tabId) {
+  $('pageConnectionText').textContent = t('popup.pageConnection');
+  const reload = $('pageConnectionReload');
+  reload.textContent = t('popup.reloadPage');
+  reload.addEventListener('click', async () => {
+    reload.disabled = true;
+    try {
+      await chrome.tabs.reload(tabId);
+      window.close();
+    } catch (_) {
+      reload.disabled = false;
+    }
+  });
+  $('pageConnectionSection').hidden = false;
 }
 
 function isRepoTabUrl(url) {
@@ -186,11 +192,9 @@ function isRepoTabUrl(url) {
 
 async function showMountFailure(tab, reason) {
   let diagnostics = null;
-  if (reason === 'mount_failed' || reason === 'visibility_unknown') {
-    try {
-      diagnostics = await chrome.tabs.sendMessage(tab.id, { type: 'GET_MOUNT_DIAGNOSTICS' });
-    } catch (_) {}
-  }
+  try {
+    diagnostics = await chrome.tabs.sendMessage(tab.id, { type: 'GET_MOUNT_DIAGNOSTICS' });
+  } catch (_) {}
 
   const route = (() => {
     try { return parseRoute(new URL(tab.url).pathname); } catch (_) { return null; }

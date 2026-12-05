@@ -59,6 +59,7 @@ test("built manifests keep the source permission set and packaged version", asyn
     assert.deepEqual(manifest.permissions, expectedPermissions[target]);
     assert.deepEqual(manifest.host_permissions, source.host_permissions);
     assert.deepEqual(manifest.host_permissions, permissionBaseline.host_permissions);
+    assert.deepEqual(manifest.content_scripts[0].matches, ["https://github.com/*"]);
   }
 });
 

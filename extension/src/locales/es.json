@@ -104,6 +104,8 @@
     "tabStatusRepoOff": "deshabilitado para este repo",
     "mountFail": "Página de repositorio detectada, pero OctoCounts no encontró un lugar fiable donde insertar su tarjeta: GitHub puede haber cambiado la estructura de la página.",
     "mountFailKnown": "Esta estructura de página ({{hash}}) ya se ha informado. La corrección llegará en la próxima actualización.",
+    "pageConnection": "OctoCounts no pudo conectarse a esta página. Recárgala y comprueba en los ajustes de extensiones del navegador que OctoCounts tiene acceso a github.com.",
+    "reloadPage": "Recargar la página",
     "mountFailReport": "Informar de esto",
     "mountFailViewIssue": "Ver el informe existente",
     "mountFailCopy": "Copiar diagnóstico",

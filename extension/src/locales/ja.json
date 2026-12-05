@@ -104,6 +104,8 @@
     "tabStatusRepoOff": "このリポジトリで無効",
     "mountFail": "リポジトリページを検出しましたが、カードを挿入できる信頼できる位置が見つかりませんでした。GitHub のページ構造が変更された可能性があります。",
     "mountFailKnown": "このページ構造（{{hash}}）はすでに報告済みです。次回の更新で修正されます。",
+    "pageConnection": "OctoCounts がこのページに接続できませんでした。ページを再読み込みし、ブラウザーの拡張機能の設定で github.com へのアクセスが許可されているか確認してください。",
+    "reloadPage": "ページを再読み込み",
     "mountFailReport": "この問題を報告",
     "mountFailViewIssue": "既存の報告を見る",
     "mountFailCopy": "診断情報をコピー",
