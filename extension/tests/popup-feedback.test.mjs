@@ -23,11 +23,19 @@ const { output } = await build({
 });
 const html = await readFile(new URL('../src/popup/index.html', import.meta.url), 'utf8');
 
-test('popup reports failed login and clear-cache replies and lets the user retry', async () => {
+function openPopup(chrome, window = {}) {
   const { document } = parseHTML(html);
   for (const select of document.querySelectorAll('select')) {
     Object.defineProperty(select, 'value', { writable: true, value: '' });
   }
+  runInNewContext(output.find(item => item.type === 'chunk').code, {
+    document, chrome, window, console, URL, navigator: { language: 'en', userAgent: 'OctoCounts tests' },
+    setTimeout: () => 1, clearTimeout() {},
+  });
+  return id => document.getElementById(id);
+}
+
+test('popup reports failed login and clear-cache replies and lets the user retry', async () => {
   let fail = true;
   let account = {};
   const chrome = {
@@ -47,11 +55,8 @@ test('popup reports failed login and clear-cache replies and lets the user retry
     tabs: { query: async () => [] },
     identity: { launchWebAuthFlow() {} },
   };
-  runInNewContext(output.find(item => item.type === 'chunk').code, {
-    document, chrome, console, setTimeout: () => 1, clearTimeout() {},
-  });
+  const el = openPopup(chrome);
   await setImmediate();
-  const el = id => document.getElementById(id);
   for (const attempt of ['failure', 'success']) {
     fail = attempt === 'failure';
     el('githubLoginBtn').click();
@@ -62,4 +67,52 @@ test('popup reports failed login and clear-cache replies and lets the user retry
     assert.match(el('clearCacheStatus').textContent, fail ? /fail/i : /3/);
     assert.equal(el('clearCache').disabled, false);
   }
+});
+
+const repoTab = { id: 7, url: 'https://github.com/octo/demo' };
+
+function repoPopupChrome(tabs, get = async () => ({})) {
+  return {
+    storage: {
+      local: { get, set: async () => {} },
+      sync: { get: async () => ({}), set: async () => {} },
+    },
+    runtime: { getURL: path => path, sendMessage: async () => ({ count: 0 }) },
+    tabs: { query: async () => [repoTab], ...tabs },
+    identity: { launchWebAuthFlow() {} },
+  };
+}
+
+test('a missing page receiver offers reload and GitHub site access guidance', async () => {
+  const reloaded = [];
+  const chrome = repoPopupChrome({
+    sendMessage: async () => { throw new Error('Receiving end does not exist.'); },
+    reload: async id => { reloaded.push(id); },
+  });
+  let closed = false;
+  const el = openPopup(chrome, { close() { closed = true; } });
+  await setImmediate();
+  assert.equal(el('pageConnectionSection')?.hidden, false);
+  assert.match(el('pageConnectionText').textContent, /site access/i);
+  assert.equal(el('mountFailSection').hidden, true);
+  el('pageConnectionReload').click();
+  await setImmediate();
+  assert.deepEqual(reloaded, [repoTab.id]);
+  assert.equal(closed, true);
+});
+
+test('a repository settings read failure leaves the successful page reply intact', async () => {
+  const chrome = repoPopupChrome({
+    sendMessage: async () => ({
+      isRepoPage: true, owner: 'octo', repo: 'demo', mountState: 'mounted',
+    }),
+  }, async key => {
+    if (key === 'disabled::octo/demo') throw new Error('storage read failed');
+    return {};
+  });
+  const el = openPopup(chrome);
+  await setImmediate();
+  assert.equal(el('tabStatus').className, 'status-pill status-pill--active');
+  assert.equal(el('mountFailSection').hidden, true);
+  assert.equal(el('pageConnectionSection').hidden, true);
 });

@@ -1,5 +1,5 @@
 import { test, expect, chromium } from '@playwright/test';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /*
@@ -67,6 +67,36 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await context?.close();
+});
+
+test('page status survives same-document navigation from a profile to a private repo', async () => {
+  const page = await context.newPage();
+  const profileUrl = 'https://github.com/octo';
+  const repoUrl = profileUrl + '/secret';
+  const privateMarkup = await readFile(new URL('../fixtures/github-private-repo.html', import.meta.url), 'utf8');
+  try {
+    await page.route(profileUrl, route => route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><html lang="en"><title>Profile fixture</title><body>Profile</body></html>',
+    }));
+    await page.goto(profileUrl, { waitUntil: 'load' });
+    await page.evaluate(({ repoUrl, privateMarkup }) => {
+      history.pushState({}, '', repoUrl);
+      const repoPage = new DOMParser().parseFromString(privateMarkup, 'text/html');
+      document.head.replaceChildren(...repoPage.head.childNodes);
+      document.body.replaceChildren(...repoPage.body.childNodes);
+    }, { repoUrl, privateMarkup });
+
+    const worker = context.serviceWorkers()[0] ?? await context.waitForEvent('serviceworker');
+    const status = await worker.evaluate(async url => {
+      const [tab] = await chrome.tabs.query({ url });
+      return chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_STATUS' });
+    }, repoUrl);
+    expect(status).toMatchObject({ isRepoPage: true, isPrivateRepo: true });
+    await expect(page.locator(CARD)).toHaveCount(0);
+  } finally {
+    await page.close();
+  }
 });
 
 for (const { name, url } of CARD_PAGES) {
