@@ -1,279 +1,194 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-04T03:07:17.005Z",
-  "date": "2026-12-04",
+  "generatedAt": "2026-12-05T10:38:27.172Z",
+  "date": "2026-12-05",
   "repositories": [
     {
       "rank": 1,
-      "owner": "elementalsouls",
-      "name": "Claude-BugHunter",
-      "fullName": "elementalsouls/Claude-BugHunter",
-      "description": "A Claude Code skill bundle for bug hunting and external red-team work - 85 skills, 16 slash commands, 681 disclosed-report patterns curated across 24 core vulnerability classes, plus enterprise identity + infrastructure attack matrices.",
-      "language": "Python",
-      "starsToday": 1422,
-      "totalStars": 34568,
-      "htmlUrl": "https://github.com/elementalsouls/Claude-BugHunter",
-      "publicPath": "/github/elementalsouls/Claude-BugHunter",
+      "owner": "mattpocock",
+      "name": "skills",
+      "fullName": "mattpocock/skills",
+      "description": "Skills for Real Engineers. Straight from my .agents directory.",
+      "language": "Shell",
+      "starsToday": 694,
+      "totalStars": 339948,
+      "htmlUrl": "https://github.com/mattpocock/skills",
+      "publicPath": "/github/mattpocock/skills",
       "sloc": {
-        "code": 15612,
-        "generatedAt": "2026-12-04T03:06:30.498Z",
-        "reportId": "45d00cebc9cc8f7ee65c658f7a8d2908e3fba0ee239e97638f35fbaadf1a203d"
+        "code": 1945,
+        "generatedAt": "2026-12-05T10:37:55.014Z",
+        "reportId": "a478d8efe267f6da31e5f8c3ae29b7e9d5ace13042f985e70d83849dc6dd0789"
       }
     },
     {
       "rank": 2,
-      "owner": "obra",
-      "name": "superpowers",
-      "fullName": "obra/superpowers",
-      "description": "An agentic skills framework & software development methodology that works.",
-      "language": "Shell",
-      "starsToday": 904,
-      "totalStars": 332325,
-      "htmlUrl": "https://github.com/obra/superpowers",
-      "publicPath": "/github/obra/superpowers",
+      "owner": "bitcoin",
+      "name": "bitcoin",
+      "fullName": "bitcoin/bitcoin",
+      "description": "Bitcoin Core integration/staging tree",
+      "language": "C++",
+      "starsToday": 49,
+      "totalStars": 91157,
+      "htmlUrl": "https://github.com/bitcoin/bitcoin",
+      "publicPath": "/github/bitcoin/bitcoin",
       "sloc": {
-        "code": 2620,
-        "generatedAt": "2026-11-03T23:17:32.630Z",
-        "reportId": "0c67d2665825a6a5f5888452dec44f1bbecbfd902f80124a2d5f72174bdcd4e6"
+        "code": 574340,
+        "generatedAt": "2026-12-05T10:37:57.283Z",
+        "reportId": "1a21ffa0e6712333ea75e25900160f83451fa79c59a2f82bb13dc603b64e99c4"
       }
     },
     {
       "rank": 3,
-      "owner": "HKUDS",
-      "name": "CLI-Anything",
-      "fullName": "HKUDS/CLI-Anything",
-      "description": "\"CLI-Anything: Making ALL Software Agent-Native\" -- CLI-Hub: https://clianything.cc/",
-      "language": "Python",
-      "starsToday": 585,
-      "totalStars": 70612,
-      "htmlUrl": "https://github.com/HKUDS/CLI-Anything",
-      "publicPath": "/github/HKUDS/CLI-Anything",
+      "owner": "thesysdev",
+      "name": "openui",
+      "fullName": "thesysdev/openui",
+      "description": "The Open Standard for Generative UI",
+      "language": "TypeScript",
+      "starsToday": 231,
+      "totalStars": 17618,
+      "htmlUrl": "https://github.com/thesysdev/openui",
+      "publicPath": "/github/thesysdev/openui",
       "sloc": {
-        "code": 204046,
-        "generatedAt": "2026-11-03T07:58:52.824Z",
-        "reportId": "36fa9819832bcb2069d6611be4306b24b417755f533324824d40742897b055bb"
+        "code": 749258,
+        "generatedAt": "2026-12-05T10:38:07.560Z",
+        "reportId": "4941c53480daa07b3e5c3bd26e9d880880d5d991bd00f036d5b595d3496aacdc"
       }
     },
     {
       "rank": 4,
-      "owner": "jingyaogong",
-      "name": "minimind",
-      "fullName": "jingyaogong/minimind",
-      "description": "🧠 两小时从 0 训出你的 64M 大模型。Train your own 64M LLM from scratch in 2 hours.",
+      "owner": "andrewyng",
+      "name": "openworker",
+      "fullName": "andrewyng/openworker",
+      "description": "",
       "language": "Python",
-      "starsToday": 513,
-      "totalStars": 75344,
-      "htmlUrl": "https://github.com/jingyaogong/minimind",
-      "publicPath": "/github/jingyaogong/minimind",
+      "starsToday": 297,
+      "totalStars": 20611,
+      "htmlUrl": "https://github.com/andrewyng/openworker",
+      "publicPath": "/github/andrewyng/openworker",
       "sloc": {
-        "code": 35520,
-        "generatedAt": "2026-11-26T10:49:21.568Z",
-        "reportId": "a44ca81af90588da336fdebc46a2b90a25f5f693db59734bae47972355acedbb"
+        "code": 432334,
+        "generatedAt": "2026-12-05T10:38:03.081Z",
+        "reportId": "3201f90a3f71e6d6ffe7cee0f5b67069277b40b46fdfcc9b2e73846dbaeb92df"
       }
     },
     {
       "rank": 5,
+      "owner": "Universidade-Livre",
+      "name": "ciencia-da-computacao",
+      "fullName": "Universidade-Livre/ciencia-da-computacao",
+      "description": "🎓 Um caminho para a educação autodidata em Ciência da Computação!",
+      "language": null,
+      "starsToday": 59,
+      "totalStars": 21378,
+      "htmlUrl": "https://github.com/Universidade-Livre/ciencia-da-computacao",
+      "publicPath": "/github/Universidade-Livre/ciencia-da-computacao",
+      "sloc": {
+        "code": 0,
+        "generatedAt": "2026-12-05T10:38:06.276Z",
+        "reportId": "04350540233fce2b6fa4a1559603cc821866fb30d7a11585296c2c1096a9de16"
+      }
+    },
+    {
+      "rank": 6,
+      "owner": "ravindu644",
+      "name": "Droidspaces-OSS",
+      "fullName": "ravindu644/Droidspaces-OSS",
+      "description": "A lightweight, LXC-like container runtime for Android and Linux. Run full Linux distributions natively with zero performance penalty",
+      "language": "Kotlin",
+      "starsToday": 135,
+      "totalStars": 3241,
+      "htmlUrl": "https://github.com/ravindu644/Droidspaces-OSS",
+      "publicPath": "/github/ravindu644/Droidspaces-OSS",
+      "sloc": {
+        "code": 54169,
+        "generatedAt": "2026-12-05T10:38:10.940Z",
+        "reportId": "ef69969435f0a9b46ab9152cc5804a66ae1a1a66d25beefe5e51e799d23fb01e"
+      }
+    },
+    {
+      "rank": 7,
+      "owner": "BitterSecurity",
+      "name": "Decepticon",
+      "fullName": "BitterSecurity/Decepticon",
+      "description": "Autonomous Hacking Agent for Red Team",
+      "language": "Python",
+      "starsToday": 28,
+      "totalStars": 7405,
+      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
+      "publicPath": "/github/BitterSecurity/Decepticon",
+      "sloc": {
+        "code": 149806,
+        "generatedAt": "2026-12-05T10:38:13.356Z",
+        "reportId": "159f1c03444df61a8a08773ed86c77b4aec1010ad5e65378322e66a2848b3eed"
+      }
+    },
+    {
+      "rank": 8,
+      "owner": "Infisical",
+      "name": "infisical",
+      "fullName": "Infisical/infisical",
+      "description": "Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents.",
+      "language": "TypeScript",
+      "starsToday": 66,
+      "totalStars": 31561,
+      "htmlUrl": "https://github.com/Infisical/infisical",
+      "publicPath": "/github/Infisical/infisical",
+      "sloc": {
+        "code": 1353510,
+        "generatedAt": "2026-11-18T08:50:45.294Z",
+        "reportId": "8f18b6ffa252e2e2b3799d4b8e69acdf0505d1a3944142cb98fd713d915a88f9"
+      }
+    },
+    {
+      "rank": 9,
       "owner": "cursor",
       "name": "plugins",
       "fullName": "cursor/plugins",
       "description": "Cursor plugin specification and official plugins",
       "language": "TypeScript",
-      "starsToday": 290,
-      "totalStars": 21404,
+      "starsToday": 279,
+      "totalStars": 21763,
       "htmlUrl": "https://github.com/cursor/plugins",
       "publicPath": "/github/cursor/plugins",
       "sloc": {
-        "code": 37895,
-        "generatedAt": "2026-12-04T03:06:35.074Z",
-        "reportId": "0b607747cc17cd79b6c34b17a78ade97f5b9ea3e3afdb0880a115f85f3b9fa25"
-      }
-    },
-    {
-      "rank": 6,
-      "owner": "firecrawl",
-      "name": "firecrawl",
-      "fullName": "firecrawl/firecrawl",
-      "description": "Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your agents to the web, and to Alexandria, our library of everything else.",
-      "language": "TypeScript",
-      "starsToday": 966,
-      "totalStars": 216338,
-      "htmlUrl": "https://github.com/firecrawl/firecrawl",
-      "publicPath": "/github/firecrawl/firecrawl",
-      "sloc": {
-        "code": 209458,
-        "generatedAt": "2026-12-04T03:06:38.297Z",
-        "reportId": "a0d81f931466400535b35b0034ee84fca88f2e54a7949003fbd8cb6fd0796a9c"
-      }
-    },
-    {
-      "rank": 7,
-      "owner": "nginx",
-      "name": "nginx",
-      "fullName": "nginx/nginx",
-      "description": "The official NGINX Open Source repository.",
-      "language": "C",
-      "starsToday": 119,
-      "totalStars": 34367,
-      "htmlUrl": "https://github.com/nginx/nginx",
-      "publicPath": "/github/nginx/nginx",
-      "sloc": {
-        "code": 189261,
-        "generatedAt": "2026-11-28T10:20:13.587Z",
-        "reportId": "775fd3c40b9494af1f49f4da3da18331e74221b0c2c128f14eb7c95aeefafcde"
-      }
-    },
-    {
-      "rank": 8,
-      "owner": "openvinotoolkit",
-      "name": "openvino",
-      "fullName": "openvinotoolkit/openvino",
-      "description": "OpenVINO™ is an open source toolkit for optimizing and deploying AI inference",
-      "language": "C++",
-      "starsToday": 126,
-      "totalStars": 13760,
-      "htmlUrl": "https://github.com/openvinotoolkit/openvino",
-      "publicPath": "/github/openvinotoolkit/openvino",
-      "sloc": {
-        "code": 1214065,
-        "generatedAt": "2026-12-04T03:06:52.792Z",
-        "reportId": "0b8b8a457e7ee711e91d824407fc0cfbe0e8829dc03c768c596649dc5a553715"
-      }
-    },
-    {
-      "rank": 9,
-      "owner": "cathrynlavery",
-      "name": "diagram-design",
-      "fullName": "cathrynlavery/diagram-design",
-      "description": "Editorial diagram design for Claude Code, Codex, GitHub Copilot, Cursor, Factory Droid, Qoder, and Pi. 54 diagram types. Self-contained HTML + SVG. No shadows. No Mermaid slop.",
-      "language": "HTML",
-      "starsToday": 759,
-      "totalStars": 78647,
-      "htmlUrl": "https://github.com/cathrynlavery/diagram-design",
-      "publicPath": "/github/cathrynlavery/diagram-design",
-      "sloc": {
-        "code": 101301,
-        "generatedAt": "2026-12-03T00:22:45.549Z",
-        "reportId": "0efc9b61f85217e784a00bff759619fb20e0da388f9de64aaa9c86c1c403904b"
+        "code": 38043,
+        "generatedAt": "2026-12-05T10:38:23.638Z",
+        "reportId": "2300f85c0dea52dddaa6271268752224b8005e541882050f4f5d7be34a78db01"
       }
     },
     {
       "rank": 10,
-      "owner": "mvanhorn",
-      "name": "last30days-skill",
-      "fullName": "mvanhorn/last30days-skill",
-      "description": "The #1 agentic social search engine. AI agent skill that researches any topic across Reddit, X, YouTube, TikTok, HN, Polymarket & 15+ sources.",
-      "language": "Python",
-      "starsToday": 689,
-      "totalStars": 80296,
-      "htmlUrl": "https://github.com/mvanhorn/last30days-skill",
-      "publicPath": "/github/mvanhorn/last30days-skill",
+      "owner": "ChromeDevTools",
+      "name": "chrome-devtools-mcp",
+      "fullName": "ChromeDevTools/chrome-devtools-mcp",
+      "description": "Chrome DevTools for coding agents",
+      "language": "TypeScript",
+      "starsToday": 158,
+      "totalStars": 60763,
+      "htmlUrl": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
+      "publicPath": "/github/ChromeDevTools/chrome-devtools-mcp",
       "sloc": {
-        "code": 116716,
-        "generatedAt": "2026-12-03T00:23:16.160Z",
-        "reportId": "847a37618f876681e11ce64703b262dd9b19a9c2625719a93d293af3917833ba"
+        "code": 96182,
+        "generatedAt": "2026-12-05T10:38:27.161Z",
+        "reportId": "a4f8310cc51594f831e5e7d0db80b3aef319015b6c60284564ac993c0000a96a"
       }
     },
     {
       "rank": 11,
-      "owner": "google-labs-code",
-      "name": "stitch-skills",
-      "fullName": "google-labs-code/stitch-skills",
-      "description": "A library of Agent Skills designed to work with the Stitch MCP server. Each skill follows the Agent Skills open standard, for compatibility with coding agents such as Antigravity, Gemini CLI, Claude Code, Cursor.",
+      "owner": "TauricResearch",
+      "name": "TradingAgents",
+      "fullName": "TauricResearch/TradingAgents",
+      "description": "TradingAgents: Towards Agentic Finance Research",
       "language": "TypeScript",
-      "starsToday": 490,
-      "totalStars": 16182,
-      "htmlUrl": "https://github.com/google-labs-code/stitch-skills",
-      "publicPath": "/github/google-labs-code/stitch-skills",
+      "starsToday": 215,
+      "totalStars": 125395,
+      "htmlUrl": "https://github.com/TauricResearch/TradingAgents",
+      "publicPath": "/github/TauricResearch/TradingAgents",
       "sloc": {
-        "code": 5663,
-        "generatedAt": "2026-12-04T03:06:56.561Z",
-        "reportId": "98f387690228759fe26827f8e1e42408477bbe60e1b48b8782022ff0849de0a1"
-      }
-    },
-    {
-      "rank": 12,
-      "owner": "mjmirza",
-      "name": "app-store-compliance",
-      "fullName": "mjmirza/app-store-compliance",
-      "description": "Avoid common App Store and Google Play rejections. Open playbook and pre-submission guard with 128 documented rejection patterns and fixes, privacy manifest and Data safety checks, 117 tracked deadlines (EU AI Act, DSA, COPPA, age laws), and a skill for AI coding agents.",
-      "language": "Shell",
-      "starsToday": 402,
-      "totalStars": 10995,
-      "htmlUrl": "https://github.com/mjmirza/app-store-compliance",
-      "publicPath": "/github/mjmirza/app-store-compliance",
-      "sloc": {
-        "code": 42740,
-        "generatedAt": "2026-12-04T03:07:54.390Z",
-        "reportId": "30bd1e1ea969711a5c42a720875e300d2da26659dbad909ef26a7a1a988bd5a8"
-      }
-    },
-    {
-      "rank": 13,
-      "owner": "Tracer-Cloud",
-      "name": "opensre",
-      "fullName": "Tracer-Cloud/opensre",
-      "description": "The open-source agent for CI/CD reliability.",
-      "language": "Python",
-      "starsToday": 365,
-      "totalStars": 18055,
-      "htmlUrl": "https://github.com/Tracer-Cloud/opensre",
-      "publicPath": "/github/Tracer-Cloud/opensre",
-      "sloc": {
-        "code": 270913,
-        "generatedAt": "2026-12-04T03:07:11.254Z",
-        "reportId": "7d1348b270384db37a8ea7d17a9243f6caa72de299f9fd885801379d5fe43722"
-      }
-    },
-    {
-      "rank": 14,
-      "owner": "toeverything",
-      "name": "AFFiNE",
-      "fullName": "toeverything/AFFiNE",
-      "description": "There can be more than Notion and Miro. AFFiNE(pronounced [ə‘fain]) is a next-gen knowledge base that brings planning, sorting and creating all together. Privacy first, open-source, customizable and ready to use.",
-      "language": "TypeScript",
-      "starsToday": 446,
-      "totalStars": 82190,
-      "htmlUrl": "https://github.com/toeverything/AFFiNE",
-      "publicPath": "/github/toeverything/AFFiNE",
-      "sloc": {
-        "code": 946708,
-        "generatedAt": "2026-12-04T03:07:13.358Z",
-        "reportId": "4b14e3aa7d396ed5f8e9080d1f85f49d3126d1c815f62d5fbc8e8b721a6e660f"
-      }
-    },
-    {
-      "rank": 15,
-      "owner": "XiaoYouChR",
-      "name": "Ghost-Downloader-3",
-      "fullName": "XiaoYouChR/Ghost-Downloader-3",
-      "description": "The only downloader you need. 下载器的集大成者。",
-      "language": "Python",
-      "starsToday": 833,
-      "totalStars": 24349,
-      "htmlUrl": "https://github.com/XiaoYouChR/Ghost-Downloader-3",
-      "publicPath": "/github/XiaoYouChR/Ghost-Downloader-3",
-      "sloc": {
-        "code": 180533,
-        "generatedAt": "2026-12-04T03:07:15.399Z",
-        "reportId": "b8c28f72ed2e8e309699a74545fadcc90f755c1dfe870857cee22a152971d1f4"
-      }
-    },
-    {
-      "rank": 16,
-      "owner": "zhouxiaoka",
-      "name": "autoclip",
-      "fullName": "zhouxiaoka/autoclip",
-      "description": "AutoClip｜The open-source OpusClip alternative — local-first AI clipping & MCP server, zero subscriptions. 一个链接，一键出片。开源 AI 视频剪辑桌面工具，将播客、访谈、课程等长视频自动剪成短视频，生成字幕、封面和发布文案，适配抖音、小红书、TikTok、Reels 与 YouTube Shorts。",
-      "language": "Python",
-      "starsToday": 694,
-      "totalStars": 21650,
-      "htmlUrl": "https://github.com/zhouxiaoka/autoclip",
-      "publicPath": "/github/zhouxiaoka/autoclip",
-      "sloc": {
-        "code": 244331,
-        "generatedAt": "2026-12-04T03:07:29.388Z",
-        "reportId": "6b5c4052eb3b209cc5a10b9f2e489f3428ccbeda54551b8d6ec2132b7ce3ad40"
+        "code": 64250,
+        "generatedAt": "2026-12-05T10:38:32.066Z",
+        "reportId": "41d2f2526d5b2edb36255e0f47da0ed69c182958fdad56113c763796bb991f7f"
       }
     }
   ]
