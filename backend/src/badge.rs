@@ -1,21 +1,16 @@
-use std::time::Duration;
-
 use axum::{
     extract::{ConnectInfo, Extension, Path, Query, State},
     http::{header, StatusCode},
     response::{IntoResponse, Response},
 };
 use chrono::NaiveDate;
-use uuid::Uuid;
 
 use crate::{
     api::AppState,
-    coordinator::{job_is_finished, AnalysisCoordinator},
-    models::{
-        AnalysisSource, AnalyzeRequest, AnalyzeResponse, JobStatus, Report, RepositoryProvider,
-    },
+    models::{LanguageReport, LanguageStats, Report, ReportRefKind, RepositoryProvider},
     ratelimit::client_ip,
     repo_history::ensure_repo_history,
+    store::ReportCard,
 };
 
 #[derive(serde::Deserialize)]
@@ -81,9 +76,31 @@ pub async fn badge_report(
     Path(report_id): Path<String>,
     Query(params): Query<BadgeParams>,
 ) -> Response {
+    let generation = state.caches.generation();
+    let badge_type = params
+        .badge_type
+        .as_deref()
+        .map(normalize_badge_type)
+        .unwrap_or_default();
+    let cache_key = format!(
+        "{generation}:report:{report_id}:{badge_type}:{}",
+        params.lang.as_deref().unwrap_or_default()
+    );
+    if let Some(svg) = state.caches.badge_svg_immutable.get(&cache_key).await {
+        return svg_response(svg, "public, max-age=3600");
+    }
+
     match state.coordinator.store().report(&report_id).await {
         Ok(Some(report)) => {
-            svg_response(render_for_params(&report, &params), "public, max-age=3600")
+            let svg = render_for_params(&report, &params);
+            if generation == state.caches.generation() {
+                state
+                    .caches
+                    .badge_svg_immutable
+                    .insert(cache_key, svg.clone())
+                    .await;
+            }
+            svg_response(svg, "public, max-age=3600")
         }
         Ok(None) => (
             StatusCode::NOT_FOUND,
@@ -121,7 +138,7 @@ pub async fn badge_branch(
         ),
         owner,
         repo,
-        Some(branch),
+        Some((branch, ReportRefKind::Tree)),
         false,
         params,
     )
@@ -143,7 +160,7 @@ pub async fn badge_tag(
         ),
         owner,
         repo,
-        Some(tag),
+        Some((tag, ReportRefKind::Tree)),
         true,
         params,
     )
@@ -165,7 +182,7 @@ pub async fn badge_commit(
         ),
         owner,
         repo,
-        Some(sha),
+        Some((sha, ReportRefKind::Commit)),
         true,
         params,
     )
@@ -198,10 +215,11 @@ async fn serve_badge(
     ip: Option<std::net::IpAddr>,
     owner: String,
     repo: String,
-    ref_name: Option<String>,
+    reference: Option<(String, ReportRefKind)>,
     is_immutable: bool,
     params: BadgeParams,
 ) -> Response {
+    let (ref_name, ref_kind) = reference.unzip();
     let generation = state.caches.generation();
     let cache = if is_immutable {
         "public, max-age=300, s-maxage=604800"
@@ -217,7 +235,7 @@ async fn serve_badge(
         &state.caches.badge_svg
     };
     let cache_key = format!(
-        "{generation}:{}",
+        "{generation}:{ref_kind:?}:{}",
         badge_cache_key(&owner, &repo, ref_name.as_deref(), &params)
     );
     if let Some(svg) = svg_cache.get(&cache_key).await {
@@ -228,58 +246,69 @@ async fn serve_badge(
         return limited;
     }
 
-    let request = AnalyzeRequest {
-        repo_url: format!("https://github.com/{}/{}", owner, repo),
-        ref_name,
-        force_refresh: false,
-        options: Default::default(),
-        source: AnalysisSource::Api,
-    };
-
-    // Only successful renders are memoized. Pending ("...") and error ("—")
-    // badges are transient states that must be re-checked on the next request,
-    // which is also why they keep their `no-cache, no-store` header.
-    let report = match state.coordinator.submit(request).await {
-        Ok(AnalyzeResponse::Cached { report, .. }) => report,
-        Ok(AnalyzeResponse::Job { job_id, .. }) => {
-            match wait_for_job(&state.coordinator, job_id, Duration::from_secs(30)).await {
-                Some(report) => report,
+    let store = state.coordinator.store();
+    let result = async {
+        // Lookup the report card directly first; only pay a redirect-table
+        // round trip when the requested slug itself has no matching report.
+        let lookup = |owner: String, repo: String, ref_name: Option<String>| async move {
+            match ref_name {
+                Some(reference) => {
+                    store
+                        .report_card_at_ref(
+                            RepositoryProvider::GitHub,
+                            &owner,
+                            &repo,
+                            &reference,
+                            ref_kind,
+                        )
+                        .await
+                }
                 None => {
-                    return svg_response(render_pending_for_params(&params), "no-cache, no-store")
+                    store
+                        .latest_report_card(RepositoryProvider::GitHub, &owner, &repo)
+                        .await
                 }
             }
+        };
+        let mut card = lookup(owner.clone(), repo.clone(), ref_name.clone()).await?;
+        if card.is_none() {
+            if let Some((new_owner, new_repo)) = store
+                .redirect_target(RepositoryProvider::GitHub, &owner, &repo)
+                .await?
+            {
+                card = lookup(new_owner, new_repo, ref_name).await?;
+            }
         }
+        let Some(card) = card else {
+            return anyhow::Ok(None);
+        };
+        if let Some(svg) = try_render_from_card(&card, &params) {
+            return Ok(Some(svg));
+        }
+        // Only rare `?lang=<non-top-12>` badges need the full report JSONB.
+        match card.report_id {
+            Some(id) => Ok(store
+                .report(&id)
+                .await?
+                .map(|report| render_for_params(&report, &params))),
+            None => Ok(Some(render_from_stats(
+                &card.total,
+                &card.languages,
+                card.language_count,
+                &params,
+            ))),
+        }
+    }
+    .await;
+    let svg = match result {
+        Ok(Some(svg)) => svg,
+        Ok(None) => return svg_response(render_pending_for_params(&params), "no-cache, no-store"),
         Err(_) => return svg_response(render_error_for_params(&params), "no-cache, no-store"),
     };
-
-    let svg = render_for_params(&report, &params);
     if generation == state.caches.generation() {
         svg_cache.insert(cache_key, svg.clone()).await;
     }
     svg_response(svg, cache)
-}
-
-/// Blocks the badge request until its analysis finishes, or gives up and lets
-/// the caller render the pending badge.
-///
-/// The wait is event-driven: the first status check is immediate (an already
-/// finished job used to cost a mandatory 500ms sleep) and the job's own worker
-/// wakes this task the instant it commits a result, instead of this task
-/// rediscovering it on the next 500ms database poll.
-async fn wait_for_job(
-    coordinator: &AnalysisCoordinator,
-    job_id: Uuid,
-    timeout: Duration,
-) -> Option<Report> {
-    let job = coordinator
-        .await_job(job_id, timeout, |job| job_is_finished(job.status))
-        .await
-        .ok()??;
-    if job.status != JobStatus::Completed {
-        return None;
-    }
-    let report_id = job.report_id?;
-    coordinator.store().report(&report_id).await.ok().flatten()
 }
 
 fn svg_response(body: String, cache_control: &'static str) -> Response {
@@ -327,12 +356,12 @@ fn compact_suffix(val: f64, suffix: char) -> String {
     }
 }
 
-fn render_badge_svg(report: &Report) -> String {
+fn render_badge_stats(total: &LanguageStats) -> String {
     badge_svg(
-        &format_stat(report.total.code),
-        &format_stat(report.total.files),
-        &format_stat(report.total.lines),
-        &format_stat(report.total.comments),
+        &format_stat(total.code),
+        &format_stat(total.files),
+        &format_stat(total.lines),
+        &format_stat(total.comments),
         false,
     )
 }
@@ -351,38 +380,39 @@ fn render_error_svg() -> String {
     badge_svg("\u{2014}", "\u{2014}", "\u{2014}", "\u{2014}", true)
 }
 
-fn render_for_lang(report: &Report, lang: Option<&str>) -> String {
+fn render_for_lang(
+    total: &LanguageStats,
+    languages: &[LanguageReport],
+    lang: Option<&str>,
+) -> String {
     let Some(name) = lang else {
-        return render_badge_svg(report);
+        return render_badge_stats(total);
     };
     let lower = name.to_lowercase();
     let color = language_color(&lower);
-    match report
-        .languages
-        .iter()
-        .find(|l| l.name.to_lowercase() == lower)
-    {
+    match languages.iter().find(|l| l.name.to_lowercase() == lower) {
         Some(lr) => lang_badge_svg(name, &format_stat(lr.stats.code), color),
         None => lang_badge_svg(name, "\u{2014}", "#6e7681"),
     }
 }
 
-fn render_for_params(report: &Report, params: &BadgeParams) -> String {
+fn render_from_stats(
+    total: &LanguageStats,
+    languages: &[LanguageReport],
+    language_count: usize,
+    params: &BadgeParams,
+) -> String {
     if params.lang.is_some() {
-        return render_for_lang(report, params.lang.as_deref());
+        return render_for_lang(total, languages, params.lang.as_deref());
     }
 
     match params.badge_type.as_deref().map(normalize_badge_type) {
-        Some("code") => single_badge_svg("code", &format_stat(report.total.code), "#78ff5b"),
-        Some("lines") => single_badge_svg("lines", &format_stat(report.total.lines), "#58a6ff"),
-        Some("files") => single_badge_svg("files", &format_stat(report.total.files), "#d29922"),
-        Some("comments") => {
-            single_badge_svg("comments", &format_stat(report.total.comments), "#d2a8ff")
-        }
-        Some("languages") => {
-            single_badge_svg("languages", &format_stat(report.languages.len()), "#79c0ff")
-        }
-        Some("top-language") => match report.languages.first() {
+        Some("code") => single_badge_svg("code", &format_stat(total.code), "#78ff5b"),
+        Some("lines") => single_badge_svg("lines", &format_stat(total.lines), "#58a6ff"),
+        Some("files") => single_badge_svg("files", &format_stat(total.files), "#d29922"),
+        Some("comments") => single_badge_svg("comments", &format_stat(total.comments), "#d2a8ff"),
+        Some("languages") => single_badge_svg("languages", &format_stat(language_count), "#79c0ff"),
+        Some("top-language") => match languages.first() {
             Some(language) => {
                 let color = language_color(&language.name.to_lowercase());
                 single_badge_svg("top language", &language.name, color)
@@ -391,11 +421,42 @@ fn render_for_params(report: &Report, params: &BadgeParams) -> String {
         },
         Some("ratio") => single_badge_svg(
             "code share",
-            &format_percent(report.total.code, report.total.lines),
+            &format_percent(total.code, total.lines),
             "#78ff5b",
         ),
-        _ => render_badge_svg(report),
+        _ => render_badge_stats(total),
     }
+}
+
+/// Renders from a projected [`ReportCard`] whenever it has all data required
+/// (every non-`?lang=` badge, every top-12 language badge, and any repo with
+/// <= 12 languages), avoiding a second DB round trip and full JSONB parse.
+fn try_render_from_card(card: &ReportCard, params: &BadgeParams) -> Option<String> {
+    if let Some(lang) = params.lang.as_deref() {
+        let lower = lang.to_lowercase();
+        let found = card
+            .languages
+            .iter()
+            .any(|language| language.name.to_lowercase() == lower);
+        if !found && card.language_count > card.languages.len() {
+            return None;
+        }
+    }
+    Some(render_from_stats(
+        &card.total,
+        &card.languages,
+        card.language_count,
+        params,
+    ))
+}
+
+fn render_for_params(report: &Report, params: &BadgeParams) -> String {
+    render_from_stats(
+        &report.total,
+        &report.languages,
+        report.languages.len(),
+        params,
+    )
 }
 
 fn normalize_badge_type(value: &str) -> &str {
@@ -655,8 +716,7 @@ fn single_badge_svg(label: &str, value: &str, color: &str) -> String {
 /// that needs to *be* an image has to be built server-side.
 ///
 /// Shares its data path with the JSON endpoint at `repo_history::repo_history`
-/// via `ensure_repo_history` — the first request for a repo from either
-/// endpoint triggers the same one-time watch/backfill. Only the star series
+/// via `ensure_repo_history` to read history and register the Star watch. Only the star series
 /// is rendered here; the SLOC series has no SVG badge (it lives on the
 /// interactive report-page chart only).
 pub async fn star_history_badge(
@@ -689,7 +749,7 @@ pub async fn star_history_badge(
         return limited;
     }
 
-    let (history, current_stars, _, _, _, _) =
+    let (_, _, history, current_stars, _, _, _, _) =
         match ensure_repo_history(&state, RepositoryProvider::GitHub, &owner, &repo).await {
             Ok(result) => result,
             Err(_) => {

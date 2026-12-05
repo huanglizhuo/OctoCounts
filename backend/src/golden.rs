@@ -491,6 +491,37 @@ async fn seo_sitemap_matches_golden() {
     let (status, body) = harness.get("/api/seo/sitemap").await;
     assert_eq!(status, StatusCode::OK);
     assert_golden("seo_sitemap.json", &body);
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap();
+    for query in [
+        "view=page&page=1",
+        "view=page&tier=tail&page=1",
+        "view=rotating&day=123",
+        "view=index&repos=rust-lang%2Frust",
+    ] {
+        let (status, view) = harness.get(&format!("/api/seo/sitemap?{query}")).await;
+        assert_eq!(status, StatusCode::OK);
+        let view: serde_json::Value = serde_json::from_str(&view).unwrap();
+        assert_eq!(view["entries"], serde_json::json!([body[1]]));
+        if query.starts_with("view=index") {
+            // The fixture repository has no star count, so it is long tail.
+            assert_eq!(
+                view["shards"],
+                serde_json::json!([{ "tier": "tail", "page": 1, "lastmod": "2024-03-14", "urls": 1 }])
+            );
+        }
+    }
+    // The core shard lists only repositories at or above the star floor.
+    let (status, view) = harness
+        .get("/api/seo/sitemap?view=page&tier=core&page=1")
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let view: serde_json::Value = serde_json::from_str(&view).unwrap();
+    assert_eq!(view["entries"], serde_json::json!([]));
+    // An unknown tier is a client error, never an empty sitemap.
+    let (status, _) = harness
+        .get("/api/seo/sitemap?view=page&tier=other&page=1")
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
     harness.drop_schema().await;
 }
 
@@ -674,6 +705,7 @@ async fn seo_named_aliases_survive_cache_hits_active_jobs_and_renames() {
         .await
         .unwrap();
     let mut reference = crate::models::RepoRef {
+        default_head: false,
         provider: RepositoryProvider::GitHub,
         owner: "octo".into(),
         repo: "aliases".into(),
@@ -689,7 +721,7 @@ async fn seo_named_aliases_survive_cache_hits_active_jobs_and_renames() {
             reference.clone(),
             options.clone(),
             AnalysisSource::Web,
-            false,
+            "interactive",
         )
         .await
         .unwrap_or_else(|error| panic!("{}", error.body().message));
@@ -719,6 +751,35 @@ async fn seo_named_aliases_survive_cache_hits_active_jobs_and_renames() {
     .unwrap();
     assert_eq!(count, 1, "an alias does not create another report");
 
+    // A cached canonical HEAD supplies today's point; browsing or a named tag cannot.
+    assert!(harness
+        .store
+        .sloc_history(reference.provider, "octo", "aliases")
+        .await
+        .unwrap()
+        .is_empty());
+    reference.default_head = true;
+    reference.ref_name = "main".into();
+    for kind in ["lookup", "interactive", "interactive"] {
+        harness
+            .coordinator
+            .submit_resolved(
+                reference.clone(),
+                options.clone(),
+                AnalysisSource::Web,
+                kind,
+            )
+            .await
+            .unwrap_or_else(|e| panic!("{}", e.body().message));
+        let points = harness
+            .store
+            .sloc_history(reference.provider, "octo", "aliases")
+            .await
+            .unwrap();
+        assert_eq!(points.len(), usize::from(kind == "interactive"));
+    }
+    reference.default_head = false;
+
     // Two resolved names join the same pre-existing active commit job.
     reference.commit_sha = "2222222222222222222222222222222222222222".into();
     let (job, _) = harness
@@ -741,7 +802,7 @@ async fn seo_named_aliases_survive_cache_hits_active_jobs_and_renames() {
                 reference.clone(),
                 options.clone(),
                 AnalysisSource::Web,
-                false,
+                "interactive",
             )
             .await
             .unwrap_or_else(|error| panic!("{}", error.body().message));
@@ -804,7 +865,7 @@ async fn seo_named_aliases_survive_cache_hits_active_jobs_and_renames() {
     reference.repo = "renamed-aliases".into();
     let result = harness
         .coordinator
-        .submit_resolved(reference, options, AnalysisSource::Web, false)
+        .submit_resolved(reference, options, AnalysisSource::Web, "interactive")
         .await
         .unwrap_or_else(|error| panic!("{}", error.body().message));
     assert!(matches!(
@@ -986,9 +1047,12 @@ async fn raw_passthrough_matches_the_parsed_path_field_for_field() {
     harness.drop_schema().await;
 }
 
-/// `analysisOptions` has two different defaults depending on whether the key is
-/// absent or merely incomplete, and they disagree on three booleans. Both have to
-/// survive the passthrough.
+/// `analysisOptions` fills must survive the passthrough for every omission
+/// flavour. Since the 2026-11 profile unification both flavours — key absent
+/// and key present but incomplete — fill with the canonical exclusion set;
+/// before, the incomplete flavour filled `true` while the absent one filled
+/// `false`. Either way the passthrough must agree with what deserializing
+/// into `Report` and re-serializing would produce.
 #[tokio::test]
 async fn passthrough_fills_both_flavours_of_analysis_options_default() {
     let Some(harness) = harness().await else {
@@ -997,18 +1061,17 @@ async fn passthrough_fills_both_flavours_of_analysis_options_default() {
 
     let cases = [
         // Key absent: Report's field-level default runs AnalysisOptions::default().
-        ("report-options-absent", "", false),
+        ("report-options-absent", ""),
         // Key present but empty: AnalysisOptions' own field defaults apply.
-        ("report-options-empty", r#""analysisOptions": {},"#, true),
+        ("report-options-empty", r#""analysisOptions": {},"#),
         // Key present and partial: only the missing fields get defaults.
         (
             "report-options-partial",
             r#""analysisOptions": {"includeDocs": false, "profile": "source-only"},"#,
-            true,
         ),
     ];
 
-    for (index, (id, options, defaults_are_true)) in cases.into_iter().enumerate() {
+    for (index, (id, options)) in cases.into_iter().enumerate() {
         harness
             .store
             .insert_raw_report(
@@ -1051,8 +1114,8 @@ async fn passthrough_fills_both_flavours_of_analysis_options_default() {
         );
         assert_eq!(
             value["analysisOptions"]["includeTests"],
-            serde_json::Value::Bool(defaults_are_true),
-            "{id}: an absent key defaults to false, a present one to true",
+            serde_json::Value::Bool(false),
+            "{id}: every omission flavour fills the canonical exclusion set",
         );
         assert_eq!(value["analysisKey"], "");
         assert_eq!(value["repository"]["provider"], "github");

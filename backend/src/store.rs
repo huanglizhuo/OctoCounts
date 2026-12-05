@@ -56,6 +56,10 @@ macro_rules! card_projection {
 /// backfill's final) analysis of HEAD. Every other source is always eligible.
 ///
 /// The argument is the `reports` table alias (or name) in the host query.
+///
+/// This form looks the newest live snapshot up once *per candidate row*, which
+/// is right for a query that reaches a handful of rows. A query that visits a
+/// large share of the table must use [`latest_eligible_hashed!`] instead.
 macro_rules! latest_eligible {
     ($t:literal) => {
         concat!(
@@ -74,6 +78,117 @@ macro_rules! latest_eligible {
             $t,
             ".repo AND s.superseded_at IS NULL ",
             "ORDER BY s.snapshot_date DESC LIMIT 1))"
+        )
+    };
+}
+
+/// The set the hashed form of [`latest_eligible!`] tests against: every
+/// repository's newest live SLOC snapshot, built once per query. It must be
+/// the first CTE of the host query (`WITH `, this macro, then either another
+/// CTE or the main `SELECT`). The one-argument form restricts the set to one
+/// provider, for a host query that only lists that provider; the argument may
+/// be a bind such as `"$1"`.
+macro_rules! live_snapshots_cte {
+    ($provider:literal) => {
+        concat!(
+            "live_snapshots AS MATERIALIZED (",
+            "SELECT DISTINCT ON (provider, owner, repo) provider, owner, repo, commit_sha ",
+            "FROM sloc_snapshots WHERE superseded_at IS NULL AND provider = ",
+            $provider,
+            " ORDER BY provider, owner, repo, snapshot_date DESC)"
+        )
+    };
+    () => {
+        concat!(
+            "live_snapshots AS MATERIALIZED (",
+            "SELECT DISTINCT ON (provider, owner, repo) provider, owner, repo, commit_sha ",
+            "FROM sloc_snapshots WHERE superseded_at IS NULL",
+            " ORDER BY provider, owner, repo, snapshot_date DESC)"
+        )
+    };
+}
+
+/// [`latest_eligible!`] for a query that visits many `reports` rows: the
+/// cleanup pass and the compare-sitemap existence check. The public lists and
+/// the sitemap read the same rows through [`eligible_reports!`] instead.
+///
+/// Same test, answered from a set built once by [`live_snapshots_cte!`] and
+/// hashed by the planner. The correlated form runs its snapshot subquery once
+/// per candidate row, which on the production corpus (260k reports) cost 6-8 s
+/// per query, more than the edge's upstream budget: every cold leaderboard
+/// answered 503. Both forms select the same rows, because `sloc_snapshots` is
+/// unique per `(provider, owner, repo, snapshot_date)`, so "the newest live
+/// snapshot" is one well-defined row however it is found.
+///
+/// The argument is the `reports` table alias (or name) in the host query.
+macro_rules! latest_eligible_hashed {
+    ($t:literal) => {
+        concat!(
+            "(",
+            $t,
+            ".source <> 'sloc_backfill' OR (",
+            $t,
+            ".provider, ",
+            $t,
+            ".owner, ",
+            $t,
+            ".repo, ",
+            $t,
+            ".commit_sha) IN (",
+            "SELECT provider, owner, repo, commit_sha FROM live_snapshots))"
+        )
+    };
+}
+
+/// The canonical-options rows [`latest_eligible_hashed!`] admits, as a derived
+/// table to select `FROM ... reports`. Same rows, without the full pass.
+///
+/// Nine in ten `reports` rows are SLOC-history samples, and almost none of
+/// them is eligible, yet the hashed test still visited every one: about a
+/// second per public list, sitemap or related lookup on the production corpus
+/// (265k rows, 12k repositories). Eligible rows come in two kinds, so each is
+/// read from its own partial index instead:
+///
+/// * every source but the sampler, always eligible (`idx_reports_public_latest`,
+///   about 7% of the table, carrying every column these queries read);
+/// * sampler rows whose commit is the repository's newest live snapshot
+///   (`idx_reports_sampler_commit`, probed once per `live_snapshots` row).
+///
+/// `live_snapshots` holds one row per repository, so the join adds no
+/// duplicates and the union is exactly the hashed test's set. Requires
+/// [`live_snapshots_cte!`] as the host query's first CTE; the one-argument
+/// form restricts the always-eligible half to one provider and must match
+/// that CTE's provider (the sampler half follows the CTE).
+macro_rules! eligible_reports {
+    ($provider:literal) => {
+        concat!(
+            "(SELECT id, provider, owner, repo, created_at, top_language, primary_language, ",
+            "total_code, total_lines, total_files, stars, access_count, last_accessed_at ",
+            "FROM reports WHERE options_canonical AND source <> 'sloc_backfill' AND provider = ",
+            $provider,
+            " UNION ALL ",
+            eligible_reports!(@sampler),
+            ")"
+        )
+    };
+    () => {
+        concat!(
+            "(SELECT id, provider, owner, repo, created_at, top_language, primary_language, ",
+            "total_code, total_lines, total_files, stars, access_count, last_accessed_at ",
+            "FROM reports WHERE options_canonical AND source <> 'sloc_backfill'",
+            " UNION ALL ",
+            eligible_reports!(@sampler),
+            ")"
+        )
+    };
+    (@sampler) => {
+        concat!(
+            "SELECT r.id, r.provider, r.owner, r.repo, r.created_at, r.top_language, ",
+            "r.primary_language, r.total_code, r.total_lines, r.total_files, r.stars, ",
+            "r.access_count, r.last_accessed_at ",
+            "FROM live_snapshots s JOIN reports r ON r.provider = s.provider ",
+            "AND r.owner = s.owner AND r.repo = s.repo AND r.commit_sha = s.commit_sha ",
+            "WHERE r.options_canonical AND r.source = 'sloc_backfill'"
         )
     };
 }
@@ -115,6 +230,52 @@ fn canonical_options_json() -> &'static str {
         serde_json::to_string(&AnalysisOptions::canonical()).expect("options serialize")
     })
     .as_str()
+}
+
+/// The data and prose formats by tokei name, as a quoted SQL text-array
+/// literal (`'{"AsciiDoc","PO File",...}'`). Elements are double-quoted so a
+/// name with a space parses as one element.
+/// The trigger and backfill skip them when naming a report's primary
+/// programming language, the same rule `primaryLanguagePhrase` applies on the
+/// site: a lockfile-heavy TypeScript library is a TypeScript repository.
+fn data_language_array_sql() -> &'static str {
+    static LITERAL: OnceLock<String> = OnceLock::new();
+    LITERAL
+        .get_or_init(|| {
+            format!(
+                "'{{{}}}'",
+                crate::seo::DATA_AND_PROSE_LANGUAGES
+                    .iter()
+                    .map(|name| format!("\"{}\"", name.replace('"', "\"\"")))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            )
+        })
+        .as_str()
+}
+
+/// SQL for the `stars` column: the star count stored in the report body when
+/// it is a non-negative integer, NULL for anything else. The regular
+/// expression guards the cast, so a malformed value cannot fail a write.
+fn stars_sql(body: &str) -> String {
+    format!(
+        "CASE WHEN {body}->'repository'->>'stars' ~ '^[0-9]+$' THEN ({body}->'repository'->>'stars')::bigint ELSE NULL END"
+    )
+}
+
+/// SQL for the `primary_language` column: the report's largest programming
+/// language by code lines, skipping data and prose formats, with the name as
+/// the tie-break so equal counts resolve the same way on every write. NULL
+/// when the report counted no programming language at all.
+fn primary_language_sql(body: &str) -> String {
+    format!(
+        "(SELECT entry->>'name' FROM jsonb_array_elements(COALESCE({body}->'languages', '[]'::jsonb)) AS t(entry) \
+         WHERE entry->>'name' IS NOT NULL AND entry->'stats'->>'code' ~ '^[0-9]+$' \
+         AND (entry->'stats'->>'code')::bigint > 0 AND entry->>'name' <> ALL({formats}::text[]) \
+         ORDER BY (entry->'stats'->>'code')::bigint DESC, entry->>'name' LIMIT 1)",
+        body = body,
+        formats = data_language_array_sql()
+    )
 }
 
 #[derive(Clone)]
@@ -393,6 +554,25 @@ impl Store {
                     ADD CONSTRAINT jobs_status_valid
                     CHECK (status IN ('queued', 'running', 'completed', 'failed'));
                 END IF;
+
+                -- Pairs each status with the payload a job in that status
+                -- carries, so no write can strand a completed row without its
+                -- report or attach an error to a non-terminal one. NOT VALID:
+                -- rows written before this rule (including by an old binary
+                -- mid-deploy) are left untouched; every new write is checked.
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM pg_constraint
+                    WHERE conname = 'jobs_status_payload_valid'
+                    AND connamespace = current_schema()::regnamespace
+                ) THEN
+                    ALTER TABLE jobs
+                    ADD CONSTRAINT jobs_status_payload_valid CHECK (
+                        (status = 'completed' AND report_id IS NOT NULL AND error IS NULL)
+                        OR (status = 'failed' AND report_id IS NULL AND error IS NOT NULL)
+                        OR (status IN ('queued', 'running') AND report_id IS NULL AND error IS NULL)
+                    ) NOT VALID;
+                END IF;
             END $$;
             "#,
         )
@@ -496,6 +676,29 @@ impl Store {
             .execute(&self.pool).await?;
         sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_canonical_latest_cover ON reports(provider,owner,repo,created_at DESC) INCLUDE(source,commit_sha,top_language,total_code,total_lines) WHERE options_canonical")
             .execute(&self.pool).await?;
+        // The two halves of `eligible_reports!`, each carrying every column
+        // those queries read so both answer with index-only scans. Without the
+        // columns the planner probed the sampler half through
+        // idx_reports_canonical_latest_cover instead, filtering a repository's
+        // whole history (about 20 rows) per probe.
+        sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_public_latest ON reports(provider,owner,repo,created_at DESC) INCLUDE(id,top_language,primary_language,total_code,total_lines,total_files,stars,access_count,last_accessed_at) WHERE options_canonical AND source <> 'sloc_backfill'")
+            .execute(&self.pool).await?;
+        sqlx::query("CREATE INDEX IF NOT EXISTS idx_reports_sampler_commit ON reports(provider,owner,repo,commit_sha) INCLUDE(id,created_at,top_language,primary_language,total_code,total_lines,total_files,stars,access_count,last_accessed_at) WHERE options_canonical AND source = 'sloc_backfill'")
+            .execute(&self.pool).await?;
+        // `live_snapshots` holds one row per repository. Per-column statistics
+        // put that at 19k for 12k repositories, enough for the planner to
+        // prefer scanning the whole sampler index (240k rows) over probing it
+        // once per repository; the multi-column count corrects the estimate.
+        sqlx::query("CREATE STATISTICS IF NOT EXISTS sloc_snapshots_repo_ndistinct (ndistinct) ON provider, owner, repo FROM sloc_snapshots")
+            .execute(&self.pool).await?;
+        // `live_snapshots` is an index-only scan of the live snapshots, which
+        // falls back to the heap on pages the visibility map has not marked
+        // all-visible. At the default 20% threshold the table went a week
+        // between vacuums with two thirds of its pages unmarked (98k of the
+        // 166k live rows read from the heap, November 2026). The table is
+        // small, so vacuuming it often is cheap.
+        sqlx::query("ALTER TABLE sloc_snapshots SET (autovacuum_vacuum_scale_factor = 0.02, autovacuum_vacuum_insert_scale_factor = 0.02)")
+            .execute(&self.pool).await?;
         crate::edge_cache::migrate(&self.pool).await?;
         Ok(())
     }
@@ -596,17 +799,29 @@ impl Store {
     /// function of `body` for every writer): it is the boolean behind
     /// [`canonical_options_sql!`], computed as strict jsonb equality of
     /// `body->'analysisOptions'` against the canonical options JSON. Strict
-    /// equality is the right comparison because a *partial* options object
-    /// deserializes with serde's field-level `default_true` toggles — anything
-    /// the writer omitted counts as included, which is a different measurement —
-    /// and the legacy NULL shape (rows predating option tracking, written by an
-    /// analyzer with no doc/test/generated filtering) is the all-inclusive set
-    /// in everything but spelling. Both therefore land on `false`, which is the
-    /// `COALESCE`'s doing: `NULL = jsonb` is SQL NULL, and a NULL guard would
-    /// behave identically in a `WHERE` clause, but an explicit `false` keeps the
-    /// column honest for ad-hoc inspection.
+    /// equality is the right comparison because anything other than the exact
+    /// canonical value set is a different measurement: a *partial* options
+    /// object was written by the pre-toggle analyzer, which counted docs,
+    /// tests and generated files, and the legacy NULL shape (rows predating
+    /// option tracking) is the all-inclusive set in everything but spelling.
+    /// Both therefore land on `false`, which is the `COALESCE`'s doing:
+    /// `NULL = jsonb` is SQL NULL, and a NULL guard would behave identically
+    /// in a `WHERE` clause, but an explicit `false` keeps the column honest
+    /// for ad-hoc inspection. (Since the 2026-11 unification a *request* that
+    /// omits the toggles deserializes to the canonical set — that path stores
+    /// complete options and stays canonical; the strict comparison above only
+    /// ever sees complete JSON.) This trigger is the real guard that keeps
+    /// pre-toggle all-inclusive rows out of the canonical SEO selection, even
+    /// though the read projection echoes them with the canonical spelling.
     async fn migrate_report_stat_columns(&self) -> anyhow::Result<()> {
         // Nullable, no default: a metadata-only change, no table rewrite.
+        // `stars` and `primary_language` are the 2026-11-24 popularity columns:
+        // the GitHub star count observed at analysis time, and the report's
+        // largest programming language. Both rank public collections (stars
+        // for /popular, the language for the per-language leaderboards), so
+        // they are materialized rather than detoasted per request. NULL means
+        // unknown: a report stored without a star count, or one with no
+        // programming language at all.
         sqlx::query(
             r#"
             ALTER TABLE reports
@@ -615,7 +830,9 @@ impl Store {
                 ADD COLUMN IF NOT EXISTS total_files BIGINT,
                 ADD COLUMN IF NOT EXISTS language_count INT,
                 ADD COLUMN IF NOT EXISTS top_language TEXT,
-                ADD COLUMN IF NOT EXISTS options_canonical BOOLEAN
+                ADD COLUMN IF NOT EXISTS options_canonical BOOLEAN,
+                ADD COLUMN IF NOT EXISTS stars BIGINT,
+                ADD COLUMN IF NOT EXISTS primary_language TEXT
             "#,
         )
         .execute(&self.pool)
@@ -637,14 +854,18 @@ impl Store {
                 NEW.language_count := COALESCE(jsonb_array_length(NEW.body->'languages'), 0);
                 NEW.top_language := NEW.body->'languages'->0->>'name';
                 NEW.options_canonical := COALESCE(
-                    (NEW.body->'analysisOptions') = '{}'::jsonb,
+                    (NEW.body->'analysisOptions') = '{canonical}'::jsonb,
                     false
                 );
+                NEW.stars := {stars};
+                NEW.primary_language := {primary};
                 RETURN NEW;
             END;
             $$ LANGUAGE plpgsql
             "#,
-            canonical_options_json()
+            canonical = canonical_options_json(),
+            stars = stars_sql("NEW.body"),
+            primary = primary_language_sql("NEW.body")
         );
         sqlx::query(&trigger_body).execute(&self.pool).await?;
 
@@ -663,6 +884,7 @@ impl Store {
 
         self.backfill_report_stats().await?;
         self.backfill_options_canonical().await?;
+        self.backfill_popularity_columns().await?;
 
         // The SEO-latest lookup matches the key case-insensitively (GitHub
         // treats slug casing as the same repository) and only over canonical
@@ -728,6 +950,74 @@ impl Store {
             "options_canonical backfill hit its batch cap; the next migrate() will resume it"
         );
         Ok(total)
+    }
+
+    /// Fills `stars` and `primary_language` for canonical rows the trigger
+    /// never filled: those that predate the columns, and those an older
+    /// binary wrote while a deploy was in flight.
+    ///
+    /// Only rows where a column is still NULL are visited, which keeps the
+    /// pass short enough to run at every startup. Since v0.7.48 the trigger
+    /// fills both for every row written, so what is left is about 2% of the
+    /// canonical rows on the production corpus; visiting all of them instead
+    /// took 256 batches and 345 s on every deploy.
+    ///
+    /// Only canonical rows can matter: every other row can never stand as its
+    /// repository's public report, so its copy of these columns is never read.
+    ///
+    /// A NULL is not proof that a row was never visited: both columns
+    /// legitimately stay NULL (a report stored without a star count, or one
+    /// with no programming language), so such a row is selected again each
+    /// time. The walk is keyset-paginated on `id` and the cursor advances past
+    /// every selected row whether or not its values changed, so it always
+    /// ends. Neither trigger fires: this statement does not touch `body`, and
+    /// the cache-purge trigger watches identity columns only.
+    async fn backfill_popularity_columns(&self) -> anyhow::Result<u64> {
+        const BATCH: i64 = 1_000;
+
+        let mut cursor = String::new();
+        let mut total = 0_u64;
+        loop {
+            let sql = format!(
+                r#"
+                UPDATE reports
+                SET stars = {stars},
+                    primary_language = {primary}
+                WHERE id IN (
+                    SELECT id FROM reports
+                    WHERE options_canonical
+                      AND (stars IS NULL OR primary_language IS NULL)
+                      AND id > $1
+                    ORDER BY id
+                    LIMIT $2
+                )
+                RETURNING id
+                "#,
+                stars = stars_sql("body"),
+                primary = primary_language_sql("body")
+            );
+            let rows = sqlx::query(&sql)
+                .bind(&cursor)
+                .bind(BATCH)
+                .fetch_all(&self.pool)
+                .await?;
+            if rows.is_empty() {
+                return Ok(total);
+            }
+            total += rows.len() as u64;
+            // Every selected row is returned, but `RETURNING` follows the
+            // statement's own row order, not the selection's `ORDER BY id`: a
+            // row that stays NULL must not be selected again by the next batch
+            // because it happened to come back last, so the cursor is the
+            // largest id of the batch.
+            cursor = rows
+                .iter()
+                .map(|row| row.try_get::<String, _>("id"))
+                .collect::<Result<Vec<_>, sqlx::Error>>()?
+                .into_iter()
+                .max()
+                .unwrap_or_default();
+        }
     }
 
     /// Fills the materialized columns for rows that predate them, one bounded
@@ -1924,13 +2214,44 @@ impl Store {
         source: &str,
         languages: Option<std::collections::BTreeMap<String, i64>>,
     ) -> anyhow::Result<()> {
+        self.write_sloc_snapshot(
+            provider,
+            owner,
+            repo,
+            date,
+            total_lines,
+            commit_sha,
+            source,
+            languages,
+            None,
+        )
+        .await
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) async fn write_sloc_snapshot(
+        &self,
+        provider: RepositoryProvider,
+        owner: &str,
+        repo: &str,
+        date: NaiveDate,
+        total_lines: i64,
+        commit_sha: &str,
+        source: &str,
+        languages: Option<std::collections::BTreeMap<String, i64>>,
+        observed_branch: Option<&str>,
+    ) -> anyhow::Result<()> {
         let languages_json = languages
             .map(|languages| serde_json::to_string(&languages))
             .transpose()?;
         sqlx::query(
             r#"
             INSERT INTO sloc_snapshots (provider, owner, repo, snapshot_date, total_lines, commit_sha, source, languages)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+            SELECT $1, $2, $3, $4, $5, $6, $7, $8
+            WHERE $9::text IS NULL OR EXISTS (
+                SELECT 1 FROM repository_refs WHERE provider = $1 AND owner = lower($2)
+                  AND repo = lower($3) AND ref_name = $9 AND commit_sha = $6 FOR SHARE
+            )
             ON CONFLICT (provider, owner, repo, snapshot_date)
             DO UPDATE SET
                 total_lines = EXCLUDED.total_lines,
@@ -1948,6 +2269,7 @@ impl Store {
         .bind(commit_sha)
         .bind(source)
         .bind(languages_json)
+        .bind(observed_branch)
         .execute(&self.pool)
         .await?;
 
@@ -2038,6 +2360,7 @@ impl Store {
     /// Repos whose SLOC backfill has completed at least once — the forward
     /// sampler's work list. Repos still mid-backfill are excluded on purpose:
     /// their freshness is the backfill's job until it finishes.
+    #[cfg(test)]
     pub async fn watched_sloc_repos(
         &self,
     ) -> anyhow::Result<Vec<(RepositoryProvider, String, String)>> {
@@ -2290,6 +2613,7 @@ impl Store {
         self.fetch_throttled_report_body(sql, id).await
     }
 
+    #[cfg(test)]
     pub async fn latest_report(
         &self,
         provider: RepositoryProvider,
@@ -2318,6 +2642,62 @@ impl Store {
             .transpose()?
             .map(|body| Ok(serde_json::from_str(&body)?))
             .transpose()
+    }
+
+    /// Lightweight projection for `/og/*` share cards: exact same row selection
+    /// as [`Store::latest_report`], reading only the header fields, totals, and
+    /// top 5 languages instead of shipping and parsing the full JSONB body.
+    pub async fn latest_og_summary(
+        &self,
+        provider: RepositoryProvider,
+        owner: &str,
+        repo: &str,
+    ) -> anyhow::Result<Option<OgReportSummary>> {
+        let row = sqlx::query(concat!(
+            r#"
+            SELECT
+                r.owner AS owner,
+                r.repo AS repo,
+                r.body->>'refName' AS ref_name,
+                r.body->>'commitSha' AS commit_sha,
+                r.body->>'durationMs' AS duration_ms,
+                (r.body->'total')::text AS total,
+                COALESCE((
+                    SELECT jsonb_agg(entry ORDER BY idx)
+                    FROM jsonb_array_elements(r.body->'languages')
+                         WITH ORDINALITY AS elements(entry, idx)
+                    WHERE idx <= 5
+                ), '[]'::jsonb)::text AS languages
+            FROM reports r
+            WHERE r.provider = $1 AND r.owner = $2 AND r.repo = $3
+              AND "#,
+            latest_eligible!("r"),
+            r#"
+            ORDER BY r.created_at DESC
+            LIMIT 1
+            "#
+        ))
+        .bind(provider_to_str(&provider))
+        .bind(owner)
+        .bind(repo)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        row.map(|row| {
+            let duration_ms: String = row.try_get("duration_ms")?;
+            let total: String = row.try_get("total")?;
+            let languages: String = row.try_get("languages")?;
+            Ok(OgReportSummary {
+                owner: row.try_get("owner")?,
+                repo: row.try_get("repo")?,
+                ref_name: row.try_get("ref_name")?,
+                commit_sha: row.try_get("commit_sha")?,
+                duration_ms: duration_ms.parse()?,
+                total: serde_json::from_str(&total)?,
+                languages: serde_json::from_str(&languages)?,
+            })
+        })
+        .transpose()
     }
 
     /// The newest canonical report for one repository, projected as a
@@ -2455,28 +2835,169 @@ impl Store {
             .await
     }
 
-    /// Repositories similar to a given one, for the "similar repositories"
-    /// interlinking module on report pages.
+    /// The per-language leaderboard index. A repository belongs to the
+    /// language that is its primary programming language (the report's largest
+    /// programming language by code lines), and only its newest canonical
+    /// report counts, the same row every public list draws from. For each
+    /// language: how many repositories and how many code lines they hold.
+    /// Languages with fewer than `min_repositories` are left out, so a
+    /// language page is never a list of two projects.
+    pub async fn language_index(
+        &self,
+        min_files: i64,
+        min_repositories: i64,
+    ) -> anyhow::Result<Vec<LanguageStat>> {
+        let rows = sqlx::query(concat!(
+            "WITH ",
+            live_snapshots_cte!("'github'"),
+            ",
+            per_repository AS (",
+            r#"
+                SELECT DISTINCT ON (provider, owner, repo)
+                    total_files, total_code, total_lines, primary_language
+                FROM "#,
+            eligible_reports!("'github'"),
+            r#" reports
+                ORDER BY provider, owner, repo, created_at DESC, id
+            )
+            SELECT primary_language AS language,
+                   COUNT(*) AS repositories,
+                   COALESCE(SUM(total_code), 0)::bigint AS code,
+                   COALESCE(SUM(total_lines), 0)::bigint AS lines
+            FROM per_repository
+            WHERE total_files >= $1 AND primary_language IS NOT NULL
+            GROUP BY primary_language
+            HAVING COUNT(*) >= $2
+            ORDER BY code DESC, language
+            "#
+        ))
+        .bind(min_files)
+        .bind(min_repositories)
+        .fetch_all(&self.pool)
+        .await?;
+
+        rows.into_iter()
+            .map(|row| {
+                Ok(LanguageStat {
+                    language: row.try_get("language")?,
+                    repositories: row.try_get("repositories")?,
+                    code: row.try_get("code")?,
+                    lines: row.try_get("lines")?,
+                })
+            })
+            .collect()
+    }
+
+    /// The largest repositories whose primary language is `language`, by code
+    /// lines. The leaderboard reads materialized columns; only the surviving
+    /// rows are joined back for their generation date.
+    pub async fn language_reports(
+        &self,
+        language: &str,
+        min_files: i64,
+        limit: i64,
+    ) -> anyhow::Result<Vec<LanguageReportRow>> {
+        let rows = sqlx::query(concat!(
+            "WITH ",
+            live_snapshots_cte!("'github'"),
+            ",
+            per_repository AS (",
+            r#"
+                SELECT DISTINCT ON (provider, owner, repo)
+                    id, owner, repo, total_files, total_code, total_lines, stars, top_language
+                FROM "#,
+            eligible_reports!("'github'"),
+            r#" reports
+                WHERE primary_language = $3
+                ORDER BY provider, owner, repo, created_at DESC, id
+            )
+            SELECT
+                p.owner AS owner,
+                p.repo AS repo,
+                p.total_files AS total_files,
+                p.total_lines AS total_lines,
+                p.total_code AS total_code,
+                p.stars AS stars,
+                p.top_language AS top_language,
+                COALESCE(rl.code, 0) AS language_code,
+                r.body->>'generatedAt' AS generated_at
+            FROM per_repository p
+            JOIN reports r ON r.id = p.id
+            LEFT JOIN report_languages rl ON rl.report_id = p.id AND rl.language = $3
+            WHERE p.total_files >= $1
+            ORDER BY p.total_code DESC, p.owner, p.repo
+            LIMIT $2
+            "#
+        ))
+        .bind(min_files)
+        .bind(limit.clamp(1, LANGUAGE_LEADERBOARD_LIMIT))
+        .bind(language)
+        .fetch_all(&self.pool)
+        .await?;
+
+        rows.into_iter()
+            .map(|row| {
+                Ok(LanguageReportRow {
+                    owner: row.try_get("owner")?,
+                    repo: row.try_get("repo")?,
+                    total_files: row.try_get("total_files")?,
+                    total_lines: row.try_get("total_lines")?,
+                    total_code: row.try_get("total_code")?,
+                    language_code: row.try_get("language_code")?,
+                    stars: row.try_get("stars")?,
+                    top_language: row.try_get("top_language")?,
+                    generated_at: row.try_get("generated_at")?,
+                })
+            })
+            .collect()
+    }
+
+    /// Every repository's newest eligible canonical report for one provider,
+    /// narrowed to what [`rank_related`] reads: the candidate pool of the
+    /// "similar repositories" module.
     ///
-    /// Similarity is deterministic: same top language first, then closest
-    /// total code size, then largest, newest, and finally owner/repo name so
-    /// ties never reorder between requests. When the repository itself has no
-    /// top language (or no size), the ranking degrades to that same order
-    /// rather than returning nothing. The query reads only the materialized
-    /// stat columns -- no report bodies are detoasted.
-    ///
-    /// Quality guards against the failure modes seen on real data:
-    /// - Self-exclusion is case-insensitive (`Facebook/React` vs
-    ///   `facebook/react` are the same repository as far as GitHub is
-    ///   concerned).
-    /// - Mirrors and renamed copies of the source repo carry an identical
-    ///   `(total_code, total_lines)` signature and are excluded outright.
-    /// - More generally, at most one repository survives per distinct
-    ///   `(total_code, total_lines)` signature: several repos of exactly the
-    ///   same size add link-farm noise, not variety.
-    /// - Size distance is relative (`|ln(code) - ln(source)|`) so a
-    ///   1k-line source is not recommended a 300k-line monolith just because
-    ///   the absolute difference to some tiny repo happened to be smaller.
+    /// The pool is the same for every source repository, so the handler
+    /// builds it once per cache generation and ranks each request in memory.
+    /// Ranking in SQL rebuilt it for every report page, about a second each
+    /// on the production corpus, and the edge only waits a second for it.
+    pub async fn related_candidates(
+        &self,
+        provider: RepositoryProvider,
+    ) -> anyhow::Result<Vec<RelatedCandidate>> {
+        let rows = sqlx::query(concat!(
+            "WITH ",
+            live_snapshots_cte!("$1"),
+            r#"
+            SELECT DISTINCT ON (provider, owner, repo)
+                owner, repo, top_language, total_code, total_lines, created_at
+            FROM "#,
+            eligible_reports!("$1"),
+            // `id` settles a same-microsecond tie the way every other list
+            // does, and keeps the probe on the sampler index, which carries it.
+            r#" reports
+            ORDER BY provider, owner, repo, created_at DESC, id
+            "#
+        ))
+        .bind(provider_to_str(&provider))
+        .fetch_all(&self.pool)
+        .await?;
+
+        rows.into_iter()
+            .map(|row| {
+                Ok(RelatedCandidate {
+                    owner: row.try_get("owner")?,
+                    repo: row.try_get("repo")?,
+                    top_language: row.try_get("top_language")?,
+                    total_code: row.try_get("total_code")?,
+                    total_lines: row.try_get("total_lines")?,
+                    created_at: row.try_get("created_at")?,
+                })
+            })
+            .collect()
+    }
+
+    /// [`rank_related`] over a freshly read pool; the handler caches the pool.
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub async fn related_reports(
         &self,
@@ -2488,89 +3009,17 @@ impl Store {
         total_lines: i64,
         limit: i64,
     ) -> anyhow::Result<Vec<RelatedReportRow>> {
-        let rows = sqlx::query(concat!(
-            r#"
-            SELECT
-                deduped.provider AS provider,
-                deduped.owner AS owner,
-                deduped.repo AS repo,
-                deduped.top_language AS top_language,
-                deduped.total_code AS total_code,
-                deduped.total_lines AS total_lines
-            FROM (
-                -- One row per distinct size signature: `DISTINCT ON` keeps the
-                -- first row of each (total_code, total_lines) group under the
-                -- relevance ordering, so the surviving representative is
-                -- deterministic.
-                SELECT DISTINCT ON (filtered.total_code, filtered.total_lines)
-                    filtered.provider, filtered.owner, filtered.repo,
-                    filtered.top_language, filtered.total_code,
-                    filtered.total_lines, filtered.created_at
-                FROM (
-                    SELECT DISTINCT ON (provider, owner, repo)
-                        provider, owner, repo, top_language, total_code, total_lines, created_at
-                    FROM reports
-                    WHERE provider = $1
-                      AND "#,
-            canonical_options_sql!("reports"),
-            r#"
-                      AND "#,
-            // Build the latest live snapshot set once, rather than per history row.
-            "(reports.source <> 'sloc_backfill' OR (reports.provider, reports.owner, reports.repo, reports.commit_sha) IN (SELECT DISTINCT ON (provider, owner, repo) provider, owner, repo, commit_sha FROM sloc_snapshots WHERE superseded_at IS NULL AND provider = $1 ORDER BY provider, owner, repo, snapshot_date DESC))",
-            r#"
-                    ORDER BY provider, owner, repo, created_at DESC
-                ) filtered
-                WHERE NOT (lower(filtered.owner) = lower($2) AND lower(filtered.repo) = lower($3))
-                  -- NULL-safe mirror exclusion: rows with an unknown size
-                  -- signature stay eligible, only exact matches on BOTH
-                  -- columns are dropped.
-                  AND (filtered.total_code IS DISTINCT FROM $5
-                       OR filtered.total_lines IS DISTINCT FROM $6)
-                ORDER BY filtered.total_code, filtered.total_lines,
-                    COALESCE(filtered.top_language = $4, false) DESC,
-                    ABS(ln(GREATEST(COALESCE(filtered.total_code, 0), 1)::float8)
-                        - ln(GREATEST($5, 1)::float8)) ASC,
-                    filtered.total_lines DESC NULLS LAST,
-                    filtered.created_at DESC,
-                    filtered.owner ASC,
-                    filtered.repo ASC
-            ) deduped
-            ORDER BY
-                COALESCE(deduped.top_language = $4, false) DESC,
-                ABS(ln(GREATEST(COALESCE(deduped.total_code, 0), 1)::float8)
-                    - ln(GREATEST($5, 1)::float8)) ASC,
-                deduped.total_lines DESC NULLS LAST,
-                deduped.created_at DESC,
-                deduped.owner ASC,
-                deduped.repo ASC
-            LIMIT $7
-            "#
+        let candidates = self.related_candidates(provider).await?;
+        Ok(rank_related(
+            &candidates,
+            provider,
+            owner,
+            repo,
+            top_language,
+            total_code,
+            total_lines,
+            limit,
         ))
-        .bind(provider_to_str(&provider))
-        .bind(owner)
-        .bind(repo)
-        .bind(top_language)
-        .bind(total_code)
-        .bind(total_lines)
-        .bind(limit.clamp(1, 24))
-        .fetch_all(&self.pool)
-        .await?;
-
-        rows.into_iter()
-            .map(|row| {
-                let provider: String = row.try_get("provider")?;
-                Ok(RelatedReportRow {
-                    provider: provider_from_str(&provider).ok_or_else(|| {
-                        anyhow::anyhow!("unknown provider in database: {provider}")
-                    })?,
-                    owner: row.try_get("owner")?,
-                    repo: row.try_get("repo")?,
-                    top_language: row.try_get("top_language")?,
-                    total_code: row.try_get("total_code")?,
-                    total_lines: row.try_get("total_lines")?,
-                })
-            })
-            .collect()
     }
 
     /// Which of the requested provider/owner/repo pairs have at least one
@@ -2596,33 +3045,33 @@ impl Store {
             return Ok(Vec::new());
         }
 
-        let mut sql = String::from("WITH wanted(provider, owner, repo) AS (VALUES ");
-        for index in 0..wanted.len() {
-            if index > 0 {
-                sql.push_str(", ");
-            }
-            let base = index * 3 + 1;
-            sql.push_str(&format!(
-                "(${base}::text, ${}::text, ${}::text)",
-                base + 1,
-                base + 2
-            ));
-        }
-        sql.push_str(
-            ") SELECT DISTINCT w.provider, w.owner, w.repo \
-             FROM wanted w \
-             JOIN reports r ON r.provider = w.provider AND r.owner = w.owner AND r.repo = w.repo \
-             WHERE ",
-        );
-        sql.push_str(canonical_options_sql!("r"));
-        sql.push_str(" AND ");
-        sql.push_str(latest_eligible!("r"));
+        let providers: Vec<&str> = wanted
+            .iter()
+            .map(|(provider, _, _)| provider_to_str(provider))
+            .collect();
+        let owners: Vec<&str> = wanted.iter().map(|(_, owner, _)| owner.as_str()).collect();
+        let repos: Vec<&str> = wanted.iter().map(|(_, _, repo)| repo.as_str()).collect();
 
-        let mut query = sqlx::query(&sql);
-        for (provider, owner, repo) in wanted {
-            query = query.bind(provider_to_str(provider)).bind(owner).bind(repo);
-        }
-        let rows = query.fetch_all(&self.pool).await?;
+        let rows = sqlx::query(concat!(
+            "WITH ",
+            live_snapshots_cte!(),
+            r#",
+            wanted(provider, owner, repo) AS (
+                SELECT * FROM unnest($1::text[], $2::text[], $3::text[])
+            )
+            SELECT DISTINCT w.provider, w.owner, w.repo
+            FROM wanted w
+            JOIN reports r ON r.provider = w.provider AND r.owner = w.owner AND r.repo = w.repo
+            WHERE "#,
+            canonical_options_sql!("r"),
+            " AND ",
+            latest_eligible_hashed!("r"),
+        ))
+        .bind(&providers)
+        .bind(&owners)
+        .bind(&repos)
+        .fetch_all(&self.pool)
+        .await?;
 
         rows.into_iter()
             .map(|row| {
@@ -2659,6 +3108,8 @@ impl Store {
     /// the question entirely.
     pub async fn sitemap_entries(&self) -> anyhow::Result<Vec<SitemapRow>> {
         let rows = sqlx::query(concat!(
+            "WITH ",
+            live_snapshots_cte!("'github'"),
             r#"
             SELECT
                 r.provider AS provider,
@@ -2670,24 +3121,21 @@ impl Store {
                 -- about a repository it could not read.
                 COALESCE(r.total_files, 0) AS total_files,
                 COALESCE(r.total_lines, 0) AS total_lines,
-                COALESCE(r.total_code, 0) AS total_code
+                COALESCE(r.total_code, 0) AS total_code,
+                r.stars AS stars
             FROM (
                 SELECT id, created_at
                 FROM (
                     SELECT DISTINCT ON (provider, owner, repo) id, created_at
-                    FROM reports
-                    WHERE provider = 'github' AND "#,
-            canonical_options_sql!("reports"),
-            r#"
-                      AND "#,
-            latest_eligible!("reports"),
-            r#"
-                    ORDER BY provider, owner, repo, created_at DESC
+                    FROM "#,
+            eligible_reports!("'github'"),
+            r#" reports
+                    ORDER BY provider, owner, repo, created_at DESC, id
                 ) latest
                 ORDER BY created_at DESC
             ) page
             JOIN reports r ON r.id = page.id
-            ORDER BY page.created_at DESC
+            ORDER BY page.created_at DESC, page.id
             "#
         ))
         // The edge splits this inventory into sitemap files; no global URL cap applies here.
@@ -2710,6 +3158,7 @@ impl Store {
                     total_files: row.try_get("total_files")?,
                     total_lines: row.try_get("total_lines")?,
                     total_code: row.try_get("total_code")?,
+                    stars: row.try_get("stars")?,
                 })
             })
             .collect()
@@ -2722,14 +3171,14 @@ impl Store {
     }
 
     pub async fn growth_stats(&self) -> anyhow::Result<GrowthStats> {
-        let totals = self.growth_totals().await?;
-        let windows = self.growth_windows().await?;
-        let sources = self.growth_sources().await?;
-        let languages = self.growth_languages().await?;
-        let top_repositories = self
-            .growth_repository_list(ReportOrder::Monolith, 12)
-            .await?;
-        let recent_repositories = self.growth_repository_list(ReportOrder::Recent, 12).await?;
+        let (totals, windows, sources, languages, top_repositories, recent_repositories) = tokio::try_join!(
+            self.growth_totals(),
+            self.growth_windows(),
+            self.growth_sources(),
+            self.growth_languages(),
+            self.growth_repository_list(ReportOrder::Monolith, 12),
+            self.growth_repository_list(ReportOrder::Recent, 12),
+        )?;
 
         Ok(GrowthStats {
             totals,
@@ -3021,6 +3470,8 @@ impl Store {
             // not re-analyzed within the 30-day minimum. When only such reports
             // are left, the cap yields rather than the pages.
             let deleted = sqlx::query(concat!(
+                "WITH ",
+                live_snapshots_cte!(),
                 r#"
                 DELETE FROM reports
                 WHERE id IN (
@@ -3033,7 +3484,7 @@ impl Store {
                         WHERE "#,
                 canonical_options_sql!("r"),
                 " AND ",
-                latest_eligible!("r"),
+                latest_eligible_hashed!("r"),
                 r#"
                         ORDER BY r.provider, lower(r.owner), lower(r.repo), r.created_at DESC
                     )
@@ -3152,11 +3603,25 @@ impl Store {
         status: JobStatus,
         updated_at: DateTime<Utc>,
     ) -> anyhow::Result<()> {
+        // The status/payload CHECK applies to test rows too: a forced terminal
+        // row still has to look like a real one.
+        let report_id = (status == JobStatus::Completed).then(|| "forced-report".to_string());
+        let error = if status == JobStatus::Failed {
+            Some(serde_json::to_string(&ApiErrorBody {
+                code: "internal".to_string(),
+                message: "forced".to_string(),
+                request_accepted: None,
+            })?)
+        } else {
+            None
+        };
         sqlx::query(
-            "INSERT INTO jobs (id, status, created_at, updated_at) VALUES ($1, $2, $3, $3)",
+            "INSERT INTO jobs (id, status, report_id, error, created_at, updated_at) VALUES ($1, $2, $3, $4::jsonb, $5, $5)",
         )
         .bind(id)
         .bind(status_to_str(&status))
+        .bind(report_id)
+        .bind(error)
         .bind(updated_at)
         .execute(&self.pool)
         .await?;
@@ -3468,41 +3933,83 @@ impl Store {
         Ok(())
     }
 
-    pub async fn set_job_running(&self, id: Uuid) -> anyhow::Result<()> {
-        self.update_job(id, JobStatus::Running, None, None).await
-    }
-
-    pub async fn set_job_completed(&self, id: Uuid, report_id: String) -> anyhow::Result<()> {
-        self.update_job(id, JobStatus::Completed, Some(report_id), None)
+    /// Queued → Running, and nothing else: a duplicate worker start after the
+    /// job finished cannot resurrect it or wipe its outcome.
+    pub async fn set_job_running(&self, id: Uuid) -> anyhow::Result<JobTransition> {
+        self.update_job(id, JobStatus::Running, None, None, &[JobStatus::Queued])
             .await
     }
 
-    pub async fn set_job_failed(&self, id: Uuid, error: ApiErrorBody) -> anyhow::Result<()> {
-        self.update_job(id, JobStatus::Failed, None, Some(error))
-            .await
+    /// Queued/Running → Completed. `queued` is a legal source as well as
+    /// `running` because the coordinator's running transition is best-effort:
+    /// a transient database error there must not doom an otherwise successful
+    /// analysis. A job already marked failed — reclaimed as abandoned while a
+    /// stale worker was still grinding — stays failed.
+    pub async fn set_job_completed(
+        &self,
+        id: Uuid,
+        report_id: String,
+    ) -> anyhow::Result<JobTransition> {
+        self.update_job(
+            id,
+            JobStatus::Completed,
+            Some(report_id),
+            None,
+            &[JobStatus::Queued, JobStatus::Running],
+        )
+        .await
     }
 
+    /// Queued/Running → Failed. A job already in a terminal state keeps the
+    /// outcome it recorded first.
+    pub async fn set_job_failed(
+        &self,
+        id: Uuid,
+        error: ApiErrorBody,
+    ) -> anyhow::Result<JobTransition> {
+        self.update_job(
+            id,
+            JobStatus::Failed,
+            None,
+            Some(error),
+            &[JobStatus::Queued, JobStatus::Running],
+        )
+        .await
+    }
+
+    /// Writes one guarded status transition: the row is updated only when its
+    /// current status is one of `expected_statuses`. Anything else — the job
+    /// already reached a terminal state, was reclaimed as abandoned, or never
+    /// existed — refuses the write and leaves the row's current state
+    /// authoritative.
     async fn update_job(
         &self,
         id: Uuid,
         status: JobStatus,
         report_id: Option<String>,
         error: Option<ApiErrorBody>,
-    ) -> anyhow::Result<()> {
+        expected_statuses: &[JobStatus],
+    ) -> anyhow::Result<JobTransition> {
         let error = error
             .map(|value| serde_json::to_string(&value))
             .transpose()?;
-        sqlx::query(
-            "UPDATE jobs SET status = $1, report_id = $2, error = $3::jsonb, updated_at = $4 WHERE id = $5",
+        let expected: Vec<&str> = expected_statuses.iter().map(status_to_str).collect();
+        let result = sqlx::query(
+            "UPDATE jobs SET status = $1, report_id = $2, error = $3::jsonb, updated_at = $4 WHERE id = $5 AND status = ANY($6)",
         )
         .bind(status_to_str(&status))
         .bind(report_id)
         .bind(error)
         .bind(Utc::now())
         .bind(id)
+        .bind(expected)
         .execute(&self.pool)
         .await?;
-        Ok(())
+        Ok(if result.rows_affected() == 0 {
+            JobTransition::Refused
+        } else {
+            JobTransition::Applied
+        })
     }
 
     pub async fn job(&self, id: Uuid) -> anyhow::Result<Option<JobRecord>> {
@@ -3611,6 +4118,18 @@ async fn report_row_count(
 /// language count in its prose, which is why `ReportCard` keeps both.
 pub const SEO_CARD_LANGUAGES: usize = 12;
 
+/// Narrow projection of a repository's latest report for OG share cards.
+#[derive(Clone, Debug)]
+pub struct OgReportSummary {
+    pub owner: String,
+    pub repo: String,
+    pub ref_name: String,
+    pub commit_sha: String,
+    pub duration_ms: u128,
+    pub total: LanguageStats,
+    pub languages: Vec<LanguageReport>,
+}
+
 /// Everything the SEO cards and the growth-stats repository lists need from a
 /// report, and nothing else. Deliberately not a `Report`: the point is to never
 /// materialize the full language list or re-serialize a body we already had.
@@ -3682,19 +4201,17 @@ impl ReportOrder {
         match self {
             Self::Recent => {
                 concat!(
+                    "WITH ",
+                    live_snapshots_cte!(),
                     card_projection!(),
                     r#"
                     FROM (
                         SELECT id, created_at
                         FROM (
                             SELECT DISTINCT ON (provider, owner, repo) id, created_at, total_files
-                            FROM reports
-                            WHERE "#,
-                    canonical_options_sql!("reports"),
-                    r#"
-                              AND "#,
-                    latest_eligible!("reports"),
-                    r#"
+                            FROM "#,
+                    eligible_reports!(),
+                    r#" reports
                             ORDER BY provider, owner, repo, created_at DESC
                         ) latest
                         WHERE total_files >= $4
@@ -3708,59 +4225,108 @@ impl ReportOrder {
             }
             Self::Popular => {
                 concat!(
+                    "WITH ",
+                    live_snapshots_cte!(),
                     card_projection!(),
                     r#"
                     FROM (
-                        SELECT id, access_count, last_accessed_at, created_at
+                        SELECT id, stars, access_count, last_accessed_at, created_at
                         FROM (
                             SELECT DISTINCT ON (provider, owner, repo)
-                                id, access_count, last_accessed_at, created_at, total_files
-                            FROM reports
-                            WHERE "#,
-                    canonical_options_sql!("reports"),
-                    r#"
-                              AND "#,
-                    latest_eligible!("reports"),
-                    r#"
-                            ORDER BY provider, owner, repo, access_count DESC, last_accessed_at DESC, created_at DESC
+                                id, stars, access_count, last_accessed_at, created_at, total_files
+                            FROM "#,
+                    eligible_reports!(),
+                    r#" reports
+                            ORDER BY provider, owner, repo, stars DESC NULLS LAST, access_count DESC, last_accessed_at DESC, created_at DESC
                         ) popular
                         WHERE total_files >= $4
-                        ORDER BY access_count DESC, last_accessed_at DESC, created_at DESC, id
+                        ORDER BY stars DESC NULLS LAST, access_count DESC, last_accessed_at DESC, created_at DESC, id
                         LIMIT $1 OFFSET $2
                     ) page
                     JOIN reports r ON r.id = page.id
-                    ORDER BY page.access_count DESC, page.last_accessed_at DESC, page.created_at DESC, page.id
+                    ORDER BY page.stars DESC NULLS LAST, page.access_count DESC, page.last_accessed_at DESC, page.created_at DESC, page.id
                     "#
                 )
             }
-            Self::Monolith => {
-                concat!(
-                    card_projection!(),
-                    r#"
+            Self::Monolith => monolith_card_sql(),
+        }
+    }
+}
+
+/// Code lines from which two same-language repositories within
+/// [`MONOLITH_COPY_TOLERANCE`] of each other count as a copy and its source.
+/// Only the top of the leaderboard is visible to readers, so the comparison
+/// is limited to it.
+const MONOLITH_COPY_FLOOR_CODE_LINES: i64 = 1_000_000;
+const MONOLITH_COPY_TOLERANCE: f64 = 0.02;
+
+/// The monolith ordering as a `&'static str`, built once: its filters inline
+/// the data-format list, which is derived from the Rust constant rather than
+/// copied into SQL by hand.
+fn monolith_card_sql() -> &'static str {
+    static SQL: OnceLock<String> = OnceLock::new();
+    SQL.get_or_init(|| {
+        format!(
+            "{projection}{head}{eligible}{tail}",
+            projection = card_projection!(),
+            head = concat!(
+                r#"
                     FROM (
-                        SELECT id, total_code, created_at
-                        FROM (
-                            SELECT DISTINCT ON (provider, owner, repo) id, total_code, total_files, created_at
-                            FROM reports
-                            WHERE "#,
-                    canonical_options_sql!("reports"),
-                    r#"
-                              AND "#,
-                    latest_eligible!("reports"),
-                    r#"
-                            ORDER BY provider, owner, repo, created_at DESC
-                        ) monoliths
-                        WHERE total_files >= $4
+                        WITH "#,
+                live_snapshots_cte!("'github'"),
+                r#",
+                        per_repository AS (
+                            SELECT DISTINCT ON (provider, owner, repo)
+                                id, total_code, total_files, top_language, stars, access_count, created_at
+                            FROM "#,
+            ),
+            eligible = eligible_reports!("'github'"),
+            tail = r#" reports
+                            ORDER BY provider, owner, repo, created_at DESC, id
+                        ),
+                        codebases AS (
+                            SELECT * FROM per_repository
+                            WHERE total_files >= $4
+                              AND COALESCE(top_language, '') <> ALL({formats}::text[])
+                        ),
+                        -- Only a codebase at or above the floor can be a copy or
+                        -- its source, so the comparison is a self-join of the
+                        -- large ones (424 rows squared on the production corpus),
+                        -- not a probe of every codebase for each of them.
+                        large AS MATERIALIZED (
+                            SELECT * FROM codebases WHERE total_code >= {copy_floor}
+                        ),
+                        -- The row comparison ends in `id`, so no codebase
+                        -- matches itself.
+                        copies AS (
+                            SELECT c.id
+                            FROM large c
+                            JOIN large o
+                              ON o.top_language IS NOT DISTINCT FROM c.top_language
+                             AND o.total_code BETWEEN c.total_code * (1 - {tolerance})
+                                                 AND c.total_code * (1 + {tolerance})
+                             AND (COALESCE(o.stars, -1), o.access_count, o.total_code, o.id)
+                                 > (COALESCE(c.stars, -1), c.access_count, c.total_code, c.id)
+                        )
+                        -- A join rather than `NOT EXISTS`: under `OR`, Postgres
+                        -- re-runs an EXISTS subquery for every large codebase
+                        -- instead of hashing it once.
+                        SELECT c.id, c.total_code, c.created_at
+                        FROM codebases c
+                        LEFT JOIN copies copy ON copy.id = c.id
+                        WHERE c.total_code < {copy_floor} OR copy.id IS NULL
                         ORDER BY total_code DESC, created_at DESC, id
                         LIMIT $1 OFFSET $2
                     ) page
                     JOIN reports r ON r.id = page.id
                     ORDER BY page.total_code DESC, page.created_at DESC, page.id
                     "#
-                )
-            }
-        }
-    }
+        )
+        .replace("{formats}", data_language_array_sql())
+        .replace("{copy_floor}", &MONOLITH_COPY_FLOOR_CODE_LINES.to_string())
+        .replace("{tolerance}", &format!("{:.4}", MONOLITH_COPY_TOLERANCE))
+    })
+    .as_str()
 }
 
 /// Builds the "read a report and maybe bump its access counter" statement.
@@ -3799,22 +4365,29 @@ fn throttled_fetch_sql(body_expr: &str, update_predicate: &str, select_predicate
 }
 
 /// A SQL expression rendering `body` as the JSON `/api/reports/{id}` has always
-/// returned: the stored document plus the defaults that `serde` used to
-/// materialize for the three fields that carry `#[serde(default)]`.
+/// returned: the stored document plus the completion fills that deserializing
+/// into `Report` used to materialize for fields carrying `#[serde(default)]`.
 ///
 /// The defaults are serialized from the Rust types rather than hand-written, so
 /// they cannot drift away from what deserialization would have produced.
 fn normalized_report_body_expr() -> &'static str {
     static EXPR: OnceLock<String> = OnceLock::new();
     EXPR.get_or_init(|| {
-        // `analysisOptions` has two different defaults and they disagree.
-        //
-        // When the key is absent, `Report`'s field-level #[serde(default)] runs
-        // `AnalysisOptions::default()`, which is Derive(Default) -- every bool
-        // false. When the key is present but incomplete, the *field*-level
-        // defaults inside AnalysisOptions apply instead, and three of those are
-        // `default_true`. Both are serialized from the Rust types here rather than
-        // hand-written, so neither can drift.
+        // `analysisOptions` fills must mirror serde exactly: the raw-JSON
+        // passthrough this expression serves is pinned field-for-field
+        // against the parse-into-Report-and-re-serialize path
+        // (`raw_passthrough_matches_the_parsed_path_field_for_field`), so the
+        // two can never disagree. When the key is absent, `Report`'s
+        // field-level #[serde(default)] runs `AnalysisOptions::default()`;
+        // when the key is present but incomplete, the field defaults inside
+        // `AnalysisOptions` apply instead. Since the 2026-11 profile
+        // unification both flavours fill the canonical exclusion set (before,
+        // the incomplete flavour filled `true`) — so pre-toggle rows, whose
+        // counts are all-inclusive, now *echo* with the canonical spelling.
+        // That echo is display-only: the `options_canonical` trigger keeps
+        // such rows out of the canonical SEO selection by comparing the
+        // stored (incomplete) JSON against the pinned canonical one, which
+        // never matches — the database, not the echo, is the guard.
         let absent = serde_json::to_string(&AnalysisOptions::default()).expect("options serialize");
         let partial = serde_json::to_string(
             &serde_json::from_str::<AnalysisOptions>("{}").expect("empty options deserialize"),
@@ -3897,6 +4470,39 @@ pub struct SitemapRow {
     pub total_files: i64,
     pub total_lines: i64,
     pub total_code: i64,
+    /// The repository's GitHub star count when it was analyzed. NULL when the
+    /// report was stored without one; the sitemap then files it under the
+    /// long tail rather than guessing.
+    pub stars: Option<i64>,
+}
+
+/// One language of the per-language leaderboard index.
+#[derive(Clone, Debug)]
+pub struct LanguageStat {
+    pub language: String,
+    pub repositories: i64,
+    pub code: i64,
+    pub lines: i64,
+}
+
+/// The most repositories one language leaderboard lists.
+pub const LANGUAGE_LEADERBOARD_LIMIT: i64 = 50;
+
+/// One row of a language leaderboard: a repository whose primary programming
+/// language is the page's language.
+#[derive(Clone, Debug)]
+pub struct LanguageReportRow {
+    pub owner: String,
+    pub repo: String,
+    pub total_files: i64,
+    pub total_lines: i64,
+    pub total_code: i64,
+    /// Code lines in the page's language alone (the rest of the repository may
+    /// be written in others).
+    pub language_code: i64,
+    pub stars: Option<i64>,
+    pub top_language: Option<String>,
+    pub generated_at: String,
 }
 
 /// One "similar repositories" row: repository identity plus the materialized
@@ -3909,6 +4515,132 @@ pub struct RelatedReportRow {
     pub top_language: Option<String>,
     pub total_code: Option<i64>,
     pub total_lines: Option<i64>,
+}
+
+/// One repository in the [`Store::related_candidates`] pool.
+#[derive(Clone, Debug)]
+pub struct RelatedCandidate {
+    pub owner: String,
+    pub repo: String,
+    pub top_language: Option<String>,
+    pub total_code: Option<i64>,
+    pub total_lines: Option<i64>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Repositories similar to a given one, for the "similar repositories"
+/// interlinking module on report pages, ranked from a
+/// [`Store::related_candidates`] pool.
+///
+/// Similarity is deterministic: same top language first, then closest
+/// total code size, then largest, newest, and finally owner/repo name so
+/// ties never reorder between requests. When the repository itself has no
+/// top language (or no size), the ranking degrades to that same order
+/// rather than returning nothing.
+///
+/// Quality guards against the failure modes seen on real data:
+/// - Self-exclusion is case-insensitive (`Facebook/React` vs
+///   `facebook/react` are the same repository as far as GitHub is
+///   concerned).
+/// - Mirrors and renamed copies of the source repo carry an identical
+///   `(total_code, total_lines)` signature and are excluded outright.
+/// - More generally, at most one repository survives per distinct
+///   `(total_code, total_lines)` signature: several repos of exactly the
+///   same size add link-farm noise, not variety. The survivor is the one the
+///   ranking below puts first.
+/// - Size distance is relative (`|ln(code) - ln(source)|`) so a
+///   1k-line source is not recommended a 300k-line monolith just because
+///   the absolute difference to some tiny repo happened to be smaller.
+///
+/// This is the ranking the SQL version of this query applied, key for key.
+/// The final owner/repo tie-break compares bytes where Postgres used the
+/// database collation; it only decides between two repositories of the same
+/// language, size signature and creation microsecond.
+#[allow(clippy::too_many_arguments)]
+pub fn rank_related(
+    candidates: &[RelatedCandidate],
+    provider: RepositoryProvider,
+    owner: &str,
+    repo: &str,
+    top_language: Option<&str>,
+    total_code: i64,
+    total_lines: i64,
+    limit: i64,
+) -> Vec<RelatedReportRow> {
+    fn same_name(a: &str, b: &str) -> bool {
+        if a.is_ascii() && b.is_ascii() {
+            a.eq_ignore_ascii_case(b)
+        } else {
+            a.to_lowercase() == b.to_lowercase()
+        }
+    }
+    // The two computed keys, once per candidate rather than once per comparison.
+    struct Ranked<'a> {
+        same_language: bool,
+        distance: f64,
+        candidate: &'a RelatedCandidate,
+    }
+    let source_size = (total_code.max(1) as f64).ln();
+    let rank = |a: &Ranked, b: &Ranked| {
+        let (x, y) = (a.candidate, b.candidate);
+        b.same_language
+            .cmp(&a.same_language)
+            .then_with(|| a.distance.total_cmp(&b.distance))
+            // `total_lines DESC NULLS LAST`
+            .then_with(|| match (x.total_lines, y.total_lines) {
+                (Some(a), Some(b)) => b.cmp(&a),
+                (a, b) => a.is_none().cmp(&b.is_none()),
+            })
+            .then_with(|| y.created_at.cmp(&x.created_at))
+            .then_with(|| x.owner.cmp(&y.owner))
+            .then_with(|| x.repo.cmp(&y.repo))
+    };
+
+    let mut survivors: std::collections::HashMap<(Option<i64>, Option<i64>), Ranked> =
+        std::collections::HashMap::new();
+    for candidate in candidates {
+        let is_source = same_name(&candidate.owner, owner) && same_name(&candidate.repo, repo);
+        // NULL-safe mirror exclusion: an unknown size never matches.
+        let is_mirror =
+            candidate.total_code == Some(total_code) && candidate.total_lines == Some(total_lines);
+        if is_source || is_mirror {
+            continue;
+        }
+        let ranked = Ranked {
+            same_language: top_language.is_some()
+                && candidate.top_language.as_deref() == top_language,
+            distance: ((candidate.total_code.unwrap_or(0).max(1) as f64).ln() - source_size).abs(),
+            candidate,
+        };
+        match survivors.entry((candidate.total_code, candidate.total_lines)) {
+            std::collections::hash_map::Entry::Occupied(mut kept) => {
+                if rank(&ranked, kept.get()).is_lt() {
+                    kept.insert(ranked);
+                }
+            }
+            std::collections::hash_map::Entry::Vacant(slot) => {
+                slot.insert(ranked);
+            }
+        }
+    }
+    let mut ranked: Vec<Ranked> = survivors.into_values().collect();
+    let limit = limit.clamp(1, 24) as usize;
+    if ranked.len() > limit {
+        ranked.select_nth_unstable_by(limit - 1, rank);
+        ranked.truncate(limit);
+    }
+    ranked.sort_by(rank);
+    ranked
+        .into_iter()
+        .map(|Ranked { candidate, .. }| RelatedReportRow {
+            provider,
+            owner: candidate.owner.clone(),
+            repo: candidate.repo.clone(),
+            top_language: candidate.top_language.clone(),
+            total_code: candidate.total_code,
+            total_lines: candidate.total_lines,
+        })
+        .collect()
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -3987,6 +4719,20 @@ fn row_to_job(row: sqlx::postgres::PgRow) -> anyhow::Result<JobRecord> {
         created_at,
         updated_at,
     })
+}
+
+/// The outcome of a guarded status transition on a `jobs` row.
+///
+/// [`JobTransition::Refused`] means the row was not in a state the transition
+/// accepts — it had already finished, been reclaimed as abandoned, or never
+/// existed — so nothing was written and the row's current state remains
+/// authoritative. Callers must not mistake a refusal for success.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum JobTransition {
+    /// The row was in an accepted source state and now carries the new status.
+    Applied,
+    /// The write was skipped: the row was not in any accepted source state.
+    Refused,
 }
 
 fn status_to_str(status: &JobStatus) -> &'static str {
@@ -4081,10 +4827,10 @@ fn is_active_job_key_conflict(error: &anyhow::Error) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{CleanupConfig, JobKey, ReportCard, Store};
+    use super::{CleanupConfig, JobKey, JobTransition, ReportCard, Store};
     use crate::models::{
-        AnalysisOptions, AnalysisSource, JobStatus, LanguageReport, LanguageStats, Report,
-        Repository, RepositoryProvider,
+        AnalysisOptions, AnalysisSource, ApiErrorBody, JobStatus, LanguageReport, LanguageStats,
+        Report, Repository, RepositoryProvider,
     };
     use chrono::{Duration, Utc};
     use sqlx::postgres::PgPoolOptions;
@@ -4635,6 +5381,377 @@ mod tests {
         store.drop_schema().await;
     }
 
+    /// A canonical report with the given star count and per-language code
+    /// lines, with totals that agree with the language list.
+    fn report_with_languages(
+        id: &str,
+        owner: &str,
+        stars: Option<u64>,
+        languages: &[(&str, usize)],
+    ) -> Report {
+        let code: usize = languages.iter().map(|(_, code)| code).sum();
+        let mut report = test_report(id, owner, code);
+        report.repository.stars = stars;
+        report.languages = languages
+            .iter()
+            .map(|(name, code)| LanguageReport {
+                name: (*name).to_string(),
+                stats: LanguageStats {
+                    files: 1,
+                    lines: code + 1,
+                    code: *code,
+                    comments: 0,
+                    blanks: 1,
+                },
+                children: Vec::new(),
+            })
+            .collect();
+        report
+    }
+
+    async fn popularity_columns(store: &TestStore, id: &str) -> (Option<i64>, Option<String>) {
+        sqlx::query_as("SELECT stars::bigint, primary_language FROM reports WHERE id = $1")
+            .bind(id)
+            .fetch_one(&store.store.pool)
+            .await
+            .unwrap()
+    }
+
+    /// The star count and the primary programming language are materialized
+    /// when a report is written, and the backfill restores them for rows that
+    /// predate the columns.
+    #[tokio::test]
+    async fn popularity_columns_follow_the_report_body() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let reports = [
+            report_with_languages(
+                "stars-known",
+                "known",
+                Some(1_200),
+                &[("Rust", 90), ("JSON", 40)],
+            ),
+            // A data format outweighs the programming language: the
+            // repository is still filed under the programming language.
+            report_with_languages(
+                "stars-data-heavy",
+                "dataheavy",
+                Some(0),
+                &[("JSON", 60), ("TypeScript", 30)],
+            ),
+            // No star count and no programming language: both stay unknown.
+            report_with_languages(
+                "stars-unknown",
+                "unknown",
+                None,
+                &[("YAML", 50), ("Markdown", 5)],
+            ),
+        ];
+        for report in &reports {
+            store
+                .save_report(report, AnalysisSource::Web)
+                .await
+                .unwrap();
+        }
+        assert_eq!(
+            popularity_columns(&store, "stars-known").await,
+            (Some(1_200), Some("Rust".to_string()))
+        );
+        assert_eq!(
+            popularity_columns(&store, "stars-data-heavy").await,
+            (Some(0), Some("TypeScript".to_string()))
+        );
+        assert_eq!(
+            popularity_columns(&store, "stars-unknown").await,
+            (None, None)
+        );
+
+        // A malformed star value must not fail the write; it reads as unknown.
+        sqlx::query(
+            r#"
+            INSERT INTO reports (id, provider, owner, repo, commit_sha, tokei_version, body)
+            VALUES ('stars-malformed', 'github', 'malformed', 'count', 'abc123', 'tokei-test',
+                    '{"repository": {"owner": "malformed", "name": "count", "htmlUrl": "https://github.com/malformed/count", "stars": "12x", "provider": "github"},
+                      "refName": "main", "commitSha": "abc123", "generatedAt": "2026-11-24T00:00:00Z", "durationMs": 1, "cached": false,
+                      "tokeiVersion": "tokei-test", "analysisOptions": {"ignoredDirs": [], "ignoredLanguages": [], "profile": "default", "includeDocs": false, "includeTests": false, "includeGenerated": false},
+                      "languages": [{"name": "Go", "stats": {"files": 5, "lines": 10, "code": 5, "comments": 0, "blanks": 5}, "children": []}],
+                      "total": {"files": 5, "lines": 10, "code": 5, "comments": 0, "blanks": 5}}')
+            "#,
+        )
+        .execute(&store.store.pool)
+        .await
+        .unwrap();
+        assert_eq!(
+            popularity_columns(&store, "stars-malformed").await,
+            (None, Some("Go".to_string()))
+        );
+
+        // Rows that predate the columns: both NULL until the backfill runs.
+        sqlx::query("UPDATE reports SET stars = NULL, primary_language = NULL")
+            .execute(&store.store.pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            popularity_columns(&store, "stars-known").await,
+            (None, None)
+        );
+        let visited = store.store.backfill_popularity_columns().await.unwrap();
+        assert_eq!(visited, 4, "every row with a NULL column is visited");
+        assert_eq!(
+            popularity_columns(&store, "stars-known").await,
+            (Some(1_200), Some("Rust".to_string()))
+        );
+        assert_eq!(
+            popularity_columns(&store, "stars-data-heavy").await,
+            (Some(0), Some("TypeScript".to_string()))
+        );
+        assert_eq!(
+            popularity_columns(&store, "stars-unknown").await,
+            (None, None)
+        );
+        assert_eq!(
+            popularity_columns(&store, "stars-malformed").await,
+            (None, Some("Go".to_string()))
+        );
+
+        // A star count that stays unknown leaves its column NULL, so the next
+        // pass selects that row again: NULL cannot tell "no star count" from
+        // "not filled yet". Rows with both columns filled are not revisited,
+        // and a row an older binary wrote without them is picked up here.
+        sqlx::query("UPDATE reports SET stars = 7 WHERE id = 'stars-data-heavy'")
+            .execute(&store.store.pool)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE reports SET stars = NULL WHERE id = 'stars-known'")
+            .execute(&store.store.pool)
+            .await
+            .unwrap();
+        let visited = store.store.backfill_popularity_columns().await.unwrap();
+        assert_eq!(
+            visited, 3,
+            "the two unknown star counts and the cleared row"
+        );
+        assert_eq!(
+            popularity_columns(&store, "stars-known").await,
+            (Some(1_200), Some("Rust".to_string()))
+        );
+        assert_eq!(
+            popularity_columns(&store, "stars-data-heavy").await,
+            (Some(7), Some("TypeScript".to_string())),
+            "a filled row is not rewritten"
+        );
+        assert_eq!(
+            popularity_columns(&store, "stars-unknown").await,
+            (None, None)
+        );
+        store.drop_schema().await;
+    }
+
+    /// /popular follows GitHub stars. Access activity is only the tie-break,
+    /// so a repository its own author keeps opening cannot reach the top.
+    #[tokio::test]
+    async fn popular_ranks_by_stars_and_leaves_unknown_stars_last() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        for (id, owner, stars) in [
+            ("popular-self", "self", Some(0)),
+            ("popular-known", "known", Some(50)),
+            ("popular-starred", "starred", Some(5_000)),
+            ("popular-unknown", "unknown", None),
+        ] {
+            let report = report_with_languages(id, owner, stars, &[("Rust", 100)]);
+            store
+                .save_report(&report, AnalysisSource::Web)
+                .await
+                .unwrap();
+        }
+        // The author's own repository is the most opened by far.
+        for (id, access_count) in [
+            ("popular-self", 900),
+            ("popular-known", 5),
+            ("popular-starred", 1),
+            ("popular-unknown", 99),
+        ] {
+            sqlx::query("UPDATE reports SET access_count = $1 WHERE id = $2")
+                .bind(access_count)
+                .bind(id)
+                .execute(&store.store.pool)
+                .await
+                .unwrap();
+        }
+        let names: Vec<String> = store
+            .popular_reports(10, 0)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|card| card.owner)
+            .collect();
+        assert_eq!(names, ["starred", "known", "self", "unknown"]);
+        store.drop_schema().await;
+    }
+
+    /// The Hall of Monoliths lists code: a repository whose largest language
+    /// is a data format is out, and of two very large same-language
+    /// repositories within two percent of each other only the more starred
+    /// one stays. Small look-alikes are left alone.
+    #[tokio::test]
+    async fn monolith_leaderboard_skips_data_dumps_and_copies() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let reports = [
+            report_with_languages(
+                "monolith-kernel",
+                "upstream",
+                Some(150_000),
+                &[("C", 32_000_000), ("C Header", 12_000_000)],
+            ),
+            // A copy of the kernel at a nearby commit: same top language, within two percent.
+            report_with_languages(
+                "monolith-copy",
+                "mirror",
+                Some(5),
+                &[("C", 32_100_000), ("C Header", 12_000_000)],
+            ),
+            // A data dump larger than any of them.
+            report_with_languages(
+                "monolith-dump",
+                "dump",
+                Some(9_000),
+                &[("JSON", 50_000_000), ("Python", 10)],
+            ),
+            report_with_languages(
+                "monolith-rust",
+                "rusty",
+                Some(1_000),
+                &[("Rust", 30_000_000)],
+            ),
+            // Two small C repositories one percent apart: both stay.
+            report_with_languages("monolith-small-a", "smalla", Some(1), &[("C", 500_000)]),
+            report_with_languages("monolith-small-b", "smallb", Some(2), &[("C", 505_000)]),
+        ];
+        for report in &reports {
+            store
+                .save_report(report, AnalysisSource::Web)
+                .await
+                .unwrap();
+        }
+        let names: Vec<String> = store
+            .monolith_reports(10, 0)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|card| card.owner)
+            .collect();
+        assert_eq!(names, ["upstream", "rusty", "smallb", "smalla"]);
+
+        // When the copy is the better known of the two, it is the one that stays.
+        sqlx::query("UPDATE reports SET stars = 900000 WHERE id = 'monolith-copy'")
+            .execute(&store.store.pool)
+            .await
+            .unwrap();
+        let names: Vec<String> = store
+            .monolith_reports(10, 0)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|card| card.owner)
+            .collect();
+        assert_eq!(names, ["mirror", "rusty", "smallb", "smalla"]);
+        store.drop_schema().await;
+    }
+
+    /// A repository belongs to the language that is its largest programming
+    /// language, counted once from its newest canonical report.
+    #[tokio::test]
+    async fn language_leaderboards_group_by_primary_programming_language() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let reports = [
+            report_with_languages(
+                "lang-mixed",
+                "mixed",
+                Some(10),
+                &[("JSON", 60), ("TypeScript", 30)],
+            ),
+            report_with_languages("lang-pure", "pure", Some(20), &[("TypeScript", 80)]),
+            report_with_languages("lang-rust", "rusty", Some(30), &[("Rust", 90)]),
+            // Data formats only: no programming language, so no leaderboard.
+            report_with_languages("lang-data", "dataonly", Some(40), &[("JSON", 100)]),
+            report_with_languages("lang-thin", "thin", Some(50), &[("Go", 7)]),
+        ];
+        for report in &reports {
+            store
+                .save_report(report, AnalysisSource::Web)
+                .await
+                .unwrap();
+        }
+        sqlx::query("UPDATE reports SET total_files = 4 WHERE id = 'lang-thin'")
+            .execute(&store.store.pool)
+            .await
+            .unwrap();
+        // A newer snapshot of the Rust repository under another language
+        // must not count it twice: only the newest canonical report counts.
+        let mut newer =
+            report_with_languages("lang-rust-newer", "rusty", Some(31), &[("Rust", 95)]);
+        newer.commit_sha = "newer".to_string();
+        newer.generated_at += Duration::seconds(1);
+        store
+            .save_report(&newer, AnalysisSource::Web)
+            .await
+            .unwrap();
+
+        let index = store.language_index(5, 1).await.unwrap();
+        let summary: Vec<(&str, i64, i64)> = index
+            .iter()
+            .map(|stat| (stat.language.as_str(), stat.repositories, stat.code))
+            .collect();
+        // Ordered by code lines, so the language with two repositories leads.
+        assert_eq!(summary, [("TypeScript", 2, 170), ("Rust", 1, 95)]);
+
+        let index = store.language_index(5, 2).await.unwrap();
+        assert_eq!(index.len(), 1);
+        assert_eq!(index[0].language, "TypeScript");
+        assert!(store.language_index(5, 3).await.unwrap().is_empty());
+
+        let typescript = store.language_reports("TypeScript", 5, 10).await.unwrap();
+        let rows: Vec<(String, i64, i64)> = typescript
+            .iter()
+            .map(|row| (row.owner.clone(), row.total_code, row.language_code))
+            .collect();
+        assert_eq!(
+            rows,
+            [("mixed".to_string(), 90, 30), ("pure".to_string(), 80, 80)]
+        );
+        assert_eq!(typescript[0].stars, Some(10));
+        assert_eq!(typescript[0].top_language.as_deref(), Some("JSON"));
+        assert!(store
+            .language_reports("JSON", 5, 10)
+            .await
+            .unwrap()
+            .is_empty());
+        assert!(
+            store
+                .language_reports("Go", 5, 10)
+                .await
+                .unwrap()
+                .is_empty(),
+            "below the indexable file floor"
+        );
+        assert_eq!(
+            store
+                .language_reports("TypeScript", 5, 1)
+                .await
+                .unwrap()
+                .len(),
+            1
+        );
+        store.drop_schema().await;
+    }
+
     /// A row written before `analysisKey` / `analysisOptions` existed used to
     /// project both as `None` — the SQL projection refusing to let serde
     /// defaults turn an unknown configuration into "the default one" (SG-04).
@@ -5162,6 +6279,197 @@ mod tests {
             .unwrap();
         assert!(!created);
         assert_eq!(again.id, next.id);
+        store.drop_schema().await;
+    }
+
+    #[tokio::test]
+    async fn job_lifecycle_queued_running_completed_transitions_apply() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let owner = unique_name("octo");
+        let (job, _) = store
+            .create_or_get_active_job(test_job_key(&owner))
+            .await
+            .unwrap();
+
+        assert_eq!(
+            store.set_job_running(job.id).await.unwrap(),
+            JobTransition::Applied
+        );
+        assert_eq!(
+            store
+                .set_job_completed(job.id, "report-done".to_string())
+                .await
+                .unwrap(),
+            JobTransition::Applied
+        );
+
+        let finished = store.job(job.id).await.unwrap().unwrap();
+        assert_eq!(finished.status, JobStatus::Completed);
+        assert_eq!(finished.report_id.as_deref(), Some("report-done"));
+        store.drop_schema().await;
+    }
+
+    /// A duplicate worker start after completion used to flip the row back to
+    /// `running` and NULL out its report id.
+    #[tokio::test]
+    async fn a_completed_job_cannot_go_back_to_running() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let owner = unique_name("octo");
+        let (job, _) = store
+            .create_or_get_active_job(test_job_key(&owner))
+            .await
+            .unwrap();
+        store.set_job_running(job.id).await.unwrap();
+        store
+            .set_job_completed(job.id, "report-done".to_string())
+            .await
+            .unwrap();
+
+        assert_eq!(
+            store.set_job_running(job.id).await.unwrap(),
+            JobTransition::Refused
+        );
+
+        let finished = store.job(job.id).await.unwrap().unwrap();
+        assert_eq!(finished.status, JobStatus::Completed);
+        assert_eq!(
+            finished.report_id.as_deref(),
+            Some("report-done"),
+            "the completed row must keep its report"
+        );
+        store.drop_schema().await;
+    }
+
+    /// The reclaim race: a stale worker finishing after its job was reclaimed
+    /// as abandoned used to flip the failed row back to completed.
+    #[tokio::test]
+    async fn a_late_completion_cannot_resurrect_a_reclaimed_job() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let owner = unique_name("octo");
+        let (orphan, _) = store
+            .create_or_get_active_job(test_job_key(&owner))
+            .await
+            .unwrap();
+        store.set_job_running(orphan.id).await.unwrap();
+        // The owning process dies: no heartbeat for ten minutes.
+        sqlx::query("UPDATE jobs SET updated_at = NOW() - INTERVAL '10 minutes' WHERE id = $1")
+            .bind(orphan.id)
+            .execute(&store.pool)
+            .await
+            .unwrap();
+
+        // Another request reclaims the key, failing the orphan.
+        let (next, created) = store
+            .create_or_get_active_job(test_job_key(&owner))
+            .await
+            .unwrap();
+        assert!(created);
+        assert_ne!(next.id, orphan.id);
+        assert_eq!(
+            store.job(orphan.id).await.unwrap().unwrap().status,
+            JobStatus::Failed
+        );
+
+        // The dead worker's late completion must be refused, leaving the
+        // failure -- not the report -- as the row's outcome.
+        assert_eq!(
+            store
+                .set_job_completed(orphan.id, "late-report".to_string())
+                .await
+                .unwrap(),
+            JobTransition::Refused
+        );
+        let after = store.job(orphan.id).await.unwrap().unwrap();
+        assert_eq!(after.status, JobStatus::Failed);
+        assert_eq!(after.report_id, None);
+        assert_eq!(after.error.unwrap().code, "internal");
+        store.drop_schema().await;
+    }
+
+    /// The first terminal outcome wins: neither a second failure nor a late
+    /// completion may overwrite it.
+    #[tokio::test]
+    async fn a_failed_job_keeps_its_first_error() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let owner = unique_name("octo");
+        let (job, _) = store
+            .create_or_get_active_job(test_job_key(&owner))
+            .await
+            .unwrap();
+        assert_eq!(
+            store
+                .set_job_failed(
+                    job.id,
+                    ApiErrorBody {
+                        request_accepted: None,
+                        code: "analysis_failed".to_string(),
+                        message: "first error".to_string(),
+                    },
+                )
+                .await
+                .unwrap(),
+            JobTransition::Applied
+        );
+
+        assert_eq!(
+            store
+                .set_job_failed(
+                    job.id,
+                    ApiErrorBody {
+                        request_accepted: None,
+                        code: "internal".to_string(),
+                        message: "second error".to_string(),
+                    },
+                )
+                .await
+                .unwrap(),
+            JobTransition::Refused
+        );
+        assert_eq!(
+            store
+                .set_job_completed(job.id, "report-done".to_string())
+                .await
+                .unwrap(),
+            JobTransition::Refused
+        );
+
+        let failed = store.job(job.id).await.unwrap().unwrap();
+        assert_eq!(failed.status, JobStatus::Failed);
+        assert_eq!(failed.report_id, None);
+        assert_eq!(failed.error.unwrap().code, "analysis_failed");
+        store.drop_schema().await;
+    }
+
+    /// The database constraint backs the guarded transitions up: a rogue write
+    /// that would complete a row without its report is rejected outright.
+    #[tokio::test]
+    async fn jobs_pair_each_status_with_its_payload() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let owner = unique_name("octo");
+        let (job, _) = store
+            .create_or_get_active_job(test_job_key(&owner))
+            .await
+            .unwrap();
+
+        let result = sqlx::query("UPDATE jobs SET status = 'completed' WHERE id = $1")
+            .bind(job.id)
+            .execute(&store.pool)
+            .await;
+        assert!(result.is_err(), "a completed row must carry a report id");
+        assert_eq!(
+            store.job(job.id).await.unwrap().unwrap().status,
+            JobStatus::Queued
+        );
         store.drop_schema().await;
     }
 
@@ -6464,6 +7772,101 @@ mod tests {
             .save_report(report, AnalysisSource::Unknown)
             .await
             .unwrap();
+    }
+
+    /// `rank_related` keeps a top-N selection over cached keys; the reference
+    /// sorts everything and recomputes the keys per comparison, the plain
+    /// reading of the SQL it replaced. Sizes collide often on purpose, so the
+    /// size-signature dedupe and every tie-break get exercised.
+    #[test]
+    fn rank_related_matches_a_full_sort() {
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let mut next = move |modulo: u64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed % modulo
+        };
+        let languages = [None, Some("Rust"), Some("Go"), Some("C")];
+        let base = chrono::Utc::now();
+        let candidates: Vec<super::RelatedCandidate> = (0..3_000)
+            .map(|i| super::RelatedCandidate {
+                owner: format!("owner{}", next(40)),
+                repo: format!("repo{i}"),
+                top_language: languages[next(4) as usize].map(str::to_string),
+                total_code: (next(10) > 0)
+                    .then(|| [0, 1, 999, 1_000, 5_000][next(5) as usize] + next(60) as i64 * 37),
+                total_lines: (next(10) > 0).then(|| 2_000 + next(8) as i64),
+                created_at: base - Duration::seconds(next(50) as i64),
+            })
+            .collect();
+        let reference = |language: Option<&str>, code: i64, lines: i64, limit: usize| {
+            let distance = |c: &super::RelatedCandidate| {
+                ((c.total_code.unwrap_or(0).max(1) as f64).ln() - (code.max(1) as f64).ln()).abs()
+            };
+            let same = |c: &super::RelatedCandidate| {
+                language.is_some() && c.top_language.as_deref() == language
+            };
+            let rank = |a: &&super::RelatedCandidate, b: &&super::RelatedCandidate| {
+                same(b)
+                    .cmp(&same(a))
+                    .then_with(|| distance(a).total_cmp(&distance(b)))
+                    .then_with(|| match (a.total_lines, b.total_lines) {
+                        (Some(x), Some(y)) => y.cmp(&x),
+                        (x, y) => x.is_none().cmp(&y.is_none()),
+                    })
+                    .then_with(|| b.created_at.cmp(&a.created_at))
+                    .then_with(|| a.owner.cmp(&b.owner))
+                    .then_with(|| a.repo.cmp(&b.repo))
+            };
+            let mut kept: Vec<&super::RelatedCandidate> = Vec::new();
+            for c in candidates.iter().filter(|c| {
+                !(c.owner == "owner7" && c.repo.eq_ignore_ascii_case("REPO7"))
+                    && !(c.total_code == Some(code) && c.total_lines == Some(lines))
+            }) {
+                match kept
+                    .iter_mut()
+                    .find(|k| (k.total_code, k.total_lines) == (c.total_code, c.total_lines))
+                {
+                    Some(k) => {
+                        if rank(&c, k).is_lt() {
+                            *k = c
+                        }
+                    }
+                    None => kept.push(c),
+                }
+            }
+            kept.sort_by(rank);
+            kept.truncate(limit);
+            kept.iter().map(|c| c.repo.clone()).collect::<Vec<_>>()
+        };
+        for language in languages {
+            for (code, lines) in [
+                (1_000, 2_003),
+                (0, 2_000),
+                (5_000 + 37 * 3, 2_001),
+                (123_456, 1),
+            ] {
+                for limit in [1, 6, 24] {
+                    let ranked = super::rank_related(
+                        &candidates,
+                        RepositoryProvider::GitHub,
+                        "OWNER7",
+                        "repo7",
+                        language,
+                        code,
+                        lines,
+                        limit,
+                    );
+                    let names: Vec<String> = ranked.iter().map(|row| row.repo.clone()).collect();
+                    assert_eq!(
+                        names,
+                        reference(language, code, lines, limit as usize),
+                        "{language:?} {code} {lines} {limit}"
+                    );
+                }
+            }
+        }
     }
 
     fn related_full_names(rows: &[super::RelatedReportRow]) -> Vec<String> {

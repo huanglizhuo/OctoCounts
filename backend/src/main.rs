@@ -2,6 +2,7 @@ mod analyzer;
 mod api;
 mod attributes;
 mod badge;
+mod bandwidth;
 mod cache;
 mod config;
 mod coordinator;
@@ -10,6 +11,7 @@ mod error;
 mod github;
 #[cfg(test)]
 mod golden;
+mod index_policy;
 mod indexnow;
 mod metrics;
 mod models;
@@ -107,14 +109,18 @@ async fn main() -> anyhow::Result<()> {
     );
 
     let metrics = Arc::new(Metrics::new());
+    let indexnow = IndexNowService::start(config.indexnow.clone());
+    // A day's cadence for the pages a deploy changes; see the task.
+    spawn_indexnow_core_task(store.clone(), indexnow.clone());
     let state = AppState {
         coordinator: AnalysisCoordinator::new(
             store,
             github,
             config.analysis_concurrency,
-            IndexNowService::start(config.indexnow.clone()),
+            indexnow,
             metrics.clone(),
-        ),
+        )
+        .with_policy(crate::bandwidth::Policy::from_env()?),
         caches: AppCaches::new(),
         metrics,
         rate_limits: RateLimits::new(),
@@ -171,6 +177,39 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Announces the site's core pages to IndexNow once a day, for the whole
+/// cluster rather than per node.
+///
+/// A finished report already announces itself, but the static pages, the
+/// curated comparisons and the language leaderboards change only with a
+/// deploy, and nothing told IndexNow about a deploy: the runbook asked for a
+/// manual `--core` run after each release. Reading the site's own sitemaps
+/// keeps the URL list out of the backend. The first pass runs shortly after
+/// startup so a new release's pages are announced the day they ship, and a
+/// failed pass is not recorded as done, so the next loop retries it.
+fn spawn_indexnow_core_task(store: Store, indexnow: Option<IndexNowService>) {
+    tokio::spawn(async move {
+        let Some(indexnow) = indexnow else {
+            return;
+        };
+        // Let a freshly started process finish booting first.
+        tokio::time::sleep(Duration::from_secs(90)).await;
+        loop {
+            let ran = store
+                .run_if_due("indexnow-core", Duration::from_secs(86_400), || async {
+                    let count = indexnow.submit_core_urls().await?;
+                    tracing::info!(count, "IndexNow core sitemap pass queued URLs");
+                    Ok(())
+                })
+                .await;
+            if let Err(error) = ran {
+                tracing::warn!(%error, "IndexNow core sitemap pass failed");
+            }
+            tokio::time::sleep(store::BACKGROUND_CHECK_EVERY).await;
+        }
+    });
+}
+
 /// `DATABASE_URL` fit for an error message: startup errors land in container
 /// logs, which must not carry the database password.
 fn without_password(database_url: &str) -> String {
@@ -215,6 +254,21 @@ fn build_router(state: AppState) -> Router {
     let routes = Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/readyz", get(readyz))
+        .route(
+            "/robots.txt",
+            get(|| async {
+                (
+                    [
+                        (
+                            axum::http::header::CONTENT_TYPE,
+                            "text/plain; charset=utf-8",
+                        ),
+                        (axum::http::header::CACHE_CONTROL, "public, max-age=3600"),
+                    ],
+                    index_policy::ROBOTS_TXT,
+                )
+            }),
+        )
         .route("/internal/stats", get(api::internal_stats))
         .route("/api/analyze", post(api::analyze))
         .route("/api/jobs/{job_id}", get(api::job_status))
@@ -231,6 +285,8 @@ fn build_router(state: AppState) -> Router {
         .route("/api/seo/popular", get(seo::popular))
         .route("/api/seo/monoliths", get(seo::monoliths))
         .route("/api/seo/sitemap", get(seo::sitemap))
+        .route("/api/seo/languages", get(seo::languages))
+        .route("/api/seo/language/{slug}", get(seo::language))
         .route("/api/seo/repos-indexable", post(seo::repos_indexable))
         .route("/api/seo/related", get(seo::related))
         .route("/api/seo/repo-history", get(repo_history::repo_history))
@@ -240,6 +296,7 @@ fn build_router(state: AppState) -> Router {
         )
         .route("/api/auth/github/token", post(oauth::github_auth_token))
         .route("/og/github/{owner}/{repo}", get(og::github))
+        .route("/og/compare", get(og::compare))
         .route("/og/gitlab/{*path}", get(og::gitlab))
         .route("/badge/{owner}/{repo}", get(badge::badge_default))
         .route(
@@ -290,6 +347,11 @@ const BUILD: &str = match option_env!("OCTOCOUNTS_BUILD") {
 /// `image/*` (with an explicit carve-out for `image/svg+xml`). That means the
 /// already-compressed PNGs from `/og/...` are passed through untouched while the
 /// badge SVGs still get compressed.
+///
+/// Outermost, `index_policy::tag_indexing` marks every machine-readable
+/// response with its search-index directive, including the error responses
+/// the fallback produces; it runs outside the build-header layer for the same
+/// reason `x-octocounts-build` does.
 fn apply_middleware<S>(router: Router<S>) -> Router<S>
 where
     S: Clone + Send + Sync + 'static,
@@ -303,6 +365,7 @@ where
         ))
         .layer(CorsLayer::permissive().expose_headers([axum::http::header::RETRY_AFTER]))
         .layer(CompressionLayer::new())
+        .layer(axum::middleware::from_fn(index_policy::tag_indexing))
         .layer(TraceLayer::new_for_http())
 }
 
@@ -352,7 +415,16 @@ fn spawn_stats_refresh_task(state: AppState) {
                 tracing::warn!(%error, "growth stats refresh failed");
             }
             match store.stored_growth_stats().await {
-                Ok(Some(stats)) => state.caches.stats.insert("stats".to_string(), stats).await,
+                Ok(Some(stats)) => match serde_json::to_vec(&stats) {
+                    Ok(bytes) => {
+                        state
+                            .caches
+                            .stats
+                            .insert("stats".to_string(), bytes::Bytes::from(bytes))
+                            .await;
+                    }
+                    Err(error) => tracing::warn!(%error, "could not serialize shared growth stats"),
+                },
                 Ok(None) => {}
                 Err(error) => tracing::warn!(%error, "could not load the shared growth stats"),
             }
@@ -515,6 +587,170 @@ mod tests {
         }
     }
 
+    /// The API host answers its own robots.txt: before this it returned 404,
+    /// which left the machine-readable routes without a stated policy.
+    #[tokio::test]
+    async fn robots_txt_is_served_without_an_index_directive() {
+        let app = apply_middleware(Router::new().route(
+            "/robots.txt",
+            get(|| async {
+                (
+                    [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+                    index_policy::ROBOTS_TXT,
+                )
+            }),
+        ));
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/robots.txt")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "text/plain; charset=utf-8"
+        );
+        assert!(response
+            .headers()
+            .get(&index_policy::X_ROBOTS_TAG)
+            .is_none());
+        let body = http_body_util::BodyExt::collect(response.into_body())
+            .await
+            .unwrap()
+            .to_bytes();
+        assert_eq!(body, index_policy::ROBOTS_TXT);
+    }
+
+    /// Through the production stack (middleware included): a badge is
+    /// noindex, a saved report's JSON is left index-neutral.
+    #[tokio::test]
+    async fn production_stack_tags_badges_and_leaves_saved_report_json_alone() {
+        let app = apply_middleware(
+            Router::new()
+                .route("/badge/{owner}/{repo}", get(|| async { "<svg/>" }))
+                .route("/api/reports/{id}", get(|| async { "{}" })),
+        );
+        for (uri, expected) in [
+            ("/badge/octo/count", Some("noindex")),
+            ("/api/reports/abc", None),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK, "{uri}");
+            assert_eq!(
+                response
+                    .headers()
+                    .get(&index_policy::X_ROBOTS_TAG)
+                    .and_then(|value| value.to_str().ok()),
+                expected,
+                "{uri}"
+            );
+        }
+    }
+
+    /// The report JSON names its HTML page as canonical; a report below the
+    /// indexable floor has no HTML page and answers noindex instead.
+    #[tokio::test]
+    async fn seo_report_json_states_its_html_page_as_canonical() {
+        use crate::models::{AnalysisOptions, AnalysisSource};
+        let Some((app, pool, schema)) = test_app().await else {
+            eprintln!("skipping: TEST_DATABASE_URL is not set");
+            return;
+        };
+        let store = Store::new(pool.clone());
+        for (owner, files, id) in [
+            ("octo", 5usize, "1111111111111111"),
+            ("thin", 4, "2222222222222222"),
+        ] {
+            let report: crate::models::Report = serde_json::from_value(serde_json::json!({
+                "id": id,
+                "repository": {
+                    "provider": "github", "owner": owner, "name": "count",
+                    "htmlUrl": format!("https://github.com/{owner}/count")
+                },
+                "refName": "main",
+                "commitSha": "abc123",
+                "generatedAt": chrono::Utc::now(),
+                "durationMs": 42,
+                "cached": false,
+                "tokeiVersion": "tokei-test",
+                "analysisKey": "tokei-test:default",
+                "analysisOptions": AnalysisOptions::canonical(),
+                "languages": [{
+                    "name": "Rust",
+                    "stats": { "files": files, "lines": 10, "code": 5, "comments": 2, "blanks": 3 },
+                    "children": []
+                }],
+                "total": { "files": files, "lines": 10, "code": 5, "comments": 2, "blanks": 3 }
+            }))
+            .unwrap();
+            store
+                .save_report(&report, AnalysisSource::Web)
+                .await
+                .unwrap();
+        }
+
+        for (owner, indexable) in [("octo", true), ("thin", false)] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .uri(format!(
+                            "/api/seo/report?provider=github&owner={owner}&repo=count"
+                        ))
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK, "{owner}");
+            if indexable {
+                assert_eq!(
+                    response.headers()[header::LINK],
+                    "<https://octocounts.com/github/octo/count>; rel=\"canonical\"",
+                    "{owner}"
+                );
+                assert!(response
+                    .headers()
+                    .get(&index_policy::X_ROBOTS_TAG)
+                    .is_none());
+            } else {
+                // Below the floor the HTML page answers 404, so no canonical
+                // exists for the JSON to point at.
+                assert_eq!(response.headers()[&index_policy::X_ROBOTS_TAG], "noindex");
+                assert!(response.headers().get(header::LINK).is_none());
+            }
+        }
+
+        // A ref-scoped lookup cannot say which page is canonical.
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/api/seo/report?provider=github&owner=octo&repo=count&refName=main")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[&index_policy::X_ROBOTS_TAG], "noindex");
+
+        pool.close().await;
+        let pool = PgPoolOptions::new()
+            .connect(&std::env::var("TEST_DATABASE_URL").unwrap())
+            .await
+            .unwrap();
+        drop_schema(&pool, &schema).await;
+    }
+
     #[tokio::test]
     async fn readyz_checks_the_database() {
         let Some((app, pool, schema)) = test_app().await else {
@@ -647,6 +883,195 @@ mod tests {
             .to_bytes();
         assert_eq!(&body[..8], b"\x89PNG\r\n\x1a\n");
 
+        drop_schema(&pool, &schema).await;
+    }
+
+    /// A canonical public report with a star count and per-language code
+    /// lines, saved through the normal path.
+    async fn save_public_report(
+        store: &Store,
+        id: &str,
+        owner: &str,
+        stars: u64,
+        languages: &[(&str, usize)],
+    ) {
+        use crate::models::{AnalysisOptions, AnalysisSource};
+        let code: usize = languages.iter().map(|(_, code)| code).sum();
+        let report: crate::models::Report = serde_json::from_value(serde_json::json!({
+            "id": id,
+            "repository": {
+                "provider": "github", "owner": owner, "name": "count",
+                "htmlUrl": format!("https://github.com/{owner}/count"), "stars": stars
+            },
+            "refName": "main",
+            "commitSha": "abc123",
+            "generatedAt": "2026-11-24T00:00:00Z",
+            "durationMs": 42,
+            "cached": false,
+            "tokeiVersion": "tokei-test",
+            "analysisKey": "tokei-test:default",
+            "analysisOptions": AnalysisOptions::canonical(),
+            "languages": languages.iter().map(|(name, code)| serde_json::json!({
+                "name": name,
+                "stats": { "files": 5, "lines": code + 2, "code": code, "comments": 1, "blanks": 1 },
+                "children": []
+            })).collect::<Vec<_>>(),
+            "total": { "files": 5, "lines": code + 2, "code": code, "comments": 1, "blanks": 1 }
+        }))
+        .unwrap();
+        store
+            .save_report(&report, AnalysisSource::Web)
+            .await
+            .unwrap();
+    }
+
+    async fn body_bytes_of(response: axum::response::Response) -> Vec<u8> {
+        http_body_util::BodyExt::collect(response.into_body())
+            .await
+            .unwrap()
+            .to_bytes()
+            .to_vec()
+    }
+
+    /// The per-language leaderboards, the sitemap tiers and the comparison
+    /// share card, through the production router.
+    #[tokio::test]
+    async fn language_leaderboards_sitemap_tiers_and_compare_card_are_served() {
+        let Some((app, pool, schema)) = test_app().await else {
+            eprintln!("skipping: TEST_DATABASE_URL is not set");
+            return;
+        };
+        let store = Store::new(pool.clone());
+        for index in 0..10usize {
+            save_public_report(
+                &store,
+                &format!("a{index:0>32}"),
+                &format!("rusty-{index}"),
+                1_000 + index as u64,
+                &[("Rust", 1_000 * (index + 1))],
+            )
+            .await;
+            // TypeScript is the primary programming language although JSON
+            // holds more code.
+            save_public_report(
+                &store,
+                &format!("b{index:0>32}"),
+                &format!("typed-{index}"),
+                10,
+                &[("JSON", 900), ("TypeScript", 100 * (index + 1))],
+            )
+            .await;
+        }
+        // One repository is not enough for a leaderboard, and five stars put
+        // its report in the long tail.
+        save_public_report(&store, &"c".repeat(32), "solo", 5, &[("Go", 50)]).await;
+
+        let get = |uri: &str| {
+            let app = app.clone();
+            let uri = uri.to_string();
+            async move {
+                app.oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+                    .await
+                    .unwrap()
+            }
+        };
+
+        let response = get("/api/seo/languages").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[&index_policy::X_ROBOTS_TAG], "noindex");
+        let index: serde_json::Value =
+            serde_json::from_slice(&body_bytes_of(response).await).unwrap();
+        assert_eq!(index["minRepositories"], 10);
+        let listed: Vec<&str> = index["languages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["slug"].as_str().unwrap())
+            .collect();
+        assert_eq!(listed, ["rust", "typescript"]);
+        assert_eq!(index["languages"][0]["repositories"], 10);
+
+        let response = get("/api/seo/language/rust").await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[&index_policy::X_ROBOTS_TAG], "noindex");
+        let page: serde_json::Value =
+            serde_json::from_slice(&body_bytes_of(response).await).unwrap();
+        assert_eq!(page["language"], "Rust");
+        assert_eq!(page["repositories"], 10);
+        let reports = page["reports"].as_array().unwrap();
+        assert_eq!(reports.len(), 10);
+        assert_eq!(reports[0]["repoFullName"], "rusty-9/count");
+        assert_eq!(reports[0]["total"]["code"], 10_000);
+        assert_eq!(reports[0]["stars"], 1_009);
+        assert_eq!(reports[0]["languageShare"], 100.0);
+        assert_eq!(
+            reports[0]["canonicalUrl"],
+            "https://octocounts.com/github/rusty-9/count"
+        );
+
+        // The TypeScript page files a repository under its largest
+        // programming language and reports that language's own code lines.
+        let response = get("/api/seo/language/typescript").await;
+        let page: serde_json::Value =
+            serde_json::from_slice(&body_bytes_of(response).await).unwrap();
+        assert_eq!(page["reports"][0]["repoFullName"], "typed-9/count");
+        assert_eq!(page["reports"][0]["languageCode"], 1_000);
+        assert_eq!(page["reports"][0]["languageShare"], 52.63157894736842);
+
+        for uri in [
+            "/api/seo/language/go",
+            "/api/seo/language/missing-language",
+            "/api/seo/language/Rust",
+            "/api/seo/language/-rust",
+        ] {
+            assert_eq!(get(uri).await.status(), StatusCode::NOT_FOUND, "{uri}");
+        }
+
+        let response = get("/api/seo/sitemap?view=index").await;
+        let view: serde_json::Value =
+            serde_json::from_slice(&body_bytes_of(response).await).unwrap();
+        assert_eq!(
+            view["shards"],
+            serde_json::json!([
+                { "tier": "core", "page": 1, "lastmod": "2026-11-24", "urls": 10 },
+                { "tier": "tail", "page": 1, "lastmod": "2026-11-24", "urls": 11 },
+            ])
+        );
+        let response = get("/api/seo/sitemap?view=page&tier=core&page=1").await;
+        let view: serde_json::Value =
+            serde_json::from_slice(&body_bytes_of(response).await).unwrap();
+        let locs: Vec<&str> = view["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["loc"].as_str().unwrap())
+            .collect();
+        assert_eq!(locs.len(), 10);
+        assert!(locs.iter().all(|loc| loc.contains("/rusty-")));
+
+        // The comparison card: a PNG for two known repositories, the shared
+        // default card when a side is unknown or malformed.
+        let card = get("/og/compare?left=rusty-9/count&right=rusty-0/count").await;
+        assert_eq!(card.status(), StatusCode::OK);
+        assert_eq!(card.headers()[header::CONTENT_TYPE], "image/png");
+        let card = body_bytes_of(card).await;
+        assert_eq!(&card[..8], b"\x89PNG\r\n\x1a\n");
+        let default = body_bytes_of(get("/og/github/missing/repo").await).await;
+        assert_ne!(card, default);
+        for query in [
+            "left=rusty-9/count&right=missing/repo",
+            "left=rusty-9/count&right=https%3A%2F%2Fevil.example%2Fx",
+            "left=rusty-9/count",
+        ] {
+            let other = body_bytes_of(get(&format!("/og/compare?{query}")).await).await;
+            assert_eq!(other, default, "{query}");
+        }
+
+        pool.close().await;
+        let pool = PgPoolOptions::new()
+            .connect(&std::env::var("TEST_DATABASE_URL").unwrap())
+            .await
+            .unwrap();
         drop_schema(&pool, &schema).await;
     }
 }

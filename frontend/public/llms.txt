@@ -7,9 +7,9 @@ AI-Usage: search and retrieval allowed. Default content-use signal: ai-train=no;
 Author: huanglizhuo
 Canonical URL: https://octocounts.com/
 Source Code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-10-31
+Last-Updated: 2026-11-25
 Full Context: https://octocounts.com/llms-full.txt
-Markdown Versions: append .md to any report, comparison, docs, /trending, or /stats URL (or add ?format=md) for a text/markdown rendering of the same content, e.g. https://octocounts.com/github/react/react.md
+Markdown Versions: use ?format=md on report URLs, including repositories and refs ending in .md, e.g. https://octocounts.com/github/react/react?format=md. Comparison, docs, trending and stats pages also support the .md suffix.
 
 ## Short Answer
 
@@ -32,6 +32,7 @@ Browser extension stores: [Chrome Web Store](https://chromewebstore.google.com/d
 - Branch/tag pattern: `https://octocounts.com/github/:owner/:repo/tree/:ref`
 - Commit pattern: `https://octocounts.com/github/:owner/:repo/commit/:sha`
 - Each cached report page includes a citable answer block, language table, JSON-LD, and an embedded machine-readable report summary.
+- Report sitemaps are split by tier: `sitemap-reports-core-N.xml` lists repositories with at least 1,000 GitHub stars when last analyzed, `sitemap-reports-tail-N.xml` the rest. `sitemap-languages.xml` lists the language leaderboards.
 
 ## API Summary
 
@@ -45,8 +46,11 @@ GET /api/seo/report?provider=github&owner=:owner&repo=:repo
 GET /api/seo/recent
 GET /api/seo/popular
 GET /api/seo/monoliths
-GET /api/seo/sitemap
+GET /api/seo/sitemap (accepts view=index|page|rotating, and tier=core|tail with view=page)
+GET /api/seo/languages
+GET /api/seo/language/:slug
 GET /og/github/:owner/:repo
+GET /og/compare?left=owner/repo&right=owner/repo
 GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
@@ -59,11 +63,15 @@ GET /badge/:owner/:repo/commit/:sha
 
 - Web app: https://octocounts.com/
 - Recent reports: https://octocounts.com/recent
-- Popular reports: https://octocounts.com/popular
+- Popular reports (most-starred public GitHub repositories, ranked by GitHub stars at each repository's last analysis): https://octocounts.com/popular
 - Daily GitHub Trending reports: https://octocounts.com/trending
 - Public growth stats: https://octocounts.com/stats
-- Hall of Monoliths: https://octocounts.com/hall-of-monoliths
+- Hall of Monoliths: https://octocounts.com/hall-of-monoliths (repositories whose largest language is a data format, and near-identical copies, are left out)
+- Language leaderboards (largest public GitHub repositories grouped by primary programming language): https://octocounts.com/languages
 - Compare two repositories (interactive tool and hub of curated comparisons): https://octocounts.com/compare
+- CLI (count a public GitHub repository from a terminal with npx octocounts): https://octocounts.com/docs/cli
+- GitHub Action (comment a pull request's SLOC change between base and head): https://octocounts.com/docs/github-action
+- MCP server (SLOC tools for AI coding assistants): https://octocounts.com/docs/mcp-server
 - Diff two refs of one repository: https://octocounts.com/diff
 - README badge builder: https://octocounts.com/badges
 - Browser extension landing page: https://octocounts.com/extension
@@ -83,7 +91,8 @@ GET /badge/:owner/:repo/commit/:sha
 - Count lines of code without cloning: https://octocounts.com/docs/count-lines-without-cloning
 - Can the GitHub API count lines of code?: https://octocounts.com/docs/github-api-count-lines
 - tokei vs cloc vs scc (three open-source counters compared): https://octocounts.com/docs/tokei-vs-cloc-vs-scc
-- Largest codebases by lines of code (linux, Firefox, LLVM, and friends, pinned to commits): https://octocounts.com/docs/largest-codebases
+- Largest codebases by lines of code: https://octocounts.com/docs/largest-codebases
+  [November 2026 code counts for eight repositories](https://octocounts.com/docs/largest-codebases#november-2026). Each row links to the archived report with the full commit SHA and counting rules. The [October table](https://octocounts.com/docs/largest-codebases#october-2026) records an earlier measurement.
 - GitHub language bar alternative: https://octocounts.com/docs/github-language-bar-alternative
 - Best SLOC counter tools compared: https://octocounts.com/docs/best-sloc-counter-tools
 - Research (ten-repository filtering study with archived reports and a separate historical pilot): https://octocounts.com/research
@@ -100,7 +109,11 @@ OctoCounts is a free SLOC counter for public GitHub repositories. It counts file
 - [中文首页](https://octocounts.com/zh)
 - [GitHub 代码行数统计指南](https://octocounts.com/zh/docs/github-sloc-counter)
 - [计数方法与引用规则](https://octocounts.com/zh/docs/methodology)
+- [中文常见问题](https://octocounts.com/zh/docs/faq)
+- [中文 AI 索引（中文 llms.txt）](https://octocounts.com/zh/llms.txt)
 
 ## Counting and access caveats
+
+Every OctoCounts surface counts under one default scope: documentation, test and generated directories are excluded unless a caller explicitly opts back in. The exclusion is directory-based, so files outside those directories still count. Each public report page lists the directories it actually excluded.
 
 Public analysis needs no account or token. The Chrome extension offers optional GitHub OAuth login; see [Privacy](https://octocounts.com/privacy). Default analyze limits are 5 requests/minute per IP (burst 10). Optional `respectGitattributes` applies repository-declared generated/vendored filtering and is off by default. Saved reports remain subject to cache cleanup and replacement; export JSON or text for durable citation, including the commit, engine version, effective rules, and measurement date.

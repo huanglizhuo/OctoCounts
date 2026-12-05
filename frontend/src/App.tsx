@@ -37,7 +37,7 @@ import {
 } from "./reportUtils";
 import type { AnalysisOptions, Report, Stats } from "./types";
 import { useAnalysisRunner } from "./useAnalysisRunner";
-import { AnalysisOptionsPanel, defaultAnalysisOptions, parseAnalysisOptions } from "./AnalysisOptionsPanel";
+import { AnalysisOptionsPanel, defaultAnalysisOptions, legacyAnalysisOptions, parseAnalysisOptions } from "./AnalysisOptionsPanel";
 
 // The homepage extension promo comes from the injection context (see
 // prerenderContext.ts): lazy on plain SPA loads, eager on the prerendered
@@ -48,6 +48,7 @@ const CuratedComparePage = React.lazy(() => import("./pages/marketing").then((m)
 const DiffPage = React.lazy(() => import("./pages/marketing").then((m) => ({ default: m.DiffPage })));
 const BadgesPage = React.lazy(() => import("./pages/marketing").then((m) => ({ default: m.BadgesPage })));
 const ExtensionPage = React.lazy(() => import("./pages/marketing").then((m) => ({ default: m.ExtensionPage })));
+const LanguagePage = React.lazy(() => import("./pages/marketing").then((m) => ({ default: m.LanguagePage })));
 const EmbedPage = React.lazy(() => import("./embed").then((m) => ({ default: m.EmbedPage })));
 const GrowthPage = React.lazy(() => import("./pages/GrowthPage").then((m) => ({ default: m.GrowthPage })));
 
@@ -165,7 +166,7 @@ function DeferredContent({ children, rootMargin = "300px", estimatePx = 240 }: {
 // machine-readable summary (#octocounts-report-summary). Seeding the runner
 // from it shows the full report instantly and halves the perceived double
 // download; the auto-run analysis then refreshes it from the live API.
-function seedReportFromSsrSummary(): Report | null {
+function seedReportFromSsrSummary(): (Report & { canonicalUrl?: string }) | null {
   const node = document.getElementById("octocounts-report-summary");
   if (!node) return null;
   try {
@@ -182,6 +183,7 @@ function seedReportFromSsrSummary(): Report | null {
     const summaryRepo = String(summary.repository?.repo ?? "").toLowerCase();
     if (summaryOwner !== parsedRoute.owner.toLowerCase() || summaryRepo !== parsedRoute.repo.toLowerCase()) return null;
     return {
+      canonicalUrl: summary.canonicalUrl,
       id: summary.reportId ?? "",
       repository: {
         owner: summary.repository.owner,
@@ -289,6 +291,9 @@ export function App() {
   // re-injects as #octocounts-compare-data. The curated page renders from that
   // model so enabling JS keeps the comparison instead of discarding it.
   if (routePath === "/compare") return <RoutedPage><ComparePage /></RoutedPage>;
+  // /languages and /languages/:slug: leaderboards whose model the Pages
+  // Function server-renders and re-injects as #octocounts-language-data.
+  if (routePath === "/languages" || routePath.startsWith("/languages/")) return <RoutedPage><LanguagePage /></RoutedPage>;
   if (routePath.startsWith("/compare/")) return <RoutedPage><CuratedComparePage /></RoutedPage>;
   if (routePath === "/diff") return <RoutedPage><DiffPage /></RoutedPage>;
   if (routePath === "/badges") return <RoutedPage><BadgesPage /></RoutedPage>;
@@ -327,6 +332,7 @@ export function App() {
     error,
     errorCode,
     isSubmitting,
+    isFetchingReport,
     lastCommand,
     status,
     setLastCommand,
@@ -355,8 +361,11 @@ export function App() {
     }
   }, [report]);
   // A run occupies the button from submit through queued/running until the
-  // report (or failure) lands — not just the initial POST.
-  const runActive = isSubmitting || status === "queued" || status === "running";
+  // report (or failure) lands — not just the initial POST. That includes the
+  // report download after the job poll says "completed": isFetchingReport
+  // keeps the run active so the button cannot restart it mid-fetch. The
+  // terminal failure states (failed, timedOut) release it.
+  const runActive = isSubmitting || isFetchingReport || status === "queued" || status === "running";
 
   // Shown only while GitHub self-reports a disruption, so users hitting a
   // failed analysis see the cause before they submit, not after.
@@ -423,7 +432,13 @@ export function App() {
       // auto-run: it would clear the seed, flash the runner, and re-download
       // what the page already has. Force refresh is still available by hand.
       if (ssrSeed && !initialRequest.analysisOptions && !initialRequest.reportId) return;
-      void runAnalysis(false, initialRequest.reportId ? { reportId: initialRequest.reportId } : undefined);
+      // Trending's missing-count link is an explicit Analyze action. A direct
+      // visit or reload of the same report URL only looks up a saved result.
+      const fromTrending = document.referrer && new URL(document.referrer);
+      const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      const analyzeTrending = navigation?.type === "navigate" && fromTrending
+        && fromTrending.origin === window.location.origin && fromTrending.pathname === "/trending";
+      void runAnalysis(false, initialRequest.reportId ? { reportId: initialRequest.reportId } : { cacheOnly: !analyzeTrending });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -810,7 +825,7 @@ function HomeFaqSection() {
 function PublicReportIndex() {
   const { t } = useTranslation();
   const { ref, isNear } = useNearViewport<HTMLElement>();
-  const query = useQuery({ queryKey: ["growth-stats"], queryFn: fetchGrowthStats, staleTime: 5 * 60 * 1000, enabled: isNear });
+  const query = useQuery({ queryKey: ["growth-stats"], queryFn: ({ signal }) => fetchGrowthStats(signal), staleTime: 5 * 60 * 1000, enabled: isNear });
   const totals = query.data?.totals;
   const statsCopy = totals
     ? t("growth.index.stats", {
@@ -847,9 +862,11 @@ function ToolsGrid() {
     { key: "compare", command: "open /compare?left=…&right=…", href: "/compare" },
     { key: "diff", command: "open /diff?repo=…&base=v1.0&head=v1.1", href: "/diff" },
     { key: "api", command: "GET https://api.octocounts.com/api/stats", href: "/docs/api" },
-    { key: "cli", command: "npx octocounts https://github.com/owner/repo --json", href: `${sourceRepoUrl}/tree/main/cli` },
-    { key: "action", command: "uses: huanglizhuo/OctoCounts/action@main", href: `${sourceRepoUrl}/tree/main/action` },
-    { key: "mcp", command: "npx octocounts-mcp", href: `${sourceRepoUrl}/tree/main/mcp` },
+    // Each tool links to its own guide rather than to a source directory, so
+    // a visitor lands on usage, options and limits before the code.
+    { key: "cli", command: "npx octocounts https://github.com/owner/repo --json", href: "/docs/cli" },
+    { key: "action", command: "uses: huanglizhuo/octocounts-sloc-diff-action@v1", href: "/docs/github-action" },
+    { key: "mcp", command: "npx octocounts-mcp", href: "/docs/mcp-server" },
   ];
 
   return (
@@ -961,7 +978,12 @@ function normalizeReport(report: Report): Report {
     ...report,
     repository: { ...report.repository, provider: normalizedProvider(report) },
     analysisKey: report.analysisKey || report.tokeiVersion,
-    analysisOptions: { ...defaultAnalysisOptions, ...(report.analysisOptions ?? {}) },
+    // Legacy reports (options never persisted) were counted with docs, tests
+    // and generated files included — filling them with today's canonical
+    // default would pass isCanonicalAnalysisOptions and mislabel include-all
+    // numbers as the public profile. legacyAnalysisOptions keeps the era's
+    // semantics; see its definition in AnalysisOptionsPanel.
+    analysisOptions: { ...legacyAnalysisOptions, ...(report.analysisOptions ?? {}) },
   };
 }
 
@@ -994,8 +1016,9 @@ function syncPageMetadata({
   if (path === "/compare" || path === "/diff") {
     const title = path === "/compare" ? "Compare repository SLOC | OctoCounts" : "Compare branch SLOC diff | OctoCounts";
     const description = path === "/compare"
-      ? "Compare files, code lines, comments, blanks, and language mix between two public repositories or refs."
-      : "Compare source line count changes between two branches, tags, or commits in a public repository.";
+      ? "Compare two public GitHub repositories or refs side by side (files, code, comments, blanks, language mix), or browse curated line-count comparisons of popular tools."
+      // The same pair functions/[[path]].js server-renders for these routes.
+      : "Compare source line count changes between two branches, tags, or commits in a public GitHub repository: code, comment and blank line deltas, pinned to commits.";
     // Server-side injection (functions/[[path]].js) makes these indexable;
     // keep the client-side value aligned so hydration does not flip them to noindex.
     applyPageMetadata({ title, description, canonical: `${window.location.origin}${path}` });
@@ -1064,6 +1087,10 @@ function buildCanonicalReportUrl(report: Report, ref: string) {
   if (new URLSearchParams(window.location.search).has("reportId")
     || (report !== seedReport && report.analysisOptions && !isCanonicalAnalysisOptions(report.analysisOptions))) {
     return buildSnapshotReportUrl(report);
+  }
+  if (report === seedReport && window.location.pathname.split("/")[4] === "tree") {
+    const root = new URL(buildPublicReportUrl(report.repository.owner, report.repository.name, ""));
+    if (ssrSeed?.canonicalUrl === `https://octocounts.com${root.pathname}`) return root.href;
   }
   return buildCanonicalUrlForParsedRepo({ owner: report.repository.owner, repo: report.repository.name }, report.repository.htmlUrl, ref);
 }
@@ -1136,8 +1163,7 @@ function setCanonical(href: string) {
   const canonical = new URL(href);
   if (canonical.pathname.startsWith("/github/")) {
     const markdown = new URL(canonical);
-    if (canonical.searchParams.has("reportId")) markdown.searchParams.set("format", "md");
-    else markdown.pathname += ".md";
+    markdown.searchParams.set("format", "md");
     let alternate = document.head.querySelector<HTMLLinkElement>('link[rel="alternate"][type="text/markdown"]');
     if (!alternate) {
       alternate = document.createElement("link");

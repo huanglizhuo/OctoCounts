@@ -70,7 +70,8 @@
       "running": "running",
       "completed": "completed",
       "cached": "cached",
-      "failed": "failed"
+      "failed": "failed",
+      "timedOut": "timed out"
     },
     "log": {
       "idle": "idle: command runner ready",
@@ -83,7 +84,8 @@
       "languageRows_one": "{{count}} language row rendered",
       "languageRows_other": "{{count}} language rows rendered",
       "counted": "counted {{lines}} lines in {{duration}}ms",
-      "runningWaiting": "running: the analysis worker is processing this repository ({{elapsed}}s)"
+      "runningWaiting": "running: the analysis worker is processing this repository ({{elapsed}}s)",
+      "fetchingReport": "completed: fetching the report…"
     },
     "command": "octocount analyze {{repo}}{{ref}}{{force}}",
     "cacheHit": "cache hit",
@@ -148,7 +150,16 @@
     "lines": "Total lines",
     "code": "Code lines",
     "comments": "Comments",
-    "blanks": "Blanks"
+    "blanks": "Blanks",
+    "scopeCanonical": "Default scope: documentation, test, and generated directories are excluded from the code count",
+    "scopeSourceOnly": "Source-only scope: only source directories are counted",
+    "scopeCustom": "Custom scope: {{includes}} included (excluded under the default scope)",
+    "scopeIncludes": {
+      "docs": "docs",
+      "tests": "tests",
+      "generated": "generated files",
+      "separator": ", "
+    }
   },
   "insights": {
     "title": "Codebase readout",
@@ -298,6 +309,7 @@
     "faq": "FAQ",
     "countLines": "Count lines of code",
     "languageBar": "Language bar alternative",
+    "languages": "Languages",
     "methodology": "Methodology",
     "allGuides": "All guides",
     "badges": "Badges",
@@ -340,6 +352,7 @@
     "not_found": "Confirm that the repository exists and is public. Private repositories are intentionally out of scope.",
     "github_request_failed": "GitHub did not return a usable archive or repository response. Retry after a short wait.",
     "analysis_failed": "The archive downloaded, but the counting step failed. Retry once; if it repeats, the repository may hit an analyzer edge case.",
+    "timed_out": "The run passed the 5-minute deadline. The job may still finish server-side; retrying soon after usually returns the finished report from cache.",
     "default": "Retry the analysis, or check the repository URL and ref."
   },
   "githubStatus": {
@@ -446,7 +459,7 @@
   "compare": {
     "cancelled": "Comparison stopped. Your inputs and previous result are preserved.",
     "draftChanged": "Inputs changed. Run again to update this result.",
-    "title": "Compare Repos",
+    "title": "Compare repository SLOC",
     "subtitle": "forks, alternatives, or branches",
     "help": "Compare total SLOC, code lines, language mix, and deltas between two public repositories or refs.",
     "leftRepo": "Left repository",
@@ -466,6 +479,8 @@
     "defaultRef": "default",
     "analysisFailed": "Analysis failed. Wait a few minutes and try again.",
     "analysisTimedOut": "The comparison is taking too long. Wait a few minutes and try again.",
+    "missingReport": "The analysis job reported status {{status}} but has no report to fetch.",
+    "unexpectedJobStatus": "The analysis job returned an unexpected status: {{status}}.",
     "swapAria": "Swap repositories",
     "noSharedLanguages": "The two reports share no languages, so there is no per-language delta to show.",
     "snapshotUnavailable": "One or both saved results are unavailable. Run the comparison to create new reports.",
@@ -507,7 +522,7 @@
     "relatedAria": "Related OctoCounts pages"
   },
   "diff": {
-    "title": "Ref Diff",
+    "title": "Compare branch SLOC diff",
     "subtitle": "branch, tag, or commit deltas",
     "help": "Compare one repository across two refs to estimate growth between releases, branches, or pull request endpoints.",
     "repo": "Repository",
@@ -534,7 +549,7 @@
       },
       "popular": {
         "label": "Popular",
-        "detail": "most viewed"
+        "detail": "most starred"
       },
       "trending": {
         "label": "Trending",
@@ -543,6 +558,10 @@
       "hall": {
         "label": "Monoliths",
         "detail": "largest repos"
+      },
+      "languages": {
+        "label": "Languages",
+        "detail": "by language"
       }
     },
     "index": {
@@ -595,7 +614,7 @@
       },
       "popular": {
         "title": "Popular codebase reports",
-        "subtitle": "Reports frequently accessed on OctoCounts. Explore their codebase size and language mix."
+        "subtitle": "The most-starred public GitHub repositories with an OctoCounts report. Explore their codebase size and language mix."
       },
       "trending": {
         "title": "Trending GitHub repositories",
@@ -667,6 +686,7 @@
     },
     "moreReports": "More repository reports",
     "explore": {
+      "languageLeaderboards": "Language leaderboards",
       "rank": "Rank {{rank}}",
       "files_one": "{{value}} file",
       "files_other": "{{value}} files",
@@ -679,8 +699,9 @@
       "firstPage": "Back to first page",
       "statsPolicy": "Counts aggregate stored reports, including repeat analyses and system backfills. They are not unique lines of code or visitor counts. Recent periods use UTC.",
       "recentPolicy": "Ordered by report generation time. A recent analysis does not necessarily mean the repository was recently updated.",
-      "popularPolicy": "Ranked by report access activity on OctoCounts, not GitHub stars or unique visitors.",
-      "monolithsPolicy": "Code lines exclude comments and blank lines. Reports use the public counting profile and may have different analysis dates.",
+      "popularPolicy": "Ranked by GitHub stars at each repository's last analysis. Star counts are snapshots, and repositories without a recorded count follow the ranked ones.",
+      "largestCodebasesGuide": "Compare eight large codebases by measured lines of code",
+      "monolithsPolicy": "Code lines exclude comments and blank lines. Reports use the public counting profile and may have different analysis dates. Repositories whose largest language is a data format, and near-identical copies of a larger repository, are left out.",
       "trendingOrder": "GitHub Trending order, not sorted by stars gained or codebase size.",
       "loading": "Loading repositories and measurements…",
       "refreshFailed": "Refresh failed. Showing the last available data.",

@@ -1,19 +1,17 @@
-# GitHub Trending daily snapshot generated 2026-11-07T08:44:06.500Z
-zed-industries/zed
-NVIDIA/auto-ontology
-rails/rails
-mpv-player/mpv
-rust-lang/rust
-react/react
-angular/angular
-symfony/symfony
-prometheus/prometheus
-google/skills
-microsoft/vscode
-lz4/lz4
-nushell/nushell
-etcd-io/etcd
-openssl/openssl
-mattpocock/skills
-cloudflare/security-audit-skill
-astral-sh/ruff
+# GitHub Trending daily snapshot generated 2026-12-04T03:07:17.005Z
+elementalsouls/Claude-BugHunter
+obra/superpowers
+HKUDS/CLI-Anything
+jingyaogong/minimind
+cursor/plugins
+firecrawl/firecrawl
+nginx/nginx
+openvinotoolkit/openvino
+cathrynlavery/diagram-design
+mvanhorn/last30days-skill
+google-labs-code/stitch-skills
+mjmirza/app-store-compliance
+Tracer-Cloud/opensre
+toeverything/AFFiNE
+XiaoYouChR/Ghost-Downloader-3
+zhouxiaoka/autoclip

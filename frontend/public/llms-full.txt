@@ -3,7 +3,7 @@
 Canonical URL: https://octocounts.com/
 Short context: https://octocounts.com/llms.txt
 Source code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-10-31
+Last-Updated: 2026-11-25
 
 ## What OctoCounts Does
 
@@ -26,11 +26,11 @@ The browser extension is available from the Chrome Web Store, Microsoft Edge Add
 5. The report is cached by repository, commit SHA, tokei version, and analysis options.
 6. Cached reports power public report pages, badges, API responses, Open Graph images, and index pages.
 
-Default ignored folders include `.cache`, `.git`, `.next`, `build`, `dist`, `node_modules`, `target`, and `vendor`. Users may also ignore additional directories or languages and choose whether docs, tests, or generated files are included. Optional respectGitattributes applies repository-declared linguist-generated and linguist-vendored exclusions; it is off by default and does not run Linguist heuristics.
+Every OctoCounts surface counts under one default scope: documentation, test and generated directories are excluded unless a caller explicitly opts back in. The web app form, README badges and embeds, the CLI, the MCP server, the GitHub Action and every public report page all start from this scope. The exclusion is directory-based, so a directory with one of these names is skipped wherever it appears in the tree: .cache, .generated, .git, .next, __tests__, build, dist, doc, docs, documentation, fixtures, gen, generated, node_modules, target, test, tests, vendor. Of these, the dependency, build and version-control folders (.cache, .git, .next, build, dist, node_modules, target, vendor) are always skipped; the remaining names come from the three inclusion toggles (includeDocs, includeTests, includeGenerated), which are off by default. Turning a toggle on counts that category for the whole repository and produces a separate saved result that never replaces the canonical public report. The rule is a scope, not a purity claim: files outside those directories still count, including a root README.md, JSON lockfiles and Rust #[cfg(test)] modules inside source files. Each report's counting rules block lists the directories it actually excluded. Users may also ignore additional directories or languages. Optional respectGitattributes applies repository-declared linguist-generated and linguist-vendored exclusions; it is off by default and does not run Linguist heuristics.
 
 ## MCP Server
 
-OctoCounts publishes an MCP (Model Context Protocol) server so AI coding tools (Claude, Cursor, and any MCP client) can pull SLOC reports directly. The npm package is `octocounts-mcp`, and the server speaks MCP over stdio. It exposes two tools:
+OctoCounts publishes an MCP (Model Context Protocol) server so AI coding tools (Claude, Cursor, and any MCP client) can pull SLOC reports directly. Guide: https://octocounts.com/docs/mcp-server. The npm package is `octocounts-mcp`, and the server speaks MCP over stdio. It exposes two tools:
 
 - `analyze_repo`: count files, total lines, code lines, comment lines, blank lines, and per-language totals for a public GitHub repository.
 - `compare_repos`: compare two public GitHub repositories or refs.
@@ -54,7 +54,7 @@ The server calls the public OctoCounts API; the `OCTOCOUNTS_API_BASE` environmen
 
 ## CLI
 
-`octocounts` is an npm CLI that counts a public GitHub repository without cloning, powered by the OctoCounts API with tokei under the hood:
+`octocounts` is an npm CLI that counts a public GitHub repository without cloning, powered by the OctoCounts API with tokei under the hood. Guide: https://octocounts.com/docs/cli.
 
 ```sh
 npx octocounts vitejs/vite
@@ -66,7 +66,7 @@ Options: `--ref <ref>` (branch, tag, or commit SHA), `--json` (print the raw rep
 
 ## GitHub Action
 
-`huanglizhuo/octocounts-sloc-diff-action` (GitHub Marketplace) comments on pull requests with the SLOC change between the base and head refs, with a link to the full OctoCounts report:
+`huanglizhuo/octocounts-sloc-diff-action` (GitHub Marketplace) comments on pull requests with the SLOC change between the base and head refs, with a link to the full OctoCounts report. Guide: https://octocounts.com/docs/github-action.
 
 ```yaml
 - uses: huanglizhuo/octocounts-sloc-diff-action@v1
@@ -92,13 +92,17 @@ For private repositories, run tokei locally.
 
 - Home: https://octocounts.com/
 - Recent reports: https://octocounts.com/recent
-- Popular reports: https://octocounts.com/popular
+- Popular reports (most-starred public GitHub repositories, ranked by GitHub stars at each repository's last analysis): https://octocounts.com/popular
 - Daily GitHub Trending reports: https://octocounts.com/trending
-- Hall of Monoliths: https://octocounts.com/hall-of-monoliths
+- Hall of Monoliths (repositories whose largest language is a data format, and near-identical copies, are left out): https://octocounts.com/hall-of-monoliths
+- Language leaderboards (the largest public GitHub repositories grouped by primary programming language; a language needs ten repositories to have a page, a page lists up to 50): https://octocounts.com/languages
 - Public growth stats: https://octocounts.com/stats
 - Compare hub and interactive tool (compare two repositories, forks, branches, tags, or commits): https://octocounts.com/compare
 - Diff two refs of one repository: https://octocounts.com/diff
 - README badge builder: https://octocounts.com/badges
+- CLI guide (count a public GitHub repository from a terminal with npx octocounts): https://octocounts.com/docs/cli
+- GitHub Action guide (comment a pull request's SLOC change between base and head): https://octocounts.com/docs/github-action
+- MCP server guide (SLOC tools for AI coding assistants): https://octocounts.com/docs/mcp-server
 - Browser extension landing page: https://octocounts.com/extension
 - Curated comparisons (server-rendered "X vs Y" SLOC pages, e.g. React vs Vue): https://octocounts.com/compare/react-vs-vue
 - All guides (docs hub): https://octocounts.com/docs
@@ -116,12 +120,17 @@ For private repositories, run tokei locally.
 - Count lines of code without cloning: https://octocounts.com/docs/count-lines-without-cloning
 - Can the GitHub API count lines of code?: https://octocounts.com/docs/github-api-count-lines
 - tokei vs cloc vs scc (three open-source counters compared): https://octocounts.com/docs/tokei-vs-cloc-vs-scc
-- Largest codebases by lines of code (linux, Firefox, LLVM, TensorFlow, Godot, Kubernetes, PostgreSQL, git — first-party counts pinned to commits): https://octocounts.com/docs/largest-codebases
+- Largest codebases by lines of code: https://octocounts.com/docs/largest-codebases
+  [November 2026 code counts for eight repositories](https://octocounts.com/docs/largest-codebases#november-2026). Each row links to the archived report with the full commit SHA and counting rules. The [October table](https://octocounts.com/docs/largest-codebases#october-2026) records an earlier measurement.
 - GitHub language bar alternative: https://octocounts.com/docs/github-language-bar-alternative
 - Best SLOC counter tools compared: https://octocounts.com/docs/best-sloc-counter-tools
 - Research (ten repositories, five configurations, archived full reports; separate historical pilot): https://octocounts.com/research
 - About: https://octocounts.com/about
 - Sitemap: https://octocounts.com/sitemap.xml
+
+## Report Sitemap Tiers
+
+The report sitemap is split in two. `sitemap-reports-core-N.xml` lists repositories that had at least 1,000 GitHub stars when OctoCounts last analyzed them; `sitemap-reports-tail-N.xml` lists every other report. The split gives search engines, and Search Console's per-sitemap reports, a set of repositories with plausible search demand. Star counts are snapshots, not live counts. `sitemap-languages.xml` lists the language hub and every leaderboard.
 
 ## Report URL Patterns
 
@@ -264,8 +273,11 @@ GET /api/seo/report?provider=github&owner=:owner&repo=:repo
 GET /api/seo/recent
 GET /api/seo/popular
 GET /api/seo/monoliths
-GET /api/seo/sitemap
+GET /api/seo/sitemap (accepts view=index|page|rotating, and tier=core|tail with view=page)
+GET /api/seo/languages
+GET /api/seo/language/:slug
 GET /og/github/:owner/:repo
+GET /og/compare?left=owner/repo&right=owner/repo
 GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
@@ -279,16 +291,11 @@ GET /badge/:owner/:repo/commit/:sha
   "repoUrl": "https://github.com/owner/repo",
   "refName": "main",
   "forceRefresh": false,
-  "options": {
-    "profile": "default",
-    "ignoredDirs": [],
-    "ignoredLanguages": [],
-    "includeDocs": true,
-    "includeTests": true,
-    "includeGenerated": true
-  }
+  "source": "api"
 }
 ```
+
+With no `options` object, the analysis counts under the canonical public options described above: docs, tests and generated directories are excluded, the same scope the website's report pages and badges use. To count a category, pass `options` with `includeDocs`, `includeTests`, or `includeGenerated` set to `true`; each flag turned on counts that category for the whole repository, and flags left out keep the canonical exclusion. Omitting `options` or sending an empty `options` object uses the canonical exclusions. A partial object overrides only the supplied flags. For example, `{"includeTests": true}` inside `options` includes test directories and keeps docs and generated directories excluded. Such a run is a different measurement of the same repository and is stored as its own saved result.
 
 ## Badge Examples
 
@@ -333,6 +340,8 @@ For fixed counts, cite the saved report link containing `reportId`, and include 
 - [中文首页](https://octocounts.com/zh)
 - [GitHub 代码行数统计指南](https://octocounts.com/zh/docs/github-sloc-counter)
 - [计数方法与引用规则](https://octocounts.com/zh/docs/methodology)
+- [中文常见问题](https://octocounts.com/zh/docs/faq)
+- [中文 AI 索引（中文 llms.txt）](https://octocounts.com/zh/llms.txt)
 
 ## Versioned filtering evidence
 

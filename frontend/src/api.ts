@@ -21,12 +21,13 @@ export async function analyzeRepository(request: {
   repoUrl: string;
   refName: string;
   forceRefresh: boolean;
+  cacheOnly?: boolean;
   options?: AnalysisOptions;
   source?: AnalysisSource;
   signal?: AbortSignal;
   onRetry?: (waitMs: number) => void;
 }): Promise<AnalyzeResponse> {
-  return fetchJson<AnalyzeResponse>("/api/analyze", {
+  return fetchJson<AnalyzeResponse>(request.cacheOnly ? "/api/analyze?cacheOnly=true" : "/api/analyze", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
@@ -40,8 +41,8 @@ export async function analyzeRepository(request: {
   }, { onRetry: request.onRetry });
 }
 
-export function fetchGrowthStats() {
-  return fetchJson<GrowthStats>("/api/stats");
+export function fetchGrowthStats(signal?: AbortSignal) {
+  return fetchJson<GrowthStats>("/api/stats", { signal });
 }
 
 export async function analyzeAndWait(request: { repoUrl: string; refName: string; options?: AnalysisOptions; signal?: AbortSignal }): Promise<Report> {
@@ -60,7 +61,15 @@ export async function analyzeAndWait(request: { repoUrl: string; refName: string
     while (Date.now() < deadline) {
       const job = await fetchJson<JobRecord>(`/api/jobs/${encodeURIComponent(jobId)}?wait=20`, { signal: controller.signal }, { deadline });
       if (job.status === "failed") throw new Error(localizedErrorCodeMessage(job.error?.code, job.error?.message ?? "", "compare.analysisFailed"));
-      if (job.status === "completed" && job.reportId) return await fetchJson<Report>(`/api/reports/${encodeURIComponent(job.reportId)}`, { signal: controller.signal }, { deadline });
+      if (job.status === "completed") {
+        // Backend contract: a completed job always carries report_id. Without
+        // one there is nothing to fetch and re-polling can never change that —
+        // fail now instead of burning the rest of the deadline into a
+        // misleading "taking too long" timeout.
+        if (!job.reportId) throw new Error(i18n.t("compare.missingReport", { status: job.status }));
+        return await fetchJson<Report>(`/api/reports/${encodeURIComponent(job.reportId)}`, { signal: controller.signal }, { deadline });
+      }
+      if (job.status !== "queued" && job.status !== "running") throw new Error(i18n.t("compare.unexpectedJobStatus", { status: job.status }));
       await waitForRetry(250, controller.signal);
     }
     throw new Error(i18n.t("compare.analysisTimedOut"));
@@ -73,9 +82,9 @@ export async function analyzeAndWait(request: { repoUrl: string; refName: string
   }
 }
 
-export function fetchRepoHistory(provider: string, owner: string, repo: string) {
+export function fetchRepoHistory(provider: string, owner: string, repo: string, signal?: AbortSignal) {
   const params = new URLSearchParams({ provider, owner, repo });
-  return fetchJson<RepoHistory>(`/api/seo/repo-history?${params.toString()}`);
+  return fetchJson<RepoHistory>(`/api/seo/repo-history?${params.toString()}`, { signal });
 }
 
 // The canonical (default-analysis-profile) report the indexed report page
@@ -86,9 +95,9 @@ export function fetchRepoHistory(provider: string, owner: string, repo: string) 
 // same footing. The SEO projection differs from Report only in flattening
 // repository identity to top-level owner/repo fields; the adapter below is
 // the whole mapping.
-export async function fetchCanonicalReport(provider: string, owner: string, repo: string): Promise<Report> {
+export async function fetchCanonicalReport(provider: string, owner: string, repo: string, signal?: AbortSignal): Promise<Report> {
   const params = new URLSearchParams({ provider, owner, repo });
-  const seo = await fetchJson<SeoReportSnapshot>(`/api/seo/report?${params.toString()}`);
+  const seo = await fetchJson<SeoReportSnapshot>(`/api/seo/report?${params.toString()}`, { signal });
   return {
     id: seo.reportId ?? "",
     repository: { owner: seo.owner, name: seo.repo, htmlUrl: seo.htmlUrl, provider: "github" },

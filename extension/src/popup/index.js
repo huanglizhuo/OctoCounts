@@ -143,6 +143,14 @@ async function checkPageStatus() {
       if (status.mountState === 'tree_view' && status.owner && status.repo) {
         showTreeViewBanner(tab, status.owner, status.repo);
       }
+      // The card is there (or silent mode is waiting), but its analysis
+      // failed — an API failure, not a DOM mount failure, so it is not
+      // reportable as a layout break. The repo pill alone reads as healthy;
+      // the detailed error card below comes from `lastError`.
+      if (status.mountState === 'api_error') {
+        $('noticeText').textContent = t('card.error.title');
+        $('noticeSection').hidden = false;
+      }
       // A missing trustworthy mount point or visibility signal both indicate
       // that GitHub changed a page contract the extension depends on.
       if (status.mountState === 'mount_failed' || status.mountState === 'visibility_unknown') {
@@ -447,12 +455,13 @@ async function initGithubAccount() {
   loginBtn.addEventListener('click', async () => {
     loginBtn.disabled = true;
     try {
-      await chrome.runtime.sendMessage({ type: 'GITHUB_LOGIN' });
+      const reply = await chrome.runtime.sendMessage({ type: 'GITHUB_LOGIN' });
+      if (!reply?.login) throw new Error('Login failed');
+      await renderGithubAccountState();
     } catch (_) {
       $('githubAccountStatus').textContent = t('popup.githubLoginFailed');
     } finally {
       loginBtn.disabled = false;
-      await renderGithubAccountState();
     }
   });
 
@@ -497,7 +506,8 @@ function initClearCache() {
     btn.disabled = true;
     try {
       const res = await chrome.runtime.sendMessage({ type: 'CLEAR_CACHE' });
-      status.textContent = t('popup.clearCacheSuccess', { count: res.cleared ?? 0 });
+      if (!Number.isInteger(res?.cleared)) throw new Error('Cache clear failed');
+      status.textContent = t('popup.clearCacheSuccess', { count: res.cleared });
       status.className   = 'cache-status cache-status--ok';
       refreshCount();
     } catch (_) {

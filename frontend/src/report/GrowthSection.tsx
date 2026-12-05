@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { Download, Loader2, Pause, Play, RotateCcw, X } from "lucide-react";
 import { fetchCanonicalReport, fetchRepoHistory } from "../api";
 import { AnalyticsEvents, trackEvent } from "../analytics";
+import { ExploreDataError } from "../growth/ExploreLoading";
 import { downloadDataUrl, formatNumber, languageColor, normalizedProvider, visibleLanguageColor } from "../reportUtils";
 import { useScheme } from "../scheme";
 import type { Report } from "../types";
@@ -244,7 +245,6 @@ export function GrowthSection({
   onScene,
 }: {
   report: Report;
-  stars?: number | null;
   /** Reports the built scene up (Runner's sticky-bar PNG export reuses it). */
   onScene?: (scene: GrowthScene) => void;
 }) {
@@ -258,7 +258,7 @@ export function GrowthSection({
   // the interval polls the endpoint to completion.
   const historyQuery = useQuery({
     queryKey: ["repo-history", provider, owner, repo],
-    queryFn: () => fetchRepoHistory(provider, owner, repo),
+    queryFn: ({ signal }) => fetchRepoHistory(provider, owner, repo, signal),
     staleTime: 60 * 1000,
     retry: false,
     refetchInterval: (query) => (query.state.data?.slocBackfillInProgress ? BACKFILL_POLL_INTERVAL_MS : false),
@@ -272,7 +272,7 @@ export function GrowthSection({
   // report remains the fallback rather than blocking the section.
   const canonical = useQuery({
     queryKey: ["canonical-report", provider, owner, repo],
-    queryFn: () => fetchCanonicalReport(provider, owner, repo),
+    queryFn: ({ signal }) => fetchCanonicalReport(provider, owner, repo, signal),
     staleTime: 60 * 1000,
     retry: false,
   });
@@ -327,7 +327,11 @@ export function GrowthSection({
       </div>
       {historyQuery.isLoading ? (
         <GrowthSkeleton label={t("growth.animation.loadingHistory")} />
-      ) : historyQuery.isError ? (
+      ) : historyQuery.isError && !scene ? (
+        // Only a failure with nothing to show for it replaces the section; a
+        // failed refresh that still leaves a buildable scene falls through to
+        // the scene plus the inline notice below (the explore pages'
+        // stale-data convention — same TanStack flags, same decode).
         <div className="growth-empty">
           <p>{t("growth.animation.unavailable")}</p>
           <button className="copybtn" type="button" onClick={() => void historyQuery.refetch()}>
@@ -350,6 +354,12 @@ export function GrowthSection({
         )
       ) : (
         <>
+          {historyQuery.isError ? (
+            // The refresh failed but the previously fetched history still
+            // stands: keep playing the stale scene and say so inline rather
+            // than blanking the section over data we still have.
+            <ExploreDataError stale={!!historyQuery.data} onRetry={() => void historyQuery.refetch()} />
+          ) : null}
           {history.slocBackfillInProgress ? (
             <p className="growth-note growth-gathering">
               <Loader2 className="spin" size={13} /> {t("growth.animation.gatheringHistory")}

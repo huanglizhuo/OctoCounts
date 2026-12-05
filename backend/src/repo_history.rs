@@ -2,9 +2,10 @@ use std::time::Duration;
 
 use axum::{
     extract::{Query, State},
-    http::HeaderMap,
-    Json,
+    http::{header, HeaderMap, HeaderValue},
+    response::{IntoResponse, Response},
 };
+use bytes::Bytes;
 use chrono::{NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
 
@@ -76,7 +77,7 @@ const SLOC_SAMPLE_LANGUAGE_CAP: usize = 40;
 /// code descending, capped at [`SLOC_SAMPLE_LANGUAGE_CAP`] entries — the
 /// top-N is what a language-evolution chart needs, and the cap keeps a
 /// stored sample's row small. `None` when the analysis saw no code at all.
-fn sloc_sample_languages(report: &Report) -> Option<SlocLanguages> {
+pub(crate) fn sloc_sample_languages(report: &Report) -> Option<SlocLanguages> {
     let mut languages: Vec<(&str, i64)> = report
         .languages
         .iter()
@@ -143,6 +144,8 @@ pub(crate) async fn ensure_repo_history(
     owner: &str,
     repo: &str,
 ) -> anyhow::Result<(
+    String,
+    String,
     Vec<(NaiveDate, i64)>,
     Option<u64>,
     Vec<(NaiveDate, i64, String, Option<SlocLanguages>)>,
@@ -163,62 +166,64 @@ pub(crate) async fn ensure_repo_history(
         Some((new_owner, new_repo)) => (new_owner, new_repo),
         None => (owner.to_string(), repo.to_string()),
     };
-    // Back to borrows so the rest of the body is unchanged whether or not a
-    // redirect hop happened.
-    let (owner, repo) = (owner.as_str(), repo.as_str());
 
-    let current_stars = github.repo_stars(&provider, owner, repo).await;
+    let history_enabled = state.coordinator.history_enabled("backfill", &owner, &repo);
+    // Run the independent GitHub star fetch and DB reads concurrently instead
+    // of paying seven serial round trips across the network link.
+    let (
+        current_stars,
+        just_started_watching,
+        star_history,
+        sloc_history,
+        sloc_backfill_in_progress,
+        star_backfilled,
+        star_backfill_in_progress,
+    ) = tokio::join!(
+        github.repo_stars(&provider, &owner, &repo),
+        store.watch_repo_for_stars(provider, &owner, &repo),
+        store.star_history(provider, &owner, &repo),
+        store.sloc_history(provider, &owner, &repo),
+        async {
+            if history_enabled {
+                store
+                    .sloc_backfill_in_progress(provider, &owner, &repo)
+                    .await
+            } else {
+                Ok(false)
+            }
+        },
+        store.star_history_is_backfilled(provider, &owner, &repo),
+        store.star_backfill_in_progress(provider, &owner, &repo),
+    );
+    let just_started_watching = just_started_watching?;
+    let mut star_history = star_history?;
+    let sloc_history = sloc_history?;
+    let sloc_backfill_in_progress = sloc_backfill_in_progress?;
+    let star_backfilled = star_backfilled?;
+    let star_backfill_in_progress = star_backfill_in_progress?;
 
-    let just_started_watching = store.watch_repo_for_stars(provider, owner, repo).await?;
     if just_started_watching {
         if let Some(current) = current_stars {
+            let today = Utc::now().date_naive();
             store
-                .record_star_snapshot(
-                    provider,
-                    owner,
-                    repo,
-                    Utc::now().date_naive(),
-                    current as i64,
-                )
+                .record_star_snapshot(provider, &owner, &repo, today, current as i64)
                 .await?;
+            if let Some(existing) = star_history.iter_mut().find(|(date, _)| *date == today) {
+                existing.1 = current as i64;
+            } else {
+                star_history.push((today, current as i64));
+                star_history.sort_by_key(|(date, _)| *date);
+            }
         }
     }
-    let star_history = store.star_history(provider, owner, repo).await?;
 
-    // SLOC backfill has no access restriction, but is only implemented for
-    // GitHub so far (commit-listing and archive download both go through
-    // `GitHubClient`'s GitHub-specific paths).
-    if matches!(provider, RepositoryProvider::GitHub)
-        && store
-            .start_sloc_backfill_if_needed(provider, owner, repo, state.sloc_backfill_reclaim_after)
-            .await?
-    {
-        spawn_sloc_backfill(
-            state.clone(),
-            provider,
-            owner.to_string(),
-            repo.to_string(),
-            state.sloc_history_max_points,
-            state.sloc_backfill_wall_clock,
-        );
-    }
-
-    let sloc_history = store.sloc_history(provider, owner, repo).await?;
-    let sloc_backfill_in_progress = store
-        .sloc_backfill_in_progress(provider, owner, repo)
-        .await?;
-
-    let star_backfilled = store
-        .star_history_is_backfilled(provider, owner, repo)
-        .await?;
-    let star_backfill_in_progress = store
-        .star_backfill_in_progress(provider, owner, repo)
-        .await?;
     let star_backfill_available = matches!(provider, RepositoryProvider::GitHub)
         && !star_backfilled
         && !star_backfill_in_progress;
 
     Ok((
+        owner,
+        repo,
         star_history,
         current_stars,
         sloc_history,
@@ -231,13 +236,16 @@ pub(crate) async fn ensure_repo_history(
 pub async fn repo_history(
     State(state): State<AppState>,
     Query(query): Query<RepoHistoryQuery>,
-) -> Result<(HeaderMap, Json<RepoHistoryResponse>), ApiError> {
+) -> Result<Response, ApiError> {
+    let generation = state.caches.generation();
     let cache_key = format!(
-        "repo-history:{}:{}:{}",
-        query.provider, query.owner, query.repo
+        "repo-history:{generation}:{}:{}:{}",
+        query.provider.to_ascii_lowercase(),
+        query.owner.to_ascii_lowercase(),
+        query.repo.to_ascii_lowercase(),
     );
-    if let Some(response) = state.caches.seo_repo_history.get(&cache_key).await {
-        return Ok((repo_history_cache_headers(), Json(response)));
+    if let Some(body) = state.caches.seo_repo_history.get(&cache_key).await {
+        return Ok((repo_history_cache_headers(), body).into_response());
     }
 
     let provider = parse_provider(&query.provider)?;
@@ -249,22 +257,9 @@ pub async fn repo_history(
         ));
     }
 
-    // The response echoes the slug the series actually lives under — the same
-    // redirect-follow `ensure_repo_history` applies to its reads and writes —
-    // so a pre-rename request renders the merged curve under the name the
-    // repository answers to today, not the dead slug that was asked for.
-    let (canonical_owner, canonical_repo) = match state
-        .coordinator
-        .store()
-        .redirect_target(provider, &query.owner, &query.repo)
-        .await
-        .map_err(ApiError::internal)?
-    {
-        Some((owner, repo)) => (owner, repo),
-        None => (query.owner.clone(), query.repo.clone()),
-    };
-
     let (
+        canonical_owner,
+        canonical_repo,
         star_history,
         current_stars,
         sloc_history,
@@ -314,46 +309,35 @@ pub async fn repo_history(
         star_backfill_in_progress,
     };
 
+    let body = Bytes::from(
+        serde_json::to_vec(&response).map_err(|error| ApiError::internal(error.into()))?,
+    );
+
     // Skip the cache while either backfill is still running so repeat polls
     // (the frontend refetches on an interval until both flip false) see fresh
     // progress instead of the same stale snapshot for up to an hour.
-    if !response.sloc_backfill_in_progress && !response.star_backfill_in_progress {
+    if !response.sloc_backfill_in_progress
+        && !response.star_backfill_in_progress
+        && generation == state.caches.generation()
+    {
         state
             .caches
             .seo_repo_history
-            .insert(cache_key, response.clone())
+            .insert(cache_key, body.clone())
             .await;
     }
 
-    // A series with suspect points triggers a bounded, cooldown-guarded
-    // re-sample of the offending commits. Not while the SLOC backfill is
-    // still running — the backfill may still be about to overwrite those
-    // rows, and the response above is deliberately uncached in that state.
-    // The trigger itself only spawns; the request path never waits on the
-    // re-analysis.
-    if !sloc_backfill_in_progress && !suspect_indices.is_empty() {
-        let samples: Vec<(NaiveDate, String)> = suspect_indices
-            .iter()
-            .filter_map(|&index| {
-                sloc_history
-                    .get(index)
-                    .map(|(date, _, commit_sha, _)| (*date, commit_sha.clone()))
-            })
-            .take(SLOC_RESAMPLE_MAX_POINTS)
-            .collect();
-        spawn_sloc_resample(
-            state.clone(),
-            query.owner.clone(),
-            query.repo.clone(),
-            samples,
-        );
-    }
-
-    Ok((repo_history_cache_headers(), Json(response)))
+    Ok((repo_history_cache_headers(), body).into_response())
 }
 
 fn repo_history_cache_headers() -> HeaderMap {
-    cache_headers("public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400")
+    let mut headers =
+        cache_headers("public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400");
+    headers.insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/json"),
+    );
+    headers
 }
 
 /// An interior SLOC point is suspect when its value is less than half of BOTH
@@ -461,7 +445,7 @@ async fn resample_sloc_point(
         options: Default::default(),
         source: AnalysisSource::SlocBackfill,
     };
-    let report = match state.coordinator.submit(request).await {
+    let report = match state.coordinator.submit_history(request, "repair").await {
         Ok(AnalyzeResponse::Cached { report, .. }) => report,
         Ok(AnalyzeResponse::Job { job_id, .. }) => {
             let job = state
@@ -630,7 +614,7 @@ async fn run_sloc_backfill(
             source: AnalysisSource::SlocBackfill,
         };
 
-        let report = match state.coordinator.submit(request).await {
+        let report = match state.coordinator.submit_history(request, "backfill").await {
             Ok(AnalyzeResponse::Cached { report, .. }) => report,
             Ok(AnalyzeResponse::Job { job_id, .. }) => {
                 let job = match state
@@ -708,7 +692,7 @@ async fn run_sloc_backfill(
     Ok(resolvable == 0 || recorded > 0)
 }
 
-/// Keeps a completed repo's SLOC curve fresh: resolves the default branch's
+/// Keeps an explicitly tracked repo's SLOC curve fresh: resolves the default branch's
 /// current HEAD and, only when it differs from the newest recorded snapshot's
 /// commit, runs one analysis and records today's point. The SHA gate bounds
 /// the task's cost to repos that actually received commits — an unchanged
@@ -758,9 +742,13 @@ pub(crate) async fn run_sloc_forward_sample(
         options: Default::default(),
         source: AnalysisSource::SlocBackfill,
     };
-    let total_lines = match state.coordinator.submit(request).await.map_err(|error| {
-        anyhow::anyhow!("forward sample submit failed: {}", error.body().message)
-    })? {
+    let total_lines = match state
+        .coordinator
+        .submit_history(request, "forward")
+        .await
+        .map_err(|error| {
+            anyhow::anyhow!("forward sample submit failed: {}", error.body().message)
+        })? {
         AnalyzeResponse::Cached { report, .. } => report.total.code as i64,
         AnalyzeResponse::Job { job_id, .. } => {
             let job = state
@@ -802,12 +790,12 @@ pub(crate) async fn run_sloc_forward_sample(
     Ok(())
 }
 
-/// The SLOC counterpart of `main.rs`'s star snapshot task: once per
-/// `interval_seconds` for the whole cluster (`Store::run_if_due`), walks every
-/// repo whose backfill completed and refreshes today's point when the repo has
-/// moved. Without it the recorded series freezes on the day of the first view
-/// — the exact bug that motivated the adaptive-sampling redesign.
+/// Runs only the archive tasks explicitly configured for individual repositories.
 pub(crate) fn spawn_sloc_forward_task(state: AppState, interval_seconds: u64) {
+    let tracked = state.coordinator.tracked_repos().to_vec();
+    if tracked.is_empty() {
+        return;
+    }
     tokio::spawn(async move {
         let store = state.coordinator.store().clone();
         let every = Duration::from_secs(interval_seconds);
@@ -816,12 +804,26 @@ pub(crate) fn spawn_sloc_forward_task(state: AppState, interval_seconds: u64) {
             let ran = store
                 .run_if_due("sloc-forward", every, || async {
                     let mut updated = 0u64;
-                    for (provider, owner, repo) in store.watched_sloc_repos().await? {
-                        match run_sloc_forward_sample(&state, provider, &owner, &repo).await {
-                            Ok(()) => updated += 1,
-                            Err(error) => {
-                                tracing::warn!(%error, %owner, %repo, "sloc forward sample failed")
+                    for (kind, owner, repo) in &tracked {
+                        let provider = RepositoryProvider::GitHub;
+                        match kind.as_str() {
+                            "forward" => match run_sloc_forward_sample(&state, provider, owner, repo).await {
+                                Ok(()) => updated += 1,
+                                Err(error) => tracing::warn!(%error, %owner, %repo, "forward sample failed"),
+                            },
+                            "backfill" => {
+                                if store.start_sloc_backfill_if_needed(provider, owner, repo, state.sloc_backfill_reclaim_after).await? {
+                                    spawn_sloc_backfill(state.clone(), provider, owner.clone(), repo.clone(), state.sloc_history_max_points, state.sloc_backfill_wall_clock);
+                                }
                             }
+                            "repair" => {
+                                let history = store.sloc_history(provider, owner, repo).await?;
+                                let lines = history.iter().map(|point| point.1).collect::<Vec<_>>();
+                                let samples: Vec<_> = suspect_sloc_indices(&lines).into_iter().take(SLOC_RESAMPLE_MAX_POINTS)
+                                    .map(|i| (history[i].0, history[i].2.clone())).collect();
+                                if !samples.is_empty() { spawn_sloc_resample(state.clone(), owner.clone(), repo.clone(), samples); }
+                            }
+                            _ => unreachable!("validated on startup"),
                         }
                     }
                     tracing::info!(updated, "sloc forward sampling pass completed");

@@ -1,6 +1,28 @@
 import i18n from "./i18n";
-import type { AppStatus, LanguageReport, Report, SortKey, TickerRow } from "./types";
+import { isCanonicalAnalysisOptions } from "../functions/report-copy.js";
+import type { AppStatus, JobStatus, LanguageReport, Report, SortKey, TickerRow } from "./types";
 export { visibleLanguageColor } from "./colorContrast";
+
+// The runner status ladder, decoded purely so useAnalysisRunner, the log, the
+// progress bar and the app chrome all read one state machine. The 5-minute
+// deadline stamps its error with the "timed_out" code (see the deadline timer
+// in useAnalysisRunner), which is what distinguishes it from a generic
+// failure: same terminal shape, different — and honest — label.
+export function runnerStatus({
+  error,
+  report,
+  jobStatus,
+  pending,
+}: {
+  error: { code?: string } | null;
+  report: Report | null;
+  jobStatus?: JobStatus;
+  pending: boolean;
+}): AppStatus {
+  if (error) return error.code === "timed_out" ? "timedOut" : "failed";
+  if (report) return report.cached ? "cached" : "completed";
+  return jobStatus ?? (pending ? "queued" : "idle");
+}
 
 export function tickerRows(report: Report): TickerRow[] {
   const rows = report.languages.filter((language) => language.stats.code > 0).slice(0, 6);
@@ -15,6 +37,7 @@ export function tickerRows(report: Report): TickerRow[] {
 
 export function logLines(status: AppStatus, report: Report | null, error: string | null, elapsedSec = 0) {
   if (status === "failed") return [{ ts: "00:00", kind: "err", text: error ?? i18n.t("runner.status.failed") }];
+  if (status === "timedOut") return [{ ts: "00:00", kind: "err", text: error ?? i18n.t("runner.status.timedOut") }];
   if (status === "idle") return [{ ts: "00:00", kind: "", text: i18n.t("runner.log.idle") }];
   if (status === "queued") {
     const lines = [{ ts: logTs(elapsedSec), kind: "warn", text: i18n.t("runner.log.queuedWaiting", { elapsed: elapsedSec }) }];
@@ -26,6 +49,10 @@ export function logLines(status: AppStatus, report: Report | null, error: string
     if (elapsedSec >= 20) lines.push({ ts: logTs(elapsedSec), kind: "warn", text: i18n.t("runner.log.stillCounting", { elapsed: elapsedSec }) });
     return lines;
   }
+  // The job poll said "completed" but the report download has not resolved
+  // yet (useAnalysisRunner's isFetchingReport window): say so instead of
+  // leaving an empty log under a full progress bar.
+  if (status === "completed" && !report) return [{ ts: logTs(elapsedSec), kind: "ok", text: i18n.t("runner.log.fetchingReport") }];
 
   if (report)
     return [
@@ -64,7 +91,7 @@ export function progressValue(status: AppStatus) {
   if (status === "idle") return 0;
   if (status === "queued") return 30;
   if (status === "running") return 64;
-  if (status === "failed") return 100;
+  if (status === "failed" || status === "timedOut") return 100;
   return 100;
 }
 
@@ -163,6 +190,26 @@ export function policySummary(report: Report) {
     i18n.t(`countingPolicy.attributeSummary.${policy.repositoryAttributes.status}`),
     i18n.t("countingPolicy.exclusionSummary", { dirs: policy.ignoredDirs.length, languages: new Set(policy.ignoredLanguages.map((language) => language.toLowerCase())).size }),
   ].join(" · ");
+}
+
+// One-line counting-scope label for the summary grid: states the exclusion
+// principle on canonical pages (the default since the profile unification)
+// and, on custom snapshots, names what the visitor opted back in so their
+// numbers are never silently compared against a default-scope count. Null
+// when there is nothing responsible to claim (pre-policy legacy reports).
+export function summaryScopeLabel(report: Report): string | null {
+  const policy = report.countingPolicy;
+  if (!policy) return null;
+  if (isCanonicalAnalysisOptions(report.analysisOptions)) {
+    return i18n.t("summary.scopeCanonical");
+  }
+  const included = (["docs", "tests", "generated"] as const).filter((kind) =>
+    kind === "docs" ? policy.includeDocs : kind === "tests" ? policy.includeTests : policy.includeGenerated,
+  );
+  if (included.length === 0) return i18n.t("summary.scopeSourceOnly");
+  return i18n.t("summary.scopeCustom", {
+    includes: included.map((kind) => i18n.t(`summary.scopeIncludes.${kind}`)).join(i18n.t("summary.scopeIncludes.separator")),
+  });
 }
 
 export function commandText(repoUrl: string, refName: string, forceRefresh: boolean) {

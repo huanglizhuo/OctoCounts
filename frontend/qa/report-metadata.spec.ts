@@ -18,17 +18,19 @@ for (const robots of ["noindex,follow", "index,follow"]) {
   });
 }
 
-for (const suffix of ["", "/tree/deadbee", `/commit/${commit}`, "/tree/tiny"]) {
+for (const suffix of ["", "/tree/main", "/tree/deadbee", `/commit/${commit}`, "/tree/tiny"]) {
   test(`report seed preserves canonical and Dataset identity for ${suffix || "the default branch"}`, async ({ page, baseURL }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const path = `/github/example/repository${suffix}`;
-    const canonical = new URL(path, baseURL).href;
+    const canonicalPath = suffix === "/tree/main" ? "/github/example/repository" : path;
+    const canonical = new URL(canonicalPath, baseURL).href;
     const summary = {
       reportId: "seed-report",
+      canonicalUrl: "https://octocounts.com" + canonicalPath,
       repository: { owner: "example", repo: "repository", htmlUrl: "https://github.com/example/repository", provider: "github" },
       // A cached commit can carry the branch name used when originally counted.
-      refName: suffix.startsWith("/tree/") ? "deadbee" : "main",
+      refName: suffix.startsWith("/tree/") ? suffix.slice(6) : "main",
       commitSha: commit,
       generatedAt: "2026-09-08T01:02:03.000Z",
       tokeiVersion: "tokei-13.0.0",
@@ -39,7 +41,7 @@ for (const suffix of ["", "/tree/deadbee", `/commit/${commit}`, "/tree/tiny"]) {
     let analyses = 0;
     await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: { error: "No additional report data in this fixture" } }));
     await page.route("**/api/repo-info?**", (route) => route.fulfill({ json: {} }));
-    await page.route("**/api/analyze", async (route) => {
+    await page.route(url => url.pathname === "/api/analyze", async (route) => {
       analyses += 1;
       await route.fulfill({ status: 500, json: { error: "seed must not trigger analysis" } });
     });
@@ -69,13 +71,15 @@ for (const suffix of ["", "/tree/deadbee", `/commit/${commit}`, "/tree/tiny"]) {
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", image);
     await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", image);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", suffix === "/tree/tiny" ? "noindex,follow" : /^index,follow/);
-    await expect(page.locator('link[type="text/markdown"]')).toHaveAttribute("href", `${canonical}.md`);
+    await expect(page.locator('link[type="text/markdown"]')).toHaveAttribute("href", `${canonical}?format=md`);
     expect(new URL(page.url()).pathname).toBe(path);
     expect(analyses).toBe(0);
     expect(errors).toEqual([]);
 
     if (!suffix) {
-      await page.route("**/api/analyze", (route) => route.fulfill({ json: {
+      const liveUrl = new URL("/github/example/repository/tree/main", baseURL).href;
+      await expect(page.locator("#readme-badge code")).toContainText(`](${liveUrl})`);
+      await page.route(url => url.pathname === "/api/analyze", (route) => route.fulfill({ json: {
         kind: "cached", reportId: "next-report", report: {
           ...summary,
           id: "next-report",
@@ -92,7 +96,7 @@ for (const suffix of ["", "/tree/deadbee", `/commit/${commit}`, "/tree/tiny"]) {
       await page.getByRole("button", { name: "Analyze", exact: true }).click();
       const nextCanonical = new URL("/github/other/project/tree/main", baseURL).href;
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", nextCanonical);
-      await expect(page.locator('link[type="text/markdown"]')).toHaveAttribute("href", `${nextCanonical}.md`);
+      await expect(page.locator('link[type="text/markdown"]')).toHaveAttribute("href", `${nextCanonical}?format=md`);
       await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://api.octocounts.com/og/github/other/project");
       expect(errors).toEqual([]);
     }

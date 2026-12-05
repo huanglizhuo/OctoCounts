@@ -23,9 +23,10 @@ Install the extension for stats directly on GitHub, or use the web app for publi
 | [Web app](https://octocounts.com/) | Analyze public GitHub repositories and share a live report or a fixed saved result. |
 | [Browser extension](extension/README.md) | Show SLOC directly inside GitHub's repository sidebar in Chrome, Edge, or Firefox. |
 | [Public stats](https://octocounts.com/stats) | See aggregate report totals, largest repos, language coverage, and source breakdown. |
-| [GitHub Action](action/README.md) | Comment SLOC changes on pull requests. |
-| [CLI](cli/README.md) | Run `npx octocounts https://github.com/owner/repo --json`. |
-| [MCP server](mcp/README.md) | Give agents and developer assistants access to SLOC reports. |
+| [Language leaderboards](https://octocounts.com/languages) | See the largest public GitHub repositories grouped by primary programming language. |
+| [GitHub Action](action/README.md) | Comment SLOC changes on pull requests. Guide: [octocounts.com/docs/github-action](https://octocounts.com/docs/github-action). |
+| [CLI](cli/README.md) | Run `npx octocounts https://github.com/owner/repo --json`. Guide: [octocounts.com/docs/cli](https://octocounts.com/docs/cli). |
+| [MCP server](mcp/README.md) | Give agents and developer assistants access to SLOC reports. Guide: [octocounts.com/docs/mcp-server](https://octocounts.com/docs/mcp-server). |
 | [README badges](#badges) | Add a live SLOC badge that links to the repository report page. |
 | [Research](https://octocounts.com/research) | Original research: a 10-repository study of how test/doc/generated-file filtering affects SLOC counts. |
 
@@ -51,6 +52,26 @@ Sometimes you just want to know whether a repo is 2k lines, 200k lines, or a wee
 - Exports reports as plain text, JSON, or a shareable PNG card
 
 Live repository links follow the latest cached public report. Fixed result links bind a saved report and commit, but saved records are subject to cache retention and may expire or be replaced; export JSON or text for long-term archival.
+
+## Counting scope
+
+Every OctoCounts surface — the web app, badges, the browser extension, the CLI, the MCP server, and the indexed public report pages — counts under one **default scope**: documentation, test, and generated files are **excluded** from the code count.
+
+The exclusion is directory-based. Alongside the always-ignored build/VCS directories (`node_modules`, `target`, `dist`, `build`, `vendor`, …), the default scope drops these directories wherever they appear in the tree:
+
+| Excluded | Directories |
+|---|---|
+| Docs | `doc`, `docs`, `documentation` |
+| Tests | `test`, `tests`, `__tests__`, `fixtures` |
+| Generated | `gen`, `generated`, `.generated` |
+
+Know the boundaries of the rule:
+
+- **It is a scope, not a purity claim.** Files that happen to live outside those directories still count — a root `README.md`, JSON lockfiles, and Rust `#[cfg(test)]` modules inline in source files are all included.
+- **Opt back in explicitly.** The web app's analysis options (and the API's `includeDocs` / `includeTests` / `includeGenerated` toggles) count the whole repository when enabled; such runs produce a different measurement of the same repo and are pinned as their own saved results.
+- **Reports state their scope.** Every report page names its counting scope next to the headline numbers, and the counting-policy section spells out the full effective rules for that specific run.
+
+A 10-repository study of how this filtering moves SLOC counts is on the [research page](https://octocounts.com/research).
 
 ## Stack
 

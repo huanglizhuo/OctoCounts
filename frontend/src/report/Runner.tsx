@@ -87,7 +87,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
   const [demoDismissed, setDemoDismissed] = useState(false);
   useEffect(() => {
     if (variant !== "demo" || demoDismissed) return;
-    if (status === "queued" || status === "running" || status === "failed") setDemoDismissed(true);
+    if (status === "queued" || status === "running" || status === "failed" || status === "timedOut") setDemoDismissed(true);
   }, [variant, status, demoDismissed]);
   const isDemo = variant === "demo" && !demoDismissed;
 
@@ -262,16 +262,16 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
       <span className="visually-hidden" aria-live="polite">{t("runner.status." + status)}</span>
       {!report ? <RunnerLog status={status} report={report} error={error} elapsedSec={elapsedSec} /> : null}
       {waitingMessage && isWorking ? <p className="retry-wait" role="status">{waitingMessage}</p> : null}
-      {status === "failed" ? <ErrorState code={errorCode} message={error} onRetry={onRerun} /> : null}
+      {status === "failed" || status === "timedOut" ? <ErrorState code={errorCode} message={error} onRetry={onRerun} /> : null}
       {report ? (
         isDemo ? (
           <>
-            <Summary stats={report.total} />
+            <Summary stats={report.total} report={report} />
             <Charts report={report} variant="demo" />
           </>
         ) : (
           <>
-            <Summary stats={report.total} />
+            <Summary stats={report.total} report={report} />
             <ReportActions
               report={report}
               onRerun={onRerun}
@@ -291,7 +291,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
                 entry bundle; null fallback — a shared boundary would flash
                 siblings back to a fallback when this chunk resolves. */}
             <Suspense fallback={null}>
-              <GrowthSection report={report} stars={stars} />
+              <GrowthSection report={report} />
             </Suspense>
             {/* Summary, Charts and the action bar stay eager: they are the
                 content the visitor is waiting for. Everything below is a

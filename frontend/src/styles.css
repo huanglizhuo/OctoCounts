@@ -1853,6 +1853,17 @@ body.embed-mode {
   line-height: 1;
 }
 
+/* Counting-scope chip: spans the whole summary grid so the headline numbers
+   and the exclusion rules that produced them read as one unit. */
+.summary .summary-scope {
+  grid-column: 1 / -1;
+  background: var(--panel);
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  padding: 6px var(--space-5) 10px;
+  margin: 0;
+}
+
 /* Charts area: the donut chart sits left of the sortable table inside the
    runner's single container (the two stack on narrow screens); the toolbar
    carries the demo scope note and the mobile full-columns toggle. */
@@ -4149,31 +4160,74 @@ td.lang .row-share {
 }
 
 /* Server-rendered report/list/compare content injected by the edge function
-   into #root. These rules only match before React mounts (createRoot().render
-   discards the block), so they style the pre-hydration table without touching
-   the app's own tables (those use .report / .compare-table). */
-#root > section {
+   into #root, inside a <main class="oc-ssr"> landmark. These rules only match
+   before React mounts (createRoot().render discards the block), so they style
+   the pre-hydration table without touching the app's own tables (those use
+   .report / .compare-table) or the app's own <main class="page">. */
+/* Below the first section the server-rendered prose is off-screen on first
+   paint, and React replaces the whole block on mount: skip laying it out
+   until it is scrolled to (FCP -15% on report pages, slow-4G lab). */
+#root > main.oc-ssr > section ~ section,
+#root > main.oc-ssr > nav {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
+#root > main.oc-ssr {
   max-width: 72rem;
   margin: 0 auto;
   padding: var(--space-6, 1.5rem) var(--space-4, 1rem);
 }
 
-#root > section table {
+#root > main.oc-ssr table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.95em;
   font-variant-numeric: tabular-nums;
 }
 
-#root > section th,
-#root > section td {
+#root > main.oc-ssr th,
+#root > main.oc-ssr td {
   border: 1px solid var(--rule, rgba(128, 128, 128, 0.35));
   padding: 0.35rem 0.6rem;
   text-align: right;
 }
 
-#root > section th:first-child,
-#root > section td:first-child {
+#root > main.oc-ssr th:first-child,
+#root > main.oc-ssr td:first-child {
+  text-align: left;
+}
+
+/* The links to the counted source, under the report citation. */
+.report-source {
+  font-size: var(--text-sm, 0.9em);
+}
+
+/* Language leaderboards: a plain data table, the same one the server renders
+   before React mounts. Scrolls sideways on narrow screens instead of
+   overflowing the page. */
+.language-table {
+  display: block;
+  max-width: 100%;
+  margin: var(--space-4, 1rem) 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  font-variant-numeric: tabular-nums;
+}
+
+.language-table th,
+.language-table td {
+  border: 1px solid var(--rule, rgba(128, 128, 128, 0.35));
+  padding: 0.35rem 0.6rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.language-table th:first-child,
+.language-table td:first-child,
+.language-table th:nth-child(2),
+.language-table td:nth-child(2) {
   text-align: left;
 }
 

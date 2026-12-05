@@ -260,12 +260,12 @@ test("performance assets avoid blocked inline fonts and oversized previews", asy
   const runner = await readFile(new URL("src/report/Runner.tsx", ROOT), "utf8");
   assert.match(
     runner,
-    /isDemo \? \(\s*<>\s*<Summary stats=\{report\.total\} \/>\s*<Charts report=\{report\} variant="demo" \/>/,
+    /isDemo \? \(\s*<>\s*<Summary stats=\{report\.total\} report=\{report\} \/>\s*<Charts report=\{report\} variant="demo" \/>/,
     "demo branch renders Summary directly above Charts",
   );
   assert.match(
     runner,
-    /\) : \(\s*<>\s*<Summary stats=\{report\.total\} \/>\s*<ReportActions[\s\S]*?\/>\s*<CountingPolicyCard report=\{report\} onEditOptions=\{onEditOptions\} \/>\s*<Charts report=\{report\} variant="full" \/>/,
+    /\) : \(\s*<>\s*<Summary stats=\{report\.total\} report=\{report\} \/>\s*<ReportActions[\s\S]*?\/>\s*<CountingPolicyCard report=\{report\} onEditOptions=\{onEditOptions\} \/>\s*<Charts report=\{report\} variant="full" \/>/,
     "full branch renders Summary before ReportActions and Charts",
   );
   // The homepage embeds no full tool forms anymore (T9): compare and diff are
@@ -442,9 +442,14 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     const response = await onRequest(await renderedContext("/github/octo-org/octo-repo"));
     const html = await response.text();
     // SSR facts render inside #root as visible HTML (replaced on hydration),
-    // not inside a noscript block.
+    // not inside a noscript block, inside a <main> landmark so the pre-JS
+    // page has one.
     assert.equal((html.match(/<noscript>/g) ?? []).length, 0);
-    assert.match(html, /<div id="root"><section>/);
+    assert.match(html, /<div id="root"><main id="main" class="oc-ssr"><section>/);
+    assert.equal((html.match(/<main[ >]/g) ?? []).length, 1);
+    // The counted source is one click away without JavaScript.
+    assert.match(html, /Source: <a href="https:\/\/github\.com\/octo-org\/octo-repo">octo-org\/octo-repo on GitHub<\/a> &middot; counted commit <a href="https:\/\/github\.com\/octo-org\/octo-repo\/tree\/[a-f0-9]+">[a-f0-9]{7,40}<\/a>/);
+    assert.match(response.headers.get("server-timing") ?? "", /report;dur=[\d.]+/);
     assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1);
     assert.equal((html.match(/type="application\/ld\+json"/g) ?? []).length, 1);
     assert.match(html, /Repository size insights/);
@@ -466,6 +471,15 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     assert.doesNotMatch(html, /OctoCounts: count lines of code in GitHub repositories<\/h1>/);
     assert.match(html, /\/compare\/rust-vs-go/);
     assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600");
+    // First paint needs only the document: the shell's stylesheet is inline,
+    // and the OG card (the LCP element) is not queued behind modulepreloads
+    // or the topbar's font, which this server-rendered page does not show.
+    assert.match(html, /<style>@font-face/);
+    assert.doesNotMatch(html, /rel="stylesheet"/);
+    assert.doesNotMatch(html, /rel="modulepreload"/);
+    assert.doesNotMatch(html, /rel="preload" as="font"/);
+    assert.match(html, /<script type="module" crossorigin src="\/assets\/index-[^"]+\.js"><\/script>/);
+    assert.match(html, /<link rel="preload" as="image" href="https:\/\/api\.test\/og\/github\/octo-org\/octo-repo" fetchpriority="high" \/>/);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -547,8 +561,8 @@ test("trending bootstrap safely embeds the same snapshot and labels stale data",
     description: '</script><script>alert("unsafe")</script>',
   }] };
   const html = await (await onRequest(await renderedContext("/trending", snapshot))).text();
-  const data = html.match(/<script type="application\/json" id="octocounts-trending-data">([\s\S]*?)<\/script>/)[1];
-  assert.deepEqual(JSON.parse(data), snapshot);
+  const data = html.match(/<script type="application\/json" id="octocounts-explore-bootstrap">([\s\S]*?)<\/script>/)[1];
+  assert.deepEqual(JSON.parse(data).seeds["octocounts-trending-data"], snapshot);
   assert.ok(data.includes("\\u003c/script>"));
   assert.ok(!html.includes('<script>alert("unsafe")</script>'));
   assert.match(html, /role="status">Trending update delayed/);
@@ -597,7 +611,7 @@ test("generated sitemap gives Trending and reports only truthful lastmod values"
     assert.doesNotMatch(staticXml, /<changefreq>|<priority>/);
 
     const reportsXml = await (await onRequest(await renderedContext("/sitemap-reports-1.xml", snapshot))).text();
-    assert.match(reportsXml, /<loc>https:\/\/octocounts\.com\/github\/octo\/repo<\/loc>\s*<lastmod>2026-11-05<\/lastmod>/);
+    assert.match(reportsXml, /<loc>https:\/\/octocounts\.com\/github\/octo\/repo<\/loc>\s*<lastmod>2026-11-24<\/lastmod>/);
     assert.doesNotMatch(reportsXml, /<changefreq>|<priority>/);
   } finally {
     globalThis.fetch = originalFetch;
@@ -736,7 +750,7 @@ test("sitemap index lists the child sitemaps and keeps text assets out of every 
     const expectedStaticMax = staticDates.reduce((a, b) => (b > a ? b : a));
     assert.match(indexXml, new RegExp(`<loc>https://octocounts\\.com/sitemap-static\\.xml</loc>\\s*<lastmod>${expectedStaticMax}</lastmod>`));
     assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<\/sitemap>/);
-    assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-11-05<\/lastmod>/);
+    assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-11-24<\/lastmod>/);
 
     for (const path of ["/sitemap-static.xml", "/sitemap-compare.xml", "/sitemap-reports-1.xml"]) {
       const xml = await (await onRequest(await renderedContext(path, {
@@ -961,6 +975,27 @@ function stubReportFetch(available) {
   };
 }
 
+test("literal .md repositories and refs keep their own canonical HTML and explicit Markdown", async (t) => {
+  t.mock.method(globalThis, "fetch", async raw => {
+    const url = new URL(raw);
+    if (url.pathname.endsWith("/related")) return Response.json({ reports: [] });
+    const repo = url.searchParams.get("repo");
+    if (!["design", "design.md"].includes(repo)) return new Response(null, { status: 404 });
+    const publicPath = `/github/octo/${repo}`;
+    return Response.json({ ...RELATED_REPORT_FIXTURE, owner: "octo", repo, repoFullName: `octo/${repo}`, publicPath, canonicalUrl: `https://octocounts.com${publicPath}` });
+  });
+  for (const path of ["/github/octo/design", "/github/octo/design.md", "/github/octo/design/tree/release.md"]) {
+    const html = await onRequest(await renderedContext(path));
+    assert.equal(html.status, 200);
+    assert.match(html.headers.get("content-type"), /^text\/html/);
+    assert.ok((await html.text()).includes(`rel="canonical" href="https://octocounts.com${path}"`));
+    const md = await onRequest(await renderedContext(path + "?format=md"));
+    assert.equal(md.status, 200);
+    assert.match(md.headers.get("content-type"), /^text\/markdown/);
+    assert.ok((await md.text()).startsWith(`# octo/${path.split("/")[3]} SLOC report`));
+  }
+});
+
 test("report page hydration never adopts an SSR summary for a different repository", async () => {
   const main = await readFile(new URL("src/App.tsx", ROOT), "utf8");
   // The URL is the only authority for which report a page is: the SSR summary
@@ -1006,7 +1041,7 @@ test("curated comparison SSR renders balanced citable content", async () => {
     assert.match(html, /<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" \/>/);
     assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1, `${slug} single h1`);
     assert.equal((html.match(/<noscript>/g) ?? []).length, 0, `${slug} no noscript`);
-    assert.match(html, /<div id="root"><section>/, `${slug} SSR content in root`);
+    assert.match(html, /<div id="root"><main id="main" class="oc-ssr"><section>/, `${slug} SSR content in root`);
     assert.equal((html.match(/type="application\/ld\+json"/g) ?? []).length, 1, `${slug} single JSON-LD block`);
 
     // Totals comparison table and balanced, disclaimer-first copy.
@@ -1071,7 +1106,7 @@ test("curated comparison SSR renders balanced citable content", async () => {
     assert.ok(dataset, `${slug} Dataset node`);
     assert.deepEqual(dataset.isBasedOn, [left.canonicalUrl, right.canonicalUrl]);
     assert.equal(dataset.url, `https://octocounts.com/compare/${slug}`);
-    assert.equal(dataset.dateModified, [left.generatedAt, right.generatedAt, "2026-10-29"].sort().at(-1));
+    assert.equal(dataset.dateModified, [left.generatedAt, right.generatedAt, "2026-11-24"].sort().at(-1));
     assert.equal(dataset.dateModified, model.updatedAt, `${slug} model updatedAt matches JSON-LD dateModified`);
     assert.ok(graph.some((node) => node["@type"] === "BreadcrumbList"), `${slug} breadcrumbs`);
 
@@ -1680,6 +1715,7 @@ function stubReportAndRelatedFetch(relatedPayload, report = RELATED_REPORT_FIXTU
       if (relatedPayload instanceof Response) return relatedPayload;
       return Response.json(relatedPayload);
     }
+    if ([request.searchParams.get("repo"), request.searchParams.get("refName")].some(value => value?.endsWith(".md"))) return new Response(null, { status: 404 });
     return Response.json(report);
   };
   return () => {
@@ -1720,7 +1756,7 @@ test("report SSR omits the similar section when the related API fails or misbeha
       restore();
     }
     assert.doesNotMatch(html, /Similar repository reports/);
-    assert.match(html, /<div id="root"><section>/);
+    assert.match(html, /<div id="root"><main id="main" class="oc-ssr"><section>/);
   }
 });
 
@@ -1728,6 +1764,7 @@ test("report HTML and Markdown survive a stalled optional related request", { ti
   const originalFetch = globalThis.fetch;
   let aborted = 0;
   globalThis.fetch = async (url, options) => {
+    if (new URL(url).searchParams.get("repo")?.endsWith(".md")) return new Response(null, { status: 404 });
     if (new URL(url).pathname !== "/api/seo/related") return Response.json(RELATED_REPORT_FIXTURE);
     assert.ok(options.signal, "the optional request must have a deadline");
     return new Promise((_resolve, reject) => {
@@ -1991,7 +2028,7 @@ test("stats SSR renders the full citable aggregates and Dataset datePublished", 
   assert.match(text, /40,000,000 total lines/);
   assert.match(html, /"@type":"Dataset"/);
   assert.match(html, /"datePublished":"2026-07-10"/);
-  assert.deepEqual(JSON.parse(html.match(/id="octocounts-stats-data">([^<]*)<\/script>/)[1]), stats);
+  assert.deepEqual(JSON.parse(html.match(/id="octocounts-explore-bootstrap">([^<]*)<\/script>/)[1]).seeds["octocounts-stats-data"], stats);
   assert.match(html, /<div id="root" data-oc-ssr="explore" data-oc-hydrate="explore"[^>]*>/);
 });
 
@@ -2235,16 +2272,42 @@ test("explicit refs keep their identity in canonical, Markdown and Dataset URLs"
     const html = await response.text();
     const canonical = `https://octocounts.com${path}`;
     assert.ok(html.includes(`<link rel="canonical" href="${canonical}"`), path);
-    assert.ok(html.includes(`type="text/markdown" href="${canonical}.md"`), path);
+    assert.ok(html.includes(`type="text/markdown" href="${canonical}?format=md"`), path);
     const dataset = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1])["@graph"].find((node) => node["@type"] === "Dataset");
     assert.equal(dataset.url, canonical);
     const download = new URL(dataset.distribution.contentUrl);
     assert.equal(download.searchParams.get("refName"), reference);
     assert.equal(download.searchParams.get("refKind"), kind);
-    const markdown = await onRequest(await renderedContext(`${path}.md`));
+    const markdown = await onRequest(await renderedContext(`${path}?format=md`));
     assert.equal(markdown.status, 200);
     assert.match(await markdown.text(), new RegExp(fixture.commitSha.slice(0, 12)));
     assert.ok(calls.every((url) => url.searchParams.get("refName") === reference && url.searchParams.get("refKind") === kind));
+    t.mock.restoreAll();
+  }
+});
+
+test("tree URLs consolidate only when the root serves the same saved report and ref", async (t) => {
+  const branch = { ...RELATED_REPORT_FIXTURE, reportId: "branch-id" };
+  const rootUrl = branch.canonicalUrl;
+  const tree = `${branch.publicPath}/tree/main`;
+  for (const [root, expected] of [
+    [branch, rootUrl],
+    [{ ...branch, reportId: "other-id" }, `https://octocounts.com${tree}`],
+    [{ ...branch, refName: "release" }, `https://octocounts.com${tree}`],
+    [null, `https://octocounts.com${tree}`],
+  ]) {
+    t.mock.method(globalThis, "fetch", async (raw) => {
+      const url = new URL(raw);
+      if (url.pathname === "/api/seo/related") return Response.json({ reports: [] });
+      if (url.searchParams.has("refName")) return Response.json(branch);
+      if (!root) throw new DOMException("Timed out", "TimeoutError");
+      return Response.json(root);
+    });
+    const response = await onRequest(await renderedContext(tree));
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes(`rel="canonical" href="${expected}"`));
+    assert.ok(html.includes(`type="text/markdown" href="${expected}?format=md"`));
     t.mock.restoreAll();
   }
 });
@@ -2587,7 +2650,7 @@ test("HTML pages advertise their markdown twin with a text/markdown alternate li
   try {
     const response = await onRequest(await renderedContext("/github/octo-org/octo-repo"));
     const html = await response.text();
-    assert.ok(html.includes('<link rel="alternate" type="text/markdown" href="https://octocounts.com/github/octo-org/octo-repo.md" />'));
+    assert.ok(html.includes('<link rel="alternate" type="text/markdown" href="https://octocounts.com/github/octo-org/octo-repo?format=md" />'));
   } finally {
     restoreReports();
   }
@@ -2799,7 +2862,7 @@ test("legacy AI_MARKDOWN_UA settings cannot change canonical HTML or explicit Ma
   try {
     const bot = await onRequest(withUserAgent(context, "PerplexityBot/1.0"));
     assert.match(bot.headers.get("content-type") ?? "", /^text\/html/);
-    const explicitContext = await renderedContext("/github/octo-org/octo-repo.md");
+    const explicitContext = await renderedContext("/github/octo-org/octo-repo?format=md");
     explicitContext.env.SEO_API_BASE = "https://api.test";
     const explicit = await onRequest(withUserAgent(explicitContext, "PerplexityBot/1.0"));
     assert.match(explicit.headers.get("content-type") ?? "", /^text\/markdown/);
@@ -2880,7 +2943,7 @@ test("nginx routes Chinese pages and explicit Markdown without falling back to t
   assert.ok(nginx.includes('location = /zh { rewrite ^ /home-zh.html break; }'));
   assert.ok(nginx.includes('add_header X-Robots-Tag "noindex, nofollow" always;'));
   assert.ok(nginx.includes('text/markdown md;'));
-  for (const slug of ["github-sloc-counter", "methodology"]) {
+  for (const slug of ["github-sloc-counter", "methodology", "faq"]) {
     assert.ok(nginx.includes(`location = /zh/docs/${slug} {`));
     assert.ok(nginx.includes(`try_files /zh/docs/${slug}.html =404;`));
     assert.ok(nginx.includes(`if ($arg_format = md) { rewrite ^ /zh/docs/${slug}.md last; }`));
@@ -2890,7 +2953,7 @@ test("nginx routes Chinese pages and explicit Markdown without falling back to t
 
 test("localized pages have self canonicals and reciprocal, complete language alternates", async () => {
   const manifest = JSON.parse(await readFile(new URL("content/content-manifest.json", ROOT), "utf8"));
-  for (const slug of ["", "docs/github-sloc-counter", "docs/methodology"]) {
+  for (const slug of ["", "docs/github-sloc-counter", "docs/methodology", "docs/faq"]) {
     const enUrl = `https://octocounts.com/${slug}`;
     const zhUrl = `https://octocounts.com/zh${slug ? `/${slug}` : ""}`;
     for (const locale of ["en", "zh"]) {
@@ -2933,6 +2996,8 @@ test("Chinese redirects preserve unrelated queries and missing pages do not serv
     ["/zh/", "/zh"],
     ["/zh/docs/methodology.html?utm_source=docs", "/zh/docs/methodology?utm_source=docs"],
     ["/zh/docs/methodology/", "/zh/docs/methodology"],
+    ["/zh/docs/faq.html?utm_source=docs", "/zh/docs/faq?utm_source=docs"],
+    ["/zh/docs/faq/", "/zh/docs/faq"],
   ]) {
     const response = await onRequest(requestContext(path));
     assert.equal(response.status, 308, path);
@@ -2947,7 +3012,7 @@ test("Chinese redirects preserve unrelated queries and missing pages do not serv
 });
 
 test("Chinese guides serve HTML to all bots and explicit Markdown twins with noindex", async () => {
-  for (const slug of ["github-sloc-counter", "methodology"]) {
+  for (const slug of ["github-sloc-counter", "methodology", "faq"]) {
     const path = `/zh/docs/${slug}`;
     for (const ua of [undefined, "Googlebot", "OAI-SearchBot", "ClaudeBot"]) {
       const response = await onRequest(docsAssetContext(path, ua));
@@ -3065,7 +3130,7 @@ test("SSR list snapshots preserve final-page boundaries, global ranks and safe J
     ? Response.json({ page: 2, limit: 36, hasNext: false, reports }) : Response.json([]);
   try {
     const html = await (await onRequest(await renderedContext("/recent?page=2"))).text();
-    const seed = JSON.parse(html.match(/id="octocounts-list-data">([^<]*)<\/script>/)[1]);
+    const seed = JSON.parse(html.match(/id="octocounts-explore-bootstrap">([^<]*)<\/script>/)[1]).seeds["octocounts-list-data"];
     assert.equal(seed.kind, "recent");
     assert.equal(seed.payload.page, 2);
     assert.equal(seed.payload.hasNext, false);
@@ -3248,18 +3313,62 @@ test("canonical report metadata stays short, names its rules once, and skips dat
     const body = html.split('<div id="root">')[1];
     assert.match(html, /<title>octo-org\/octo-repo: 93,452 lines of code \| OctoCounts<\/title>/);
     assert.doesNotMatch(html, /\(tests excluded/);
-    assert.match(html, /<meta name="description" content="octo-org\/octo-repo has 93,452 lines of code across 120 files and 3 languages; top programming language: TypeScript 32\.3%\. Tests, docs and generated files excluded\." \/>/);
+    // 163 characters with the file count: the snippet limit drops that
+    // detail first and keeps the counting scope.
+    assert.match(html, /<meta name="description" content="octo-org\/octo-repo has 93,452 lines of code across 3 languages; top programming language: TypeScript 32\.3%\. Tests, docs and generated files excluded\." \/>/);
     assert.match(body, /Top programming language: TypeScript 32\.3%\. Generated on <time datetime="2026-10-23T03:09:39\.242\+00:00">October 23, 2026<\/time>/);
     assert.match(body, /canonical public options/);
     assert.doesNotMatch(body, /242465275|reproduction requires|Unknown rules in older reports/, "no raw timestamps or repeated hedges in the visible body");
-    const markdown = await (await onRequest(await renderedContext("/github/octo-org/octo-repo.md"))).text();
+    const markdown = await (await onRequest(await renderedContext("/github/octo-org/octo-repo?format=md"))).text();
     assert.match(markdown, /Top programming language: TypeScript 32\.3%\. Generated on October 23, 2026\./);
+    assert.match(markdown, /Source: \[octo-org\/octo-repo on GitHub\]\(https:\/\/github\.com\/octo-org\/octo-repo\) · counted commit \[[a-f0-9]+\]\(https:\/\/github\.com\/octo-org\/octo-repo\/tree\/[a-f0-9]+\)/);
   } finally {
     globalThis.fetch = originalFetch;
   }
   const copy = await import("../functions/report-copy.js");
   const narrowed = { ...canonicalOptions, includeDocs: true, includeGenerated: true };
   assert.equal(copy.reportPageTitle({ repoFullName: "a/b", total: { code: 1234 }, analysisOptions: narrowed }), "a/b: 1,234 code lines (tests excluded) | OctoCounts");
+
+  // A long repository name must not push the line count out of the snippet.
+  const long = {
+    repoFullName: "PrimeIntellect-ai/prime-agent",
+    total: { files: 1203, code: 459981 },
+    languages: [{ name: "Rust", stats: { code: 422832 } }],
+    languageCount: 13,
+    analysisOptions: canonicalOptions,
+  };
+  assert.equal(copy.reportPageTitle(long), "PrimeIntellect-ai/prime-agent: 459,981 lines of code");
+  // Exactly 160 characters: everything fits.
+  assert.equal(
+    copy.reportPageDescription(long),
+    "PrimeIntellect-ai/prime-agent has 459,981 lines of code across 1,203 files and 13 languages; top language: Rust 91.9%. Tests, docs and generated files excluded.",
+  );
+  // Over the limit: the file count goes first, the top language next, and
+  // the counting scope last; a name that leaves no room gets the figure alone.
+  const dataHeavy = { total: { files: 67, code: 19257 }, languages: [{ name: "JSON", stats: { code: 12000 } }, { name: "TSX", stats: { code: 6178 } }], languageCount: 13, analysisOptions: canonicalOptions };
+  const longer = { ...dataHeavy, repoFullName: "christianrowlands/wavedigger" };
+  assert.equal(
+    copy.reportPageDescription(longer),
+    "christianrowlands/wavedigger has 19,257 lines of code across 13 languages; top programming language: TSX 32.1%. Tests, docs and generated files excluded.",
+  );
+  const noRoomForTopLanguage = { ...longer, languages: [{ name: "JSON", stats: { code: 12000 } }, { name: "Visual Basic .NET", stats: { code: 6178 } }], languageCount: 140 };
+  assert.equal(
+    copy.reportPageDescription(noRoomForTopLanguage),
+    "christianrowlands/wavedigger has 19,257 lines of code across 140 languages. Tests, docs and generated files excluded.",
+  );
+  const name80 = `${"a".repeat(39)}/${"b".repeat(40)}`;
+  assert.equal(copy.reportPageDescription({ ...long, repoFullName: name80 }), `${name80} has 459,981 lines of code. Tests, docs and generated files excluded.`);
+  const name95 = `${"a".repeat(39)}/${"b".repeat(55)}`;
+  assert.equal(copy.reportPageDescription({ ...long, repoFullName: name95 }), `${name95} has 459,981 lines of code.`);
+  assert.equal(copy.reportPageTitle({ ...long, repoFullName: name95 }), `${name95}: 459,981 lines of code`);
+  // Source links come from the report identity, never from a payload URL.
+  assert.deepEqual(copy.reportSourceLinks({ provider: "github", owner: "o", repo: "r", commitSha: "abcdef1234567890" }), {
+    repositoryUrl: "https://github.com/o/r",
+    commitUrl: "https://github.com/o/r/tree/abcdef1234567890",
+    shortSha: "abcdef123456",
+  });
+  assert.equal(copy.reportSourceLinks({ provider: "github", owner: "o", repo: "r" }), null);
+  assert.equal(copy.reportSourceLinks({ provider: "gitlab", owner: "o", repo: "r", commitSha: "abc" }), null);
   assert.equal(copy.analysisOptionsLabel(undefined), null, "unrecorded options claim nothing");
   assert.equal(copy.primaryLanguagePhrase([{ name: "Markdown", stats: { code: 9 } }], 9), "top language: Markdown 100.0%", "prose-only repositories keep their real top language");
 });
@@ -3277,10 +3386,10 @@ test("comparison sitemap dates follow the newer of the two compared reports", as
     ]);
   });
   const xml = await (await onRequest(await renderedContext("/sitemap-compare.xml"))).text();
-  assert.match(xml, /<loc>https:\/\/octocounts\.com\/compare\/react-vs-vue<\/loc>\s*<lastmod>2026-11-02<\/lastmod>/);
+  assert.match(xml, /<loc>https:\/\/octocounts\.com\/compare\/react-vs-vue<\/loc>\s*<lastmod>2026-11-24<\/lastmod>/);
   assert.doesNotMatch(xml, /angular-vs-react/, "pairs without both reports stay out");
   const index = await (await onRequest(await renderedContext("/sitemap.xml"))).text();
-  assert.match(index, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<lastmod>2026-11-02<\/lastmod>/);
+  assert.match(index, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<lastmod>2026-11-24<\/lastmod>/);
   __resetCompareExistenceCacheForTests();
 });
 
@@ -3313,7 +3422,7 @@ test("data and prose formats stay consistent between the edge and backend", asyn
 test("the docs hub is a real page that every guide breadcrumb resolves to", async () => {
   const hub = await readFile(new URL("public/docs.html", ROOT), "utf8");
   const manifest = JSON.parse(await readFile(new URL("content/content-manifest.json", ROOT), "utf8"));
-  assert.equal(manifest.pages["https://octocounts.com/docs"], "2026-10-29");
+  assert.equal(manifest.pages["https://octocounts.com/docs"], "2026-11-24");
   assert.match(hub, /<link rel="canonical" href="https:\/\/octocounts\.com\/docs" \/>/);
   const { readdir } = await import("node:fs/promises");
   const slugs = (await readdir(new URL("public/docs/", ROOT))).filter((name) => name.endsWith(".html")).map((name) => name.slice(0, -5));

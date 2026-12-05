@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import i18n from "./i18n";
 import { AnalyticsEvents, providerFromRepoUrl, trackEvent } from "./analytics";
 import { analyzeRepository, ApiRequestError, fetchJson, localizedErrorCodeMessage } from "./api";
-import { commandText } from "./reportUtils";
-import type { AnalysisOptions, AppStatus, JobRecord, Report } from "./types";
+import { commandText, runnerStatus } from "./reportUtils";
+import type { AnalysisOptions, JobRecord, Report } from "./types";
 
 type AnalysisError = {
   code?: string;
@@ -117,7 +117,7 @@ export function useAnalysisRunner({
 
   useEffect(() => () => { activeController.current?.abort(); clearDeadline(deadlineTimer); }, []);
 
-  const runAnalysis = async (forceRefresh: boolean, overrides?: { repoUrl?: string; refName?: string; reportId?: string }) => {
+  const runAnalysis = async (forceRefresh: boolean, overrides?: { repoUrl?: string; refName?: string; reportId?: string; cacheOnly?: boolean }) => {
     const operation = operationRef.current + 1;
     operationRef.current = operation;
     activeController.current?.abort();
@@ -129,7 +129,10 @@ export function useAnalysisRunner({
       if (operation !== operationRef.current) return;
       operationRef.current += 1;
       controller.abort();
-      setError({ message: i18n.t("runner.status.timedOut") + (activeJobId.current ? ` · ${i18n.t("error.resumeJob", { jobId: activeJobId.current })}` : "") });
+      // The "timed_out" code is what runnerStatus decodes into the timedOut
+      // status; no other error path can mint it, so the deadline stays
+      // distinguishable from a generic failure.
+      setError({ code: "timed_out", message: i18n.t("runner.status.timedOut") + (activeJobId.current ? ` · ${i18n.t("error.resumeJob", { jobId: activeJobId.current })}` : "") });
       setJobId(null);
       setJobStartedAt(null);
       setIsSubmitting(false);
@@ -161,7 +164,7 @@ export function useAnalysisRunner({
     try {
       const result = overrides?.reportId
         ? { kind: "cached" as const, reportId: overrides.reportId, report: await fetchJson<Report>(`/api/reports/${encodeURIComponent(overrides.reportId)}`, { signal: controller.signal }) }
-        : await analyzeRepository({ repoUrl: effectiveRepoUrl, refName: effectiveRefName, forceRefresh, options: analysisOptions, signal: controller.signal, onRetry: (waitMs) => { if (operation === operationRef.current) setWaitingMessage(i18n.t("error.retryAfter", { seconds: Math.ceil(waitMs / 1000) })); } });
+        : await analyzeRepository({ repoUrl: effectiveRepoUrl, refName: effectiveRefName, forceRefresh, cacheOnly: overrides?.cacheOnly, options: analysisOptions, signal: controller.signal, onRetry: (waitMs) => { if (operation === operationRef.current) setWaitingMessage(i18n.t("error.retryAfter", { seconds: Math.ceil(waitMs / 1000) })); } });
       if (operation !== operationRef.current) return;
       if (result.kind === "cached") {
         clearDeadline(deadlineTimer);
@@ -182,6 +185,7 @@ export function useAnalysisRunner({
     } catch (err) {
       if (operation !== operationRef.current || (err instanceof DOMException && err.name === "AbortError")) return;
       clearDeadline(deadlineTimer);
+      if (overrides?.cacheOnly && err instanceof ApiRequestError && err.code === "analysis_required") return;
       setError(overrides?.reportId && err instanceof ApiRequestError && err.status === 404
         ? { code: "snapshot_unavailable", message: i18n.t("error.snapshotUnavailable") }
         : toAnalysisError(err));
@@ -202,13 +206,12 @@ export function useAnalysisRunner({
     setIsSubmitting(false);
   };
 
-  const status: AppStatus = error
-    ? "failed"
-    : report
-      ? report.cached
-        ? "cached"
-        : "completed"
-      : jobQuery.data?.status ?? (jobId || isSubmitting ? "queued" : "idle");
+  const status = runnerStatus({ error, report, jobStatus: jobQuery.data?.status, pending: Boolean(jobId || isSubmitting) });
+  // "completed" from the job poll is not the finish line: the report fetch
+  // effect above is still in flight. Until it resolves, the run stays active
+  // (App keeps the button disabled and cancel visible) instead of flashing an
+  // enabled button over an empty log at 100% progress.
+  const isFetchingReport = status === "completed" && !report && !error;
 
   return {
     report,
@@ -216,6 +219,7 @@ export function useAnalysisRunner({
     error: error?.message ?? jobQuery.data?.error?.message ?? null,
     errorCode: error?.code ?? jobQuery.data?.error?.code,
     isSubmitting,
+    isFetchingReport,
     lastCommand,
     status,
     setLastCommand,
@@ -229,10 +233,11 @@ function clearDeadline(timer: MutableRefObject<number | null>) {
   timer.current = null;
 }
 
-function pollingInterval(elapsedMs: number) {
-  if (elapsedMs < 5_000) return 1_200;
-  if (elapsedMs < 30_000) return 2_500;
-  return 5_000;
+function pollingInterval(_elapsedMs: number) {
+  // Each poll uses `?wait=20` server-side long-polling (returning immediately
+  // on any status transition or after 20s), so a short 250ms turnaround avoids
+  // adding multi-second dead air between long-poll windows.
+  return 250;
 }
 
 function normalizedProvider(provider: Report["repository"]["provider"], fallbackUrl: string) {

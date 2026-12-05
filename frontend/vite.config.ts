@@ -37,6 +37,28 @@ export default defineConfig({
         return html.replaceAll("__EXTENSION_VERSION__", extensionPackage.version);
       },
     },
+    {
+      // The stylesheet was the shell's only render-blocking request, and it
+      // downloaded alongside ~180 KB of modulepreloaded JavaScript, so on a
+      // slow link the first paint waited ~1.5 s for 18 KB of CSS. Inlined, the
+      // first paint needs only the document: the server-rendered reports,
+      // lists and homepage paint before any script arrives. The CSS file stays
+      // emitted for the manifest and the asset budget.
+      name: "inline-entry-css",
+      apply: "build",
+      transformIndexHtml: {
+        order: "post",
+        handler(html, context) {
+          return html.replace(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="\/(assets\/[^"]+\.css)"[^>]*>/g, (tag, file: string) => {
+            const asset = context.bundle?.[file];
+            if (asset?.type !== "asset") throw new Error(`inline-entry-css: ${file} is not in the bundle`);
+            const css = String(asset.source);
+            if (/<\/style/i.test(css)) throw new Error(`inline-entry-css: ${file} contains </style`);
+            return `<style>${css}</style>`;
+          });
+        },
+      },
+    },
   ],
   build: {
     modulePreload: { polyfill: false },
