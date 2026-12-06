@@ -1,137 +1,18 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-05T10:38:27.172Z",
-  "date": "2026-12-05",
+  "generatedAt": "2026-12-06T10:18:02.990Z",
+  "date": "2026-12-06",
   "repositories": [
     {
       "rank": 1,
-      "owner": "mattpocock",
-      "name": "skills",
-      "fullName": "mattpocock/skills",
-      "description": "Skills for Real Engineers. Straight from my .agents directory.",
-      "language": "Shell",
-      "starsToday": 694,
-      "totalStars": 339948,
-      "htmlUrl": "https://github.com/mattpocock/skills",
-      "publicPath": "/github/mattpocock/skills",
-      "sloc": {
-        "code": 1945,
-        "generatedAt": "2026-12-05T10:37:55.014Z",
-        "reportId": "a478d8efe267f6da31e5f8c3ae29b7e9d5ace13042f985e70d83849dc6dd0789"
-      }
-    },
-    {
-      "rank": 2,
-      "owner": "bitcoin",
-      "name": "bitcoin",
-      "fullName": "bitcoin/bitcoin",
-      "description": "Bitcoin Core integration/staging tree",
-      "language": "C++",
-      "starsToday": 49,
-      "totalStars": 91157,
-      "htmlUrl": "https://github.com/bitcoin/bitcoin",
-      "publicPath": "/github/bitcoin/bitcoin",
-      "sloc": {
-        "code": 574340,
-        "generatedAt": "2026-12-05T10:37:57.283Z",
-        "reportId": "1a21ffa0e6712333ea75e25900160f83451fa79c59a2f82bb13dc603b64e99c4"
-      }
-    },
-    {
-      "rank": 3,
-      "owner": "thesysdev",
-      "name": "openui",
-      "fullName": "thesysdev/openui",
-      "description": "The Open Standard for Generative UI",
-      "language": "TypeScript",
-      "starsToday": 231,
-      "totalStars": 17618,
-      "htmlUrl": "https://github.com/thesysdev/openui",
-      "publicPath": "/github/thesysdev/openui",
-      "sloc": {
-        "code": 749258,
-        "generatedAt": "2026-12-05T10:38:07.560Z",
-        "reportId": "4941c53480daa07b3e5c3bd26e9d880880d5d991bd00f036d5b595d3496aacdc"
-      }
-    },
-    {
-      "rank": 4,
-      "owner": "andrewyng",
-      "name": "openworker",
-      "fullName": "andrewyng/openworker",
-      "description": "",
-      "language": "Python",
-      "starsToday": 297,
-      "totalStars": 20611,
-      "htmlUrl": "https://github.com/andrewyng/openworker",
-      "publicPath": "/github/andrewyng/openworker",
-      "sloc": {
-        "code": 432334,
-        "generatedAt": "2026-12-05T10:38:03.081Z",
-        "reportId": "3201f90a3f71e6d6ffe7cee0f5b67069277b40b46fdfcc9b2e73846dbaeb92df"
-      }
-    },
-    {
-      "rank": 5,
-      "owner": "Universidade-Livre",
-      "name": "ciencia-da-computacao",
-      "fullName": "Universidade-Livre/ciencia-da-computacao",
-      "description": "🎓 Um caminho para a educação autodidata em Ciência da Computação!",
-      "language": null,
-      "starsToday": 59,
-      "totalStars": 21378,
-      "htmlUrl": "https://github.com/Universidade-Livre/ciencia-da-computacao",
-      "publicPath": "/github/Universidade-Livre/ciencia-da-computacao",
-      "sloc": {
-        "code": 0,
-        "generatedAt": "2026-12-05T10:38:06.276Z",
-        "reportId": "04350540233fce2b6fa4a1559603cc821866fb30d7a11585296c2c1096a9de16"
-      }
-    },
-    {
-      "rank": 6,
-      "owner": "ravindu644",
-      "name": "Droidspaces-OSS",
-      "fullName": "ravindu644/Droidspaces-OSS",
-      "description": "A lightweight, LXC-like container runtime for Android and Linux. Run full Linux distributions natively with zero performance penalty",
-      "language": "Kotlin",
-      "starsToday": 135,
-      "totalStars": 3241,
-      "htmlUrl": "https://github.com/ravindu644/Droidspaces-OSS",
-      "publicPath": "/github/ravindu644/Droidspaces-OSS",
-      "sloc": {
-        "code": 54169,
-        "generatedAt": "2026-12-05T10:38:10.940Z",
-        "reportId": "ef69969435f0a9b46ab9152cc5804a66ae1a1a66d25beefe5e51e799d23fb01e"
-      }
-    },
-    {
-      "rank": 7,
-      "owner": "BitterSecurity",
-      "name": "Decepticon",
-      "fullName": "BitterSecurity/Decepticon",
-      "description": "Autonomous Hacking Agent for Red Team",
-      "language": "Python",
-      "starsToday": 28,
-      "totalStars": 7405,
-      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
-      "publicPath": "/github/BitterSecurity/Decepticon",
-      "sloc": {
-        "code": 149806,
-        "generatedAt": "2026-12-05T10:38:13.356Z",
-        "reportId": "159f1c03444df61a8a08773ed86c77b4aec1010ad5e65378322e66a2848b3eed"
-      }
-    },
-    {
-      "rank": 8,
       "owner": "Infisical",
       "name": "infisical",
       "fullName": "Infisical/infisical",
       "description": "Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents.",
       "language": "TypeScript",
-      "starsToday": 66,
-      "totalStars": 31561,
+      "starsToday": 499,
+      "totalStars": 32227,
       "htmlUrl": "https://github.com/Infisical/infisical",
       "publicPath": "/github/Infisical/infisical",
       "sloc": {
@@ -141,31 +22,180 @@
       }
     },
     {
-      "rank": 9,
+      "rank": 2,
+      "owner": "jundot",
+      "name": "omlx",
+      "fullName": "jundot/omlx",
+      "description": "LLM inference server with continuous batching & SSD caching for Apple Silicon — managed from the macOS menu bar",
+      "language": "Python",
+      "starsToday": 81,
+      "totalStars": 24582,
+      "htmlUrl": "https://github.com/jundot/omlx",
+      "publicPath": "/github/jundot/omlx",
+      "sloc": {
+        "code": 450799,
+        "generatedAt": "2026-12-06T10:17:17.044Z",
+        "reportId": "3ee746208edc4b6a2abd4cc02e6353169a9dd4ae4d4667da1f514ca20b6f4d85"
+      }
+    },
+    {
+      "rank": 3,
+      "owner": "unslothai",
+      "name": "unsloth",
+      "fullName": "unslothai/unsloth",
+      "description": "Local UI to run and train LLMs and diffusion models. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, MiniMax-H3, Gemma 4, FLUX and more.",
+      "language": "Python",
+      "starsToday": 181,
+      "totalStars": 81394,
+      "htmlUrl": "https://github.com/unslothai/unsloth",
+      "publicPath": "/github/unslothai/unsloth",
+      "sloc": {
+        "code": 1994644,
+        "generatedAt": "2026-12-06T10:17:29.440Z",
+        "reportId": "eda4005cec059cda34004ac29e536aa33e4cc327b6237408574884ff7b591cd4"
+      }
+    },
+    {
+      "rank": 4,
+      "owner": "mattpocock",
+      "name": "skills",
+      "fullName": "mattpocock/skills",
+      "description": "Skills for Real Engineers. Straight from my .agents directory.",
+      "language": "Shell",
+      "starsToday": 1125,
+      "totalStars": 340821,
+      "htmlUrl": "https://github.com/mattpocock/skills",
+      "publicPath": "/github/mattpocock/skills",
+      "sloc": {
+        "code": 1945,
+        "generatedAt": "2026-12-06T10:17:31.710Z",
+        "reportId": "f758cc863ec700a27cb214d0d397ad8d8588401fc2c8e153caf9a1542d402511"
+      }
+    },
+    {
+      "rank": 5,
+      "owner": "bitcoin",
+      "name": "bitcoin",
+      "fullName": "bitcoin/bitcoin",
+      "description": "Bitcoin Core integration/staging tree",
+      "language": "C++",
+      "starsToday": 307,
+      "totalStars": 91393,
+      "htmlUrl": "https://github.com/bitcoin/bitcoin",
+      "publicPath": "/github/bitcoin/bitcoin",
+      "sloc": {
+        "code": 574263,
+        "generatedAt": "2026-12-06T10:17:37.174Z",
+        "reportId": "8ebdd7db7f3a78dd03aacebfd491b58f8576e4be51c26dc10a033e83ead1bdc6"
+      }
+    },
+    {
+      "rank": 6,
+      "owner": "Niko1221",
+      "name": "Strata",
+      "fullName": "Niko1221/Strata",
+      "description": "Big AI models on any consumer hardware: one-click install for Windows / Linux / Mac. Strata inference engine supports all Intel, AMD, Nvidia and Apple hardware.",
+      "language": "C++",
+      "starsToday": 804,
+      "totalStars": 52480,
+      "htmlUrl": "https://github.com/Niko1221/Strata",
+      "publicPath": "/github/Niko1221/Strata",
+      "sloc": {
+        "code": 1281063,
+        "generatedAt": "2026-12-06T10:17:44.511Z",
+        "reportId": "40056a69d5af9e04f00c3046a140a6aaf7aa3c04d28dcd4a14b53b91d4ed9e3b"
+      }
+    },
+    {
+      "rank": 7,
+      "owner": "ggml-org",
+      "name": "llama.cpp",
+      "fullName": "ggml-org/llama.cpp",
+      "description": "LLM inference in C/C++",
+      "language": "C++",
+      "starsToday": 173,
+      "totalStars": 137798,
+      "htmlUrl": "https://github.com/ggml-org/llama.cpp",
+      "publicPath": "/github/ggml-org/llama.cpp",
+      "sloc": {
+        "code": 977866,
+        "generatedAt": "2026-12-06T10:17:54.054Z",
+        "reportId": "9a7933d75b986e9204fb4d1792d37f37152b940863d87aaa6f7b3b53603275e2"
+      }
+    },
+    {
+      "rank": 8,
       "owner": "cursor",
       "name": "plugins",
       "fullName": "cursor/plugins",
       "description": "Cursor plugin specification and official plugins",
       "language": "TypeScript",
-      "starsToday": 279,
-      "totalStars": 21763,
+      "starsToday": 274,
+      "totalStars": 22002,
       "htmlUrl": "https://github.com/cursor/plugins",
       "publicPath": "/github/cursor/plugins",
       "sloc": {
-        "code": 38043,
-        "generatedAt": "2026-12-05T10:38:23.638Z",
-        "reportId": "2300f85c0dea52dddaa6271268752224b8005e541882050f4f5d7be34a78db01"
+        "code": 38768,
+        "generatedAt": "2026-12-06T10:17:58.070Z",
+        "reportId": "47eb2ba8d3f1d670a9517baa8baec3ad7771026931701b16fa4791484047e9de"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "thesysdev",
+      "name": "openui",
+      "fullName": "thesysdev/openui",
+      "description": "The Open Standard for Generative UI",
+      "language": "TypeScript",
+      "starsToday": 964,
+      "totalStars": 18636,
+      "htmlUrl": "https://github.com/thesysdev/openui",
+      "publicPath": "/github/thesysdev/openui",
+      "sloc": {
+        "code": 749258,
+        "generatedAt": "2026-12-05T10:38:07.560Z",
+        "reportId": "4941c53480daa07b3e5c3bd26e9d880880d5d991bd00f036d5b595d3496aacdc"
       }
     },
     {
       "rank": 10,
+      "owner": "Alishahryar1",
+      "name": "free-claude-code",
+      "fullName": "Alishahryar1/free-claude-code",
+      "description": "Use Claude Code, Codex, Antigravity, VSCode, Pi, and OpenCode (and 6 other harnesses) for free (1.3B+ free tokens) from your terminal, app, IDE, or phone, and now from the browser with native browser sessions (multi-harness + multi-model) like OpenClaw (voice supported + ToS friendly)",
+      "language": "Python",
+      "starsToday": 397,
+      "totalStars": 77594,
+      "htmlUrl": "https://github.com/Alishahryar1/free-claude-code",
+      "publicPath": "/github/Alishahryar1/free-claude-code",
+      "sloc": {
+        "code": 115554,
+        "generatedAt": "2026-11-24T12:42:24.983Z",
+        "reportId": "c3986f23e45efdb763ccb5643800670901850427527aea6bdf369ccb7358646b"
+      }
+    },
+    {
+      "rank": 11,
+      "owner": "figma",
+      "name": "mcp-server-guide",
+      "fullName": "figma/mcp-server-guide",
+      "description": "A guide on how to use the Figma MCP server",
+      "language": "Python",
+      "starsToday": 14,
+      "totalStars": 2468,
+      "htmlUrl": "https://github.com/figma/mcp-server-guide",
+      "publicPath": "/github/figma/mcp-server-guide",
+      "sloc": null
+    },
+    {
+      "rank": 12,
       "owner": "ChromeDevTools",
       "name": "chrome-devtools-mcp",
       "fullName": "ChromeDevTools/chrome-devtools-mcp",
       "description": "Chrome DevTools for coding agents",
       "language": "TypeScript",
-      "starsToday": 158,
-      "totalStars": 60763,
+      "starsToday": 345,
+      "totalStars": 61142,
       "htmlUrl": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
       "publicPath": "/github/ChromeDevTools/chrome-devtools-mcp",
       "sloc": {
@@ -175,21 +205,34 @@
       }
     },
     {
-      "rank": 11,
-      "owner": "TauricResearch",
-      "name": "TradingAgents",
-      "fullName": "TauricResearch/TradingAgents",
-      "description": "TradingAgents: Towards Agentic Finance Research",
-      "language": "TypeScript",
-      "starsToday": 215,
-      "totalStars": 125395,
-      "htmlUrl": "https://github.com/TauricResearch/TradingAgents",
-      "publicPath": "/github/TauricResearch/TradingAgents",
+      "rank": 13,
+      "owner": "VoltAgent",
+      "name": "awesome-design-md",
+      "fullName": "VoltAgent/awesome-design-md",
+      "description": "A collection of DESIGN.md files analysis by popular brand design systems. Drop one into your project and let coding agents generate a matching UI.",
+      "language": null,
+      "starsToday": 1600,
+      "totalStars": 135305,
+      "htmlUrl": "https://github.com/VoltAgent/awesome-design-md",
+      "publicPath": "/github/VoltAgent/awesome-design-md",
       "sloc": {
-        "code": 64250,
-        "generatedAt": "2026-12-05T10:38:32.066Z",
-        "reportId": "41d2f2526d5b2edb36255e0f47da0ed69c182958fdad56113c763796bb991f7f"
+        "code": 0,
+        "generatedAt": "2026-11-01T03:20:14.261Z",
+        "reportId": "61662745dd1f409bb5706c7d602e1292e0854c4c1f987ea90b45809920077a02"
       }
+    },
+    {
+      "rank": 14,
+      "owner": "ArnasDon",
+      "name": "wacrm",
+      "fullName": "ArnasDon/wacrm",
+      "description": "Self-hostable CRM template for WhatsApp — shared inbox, contacts, sales pipelines, broadcasts, and no-code automations. Fork it, brand it, host it.",
+      "language": "TypeScript",
+      "starsToday": 167,
+      "totalStars": 3381,
+      "htmlUrl": "https://github.com/ArnasDon/wacrm",
+      "publicPath": "/github/ArnasDon/wacrm",
+      "sloc": null
     }
   ]
 }

@@ -1,12 +1,15 @@
-# GitHub Trending daily snapshot generated 2026-12-05T10:38:27.172Z
+# GitHub Trending daily snapshot generated 2026-12-06T10:18:02.990Z
+Infisical/infisical
+jundot/omlx
+unslothai/unsloth
 mattpocock/skills
 bitcoin/bitcoin
-thesysdev/openui
-andrewyng/openworker
-Universidade-Livre/ciencia-da-computacao
-ravindu644/Droidspaces-OSS
-BitterSecurity/Decepticon
-Infisical/infisical
+Niko1221/Strata
+ggml-org/llama.cpp
 cursor/plugins
+thesysdev/openui
+Alishahryar1/free-claude-code
+figma/mcp-server-guide
 ChromeDevTools/chrome-devtools-mcp
-TauricResearch/TradingAgents
+VoltAgent/awesome-design-md
+ArnasDon/wacrm
