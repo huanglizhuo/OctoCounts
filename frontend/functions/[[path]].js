@@ -1545,19 +1545,20 @@ async function homePageResponse(context) {
     perAsset = new Map();
     homeHtmlCache.set(assets, perAsset);
   }
-  let cachedHtml = perAsset.get(assetPath);
-  if (cachedHtml === undefined) {
-    const assetUrl = new URL(url);
-    assetUrl.pathname = assetPath;
-    assetUrl.search = "";
-    const asset = await assets.fetch(new Request(assetUrl.toString(), { method: "GET" }));
-    if (asset.ok) {
-      cachedHtml = await asset.text();
-      perAsset.set(assetPath, cachedHtml);
-    }
-  }
-  if (cachedHtml !== undefined) {
-    return htmlResponse(cachedHtml, "public, s-maxage=300, stale-while-revalidate=600");
+  const cacheControl = "public, s-maxage=300, stale-while-revalidate=600";
+  const cachedHtml = perAsset.get(assetPath);
+  if (cachedHtml !== undefined) return htmlResponse(cachedHtml, cacheControl);
+
+  const assetUrl = new URL(url);
+  assetUrl.pathname = assetPath;
+  assetUrl.search = "";
+  const asset = await assets.fetch(new Request(assetUrl.toString(), { method: "GET" }));
+  if (asset.ok) {
+    // Let the browser parse the head and hero while the remaining HTML is
+    // still arriving. Publish only a complete document to the isolate cache.
+    const fill = asset.clone().arrayBuffer().then(bytes => perAsset.set(assetPath, bytes)).catch(() => {});
+    context.waitUntil?.(fill);
+    return htmlResponse(asset.body, cacheControl);
   }
   if (url.pathname === "/zh") {
     return new Response("中文页面暂时不可用，请稍后重试。", {
@@ -2965,8 +2966,7 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
     ogImageAlt: report.isSnapshot ? "OctoCounts" : report.citation,
     jsonLd: reportJsonLd(report),
     mdAlternate: `${report.canonicalUrl}${report.isSnapshot ? "&" : "?"}format=md`,
-    extraHead: `<link rel="preload" as="image" href="${escapeAttr(ogImageUrl)}" fetchpriority="high" />
-<script type="application/json" id="octocounts-report-summary">${escapeScriptJson(jsonSummary)}</script>`,
+    extraHead: `<script type="application/json" id="octocounts-report-summary">${escapeScriptJson(jsonSummary)}</script>`,
     bodyContent: table + `<p>${escapeHtml(reportLanguageLine(report))} Generated on <time datetime="${escapeAttr(isoMilliseconds(report.generatedAt))}">${escapeHtml(readableDate(report.generatedAt))}</time>.</p><section><h2>Counting rules and retention</h2><p>${escapeHtml(reportPolicyText(report))}</p><p>Saved reports remain subject to cache cleanup and replacement. Export the JSON or text for durable citation; live repository URLs can change.</p></section>` + reportReproduceHtml(report) + faqHtml + similarReposHtml + growthSsrHtml + internalLinks,
   });
   // The OG card is this page's LCP element. Downloading alongside the shell's
@@ -2975,7 +2975,11 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
   // card paints ~0.6 s sooner. The page above is complete without scripts,
   // so only the client takeover waits for them. The preloaded font is the
   // topbar wordmark's, and this markup has no topbar until React renders one.
-  return report.isSnapshot ? html : html.replace(/<link rel="(?:modulepreload|preload" as="font)"[^>]*>\s*/g, () => "");
+  if (report.isSnapshot) return html;
+  return html
+    .replace(/<link rel="(?:modulepreload|preload" as="font)"[^>]*>\s*/g, "")
+    // Discover the image before the inline stylesheet, even on a streamed document.
+    .replace(/<head>/i, () => `<head><link rel="preload" as="image" href="${escapeAttr(ogImageUrl)}" fetchpriority="high" />`);
 }
 
 /// "Top language: Go 98.5%." (or "Top programming language: …" when data or

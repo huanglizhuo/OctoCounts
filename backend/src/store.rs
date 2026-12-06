@@ -109,7 +109,7 @@ macro_rules! live_snapshots_cte {
 }
 
 /// [`latest_eligible!`] for a query that visits many `reports` rows: the
-/// cleanup pass and the compare-sitemap existence check. The public lists and
+/// cleanup pass. The public lists and
 /// the sitemap read the same rows through [`eligible_reports!`] instead.
 ///
 /// Same test, answered from a set built once by [`live_snapshots_cte!`] and
@@ -217,6 +217,22 @@ macro_rules! eligible_reports {
 macro_rules! canonical_options_sql {
     ($t:literal) => {
         concat!($t, ".options_canonical")
+    };
+}
+
+/// Row selection shared by the public card and callers that only need its ID.
+macro_rules! latest_canonical_from {
+    ($repo:literal) => {
+        concat!(
+            " FROM reports r WHERE r.provider = $1 AND lower(r.owner) = lower($2)",
+            " AND lower(r.repo) = lower(",
+            $repo,
+            ") AND ",
+            canonical_options_sql!("r"),
+            " AND ",
+            latest_eligible!("r"),
+            " ORDER BY r.created_at DESC LIMIT 1"
+        )
     };
 }
 
@@ -2731,30 +2747,31 @@ impl Store {
     ) -> anyhow::Result<Option<ReportCard>> {
         // `card_projection!` consumes `$3` for the language cap, so the repo
         // predicate binds as `$4` after provider, owner and the cap.
-        let row = sqlx::query(concat!(
-            card_projection!(),
-            r#"
-            FROM reports r
-            WHERE r.provider = $1
-              AND lower(r.owner) = lower($2) AND lower(r.repo) = lower($4)
-              AND "#,
-            canonical_options_sql!("r"),
-            r#"
-              AND "#,
-            latest_eligible!("r"),
-            r#"
-            ORDER BY r.created_at DESC
-            LIMIT 1
-            "#
-        ))
-        .bind(provider_to_str(&provider))
-        .bind(owner)
-        .bind(SEO_CARD_LANGUAGES as i64)
-        .bind(repo)
-        .fetch_optional(&self.pool)
-        .await?;
+        let row = sqlx::query(concat!(card_projection!(), latest_canonical_from!("$4")))
+            .bind(provider_to_str(&provider))
+            .bind(owner)
+            .bind(SEO_CARD_LANGUAGES as i64)
+            .bind(repo)
+            .fetch_optional(&self.pool)
+            .await?;
 
         row.map(row_to_report_card).transpose()
+    }
+
+    pub async fn latest_canonical_report_id(
+        &self,
+        provider: RepositoryProvider,
+        owner: &str,
+        repo: &str,
+    ) -> anyhow::Result<Option<String>> {
+        Ok(
+            sqlx::query_scalar(concat!("SELECT r.id", latest_canonical_from!("$3")))
+                .bind(provider_to_str(&provider))
+                .bind(owner)
+                .bind(repo)
+                .fetch_optional(&self.pool)
+                .await?,
+        )
     }
 
     pub async fn report_card_at_ref(
@@ -3028,8 +3045,9 @@ impl Store {
     /// One query answering the Pages Function's compare-sitemap existence
     /// check, which used to fan out to one HTTPS report fetch per repository
     /// (about 200 subrequests against a Cloudflare Workers budget of 50 on the
-    /// free plan). The VALUES join keeps it a single round trip over the
-    /// `reports` columns only.
+    /// free plan). Probe the two canonical-report indexes for just the
+    /// requested keys. Stop at the first match, consulting only that key's
+    /// latest live snapshot when it needs a sampler report.
     ///
     /// The predicates deliberately match `latest_report_card` (canonical
     /// options, sampler eligibility): this endpoint gates which compare pairs
@@ -3052,21 +3070,32 @@ impl Store {
         let owners: Vec<&str> = wanted.iter().map(|(_, owner, _)| owner.as_str()).collect();
         let repos: Vec<&str> = wanted.iter().map(|(_, _, repo)| repo.as_str()).collect();
 
-        let rows = sqlx::query(concat!(
-            "WITH ",
-            live_snapshots_cte!(),
-            r#",
-            wanted(provider, owner, repo) AS (
-                SELECT * FROM unnest($1::text[], $2::text[], $3::text[])
+        let rows = sqlx::query(
+            r#"
+            WITH wanted(provider, owner, repo) AS (
+                SELECT DISTINCT * FROM unnest($1::text[], $2::text[], $3::text[])
             )
-            SELECT DISTINCT w.provider, w.owner, w.repo
+            SELECT w.provider, w.owner, w.repo
             FROM wanted w
-            JOIN reports r ON r.provider = w.provider AND r.owner = w.owner AND r.repo = w.repo
-            WHERE "#,
-            canonical_options_sql!("r"),
-            " AND ",
-            latest_eligible_hashed!("r"),
-        ))
+            JOIN LATERAL (
+                SELECT 1 FROM reports r
+                WHERE (r.provider, r.owner, r.repo) = (w.provider, w.owner, w.repo)
+                  AND r.options_canonical AND r.source <> 'sloc_backfill'
+                UNION ALL
+                SELECT 1 FROM reports r
+                WHERE (r.provider, r.owner, r.repo) = (w.provider, w.owner, w.repo)
+                  AND r.options_canonical AND r.source = 'sloc_backfill'
+                  AND r.commit_sha = (
+                      SELECT s.commit_sha FROM sloc_snapshots s
+                      WHERE (s.provider, s.owner, s.repo) = (w.provider, w.owner, w.repo)
+                        AND s.superseded_at IS NULL
+                      ORDER BY s.snapshot_date DESC LIMIT 1
+                  )
+                LIMIT 1
+            ) hit ON true
+            ORDER BY w.provider, w.owner, w.repo
+            "#,
+        )
         .bind(&providers)
         .bind(&owners)
         .bind(&repos)
@@ -8456,6 +8485,51 @@ mod tests {
             .map(|(_, found_owner, found_repo)| format!("{found_owner}/{found_repo}"))
             .collect();
         assert_eq!(found_keys, vec![format!("{owner}/canonical-repo")]);
+        let sampler = options_report(
+            "sampled",
+            &owner,
+            "sampled",
+            "head",
+            42,
+            now,
+            AnalysisOptions::canonical(),
+        );
+        store
+            .save_report(&sampler, AnalysisSource::SlocBackfill)
+            .await
+            .unwrap();
+        let key = (
+            RepositoryProvider::GitHub,
+            owner.clone(),
+            "sampled".to_string(),
+        );
+        let duplicates = [key.clone(), key.clone()];
+        assert!(store
+            .repos_with_reports(&duplicates)
+            .await
+            .unwrap()
+            .is_empty());
+        let today = now.date_naive();
+        for (day, sha) in [(today - Duration::days(1), "head"), (today, "newer")] {
+            store
+                .record_sloc_snapshot(key.0, &key.1, &key.2, day, 42, sha, "forward", None)
+                .await
+                .unwrap();
+        }
+        assert!(store
+            .repos_with_reports(&duplicates)
+            .await
+            .unwrap()
+            .is_empty());
+        sqlx::query("UPDATE sloc_snapshots SET superseded_at = NOW() WHERE snapshot_date = $1")
+            .bind(today)
+            .execute(&store.pool)
+            .await
+            .unwrap();
+        assert_eq!(
+            store.repos_with_reports(&duplicates).await.unwrap(),
+            vec![key]
+        );
         store.drop_schema().await;
     }
 

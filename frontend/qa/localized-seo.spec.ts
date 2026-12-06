@@ -56,6 +56,26 @@ for (const locale of ['en', 'zh']) {
   });
 }
 
+test('homepage works while the analytics SDK loads and delivers the queued visit', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('https://cloud.umami.is/script.js', async (route) => {
+    await gate;
+    await route.fulfill({ contentType: 'application/javascript', body:
+      "window.umami = { track(name) { if (name === 'ai_visit') document.documentElement.dataset.aiVisit = 'sent' } }" });
+  });
+  try {
+    await page.goto('/?theme=matrix&utm_source=chatgpt.com', { waitUntil: 'commit' });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('octocounts.theme'))).toBe('matrix');
+    const toggle = page.locator('.topbar-controls .theme-toggle');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    release();
+  }
+  await expect(page.locator('html')).toHaveAttribute('data-ai-visit', 'sent');
+});
+
 test('Chinese guides are readable on mobile and link to their English counterparts', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   for (const slug of ['github-sloc-counter', 'methodology']) {

@@ -59,6 +59,27 @@ test.describe("analysis behavior regressions", () => {
     });
   }
 
+  for (const embedded of [true, false]) {
+    test(`completed job renders with embedded report = ${embedded}`, async ({ page }) => {
+      const report = reportFor("https://github.com/example/new", 273);
+      let reportGets = 0;
+      await page.route("**/api/analyze", route => route.fulfill({ json: { kind: "job", jobId: "first-run" } }));
+      await page.route("**/api/jobs/first-run?*", route => {
+        expect(new URL(route.request().url()).searchParams.get("includeReport")).toBe("true");
+        return route.fulfill({ json: { status: "completed", reportId: report.id, ...(embedded ? { report } : {}) } });
+      });
+      await page.route(`**/api/reports/${report.id}`, route => {
+        reportGets++;
+        return route.fulfill({ json: report });
+      });
+      await page.goto(BASE_URL);
+      await page.locator("#repo-url").fill(report.repository.htmlUrl);
+      await page.locator("#repo-url").press("Enter");
+      await expect(page.locator(".summary .cell.accent .val")).toHaveText("273");
+      expect(reportGets).toBe(embedded ? 0 : 1);
+    });
+  }
+
   test("tablet navigation uses two rows and each input has a visible keyboard focus", async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await page.goto(BASE_URL);
@@ -298,6 +319,7 @@ test.describe("analysis behavior regressions", () => {
     await page.locator("#repo-url").fill("https://github.com/huanglizhuo/OctoCounts");
     await page.getByRole("button", { name: "Analyze", exact: true }).click();
     await expect(page.locator(".growth-section")).toBeVisible();
+    await expect(page.locator(".growth-stage")).toHaveCSS("width", "1280px");
     await expect(page.locator(".growth-wrap .visually-hidden")).toContainText("100 code lines");
     await expect(page.locator(".growth-wrap .visually-hidden")).toContainText("200 code lines");
     const seek = page.getByRole("slider", { name: "Growth animation progress" });

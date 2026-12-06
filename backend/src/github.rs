@@ -152,6 +152,24 @@ struct CommitResponse {
     sha: String,
 }
 
+fn resolved_commit_sha(body: &str) -> Result<String, GitHubError> {
+    // Accept a JSON representation too if an intermediary serves the
+    // endpoint's default media type.
+    let body = body.trim();
+    let sha = if body.starts_with('{') {
+        serde_json::from_str::<CommitResponse>(body)
+            .map_err(|_| GitHubError::UpstreamUnavailable)?
+            .sha
+    } else {
+        body.to_owned()
+    };
+    if matches!(sha.len(), 40 | 64) && sha.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        Ok(sha)
+    } else {
+        Err(GitHubError::UpstreamUnavailable)
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct GitLabProjectResponse {
     id: u64,
@@ -567,6 +585,13 @@ impl GitHubClient {
         } else {
             &self.client
         };
+        self.send_get_with_retry(|| client.get(url)).await
+    }
+
+    async fn send_get_with_retry(
+        &self,
+        request: impl Fn() -> reqwest::RequestBuilder,
+    ) -> Result<reqwest::Response, GitHubError> {
         let mut delays = UPSTREAM_RETRY_DELAYS.iter();
         // A 429 is retried (during incidents codeload sheds load
         // nondeterministically, so the next attempt often passes), but if the
@@ -577,7 +602,7 @@ impl GitHubClient {
         let mut last_rate_limited: Option<reqwest::Response> = None;
         let mut rate_limit_sleeps = 0;
         loop {
-            match client.get(url).send().await {
+            match request().send().await {
                 Ok(response) => {
                     let status = response.status();
                     if status.is_server_error() {
@@ -1209,25 +1234,18 @@ impl GitHubClient {
             }
         }
 
-        let repo_api = format!(
-            "https://api.github.com/repos/{}/{}",
-            urlencoding::encode(&owner),
-            urlencoding::encode(&repo)
-        );
-        let repo_response = self.get_with_retry(&repo_api, false).await?;
-        match repo_response.status() {
-            StatusCode::OK => {}
-            StatusCode::FORBIDDEN | StatusCode::TOO_MANY_REQUESTS => {
-                return Err(GitHubError::RateLimited)
-            }
-            StatusCode::NOT_FOUND => return Err(GitHubError::NotFound),
-            status if status.is_server_error() => return Err(GitHubError::UpstreamUnavailable),
-            _ => return Err(GitHubError::NotFound),
-        }
-        let repo_body: RepoResponse = repo_response.json().await?;
-        if repo_body.private {
-            return Err(GitHubError::PrivateRepo);
-        }
+        // With an explicit ref, anonymous REST can look up both public
+        // resources concurrently. The repository response remains authoritative
+        // for visibility and canonical identity, including rename redirects.
+        let (repo_body, commit_lookup) =
+            tokio::try_join!(self.public_github_repository(&owner, &repo), async {
+                Ok(match requested_ref.as_deref() {
+                    Some(name) if !self.has_token => {
+                        Some(self.resolve_commit(&owner, &repo, name).await)
+                    }
+                    _ => None,
+                })
+            })?;
 
         // A wrong-cased or pre-rename request gets redirected (or re-spelled)
         // to the canonical repository object; `full_name` is therefore the
@@ -1237,13 +1255,17 @@ impl GitHubClient {
             Some(full_name) => canonical_filing(&owner, &repo, full_name),
             None => RepoFiling::requested(&owner, &repo),
         };
+        let commit_lookup = commit_lookup.filter(|_| filing.renamed_from.is_none());
         let owner = filing.owner;
         let repo = filing.repo;
         let renamed_from = filing.renamed_from;
 
         let ref_name = requested_ref.unwrap_or_else(|| repo_body.default_branch.clone());
 
-        let commit_sha = self.resolve_commit(&owner, &repo, &ref_name).await?;
+        let commit_sha = match commit_lookup {
+            Some(result) => result?,
+            None => self.resolve_commit(&owner, &repo, &ref_name).await?,
+        };
 
         let repo_ref = RepoRef {
             default_head: ref_name == repo_body.default_branch,
@@ -1270,6 +1292,33 @@ impl GitHubClient {
                 .await;
         }
         Ok(repo_ref)
+    }
+
+    async fn public_github_repository(
+        &self,
+        owner: &str,
+        repo: &str,
+    ) -> Result<RepoResponse, GitHubError> {
+        let repo_api = format!(
+            "https://api.github.com/repos/{}/{}",
+            urlencoding::encode(owner),
+            urlencoding::encode(repo)
+        );
+        let repo_response = self.get_with_retry(&repo_api, false).await?;
+        match repo_response.status() {
+            StatusCode::OK => {}
+            StatusCode::FORBIDDEN | StatusCode::TOO_MANY_REQUESTS => {
+                return Err(GitHubError::RateLimited)
+            }
+            StatusCode::NOT_FOUND => return Err(GitHubError::NotFound),
+            status if status.is_server_error() => return Err(GitHubError::UpstreamUnavailable),
+            _ => return Err(GitHubError::NotFound),
+        }
+        let repo_body: RepoResponse = repo_response.json().await?;
+        if repo_body.private {
+            return Err(GitHubError::PrivateRepo);
+        }
+        Ok(repo_body)
     }
 
     /// Single-request ref resolution. Never returns a transport error: a GraphQL
@@ -1398,12 +1447,17 @@ impl GitHubClient {
             urlencoding::encode(repo),
             urlencoding::encode(ref_name)
         );
-        let response = self.get_with_retry(&url, false).await?;
+        // The full commit representation can carry thousands of changed files
+        // and their patches. GitHub can resolve the same ref to just its SHA.
+        let response = self
+            .send_get_with_retry(|| {
+                self.client
+                    .get(&url)
+                    .header(header::ACCEPT, "application/vnd.github.sha")
+            })
+            .await?;
         match response.status() {
-            StatusCode::OK => {
-                let body: CommitResponse = response.json().await?;
-                Ok(body.sha)
-            }
+            StatusCode::OK => resolved_commit_sha(&response.text().await?),
             StatusCode::FORBIDDEN | StatusCode::TOO_MANY_REQUESTS => Err(GitHubError::RateLimited),
             StatusCode::NOT_FOUND => Err(GitHubError::RefNotFound),
             status if status.is_server_error() => Err(GitHubError::UpstreamUnavailable),
@@ -1520,6 +1574,23 @@ mod tests {
         build_ref_cache, canonical_filing, github_html_url, interpret_graphql, GitHubClient,
         GraphQlFailure, GraphQlOutcome, RepoFiling, RepoRef, RepositoryProvider, REF_CACHE_TTL,
     };
+
+    #[test]
+    fn commit_resolution_accepts_verified_object_ids_in_either_representation() {
+        for sha in ["a".repeat(40), "b".repeat(64)] {
+            assert_eq!(
+                super::resolved_commit_sha(&format!("{sha}\n")).unwrap(),
+                sha
+            );
+            assert_eq!(
+                super::resolved_commit_sha(&serde_json::json!({ "sha": sha }).to_string()).unwrap(),
+                sha
+            );
+        }
+        for invalid in ["", "main", "abc1234", "{}", "not a commit"] {
+            assert!(super::resolved_commit_sha(invalid).is_err());
+        }
+    }
 
     #[test]
     fn sample_dates_tiered_covers_every_day_for_a_young_repo() {

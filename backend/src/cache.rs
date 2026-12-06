@@ -1,4 +1,5 @@
 use std::{
+    fmt::Write,
     sync::{
         atomic::{AtomicU64, Ordering},
         Arc,
@@ -9,6 +10,7 @@ use std::{
 use axum::http::HeaderValue;
 use bytes::Bytes;
 use moka::{future::Cache, policy::EvictionPolicy};
+use sha2::{Digest, Sha256};
 
 use crate::{
     seo::{LanguageIndex, SitemapInventory},
@@ -23,6 +25,33 @@ pub struct CachedSeoReport {
     pub body: Bytes,
     pub public_path: Arc<str>,
     pub total_files: usize,
+}
+
+#[derive(Clone)]
+pub struct CachedReportJson {
+    pub body: Bytes,
+    pub etag: HeaderValue,
+}
+
+impl CachedReportJson {
+    pub fn new(body: String) -> Self {
+        // Metadata and legacy defaults can change under the same report ID.
+        // Use the actual JSON, with one weak validator across content encodings.
+        let hash = sha256_hex(&body);
+        let etag = HeaderValue::from_str(&format!("W/\"{hash}\"")).expect("hex report digest");
+        Self {
+            body: Bytes::from(body),
+            etag,
+        }
+    }
+}
+
+pub(crate) fn sha256_hex(value: &str) -> String {
+    let mut hex = String::with_capacity(64);
+    for byte in Sha256::digest(value) {
+        write!(hex, "{byte:02x}").expect("writing to String");
+    }
+    hex
 }
 
 /// Pre-serialized `/api/seo/related` response plus its precomputed `cache-tag`
@@ -47,7 +76,7 @@ pub struct AppCaches {
     generation: Arc<AtomicU64>,
     pub stats: Cache<String, Bytes>,
     /// Byte-weighted cache for immutable `/api/reports/:id` JSON passthroughs.
-    pub report_json: Cache<String, Bytes>,
+    pub report_json: Cache<String, CachedReportJson>,
     pub seo_report: Cache<String, CachedSeoReport>,
     pub seo_recent: Cache<String, Bytes>,
     pub seo_popular: Cache<String, Bytes>,
@@ -119,7 +148,13 @@ impl AppCaches {
             // cannot balloon process RSS while hot saved reports serve from RAM.
             report_json: Cache::builder()
                 .max_capacity(64 * 1024 * 1024)
-                .weigher(|_key: &String, value: &Bytes| value.len().min(u32::MAX as usize) as u32)
+                .weigher(|_key: &String, value: &CachedReportJson| {
+                    value
+                        .body
+                        .len()
+                        .saturating_add(value.etag.len())
+                        .min(u32::MAX as usize) as u32
+                })
                 .time_to_live(Duration::from_secs(900))
                 .eviction_policy(EvictionPolicy::lru())
                 .build(),

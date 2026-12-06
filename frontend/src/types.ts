@@ -72,6 +72,7 @@ export type AnalyzeResponse =
   | { kind: "job"; jobId: string; status: JobStatus };
 
 export type JobRecord = {
+  report?: Report;
   id: string;
   status: JobStatus;
   reportId?: string;

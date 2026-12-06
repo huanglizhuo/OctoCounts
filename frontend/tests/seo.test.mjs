@@ -480,6 +480,7 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     assert.doesNotMatch(html, /rel="preload" as="font"/);
     assert.match(html, /<script type="module" crossorigin src="\/assets\/index-[^"]+\.js"><\/script>/);
     assert.match(html, /<link rel="preload" as="image" href="https:\/\/api\.test\/og\/github\/octo-org\/octo-repo" fetchpriority="high" \/>/);
+    assert.ok(html.indexOf('as="image"') < html.indexOf("<style>"));
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -1962,6 +1963,31 @@ test("the home route serves the prerendered asset with the edge cache policy", a
   assert.equal(zh.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600");
 });
 
+test("a cold Chinese homepage streams its hero and caches only the complete asset", async () => {
+  let writer;
+  let fill;
+  let fetches = 0;
+  const context = {
+    request: new Request("https://octocounts.com/zh"),
+    waitUntil(work) { fill = work; },
+    env: { ASSETS: { fetch() {
+      fetches++;
+      return new Response(new ReadableStream({ start(controller) { writer = controller; } }));
+    } } },
+  };
+  const encoder = new TextEncoder();
+  const reader = (await onRequest(context)).body.getReader();
+  writer.enqueue(encoder.encode("<h1>代码行数</h1>"));
+  assert.equal(new TextDecoder().decode((await reader.read()).value), "<h1>代码行数</h1>");
+  writer.enqueue(encoder.encode("<footer>页脚</footer>"));
+  writer.close();
+  assert.equal(new TextDecoder().decode((await reader.read()).value), "<footer>页脚</footer>");
+  assert.equal((await reader.read()).done, true);
+  await fill;
+  assert.equal(await (await onRequest(context)).text(), "<h1>代码行数</h1><footer>页脚</footer>");
+  assert.equal(fetches, 1);
+});
+
 test("a deploy missing its prerendered home degrades to the uncached SPA shell", async () => {
   const response = await onRequest(await homeAssetContext("/", { missingHome: true }));
   assert.equal(response.status, 200);
@@ -2893,6 +2919,7 @@ test("fixed report HTML and markdown read the saved ID, including small filtered
   const html = await response.text();
   assert.match(html, /<meta name="robots" content="noindex,follow"/);
   assert.doesNotMatch(html, /api\.test\/og\/github/);
+  assert.doesNotMatch(html, /rel="preload" as="image"/);
   const summary = JSON.parse(html.match(/id="octocounts-report-summary">([^<]*)<\/script>/)[1]);
   assert.equal(summary.reportId, report.id);
   const graph = JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1])["@graph"];

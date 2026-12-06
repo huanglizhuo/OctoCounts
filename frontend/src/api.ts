@@ -59,7 +59,7 @@ export async function analyzeAndWait(request: { repoUrl: string; refName: string
     if (result.kind !== "job" || !result.jobId) throw new Error(i18n.t("error.requestFailed"));
     jobId = result.jobId;
     while (Date.now() < deadline) {
-      const job = await fetchJson<JobRecord>(`/api/jobs/${encodeURIComponent(jobId)}?wait=20`, { signal: controller.signal }, { deadline });
+      const job = await fetchJson<JobRecord>(`/api/jobs/${encodeURIComponent(jobId)}?wait=20&includeReport=true`, { signal: controller.signal }, { deadline });
       if (job.status === "failed") throw new Error(localizedErrorCodeMessage(job.error?.code, job.error?.message ?? "", "compare.analysisFailed"));
       if (job.status === "completed") {
         // Backend contract: a completed job always carries report_id. Without
@@ -67,6 +67,7 @@ export async function analyzeAndWait(request: { repoUrl: string; refName: string
         // fail now instead of burning the rest of the deadline into a
         // misleading "taking too long" timeout.
         if (!job.reportId) throw new Error(i18n.t("compare.missingReport", { status: job.status }));
+        if (job.report?.id === job.reportId) return job.report;
         return await fetchJson<Report>(`/api/reports/${encodeURIComponent(job.reportId)}`, { signal: controller.signal }, { deadline });
       }
       if (job.status !== "queued" && job.status !== "running") throw new Error(i18n.t("compare.unexpectedJobStatus", { status: job.status }));

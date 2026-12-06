@@ -2,10 +2,9 @@ use std::{collections::HashMap, time::Duration};
 
 use axum::{extract::Request, http::HeaderValue, middleware::Next, response::Response};
 use reqwest::Client;
-use sha2::{Digest, Sha256};
 use sqlx::{postgres::PgListener, PgPool, Row};
 
-use crate::cache::AppCaches;
+use crate::cache::{sha256_hex, AppCaches};
 
 pub fn repo_tag(provider: &str, owner: &str, repo: &str) -> String {
     hashed_tag("repo", &format!("{provider}:{owner}/{repo}").to_lowercase())
@@ -16,10 +15,7 @@ fn report_tag(id: &str) -> String {
 }
 
 fn hashed_tag(kind: &str, value: &str) -> String {
-    let hash: String = Sha256::digest(value)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let hash = sha256_hex(value);
     format!("octo-{kind}-{hash}")
 }
 

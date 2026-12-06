@@ -262,8 +262,18 @@ export function downloadDataUrl(dataUrl: string, filename: string) {
   link.click();
 }
 
+// Reports and leaderboards format many cells with the same locale and options.
+const numberFormats = new Map<string, Intl.NumberFormat>();
+const compactFormats = new Map<string, Intl.NumberFormat>();
+const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
+
 export function formatNumber(value: number, locale = i18n.language) {
-  return new Intl.NumberFormat(locale).format(value);
+  let formatter = numberFormats.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale);
+    numberFormats.set(locale, formatter);
+  }
+  return formatter.format(value);
 }
 
 // Relative timestamps for the runner head ("3 days ago" / 「3 天前」).
@@ -284,7 +294,11 @@ export function formatRelativeTime(date: string | Date, locale: string, now = Da
     ["minute", 60_000],
   ];
   try {
-    const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+    let formatter = relativeFormats.get(locale);
+    if (!formatter) {
+      formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+      relativeFormats.set(locale, formatter);
+    }
     for (const [unit, unitMs] of units) {
       if (Math.abs(diffMs) >= unitMs) return formatter.format(Math.round(diffMs / unitMs), unit);
     }
@@ -297,10 +311,12 @@ export function formatRelativeTime(date: string | Date, locale: string, now = Da
 
 export function formatCompactNumber(value: number, locale = i18n.language) {
   if (value <= 99_999) return formatNumber(value, locale);
-  return new Intl.NumberFormat(locale, {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(value);
+  let formatter = compactFormats.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
+    compactFormats.set(locale, formatter);
+  }
+  return formatter.format(value);
 }
 
 export function formatPercent(value: number, total: number) {

@@ -46,6 +46,8 @@ export function useAnalysisRunner({
 
   const jobQuery = useQuery<JobRecord>({
     queryKey: ["job", jobId],
+    // Terminal polls may carry the whole report. The runner owns it after display.
+    gcTime: 0,
     retry: false,
     enabled: Boolean(jobId && !report),
     refetchInterval: (query) => {
@@ -60,7 +62,7 @@ export function useAnalysisRunner({
     // status change instead of one 1.2–5s slice. TanStack Query never
     // overlaps refetches of the same key, and the interval below becomes
     // just the gap between polls.
-    queryFn: ({ signal }) => fetchJson<JobRecord>(`/api/jobs/${jobId}?wait=20`, { signal: activeController.current?.signal ?? signal }),
+    queryFn: ({ signal }) => fetchJson<JobRecord>(`/api/jobs/${jobId}?wait=20&includeReport=true`, { signal: activeController.current?.signal ?? signal }),
   });
 
   useEffect(() => {
@@ -71,7 +73,11 @@ export function useAnalysisRunner({
 
     const operation = jobOperation;
     let cancelled = false;
-    fetchJson<Report>(`/api/reports/${reportId}`, { signal: activeController.current?.signal })
+    const embedded = jobQuery.data.report;
+    const result = embedded?.id === reportId
+      ? Promise.resolve(embedded)
+      : fetchJson<Report>(`/api/reports/${reportId}`, { signal: activeController.current?.signal });
+    result
       .then((nextReport) => {
         if (cancelled || operation !== operationRef.current) return;
         clearDeadline(deadlineTimer);
@@ -96,7 +102,7 @@ export function useAnalysisRunner({
     return () => {
       cancelled = true;
     };
-  }, [jobQuery.data?.status, jobQuery.data?.reportId, report, jobOperation]);
+  }, [jobQuery.data?.status, jobQuery.data?.reportId, jobQuery.data?.report, report, jobOperation]);
 
   useEffect(() => {
     if (jobQuery.data?.status === "failed" && jobOperation === operationRef.current) {
@@ -234,7 +240,7 @@ function clearDeadline(timer: MutableRefObject<number | null>) {
 }
 
 function pollingInterval(_elapsedMs: number) {
-  // Each poll uses `?wait=20` server-side long-polling (returning immediately
+  // Each poll uses `?wait=20&includeReport=true` server-side long-polling (returning immediately
   // on any status transition or after 20s), so a short 250ms turnaround avoids
   // adding multi-second dead air between long-poll windows.
   return 250;

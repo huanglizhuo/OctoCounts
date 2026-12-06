@@ -70,6 +70,7 @@ await build({
 const bundle = await import(pathToFileURL(bundlePath).href);
 const { renderHome } = bundle.default ?? bundle;
 const index = await readFile(distIndex, "utf8");
+const manifest = JSON.parse(await readFile(path.join(root, "dist/.vite/manifest.json"), "utf8"));
 
 const rootMarker = '<div id="root"></div>';
 if (!index.includes(rootMarker)) {
@@ -133,7 +134,15 @@ for (const locale of ["en", "zh"]) {
   }
   const stamped = `<div id="root" data-oc-prerender="home" data-oc-locale="${locale}">${body}</div>`;
   const canonical = `https://octocounts.com${window.location.pathname}`;
+  // Hydration needs the promo on both routes and Chinese translations on /zh.
+  // Let the HTML parser start those downloads alongside the entry module.
+  const modules = ["src/BrowserExtensionSection.tsx"];
+  if (locale === "zh") modules.push("src/locales/zh.json");
+  const preloads = modules.map(key =>
+    `<link rel="modulepreload" crossorigin href="/${escapeAttr(manifest[key].file)}" />`
+  ).join("\n    ");
   const languageHead = `
+    ${preloads}
     <link rel="alternate" hreflang="en" href="https://octocounts.com/" />
     <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh" />
     <link rel="alternate" hreflang="x-default" href="https://octocounts.com/" />

@@ -302,16 +302,20 @@ impl AnalysisCoordinator {
                 .await
                 .map_err(ApiError::internal)?
                 .unwrap_or((owner, repo));
-            let card = match request.ref_name.as_deref().filter(|s| !s.trim().is_empty()) {
-                Some(reference) => {
+            let report_id = match request.ref_name.as_deref().filter(|s| !s.trim().is_empty()) {
+                Some(reference) => self
+                    .store
+                    .report_card_at_ref(provider, &owner, &repo, reference, None)
+                    .await
+                    .map(|card| card.and_then(|card| card.report_id)),
+                None => {
                     self.store
-                        .report_card_at_ref(provider, &owner, &repo, reference, None)
+                        .latest_canonical_report_id(provider, &owner, &repo)
                         .await
                 }
-                None => self.store.latest_report_card(provider, &owner, &repo).await,
             }
             .map_err(ApiError::internal)?;
-            if let Some(id) = card.and_then(|card| card.report_id) {
+            if let Some(id) = report_id {
                 if let Some(mut report) =
                     self.store.report(&id).await.map_err(ApiError::internal)?
                 {
@@ -690,14 +694,14 @@ async fn complete_job(
     if let Some(indexnow) = &coordinator.indexnow {
         match coordinator
             .store
-            .latest_report_card(
+            .latest_canonical_report_id(
                 report.repository.provider,
                 &report.repository.owner,
                 &report.repository.name,
             )
             .await
         {
-            Ok(Some(card)) if card.report_id.as_deref() == Some(report.id.as_str()) => {
+            Ok(Some(id)) if id == report.id => {
                 indexnow.submit_report(&report);
             }
             Err(error) => tracing::warn!(%error, "could not verify IndexNow report eligibility"),

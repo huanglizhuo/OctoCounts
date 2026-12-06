@@ -254,7 +254,12 @@ fn extract_archive<R: Read>(
     respect_gitattributes: bool,
 ) -> anyhow::Result<()> {
     let decoder = GzDecoder::new(source);
-    let mut archive = Archive::new(decoder);
+    // tar reads headers and padding in small pieces. Inflate full blocks
+    // even when the next tar record only wants a few hundred bytes.
+    let mut archive = Archive::new(io::BufReader::with_capacity(64 * 1024, decoder));
+    // Only paths and contents feed Git attributes and tokei. These files
+    // live in a private, single-analysis directory and are then removed.
+    archive.set_preserve_mtime(false);
     let mut extracted_bytes = 0_u64;
     let mut file_count = 0_usize;
     // The caller created `destination`; seeding it stops the very first file

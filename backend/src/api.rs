@@ -10,7 +10,7 @@ use bytes::Bytes;
 use uuid::Uuid;
 
 use crate::{
-    cache::AppCaches,
+    cache::{AppCaches, CachedReportJson},
     coordinator::{job_is_finished, AnalysisCoordinator},
     error::ApiError,
     metrics::Metrics,
@@ -104,7 +104,7 @@ pub async fn job_status(
     State(state): State<AppState>,
     Path(job_id): Path<Uuid>,
     RawQuery(query): RawQuery,
-) -> Result<(HeaderMap, Json<JobRecord>), ApiError> {
+) -> Result<Response, ApiError> {
     let job = match requested_wait(query.as_deref()) {
         None => state
             .coordinator
@@ -133,7 +133,28 @@ pub async fn job_status(
     };
     let mut headers = HeaderMap::new();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
-    Ok((headers, Json(job)))
+    if job.status == JobStatus::Completed
+        && query
+            .as_deref()
+            .is_some_and(|q| q.split('&').any(|pair| pair == "includeReport=true"))
+    {
+        if let Some(id) = job.report_id.as_deref() {
+            // A pruned report still yields the normal terminal job record so
+            // the client's existing missing-report / resume path works.
+            if let Ok(cached) = cached_report(&state, id).await {
+                #[derive(serde::Serialize)]
+                struct CompletedJob<'a> {
+                    #[serde(flatten)]
+                    job: &'a JobRecord,
+                    report: &'a serde_json::value::RawValue,
+                }
+                let report = serde_json::from_slice(&cached.body)
+                    .map_err(|error| ApiError::internal(error.into()))?;
+                return Ok((headers, Json(CompletedJob { job: &job, report })).into_response());
+            }
+        }
+    }
+    Ok((headers, Json(job)).into_response())
 }
 
 /// Reads `wait` out of a raw query string, clamped to [`MAX_JOB_WAIT_SECONDS`].
@@ -158,32 +179,20 @@ fn requested_wait(query: Option<&str>) -> Option<Duration> {
     Some(Duration::from_secs(seconds.min(MAX_JOB_WAIT_SECONDS)))
 }
 
-/// Echoes the stored report document.
-///
-/// The response is served straight from the database as JSON text instead of
-/// being deserialized into `Report` and re-serialized. Report bodies routinely
-/// run to hundreds of kilobytes and this endpoint is a verbatim, immutably
-/// cached passthrough, so the round trip bought nothing.
-///
-/// `cached` is whatever the stored body says, exactly as before: unlike the
-/// analyze cache-hit path, this handler never forces it to `true`.
 enum ReportLookupError {
     NotFound,
     Internal(anyhow::Error),
 }
 
-pub async fn report(
-    State(state): State<AppState>,
-    Path(report_id): Path<String>,
-) -> Result<Response, ApiError> {
+async fn cached_report(state: &AppState, report_id: &str) -> Result<CachedReportJson, ApiError> {
     let generation = state.caches.generation();
     let cache_key = format!("{generation}:{report_id}");
-    let body = state
+    state
         .caches
         .report_json
         .try_get_with(cache_key, async {
-            match state.coordinator.store().report_json(&report_id).await {
-                Ok(Some(json)) => Ok(Bytes::from(json)),
+            match state.coordinator.store().report_json(report_id).await {
+                Ok(Some(json)) => Ok(CachedReportJson::new(json)),
                 Ok(None) => Err(ReportLookupError::NotFound),
                 Err(error) => Err(ReportLookupError::Internal(error)),
             }
@@ -194,19 +203,46 @@ pub async fn report(
                 ApiError::not_found("report_not_found", "report was not found")
             }
             ReportLookupError::Internal(err) => ApiError::internal(anyhow::anyhow!("{err:#}")),
-        })?;
+        })
+}
 
-    Ok((
-        [
-            (header::CONTENT_TYPE, "application/json"),
-            (
-                header::CACHE_CONTROL,
-                "public, max-age=300, s-maxage=604800",
-            ),
-        ],
-        body,
-    )
-        .into_response())
+/// Echoes the stored report document.
+///
+/// The response is served straight from the database as JSON text instead of
+/// being deserialized into `Report` and re-serialized. Report bodies routinely
+/// run to hundreds of kilobytes and this endpoint is a verbatim, immutably
+/// cached passthrough, so the round trip bought nothing.
+///
+/// `cached` is whatever the stored body says, exactly as before: unlike the
+/// analyze cache-hit path, this handler never forces it to `true`.
+pub async fn report(
+    State(state): State<AppState>,
+    Path(report_id): Path<String>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let cached = cached_report(&state, &report_id).await?;
+    let opaque_tag = &cached.etag.as_bytes()[2..]; // skip W/ for weak comparison
+    let unchanged = headers.get_all(header::IF_NONE_MATCH).iter().any(|value| {
+        let value = value.as_bytes().trim_ascii();
+        value == b"*"
+            || value.split(|&c| c == b',').any(|tag| {
+                let tag = tag.trim_ascii();
+                tag.strip_prefix(b"W/").unwrap_or(tag) == opaque_tag
+            })
+    });
+    let mut response = if unchanged {
+        StatusCode::NOT_MODIFIED.into_response()
+    } else {
+        ([(header::CONTENT_TYPE, "application/json")], cached.body).into_response()
+    };
+    let headers = response.headers_mut();
+    headers.insert(header::ETAG, cached.etag);
+    headers.insert(header::VARY, HeaderValue::from_static("accept-encoding"));
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=300, s-maxage=604800"),
+    );
+    Ok(response)
 }
 
 /// Live star count for a repository, for share-card refreshes. The report body

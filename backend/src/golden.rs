@@ -49,6 +49,7 @@ const MODERN_REPORT_ID: &str = "report-rust-lang-rust-new";
 
 struct Harness {
     router: Router,
+    caches: AppCaches,
     store: Store,
     pool: sqlx::PgPool,
     schema: String,
@@ -122,6 +123,7 @@ async fn harness() -> Option<Harness> {
         github_extension_oauth_client_secret: None,
     };
     Some(Harness {
+        caches: state.caches.clone(),
         coordinator: state.coordinator.clone(),
         router: crate::build_router(state),
         store,
@@ -992,6 +994,99 @@ async fn modern_report_by_id_matches_golden() {
         .await;
     assert_eq!(status, StatusCode::OK);
     assert_golden("report_modern.json", &body);
+    harness.drop_schema().await;
+}
+
+#[tokio::test]
+async fn terminal_long_poll_can_include_the_exact_public_report() {
+    let Some(harness) = harness().await else {
+        return;
+    };
+    for id in [MODERN_REPORT_ID, LEGACY_REPORT_ID] {
+        let job = harness.store.create_job().await.unwrap();
+        let path = format!("/api/jobs/{}", job.id);
+        harness
+            .coordinator
+            .set_job_completed(job.id, id.to_owned())
+            .await;
+        let (status, body) = harness
+            .get(&format!("{path}?wait=20&includeReport=true"))
+            .await;
+        assert_eq!(status, StatusCode::OK);
+        let mut included: serde_json::Value = serde_json::from_str(&body).unwrap();
+        let (status, report) = harness.get(&format!("/api/reports/{id}")).await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            included.as_object_mut().unwrap().remove("report").unwrap(),
+            serde_json::from_str::<serde_json::Value>(&report).unwrap()
+        );
+        let (_, plain) = harness.get(&path).await;
+        assert_eq!(
+            included,
+            serde_json::from_str::<serde_json::Value>(&plain).unwrap()
+        );
+    }
+    harness.drop_schema().await;
+}
+
+#[tokio::test]
+async fn saved_report_revalidates_the_current_json() {
+    let Some(harness) = harness().await else {
+        return;
+    };
+    let get = |id: &str, validator: &str| {
+        harness.router.clone().oneshot(
+            Request::builder()
+                .uri(format!("/api/reports/{id}"))
+                .header("if-none-match", validator)
+                .body(Body::empty())
+                .unwrap(),
+        )
+    };
+    let initial = get(MODERN_REPORT_ID, "\"old\"").await.unwrap();
+    assert_eq!(initial.status(), StatusCode::OK);
+    let tag = initial.headers()["etag"].to_str().unwrap();
+    for validator in [
+        tag.to_owned(),
+        format!("\"other\", {}", tag.strip_prefix("W/").unwrap()),
+        "*".into(),
+    ] {
+        let response = get(MODERN_REPORT_ID, &validator).await.unwrap();
+        assert_eq!(response.status(), StatusCode::NOT_MODIFIED);
+        assert_eq!(response.headers()["etag"], tag);
+        assert_eq!(
+            response.headers()["cache-control"],
+            initial.headers()["cache-control"]
+        );
+        assert!(http_body_util::BodyExt::collect(response.into_body())
+            .await
+            .unwrap()
+            .to_bytes()
+            .is_empty());
+    }
+    assert_eq!(
+        get("missing", "*").await.unwrap().status(),
+        StatusCode::NOT_FOUND
+    );
+    sqlx::query(
+        "UPDATE reports SET body = jsonb_set(body, '{durationMs}', '123456789') WHERE id = $1",
+    )
+    .bind(MODERN_REPORT_ID)
+    .execute(&harness.pool)
+    .await
+    .unwrap();
+    harness.caches.invalidate_reports();
+    let changed = get(MODERN_REPORT_ID, tag).await.unwrap();
+    assert_eq!(changed.status(), StatusCode::OK);
+    assert_ne!(changed.headers()["etag"], tag);
+    let body = http_body_util::BodyExt::collect(changed.into_body())
+        .await
+        .unwrap()
+        .to_bytes();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&body).unwrap()["durationMs"],
+        123456789
+    );
     harness.drop_schema().await;
 }
 
