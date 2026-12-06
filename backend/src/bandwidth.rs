@@ -136,14 +136,20 @@ impl Credit {
             let month: u64 = l.days.values().flat_map(|s| s.values()).sum();
             let today = l.days.entry(self.day).or_default();
             let daily: u64 = today.values().sum();
-            let mut bytes = BLOCK
-                .min(meter.archive_daily.saturating_sub(daily))
+            let mut available = meter
+                .archive_daily
+                .saturating_sub(daily)
                 .min(meter.archive_monthly.saturating_sub(month))
                 .min(meter.remaining.saturating_sub(l.issued));
             if self.kind != "interactive" {
                 let background = daily - today.get("interactive").copied().unwrap_or_default();
-                bytes = bytes.min(meter.background_daily.saturating_sub(background));
+                // Keep one background day's worth of headroom for users even
+                // if the host meter or monthly limit becomes the binding cap.
+                available = available
+                    .saturating_sub(meter.background_daily)
+                    .min(meter.background_daily.saturating_sub(background));
             }
+            let bytes = BLOCK.min(available);
             if bytes == 0 {
                 *l.deferred
                     .entry(self.day)
@@ -215,6 +221,25 @@ impl Read for MeteredReader {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn each_binding_limit_protects_interactive_headroom() {
+        for (remaining, daily, monthly) in [(5, 20, 30), (20, 5, 30), (20, 30, 5)] {
+            let tmp = tempfile::tempdir().unwrap();
+            fs::create_dir(tmp.path().join("ledger")).unwrap();
+            let meter = serde_json::json!({"timestamp":Utc::now().timestamp(),"remaining":remaining,
+                "archive_daily":daily,"archive_monthly":monthly,"background_daily":3});
+            fs::write(tmp.path().join("meter.json"), meter.to_string()).unwrap();
+            let policy = Policy {
+                dir: Some(tmp.path().into()),
+                tracked: vec![],
+            };
+            let automatic = policy.reserve("seed").unwrap().unwrap();
+            assert_eq!(automatic.left, 2);
+            assert!(policy.reserve("backfill").is_err());
+            assert_eq!(policy.reserve("interactive").unwrap().unwrap().left, 3);
+        }
+    }
+
     #[test]
     fn concurrent_credit_restart_failure_and_background_limits() {
         let tmp = tempfile::tempdir().unwrap();

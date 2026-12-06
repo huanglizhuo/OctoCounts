@@ -1,13 +1,13 @@
+mod slots;
+
+use slots::{Admission, AnalysisSlots};
 use std::{
     collections::{hash_map::Entry, HashMap},
     sync::{Arc, Mutex},
     time::Duration,
 };
 
-use tokio::{
-    sync::{watch, OwnedSemaphorePermit, Semaphore},
-    time::Instant,
-};
+use tokio::{sync::watch, time::Instant};
 use uuid::Uuid;
 
 use crate::{
@@ -146,8 +146,7 @@ impl Drop for JobWatch {
 pub struct AnalysisCoordinator {
     store: Store,
     github: GitHubClient,
-    semaphore: Arc<Semaphore>,
-    admission: Arc<Semaphore>,
+    slots: Arc<AnalysisSlots>,
     indexnow: Option<IndexNowService>,
     policy: Arc<crate::bandwidth::Policy>,
     events: Arc<JobEvents>,
@@ -165,8 +164,7 @@ impl AnalysisCoordinator {
         Self {
             store,
             github,
-            semaphore: Arc::new(Semaphore::new(concurrency)),
-            admission: Arc::new(Semaphore::new(concurrency + MAX_QUEUED_ANALYSES)),
+            slots: Arc::new(AnalysisSlots::new(concurrency)),
             indexnow,
             policy: Default::default(),
             events: Arc::new(JobEvents::default()),
@@ -468,9 +466,9 @@ impl AnalysisCoordinator {
             tokei_version: &analysis_key,
             source,
         };
-        let admission = match self.admission.clone().try_acquire_owned() {
-            Ok(permit) => permit,
-            Err(_) => {
+        let admission = match self.slots.try_admit(kind != "interactive") {
+            Some(permit) => permit,
+            None => {
                 // Full locally still allows joining a job owned by any replica.
                 if let Some(job) = self
                     .store
@@ -515,7 +513,7 @@ impl AnalysisCoordinator {
         options: crate::models::AnalysisOptions,
         analysis_key: String,
         work: (AnalysisSource, &'static str),
-        admission: OwnedSemaphorePermit,
+        admission: Admission,
     ) {
         let coordinator = self.clone();
         tokio::spawn(async move {
@@ -548,7 +546,7 @@ impl AnalysisCoordinator {
         work: (AnalysisSource, &'static str),
     ) {
         let (source, kind) = work;
-        let Ok(_permit) = self.semaphore.acquire().await else {
+        let Some(_permit) = self.slots.worker(kind != "interactive").await else {
             self.set_job_failed(job_id, "internal", "analysis worker is unavailable")
                 .await;
             return;
@@ -844,7 +842,7 @@ mod tests {
             .await
             .unwrap();
         // Occupy the worker so accepted jobs wait without accessing GitHub.
-        let worker = coordinator.semaphore.acquire().await.unwrap();
+        let worker = coordinator.slots.worker(false).await.unwrap();
         let results = futures::future::join_all((0..capacity + 3).map(|i| {
             let mut repo = reference.clone();
             repo.repo = format!("queued-{i}");
@@ -882,7 +880,7 @@ mod tests {
             }
         }
         assert_eq!(accepted.len(), capacity);
-        assert_eq!(coordinator.admission.available_permits(), 0);
+        assert_eq!(coordinator.slots.admission.available_permits(), 0);
         let (repo, job_id) = &accepted[0];
         let reused = coordinator
             .submit_resolved(
@@ -903,7 +901,7 @@ mod tests {
             .await;
         assert!(matches!(cached, Ok(AnalyzeResponse::Cached { .. })));
 
-        coordinator.semaphore.close();
+        coordinator.slots.close();
         drop(worker);
         for (_, id) in &accepted {
             let job = coordinator
@@ -916,7 +914,7 @@ mod tests {
             assert_eq!(job.status, JobStatus::Failed);
         }
         tokio::time::timeout(Duration::from_secs(5), async {
-            while coordinator.admission.available_permits() != capacity {
+            while coordinator.slots.admission.available_permits() != capacity {
                 tokio::task::yield_now().await;
             }
         })
