@@ -1,15 +1,17 @@
-# GitHub Trending daily snapshot generated 2026-12-06T10:18:02.990Z
-Infisical/infisical
-jundot/omlx
-unslothai/unsloth
-mattpocock/skills
-bitcoin/bitcoin
+# GitHub Trending daily snapshot generated 2026-12-07T11:29:01.078Z
+RinDig/icm-architect
 Niko1221/Strata
-ggml-org/llama.cpp
-cursor/plugins
+bitcoin/bitcoin
 thesysdev/openui
-Alishahryar1/free-claude-code
-figma/mcp-server-guide
+Infisical/infisical
+jesdga95/basalt
+magnitudedev/magnitude
+unslothai/unsloth
+jundot/omlx
+lukasz-madon/awesome-remote-job
+flectar/mail
+jackwener/OpenCLI
 ChromeDevTools/chrome-devtools-mcp
-VoltAgent/awesome-design-md
-ArnasDon/wacrm
+avelino/awesome-go
+tt-a1i/archify
+BitterSecurity/Decepticon

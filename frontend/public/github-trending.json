@@ -1,103 +1,35 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-06T10:18:02.990Z",
-  "date": "2026-12-06",
+  "generatedAt": "2026-12-07T11:29:01.078Z",
+  "date": "2026-12-07",
   "repositories": [
     {
       "rank": 1,
-      "owner": "Infisical",
-      "name": "infisical",
-      "fullName": "Infisical/infisical",
-      "description": "Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents.",
-      "language": "TypeScript",
-      "starsToday": 499,
-      "totalStars": 32227,
-      "htmlUrl": "https://github.com/Infisical/infisical",
-      "publicPath": "/github/Infisical/infisical",
+      "owner": "RinDig",
+      "name": "icm-architect",
+      "fullName": "RinDig/icm-architect",
+      "description": "Agent skill: design any process, idea, or problem into an ICM workspace (folder structure as agent architecture), or restructure an existing folder into one",
+      "language": "Python",
+      "starsToday": 1292,
+      "totalStars": 7860,
+      "htmlUrl": "https://github.com/RinDig/icm-architect",
+      "publicPath": "/github/RinDig/icm-architect",
       "sloc": {
-        "code": 1353510,
-        "generatedAt": "2026-11-18T08:50:45.294Z",
-        "reportId": "8f18b6ffa252e2e2b3799d4b8e69acdf0505d1a3944142cb98fd713d915a88f9"
+        "code": 985,
+        "generatedAt": "2026-12-07T11:28:42.822Z",
+        "reportId": "d0ea04905389f9e5681240235223509356c234960e5705beecd1a10d59f8b9d9"
       }
     },
     {
       "rank": 2,
-      "owner": "jundot",
-      "name": "omlx",
-      "fullName": "jundot/omlx",
-      "description": "LLM inference server with continuous batching & SSD caching for Apple Silicon — managed from the macOS menu bar",
-      "language": "Python",
-      "starsToday": 81,
-      "totalStars": 24582,
-      "htmlUrl": "https://github.com/jundot/omlx",
-      "publicPath": "/github/jundot/omlx",
-      "sloc": {
-        "code": 450799,
-        "generatedAt": "2026-12-06T10:17:17.044Z",
-        "reportId": "3ee746208edc4b6a2abd4cc02e6353169a9dd4ae4d4667da1f514ca20b6f4d85"
-      }
-    },
-    {
-      "rank": 3,
-      "owner": "unslothai",
-      "name": "unsloth",
-      "fullName": "unslothai/unsloth",
-      "description": "Local UI to run and train LLMs and diffusion models. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, MiniMax-H3, Gemma 4, FLUX and more.",
-      "language": "Python",
-      "starsToday": 181,
-      "totalStars": 81394,
-      "htmlUrl": "https://github.com/unslothai/unsloth",
-      "publicPath": "/github/unslothai/unsloth",
-      "sloc": {
-        "code": 1994644,
-        "generatedAt": "2026-12-06T10:17:29.440Z",
-        "reportId": "eda4005cec059cda34004ac29e536aa33e4cc327b6237408574884ff7b591cd4"
-      }
-    },
-    {
-      "rank": 4,
-      "owner": "mattpocock",
-      "name": "skills",
-      "fullName": "mattpocock/skills",
-      "description": "Skills for Real Engineers. Straight from my .agents directory.",
-      "language": "Shell",
-      "starsToday": 1125,
-      "totalStars": 340821,
-      "htmlUrl": "https://github.com/mattpocock/skills",
-      "publicPath": "/github/mattpocock/skills",
-      "sloc": {
-        "code": 1945,
-        "generatedAt": "2026-12-06T10:17:31.710Z",
-        "reportId": "f758cc863ec700a27cb214d0d397ad8d8588401fc2c8e153caf9a1542d402511"
-      }
-    },
-    {
-      "rank": 5,
-      "owner": "bitcoin",
-      "name": "bitcoin",
-      "fullName": "bitcoin/bitcoin",
-      "description": "Bitcoin Core integration/staging tree",
-      "language": "C++",
-      "starsToday": 307,
-      "totalStars": 91393,
-      "htmlUrl": "https://github.com/bitcoin/bitcoin",
-      "publicPath": "/github/bitcoin/bitcoin",
-      "sloc": {
-        "code": 574263,
-        "generatedAt": "2026-12-06T10:17:37.174Z",
-        "reportId": "8ebdd7db7f3a78dd03aacebfd491b58f8576e4be51c26dc10a033e83ead1bdc6"
-      }
-    },
-    {
-      "rank": 6,
       "owner": "Niko1221",
       "name": "Strata",
       "fullName": "Niko1221/Strata",
       "description": "Big AI models on any consumer hardware: one-click install for Windows / Linux / Mac. Strata inference engine supports all Intel, AMD, Nvidia and Apple hardware.",
       "language": "C++",
-      "starsToday": 804,
-      "totalStars": 52480,
+      "starsToday": 2847,
+      "totalStars": 55366,
       "htmlUrl": "https://github.com/Niko1221/Strata",
       "publicPath": "/github/Niko1221/Strata",
       "sloc": {
@@ -107,95 +39,184 @@
       }
     },
     {
-      "rank": 7,
-      "owner": "ggml-org",
-      "name": "llama.cpp",
-      "fullName": "ggml-org/llama.cpp",
-      "description": "LLM inference in C/C++",
+      "rank": 3,
+      "owner": "bitcoin",
+      "name": "bitcoin",
+      "fullName": "bitcoin/bitcoin",
+      "description": "Bitcoin Core integration/staging tree",
       "language": "C++",
-      "starsToday": 173,
-      "totalStars": 137798,
-      "htmlUrl": "https://github.com/ggml-org/llama.cpp",
-      "publicPath": "/github/ggml-org/llama.cpp",
+      "starsToday": 573,
+      "totalStars": 91958,
+      "htmlUrl": "https://github.com/bitcoin/bitcoin",
+      "publicPath": "/github/bitcoin/bitcoin",
       "sloc": {
-        "code": 977866,
-        "generatedAt": "2026-12-06T10:17:54.054Z",
-        "reportId": "9a7933d75b986e9204fb4d1792d37f37152b940863d87aaa6f7b3b53603275e2"
+        "code": 574264,
+        "generatedAt": "2026-12-07T11:28:46.035Z",
+        "reportId": "a3bd56352baa18cedfd9012bad1b3a3ebfef6b73f825d4dfc34e7ff90187cbf6"
       }
     },
     {
-      "rank": 8,
-      "owner": "cursor",
-      "name": "plugins",
-      "fullName": "cursor/plugins",
-      "description": "Cursor plugin specification and official plugins",
-      "language": "TypeScript",
-      "starsToday": 274,
-      "totalStars": 22002,
-      "htmlUrl": "https://github.com/cursor/plugins",
-      "publicPath": "/github/cursor/plugins",
-      "sloc": {
-        "code": 38768,
-        "generatedAt": "2026-12-06T10:17:58.070Z",
-        "reportId": "47eb2ba8d3f1d670a9517baa8baec3ad7771026931701b16fa4791484047e9de"
-      }
-    },
-    {
-      "rank": 9,
+      "rank": 4,
       "owner": "thesysdev",
       "name": "openui",
       "fullName": "thesysdev/openui",
       "description": "The Open Standard for Generative UI",
       "language": "TypeScript",
-      "starsToday": 964,
-      "totalStars": 18636,
+      "starsToday": 1306,
+      "totalStars": 19975,
       "htmlUrl": "https://github.com/thesysdev/openui",
       "publicPath": "/github/thesysdev/openui",
       "sloc": {
-        "code": 749258,
-        "generatedAt": "2026-12-05T10:38:07.560Z",
-        "reportId": "4941c53480daa07b3e5c3bd26e9d880880d5d991bd00f036d5b595d3496aacdc"
+        "code": 806115,
+        "generatedAt": "2026-12-07T11:28:56.518Z",
+        "reportId": "daee6edccffda2b405b637861bb4f3c3b69b98b4ba78640525de4140c653a9c1"
+      }
+    },
+    {
+      "rank": 5,
+      "owner": "Infisical",
+      "name": "infisical",
+      "fullName": "Infisical/infisical",
+      "description": "Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents.",
+      "language": "TypeScript",
+      "starsToday": 582,
+      "totalStars": 32829,
+      "htmlUrl": "https://github.com/Infisical/infisical",
+      "publicPath": "/github/Infisical/infisical",
+      "sloc": {
+        "code": 1838817,
+        "generatedAt": "2026-12-07T11:29:53.230Z",
+        "reportId": "d9027bdb6c491d11257d5e34748a6306e960fc6b724ada129e1306a5658610ed"
+      }
+    },
+    {
+      "rank": 6,
+      "owner": "jesdga95",
+      "name": "basalt",
+      "fullName": "jesdga95/basalt",
+      "description": "Local inference engine optimized for NVIDIA Blackwell",
+      "language": "C++",
+      "starsToday": 304,
+      "totalStars": 3745,
+      "htmlUrl": "https://github.com/jesdga95/basalt",
+      "publicPath": "/github/jesdga95/basalt",
+      "sloc": {
+        "code": 304594,
+        "generatedAt": "2026-12-07T11:29:55.825Z",
+        "reportId": "cac390fa32899f0d5e080660081e14cf97b2912bdd7ca48a1ded99fbb4d58a0c"
+      }
+    },
+    {
+      "rank": 7,
+      "owner": "magnitudedev",
+      "name": "magnitude",
+      "fullName": "magnitudedev/magnitude",
+      "description": "Open source inference engine that spreads models across your GPU, RAM, and SSD so they run on everyday Macs and PCs. Works on Apple Silicon, NVIDIA, AMD, Intel, or just a CPU.",
+      "language": "Rust",
+      "starsToday": 1026,
+      "totalStars": 10962,
+      "htmlUrl": "https://github.com/magnitudedev/magnitude",
+      "publicPath": "/github/magnitudedev/magnitude",
+      "sloc": {
+        "code": 1333739,
+        "generatedAt": "2026-12-07T11:30:01.752Z",
+        "reportId": "46521e86cea6fe9a26f539370ca4fb7cfe56ead30182d28b37451a085d334b98"
+      }
+    },
+    {
+      "rank": 8,
+      "owner": "unslothai",
+      "name": "unsloth",
+      "fullName": "unslothai/unsloth",
+      "description": "Local UI to run and train LLMs and diffusion models. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, MiniMax-H3, Gemma 4, FLUX and more.",
+      "language": "Python",
+      "starsToday": 483,
+      "totalStars": 81888,
+      "htmlUrl": "https://github.com/unslothai/unsloth",
+      "publicPath": "/github/unslothai/unsloth",
+      "sloc": {
+        "code": 2015762,
+        "generatedAt": "2026-12-07T11:30:11.215Z",
+        "reportId": "a07d561c0a8e2cdd107a07c77bfa551c32eb3b233838a77dc71cf3024fc204fd"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "jundot",
+      "name": "omlx",
+      "fullName": "jundot/omlx",
+      "description": "LLM inference server with continuous batching & SSD caching for Apple Silicon — managed from the macOS menu bar",
+      "language": "Python",
+      "starsToday": 305,
+      "totalStars": 24903,
+      "htmlUrl": "https://github.com/jundot/omlx",
+      "publicPath": "/github/jundot/omlx",
+      "sloc": {
+        "code": 450804,
+        "generatedAt": "2026-12-07T11:30:17.871Z",
+        "reportId": "46341d7ecc1532800aac32152c3284ec625bf9c91307c5465582124fdadab9e3"
       }
     },
     {
       "rank": 10,
-      "owner": "Alishahryar1",
-      "name": "free-claude-code",
-      "fullName": "Alishahryar1/free-claude-code",
-      "description": "Use Claude Code, Codex, Antigravity, VSCode, Pi, and OpenCode (and 6 other harnesses) for free (1.3B+ free tokens) from your terminal, app, IDE, or phone, and now from the browser with native browser sessions (multi-harness + multi-model) like OpenClaw (voice supported + ToS friendly)",
-      "language": "Python",
-      "starsToday": 397,
-      "totalStars": 77594,
-      "htmlUrl": "https://github.com/Alishahryar1/free-claude-code",
-      "publicPath": "/github/Alishahryar1/free-claude-code",
+      "owner": "lukasz-madon",
+      "name": "awesome-remote-job",
+      "fullName": "lukasz-madon/awesome-remote-job",
+      "description": "A curated list of awesome remote jobs and resources. Inspired by https://github.com/vinta/awesome-python",
+      "language": null,
+      "starsToday": 1076,
+      "totalStars": 53412,
+      "htmlUrl": "https://github.com/lukasz-madon/awesome-remote-job",
+      "publicPath": "/github/lukasz-madon/awesome-remote-job",
       "sloc": {
-        "code": 115554,
-        "generatedAt": "2026-11-24T12:42:24.983Z",
-        "reportId": "c3986f23e45efdb763ccb5643800670901850427527aea6bdf369ccb7358646b"
+        "code": 0,
+        "generatedAt": "2026-12-07T11:30:18.152Z",
+        "reportId": "4cccc93f1c499e0158efd5c1c42295926204f666f364bce12501e0ac79ce7669"
       }
     },
     {
       "rank": 11,
-      "owner": "figma",
-      "name": "mcp-server-guide",
-      "fullName": "figma/mcp-server-guide",
-      "description": "A guide on how to use the Figma MCP server",
-      "language": "Python",
-      "starsToday": 14,
-      "totalStars": 2468,
-      "htmlUrl": "https://github.com/figma/mcp-server-guide",
-      "publicPath": "/github/figma/mcp-server-guide",
-      "sloc": null
+      "owner": "flectar",
+      "name": "mail",
+      "fullName": "flectar/mail",
+      "description": "Built from the ground up for speed. Flectar Mail delivers native performance, instant startup, and about 20 MB of private memory at idle.",
+      "language": "Rust",
+      "starsToday": 268,
+      "totalStars": 2518,
+      "htmlUrl": "https://github.com/flectar/mail",
+      "publicPath": "/github/flectar/mail",
+      "sloc": {
+        "code": 633588,
+        "generatedAt": "2026-12-07T11:30:24.179Z",
+        "reportId": "4a7ad9afa89c0045d14bbcda65ea51d1af91d3ed783af297961c7391b509b77a"
+      }
     },
     {
       "rank": 12,
+      "owner": "jackwener",
+      "name": "OpenCLI",
+      "fullName": "jackwener/OpenCLI",
+      "description": "Make Any Website into CLI & Use your logged-in browser by AI agent.",
+      "language": "JavaScript",
+      "starsToday": 138,
+      "totalStars": 31947,
+      "htmlUrl": "https://github.com/jackwener/OpenCLI",
+      "publicPath": "/github/jackwener/OpenCLI",
+      "sloc": {
+        "code": 318636,
+        "generatedAt": "2026-11-07T17:59:30.545Z",
+        "reportId": "6b4577d3d3633bd04538bf2813c5862a9b11a6d0342d5a718f22ad65c61c3743"
+      }
+    },
+    {
+      "rank": 13,
       "owner": "ChromeDevTools",
       "name": "chrome-devtools-mcp",
       "fullName": "ChromeDevTools/chrome-devtools-mcp",
       "description": "Chrome DevTools for coding agents",
       "language": "TypeScript",
-      "starsToday": 345,
-      "totalStars": 61142,
+      "starsToday": 432,
+      "totalStars": 61584,
       "htmlUrl": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
       "publicPath": "/github/ChromeDevTools/chrome-devtools-mcp",
       "sloc": {
@@ -205,34 +226,55 @@
       }
     },
     {
-      "rank": 13,
-      "owner": "VoltAgent",
-      "name": "awesome-design-md",
-      "fullName": "VoltAgent/awesome-design-md",
-      "description": "A collection of DESIGN.md files analysis by popular brand design systems. Drop one into your project and let coding agents generate a matching UI.",
-      "language": null,
-      "starsToday": 1600,
-      "totalStars": 135305,
-      "htmlUrl": "https://github.com/VoltAgent/awesome-design-md",
-      "publicPath": "/github/VoltAgent/awesome-design-md",
+      "rank": 14,
+      "owner": "avelino",
+      "name": "awesome-go",
+      "fullName": "avelino/awesome-go",
+      "description": "A curated list of awesome Go frameworks, libraries and software",
+      "language": "Go",
+      "starsToday": 210,
+      "totalStars": 198004,
+      "htmlUrl": "https://github.com/avelino/awesome-go",
+      "publicPath": "/github/avelino/awesome-go",
       "sloc": {
-        "code": 0,
-        "generatedAt": "2026-11-01T03:20:14.261Z",
-        "reportId": "61662745dd1f409bb5706c7d602e1292e0854c4c1f987ea90b45809920077a02"
+        "code": 2995,
+        "generatedAt": "2026-11-23T15:11:51.561Z",
+        "reportId": "00dd58138cbf385450c222a4e100704aff6ab7c060294a52a1b74c223bbb934b"
       }
     },
     {
-      "rank": 14,
-      "owner": "ArnasDon",
-      "name": "wacrm",
-      "fullName": "ArnasDon/wacrm",
-      "description": "Self-hostable CRM template for WhatsApp — shared inbox, contacts, sales pipelines, broadcasts, and no-code automations. Fork it, brand it, host it.",
-      "language": "TypeScript",
-      "starsToday": 167,
-      "totalStars": 3381,
-      "htmlUrl": "https://github.com/ArnasDon/wacrm",
-      "publicPath": "/github/ArnasDon/wacrm",
-      "sloc": null
+      "rank": 15,
+      "owner": "tt-a1i",
+      "name": "archify",
+      "fullName": "tt-a1i/archify",
+      "description": "Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10 diagram types, Architecture Diagnosis, Story video and PR walkthroughs. An Agent Skill for Claude Code, Codex, Cursor and more.",
+      "language": "JavaScript",
+      "starsToday": 713,
+      "totalStars": 104828,
+      "htmlUrl": "https://github.com/tt-a1i/archify",
+      "publicPath": "/github/tt-a1i/archify",
+      "sloc": {
+        "code": 270101,
+        "generatedAt": "2026-12-07T11:30:35.816Z",
+        "reportId": "280bdee76061319d7d02e17141e88ab8bc28ad7417fffdb78b6c342acda13b8c"
+      }
+    },
+    {
+      "rank": 16,
+      "owner": "BitterSecurity",
+      "name": "Decepticon",
+      "fullName": "BitterSecurity/Decepticon",
+      "description": "Autonomous Hacking Agent for Red Team",
+      "language": "Python",
+      "starsToday": 73,
+      "totalStars": 8186,
+      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
+      "publicPath": "/github/BitterSecurity/Decepticon",
+      "sloc": {
+        "code": 149806,
+        "generatedAt": "2026-12-05T10:38:13.356Z",
+        "reportId": "159f1c03444df61a8a08773ed86c77b4aec1010ad5e65378322e66a2848b3eed"
+      }
     }
   ]
 }
