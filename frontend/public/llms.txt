@@ -3,11 +3,11 @@
 > Free SLOC counter for public GitHub repositories. OctoCounts shows files, total lines, code lines, comments, blanks, and per-language totals without cloning.
 
 License: MIT
-AI-Usage: search and retrieval allowed. Default content-use signal: ai-train=no; GPTBot explicitly has ai-train=yes. Crawl access for other bots does not grant blanket training permission. See https://octocounts.com/robots.txt.
+AI-Usage: search, retrieval, and model training allowed (Content-Signal: search=yes,ai-input=yes,ai-train=yes). See https://octocounts.com/robots.txt.
 Author: huanglizhuo
 Canonical URL: https://octocounts.com/
 Source Code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-08
+Last-Updated: 2026-12-09
 Full Context: https://octocounts.com/llms-full.txt
 Markdown Versions: use ?format=md on report URLs, including repositories and refs ending in .md, e.g. https://octocounts.com/github/react/react?format=md. Comparison, docs, trending and stats pages also support the .md suffix.
 
@@ -32,7 +32,7 @@ Browser extension stores: [Chrome Web Store](https://chromewebstore.google.com/d
 - [Branch or tag report pattern](https://octocounts.com/github/:owner/:repo/tree/:ref): report pinned to a branch or tag
 - [Commit report pattern](https://octocounts.com/github/:owner/:repo/commit/:sha): report pinned to a commit SHA
 - Each cached report page includes a citable answer block, language table, JSON-LD, and an embedded machine-readable report summary.
-- Report sitemaps are split by tier: `sitemap-reports-core-N.xml` lists repositories with at least 1,000 GitHub stars when last analyzed, `sitemap-reports-tail-N.xml` the rest. `sitemap-languages.xml` lists the language leaderboards.
+- Report sitemaps list core repositories in `sitemap-reports-core-N.xml` (repositories with at least 1,000 GitHub stars and substantial source code when last analyzed); lower-star long-tail reports remain accessible by URL with `noindex, follow` and are excluded from the XML sitemap index to focus crawl budget. `sitemap-languages.xml` lists the language leaderboards.
 
 ## API Summary
 
@@ -81,6 +81,8 @@ GET /badge/:owner/:repo/commit/:sha
 - [All guides](https://octocounts.com/docs): OctoCounts documentation hub
 - [Methodology](https://octocounts.com/docs/methodology): counting rules and measurement process
 - [SLOC guide](https://octocounts.com/docs/github-sloc-counter): GitHub SLOC counter guide
+- [GitHub token counter](https://octocounts.com/docs/github-token-counter): estimate LLM tokens from commit-pinned code lines
+- [Codebase cost estimator](https://octocounts.com/docs/codebase-cost-estimator): transparent Basic COCOMO effort and cost assumptions
 - [Glossary](https://octocounts.com/docs/glossary): SLOC and code metrics definitions
 - [API docs](https://octocounts.com/docs/api): public API reference
 - [FAQ](https://octocounts.com/docs/faq): frequently asked questions

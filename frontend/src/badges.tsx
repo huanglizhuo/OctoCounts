@@ -27,6 +27,7 @@ export function BadgeBuilder({ repoUrl, refName, report }: { repoUrl: string; re
   const markdown = badgeUrl ? `[![OctoCounts](${badgeUrl})](${frontendUrl})` : "";
 
   return (
+    <>
     <div className="badge-builder">
       <div className="badge-builder-layout">
         <div className="badge-builder-settings">
@@ -60,6 +61,31 @@ export function BadgeBuilder({ repoUrl, refName, report }: { repoUrl: string; re
         </div>
       </div>
     </div>
+    {repoPath ? <SlocHistoryChartEmbed owner={repoPath.owner} repo={repoPath.repo} placement="builder" /> : null}
+    </>
+  );
+}
+
+export function SlocHistoryChartEmbed({ owner, repo, placement }: { owner: string; repo: string; placement: string }) {
+  const { t } = useTranslation();
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const chartUrl = buildSlocHistoryChartUrl(owner, repo);
+  const markdown = buildSlocHistoryMarkdown(owner, repo);
+  return (
+    <section className="report-badge sloc-history-embed" aria-label={t("slocHistory.title")}>
+      <h3>{t("slocHistory.title")}</h3>
+      <p className="badge-semantics">{t("slocHistory.description")}</p>
+      <div className="badge-builder-preview">
+        <img src={chartUrl} alt={t("slocHistory.previewAlt", { repo: `${owner}/${repo}` })} width="800" height="400" loading="lazy" style={{ maxWidth: "100%", height: "auto" }} />
+      </div>
+      <div className="badge-builder-output">
+        <code tabIndex={0} aria-label={t("slocHistory.markdownAria")}>{markdown}</code>
+        <button className="copybtn" type="button" onClick={() => { void copyText(markdown).then((copied) => { setCopyState(copied ? "copied" : "failed"); if (copied) trackEvent(AnalyticsEvents.badgeMarkdownCopied, { provider: "github", placement }); }); }}>
+          <Clipboard size={14} />
+          {copyState === "copied" ? t("reportCta.copied") : copyState === "failed" ? t("reportCta.copyFailedShort") : t("badgeBuilder.copyMarkdown")}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -182,6 +208,15 @@ export function buildEmbedSnippet(embedUrl: string, width = 400, height = 160) {
 
 export function buildReportBadgeUrl(reportId: string) {
   return `${BADGE_API_BASE}/api/reports/${encodeURIComponent(reportId)}/badge.svg`;
+}
+
+export function buildSlocHistoryChartUrl(owner: string, repo: string) {
+  return `${BADGE_API_BASE}/chart/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}.svg`;
+}
+
+export function buildSlocHistoryMarkdown(owner: string, repo: string) {
+  const reportUrl = `https://octocounts.com/github/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  return `[![SLOC History](${buildSlocHistoryChartUrl(owner, repo)})](${reportUrl})`;
 }
 
 export function buildBadgeUrl(owner: string, repo: string, ref: string, type: (typeof badgeTypes)[number], language: string) {

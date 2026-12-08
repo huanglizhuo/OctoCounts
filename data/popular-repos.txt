@@ -176,6 +176,12 @@ kubernetes-sigs/kustomize
 argoproj/argo-cd
 fluxcd/flux2
 hashicorp/nomad
+danny-avila/LibreChat
+Aider-AI/aider
+pylint-dev/pylint
+honojs/hono
+duckdb/duckdb
+valkey-io/valkey
 
 # Top-starred public repositories (stars > 25k, GitHub search API, 2026-11-01).
 # Appended to widen the report matrix; the seed workflow rotates 50/week, so

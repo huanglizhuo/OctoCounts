@@ -1,4 +1,7 @@
-use std::sync::{Arc, OnceLock};
+use std::{
+    sync::{Arc, OnceLock},
+    time::Duration,
+};
 
 use axum::{
     extract::{Path, Query, State},
@@ -104,12 +107,26 @@ pub struct SeoReport {
     #[serde(skip_serializing_if = "Option::is_none")]
     canonical_slug: Option<String>,
     duration_ms: u128,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stars: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    history_summary: Option<HistorySummary>,
     total: LanguageStats,
     top_language: Option<TopLanguage>,
     /// The report's full language count. `languages` carries only the first
     /// `SEO_CARD_LANGUAGES` entries, so its length undercounts large repos.
     language_count: usize,
     languages: Vec<LanguageReport>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HistorySummary {
+    first_date: String,
+    first_lines: i64,
+    latest_date: String,
+    latest_lines: i64,
+    sample_count: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -320,20 +337,31 @@ pub async fn report(
         .caches
         .seo_report
         .try_get_with(cache_key, async {
-            let Some((card, canonical_slug)) = resolve_report_card(
-                &state,
-                provider,
-                &query.owner,
-                &query.repo,
-                reference,
-                query.ref_kind,
-            )
-            .await
-            .map_err(SeoLookupError::Internal)?
-            else {
+            let (resolved, mut history_summary) = tokio::join!(
+                resolve_report_card(
+                    &state,
+                    provider,
+                    &query.owner,
+                    &query.repo,
+                    reference,
+                    query.ref_kind,
+                ),
+                load_history_summary(
+                    &state,
+                    provider,
+                    &query.owner,
+                    &query.repo,
+                    reference.is_none()
+                )
+            );
+            let Some((card, canonical_slug)) = resolved.map_err(SeoLookupError::Internal)? else {
                 return Err(SeoLookupError::NotFound);
             };
-            let report = seo_report(&card, canonical_slug);
+            if canonical_slug.is_some() && history_summary.is_none() && reference.is_none() {
+                history_summary =
+                    load_history_summary(&state, provider, &card.owner, &card.repo, true).await;
+            }
+            let report = seo_report_with_history(&card, canonical_slug, history_summary);
             let public_path: Arc<str> = Arc::from(report.public_path.as_str());
             let total_files = report.total.files;
             let body = Bytes::from(
@@ -358,6 +386,42 @@ pub async fn report(
         seo_report_response_headers(&cached.public_path, cached.total_files, reference.is_some()),
         cached.body,
     ))
+}
+
+async fn load_history_summary(
+    state: &AppState,
+    provider: RepositoryProvider,
+    owner: &str,
+    repo: &str,
+    enabled: bool,
+) -> Option<HistorySummary> {
+    if !enabled {
+        return None;
+    }
+    let query = state
+        .coordinator
+        .store()
+        .sloc_history_summary(provider, owner, repo);
+    match tokio::time::timeout(Duration::from_millis(50), query).await {
+        Ok(Ok(Some((first_date, first_lines, latest_date, latest_lines, sample_count)))) => {
+            Some(HistorySummary {
+                first_date: first_date.to_string(),
+                first_lines,
+                latest_date: latest_date.to_string(),
+                latest_lines,
+                sample_count,
+            })
+        }
+        Ok(Ok(None)) => None,
+        Ok(Err(error)) => {
+            tracing::warn!(%error, %owner, %repo, "optional SLOC history summary failed");
+            None
+        }
+        Err(_) => {
+            tracing::warn!(%owner, %repo, "optional SLOC history summary exceeded 50ms");
+            None
+        }
+    }
 }
 
 /// The report card a request for `owner/repo` should be answered from, and the
@@ -563,6 +627,9 @@ const ROTATING_LINKS: usize = 64;
 /// search demand instead of one undifferentiated list of ten thousand URLs.
 /// Stars are a snapshot, not a live count.
 pub const CORE_SITEMAP_MIN_STARS: i64 = 1_000;
+/// Minimum counted code lines for a repository to join the core sitemap shard,
+/// filtering out near-empty shells and doc-only placeholder repos even when starred.
+pub const CORE_SITEMAP_MIN_CODE_LINES: i64 = 500;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -611,6 +678,7 @@ impl SitemapInventory {
             raw[i]
                 .stars
                 .is_some_and(|stars| stars >= CORE_SITEMAP_MIN_STARS)
+                && raw[i].total.code >= CORE_SITEMAP_MIN_CODE_LINES
         });
         let mut shards = Vec::new();
         for (tier, members) in [(SitemapTier::Core, &core), (SitemapTier::Tail, &tail)] {
@@ -790,8 +858,8 @@ fn sitemap_shards_cover_eligible_urls_once() {
             .into(),
             total: SitemapTotals {
                 files: 5,
-                lines: 20,
-                code: 15,
+                lines: 1_200,
+                code: 1_000,
             },
             // Every second report comes from a well-starred repository, so the
             // core and tail shards interleave in the raw ordering.
@@ -862,34 +930,43 @@ fn sitemap_shards_cover_eligible_urls_once() {
     );
 }
 
-/// Below the star floor, or with no star count, a report is long tail.
+/// Below the star floor, below the code-line floor, or with no star count, a report is long tail.
 #[test]
 fn sitemap_tier_follows_the_star_floor() {
-    let entry = |name: &str, stars: Option<i64>| SitemapEntry {
+    let entry = |name: &str, stars: Option<i64>, code: i64| SitemapEntry {
         loc: format!("https://octocounts.com/github/o/{name}"),
         lastmod: "2026-11-01".into(),
         total: SitemapTotals {
             files: 9,
-            lines: 9,
-            code: 9,
+            lines: code + 100,
+            code,
         },
         stars,
     };
     let inventory = SitemapInventory::new(vec![
-        entry("at-floor", Some(CORE_SITEMAP_MIN_STARS)),
-        entry("below-floor", Some(CORE_SITEMAP_MIN_STARS - 1)),
-        entry("no-count", None),
-        entry("huge", Some(i64::MAX)),
+        entry(
+            "at-floor",
+            Some(CORE_SITEMAP_MIN_STARS),
+            CORE_SITEMAP_MIN_CODE_LINES,
+        ),
+        entry(
+            "below-floor",
+            Some(CORE_SITEMAP_MIN_STARS - 1),
+            CORE_SITEMAP_MIN_CODE_LINES,
+        ),
+        entry("no-count", None, CORE_SITEMAP_MIN_CODE_LINES),
+        entry("low-code", Some(50_000), CORE_SITEMAP_MIN_CODE_LINES - 1),
+        entry("huge", Some(i64::MAX), CORE_SITEMAP_MIN_CODE_LINES * 10),
     ]);
     assert_eq!(inventory.core.len(), 2);
-    assert_eq!(inventory.tail.len(), 2);
+    assert_eq!(inventory.tail.len(), 3);
     assert_eq!(
         inventory
             .shards
             .iter()
             .map(|shard| (shard.tier, shard.urls))
             .collect::<Vec<_>>(),
-        [(SitemapTier::Core, 2), (SitemapTier::Tail, 2)]
+        [(SitemapTier::Core, 2), (SitemapTier::Tail, 3)]
     );
 }
 
@@ -1355,6 +1432,14 @@ pub(crate) fn repository_html_url(provider: RepositoryProvider, owner: &str, rep
 /// endpoints (requested and stored slugs are the same row by construction) and
 /// set by `report` whenever the request's spelling differs from the row's.
 fn seo_report(card: &ReportCard, canonical_slug: Option<String>) -> SeoReport {
+    seo_report_with_history(card, canonical_slug, None)
+}
+
+fn seo_report_with_history(
+    card: &ReportCard,
+    canonical_slug: Option<String>,
+    history_summary: Option<HistorySummary>,
+) -> SeoReport {
     let public_path = repository_public_path(card.provider, &card.owner, &card.repo);
     let canonical_url = format!("https://octocounts.com{public_path}");
     let repo_full_name = format!("{}/{}", card.owner, card.repo);
@@ -1424,6 +1509,8 @@ fn seo_report(card: &ReportCard, canonical_slug: Option<String>) -> SeoReport {
         snapshot_url,
         canonical_slug,
         duration_ms: card.duration_ms,
+        stars: card.stars,
+        history_summary,
         total: card.total.clone(),
         top_language,
         language_count: card.language_count,
@@ -1622,7 +1709,7 @@ fn format_number(value: usize) -> String {
 mod tests {
     use super::{
         configuration_summary, primary_language_phrase, repository_html_url, seo_report,
-        snapshot_url, ReportCard,
+        seo_report_with_history, snapshot_url, HistorySummary, ReportCard,
     };
     use crate::models::{AnalysisOptions, AnalysisProfile, LanguageReport, LanguageStats};
     use chrono::{TimeZone, Utc};
@@ -1659,6 +1746,7 @@ mod tests {
             tokei_version: "tokei-14.0.0".to_string(),
             analysis_key: options.as_ref().map(|_| "tokei-14.0.0:default".to_string()),
             analysis_options: options,
+            stars: Some(95_000),
             total: LanguageStats {
                 files: 16_346,
                 lines: 2_846_077,
@@ -1679,6 +1767,28 @@ mod tests {
                 children: Vec::new(),
             }],
         }
+    }
+
+    #[test]
+    fn history_summary_is_exposed_only_when_supplied() {
+        let without_history = serde_json::to_value(seo_report(&card(None), None)).unwrap();
+        assert!(without_history.get("historySummary").is_none());
+
+        let report = seo_report_with_history(
+            &card(None),
+            None,
+            Some(HistorySummary {
+                first_date: "2020-01-01".to_string(),
+                first_lines: 1_000,
+                latest_date: "2026-12-01".to_string(),
+                latest_lines: 2_000,
+                sample_count: 13,
+            }),
+        );
+        let json = serde_json::to_value(report).unwrap();
+        assert_eq!(json["historySummary"]["firstDate"], "2020-01-01");
+        assert_eq!(json["historySummary"]["latestLines"], 2_000);
+        assert_eq!(json["historySummary"]["sampleCount"], 13);
     }
 
     #[test]

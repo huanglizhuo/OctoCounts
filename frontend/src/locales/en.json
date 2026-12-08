@@ -385,6 +385,12 @@
     "markdownAria": "Badge Markdown output",
     "defaultConfigNote": "Badges use the requested ref with default analysis options; they do not reproduce custom report options."
   },
+  "slocHistory": {
+    "title": "SLOC History Chart",
+    "description": "Embed a live SVG trend chart in your README. It links to the repository's OctoCounts report and falls back to the latest report summary while history is sparse.",
+    "previewAlt": "SLOC history chart for {{repo}}",
+    "markdownAria": "SLOC History chart Markdown output"
+  },
   "badgeWall": {
     "kicker": "badges, live",
     "hint": "rendered by the badge API right now · embed yours from the builder above",

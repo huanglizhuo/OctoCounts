@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codebase Cost Estimator (COCOMO) | OctoCounts</title>
+    <meta name="description" content="Estimate software effort from GitHub code lines with a transparent Basic COCOMO formula, explicit salary assumptions, and real repository examples." />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="https://octocounts.com/docs/codebase-cost-estimator" />
+    <link rel="alternate" type="text/markdown" href="https://octocounts.com/docs/codebase-cost-estimator.md" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:title" content="Codebase Cost Estimator (COCOMO) | OctoCounts" />
+    <meta property="og:description" content="A transparent, assumption-driven effort and cost estimate for public GitHub codebases." />
+    <meta property="og:url" content="https://octocounts.com/docs/codebase-cost-estimator" />
+    <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Codebase Cost Estimator (COCOMO) | OctoCounts" />
+    <meta name="twitter:description" content="Estimate effort from measured code lines without confusing a model with actual project cost." />
+    <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { max-width: 920px; margin: 40px auto; padding: 0 20px 56px; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2328; background: #ffffff; overflow-x: hidden; }
+      nav, .meta, .note { color: #57606a; }
+      h1, h2, h3 { line-height: 1.2; color: #111827; }
+      h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: 0; margin: 0 0 16px; }
+      h2 { font-size: 1.45rem; margin: 36px 0 12px; }
+      a { color: #0969da; }
+      code, pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+      code { padding: 1px 5px; overflow-wrap: anywhere; }
+      pre { max-width: 100%; padding: 14px; overflow: auto; }
+      pre code { overflow-wrap: normal; }
+      table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 18px 0; display: block; overflow-x: auto; }
+      th, td { border: 1px solid #d0d7de; padding: 10px; text-align: left; vertical-align: top; }
+      th { background: #f6f8fa; }
+      .note { border-left: 4px solid #1a7f37; padding: 12px 14px; background: #f6f8fa; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #e6edf3; background: #0d1117; }
+        h1, h2, h3 { color: #f0f6fc; }
+        nav, .meta, .note { color: #8b949e; }
+        code, pre, th, .note { background: #161b22; border-color: #30363d; }
+        td, th { border-color: #30363d; }
+        a { color: #58a6ff; }
+      }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "inLanguage": "en",
+      "@id": "https://octocounts.com/docs/codebase-cost-estimator#article",
+      "image": "https://octocounts.com/og-image.jpg",
+      "headline": "Codebase Cost Estimator (COCOMO)",
+      "description": "Estimate software effort from public GitHub code-line counts with explicit Basic COCOMO and salary assumptions.",
+      "datePublished": "2026-12-09",
+      "dateModified": "2026-12-09",
+      "author": { "@type": "Person", "@id": "https://github.com/huanglizhuo", "name": "huanglizhuo", "url": "https://github.com/huanglizhuo" },
+      "publisher": { "@type": "Organization", "@id": "https://octocounts.com/#organization", "name": "OctoCounts", "url": "https://octocounts.com/", "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png" },
+      "mainEntityOfPage": "https://octocounts.com/docs/codebase-cost-estimator",
+      "speakable": { "@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"] }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://octocounts.com/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://octocounts.com/docs" },
+        { "@type": "ListItem", "position": 3, "name": "Codebase Cost Estimator", "item": "https://octocounts.com/docs/codebase-cost-estimator" }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "@id": "https://github.com/huanglizhuo",
+      "name": "huanglizhuo",
+      "url": "https://github.com/huanglizhuo",
+      "sameAs": ["https://github.com/huanglizhuo"],
+      "knowsAbout": ["COCOMO", "software effort estimation", "source lines of code", "code metrics"]
+    }
+    </script>
+  </head>
+  <body>
+    <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / Codebase cost estimator</nav>
+    <main>
+      <p class="meta">Updated December 9, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <h1>Codebase Cost Estimator (COCOMO)</h1>
+      <p class="answer">A codebase cost estimate starts with measured source size, then applies an explicit effort model and labor-rate assumption. This guide uses Basic COCOMO's organic-mode formula: effort in person-months equals 2.4 times thousands of code lines raised to the power 1.05. Multiply that effort by your fully loaded monthly labor cost to produce an illustrative cost. For example, 100,000 counted code lines yield about 302 person-months; at $12,500 per person-month, the model gives roughly $3.78 million. This is not a quote, market valuation, or reconstruction of what a project actually spent. Team experience, architecture, reuse, requirements, tooling, and maintenance all change real cost. Use the <a href="/">OctoCounts analyzer</a> to measure a public GitHub repository, then replace the example rate with your own.</p>
+      <p class="note">The model estimates hypothetical effort from code size. It does <strong>not</strong> estimate software quality, business value, or the project's actual historical spending.</p>
+
+      <h2>Calculate an estimate</h2>
+      <ol>
+        <li>Paste a public GitHub URL into the <a href="/">OctoCounts analyzer</a> and record the report's code-line count.</li>
+        <li>Convert code lines to KLOC: <code>KLOC = code lines / 1,000</code>.</li>
+        <li>Calculate organic-mode Basic COCOMO effort: <code>E = 2.4 &times; KLOC^1.05</code> person-months.</li>
+        <li>Choose a fully loaded monthly labor rate <code>R</code>, including salary, benefits, overhead, and contractor costs as appropriate.</li>
+        <li>Calculate illustrative cost: <code>cost = E &times; R</code>. Keep the model and rate next to the result.</li>
+      </ol>
+      <pre><code>Effort (person-months) = 2.4 × (code lines / 1,000)^1.05
+Illustrative cost       = Effort × fully loaded cost per person-month</code></pre>
+      <p>The 100,000-line example is <code>2.4 × 100^1.05 ≈ 302</code> person-months, and <code>302 × $12,500 ≈ $3.78M</code>. Rounding explains small differences in displayed totals. To evaluate two candidate dependencies, first use the <a href="/compare">repository comparison tool</a> and then apply the same assumptions to both.</p>
+
+      <h2>Optional schedule and team-size model</h2>
+      <p>Basic COCOMO also provides an organic-mode development-time formula: <code>T = 2.5 × E^0.38</code> calendar months. Average staffing is <code>E / T</code>. These outputs are model artifacts, not a hiring plan or delivery commitment; real work is not infinitely divisible across people, and requirements or release constraints can dominate the schedule.</p>
+
+      <h2>Real public-repository examples</h2>
+      <p>The inputs below are OctoCounts code-line measurements under canonical public options, which exclude documentation, test, and generated directories. React, Vue, Vite, and Linux were measured December 7, 2026; Kubernetes was measured November 24, 2026. Cost uses an illustrative $150,000 annual rate ($12,500 per person-month), rounded for display. It is not actual expenditure.</p>
+      <table>
+        <thead><tr><th>Repository</th><th>Code lines</th><th>Modeled effort</th><th>Illustrative cost</th></tr></thead>
+        <tbody>
+          <tr><td><a href="/github/react/react">react/react</a></td><td>367,003</td><td>1,183 person-months</td><td>$14.79M</td></tr>
+          <tr><td><a href="/github/vuejs/core">vuejs/core</a></td><td>61,603</td><td>182 person-months</td><td>$2.27M</td></tr>
+          <tr><td><a href="/github/vitejs/vite">vitejs/vite</a></td><td>84,659</td><td>254 person-months</td><td>$3.17M</td></tr>
+          <tr><td><a href="/github/torvalds/linux">torvalds/linux</a></td><td>32,913,553</td><td>132,879 person-months</td><td>$1.66B</td></tr>
+          <tr><td><a href="/github/kubernetes/kubernetes">kubernetes/kubernetes</a></td><td>4,080,874</td><td>14,842 person-months</td><td>$185.55M</td></tr>
+        </tbody>
+      </table>
+      <p>These large, long-lived projects demonstrate why a formula must not be presented as historical cost. The counted snapshots include accumulated work under one filtering policy, exclude other work, and say nothing about volunteer time, sponsorship, reused code, or the distribution of contributors.</p>
+
+      <h2>Assumptions and limits</h2>
+      <ul>
+        <li><strong>Organic mode is an assumption:</strong> Basic COCOMO's coefficients describe a particular historical model, not every modern team or repository.</li>
+        <li><strong>Code lines are an input, not productivity:</strong> generated code, vendored dependencies, verbose formats, and refactoring can change line counts without equivalent changes in effort.</li>
+        <li><strong>Filtering matters:</strong> canonical OctoCounts reports exclude documentation, test, and generated directories. A different scope produces a different estimate.</li>
+        <li><strong>Labor rate matters:</strong> geography, employment structure, experience, and overhead can change cost more than a small difference in source size.</li>
+        <li><strong>Maintenance is separate:</strong> the formula does not price future bug fixes, security response, infrastructure, support, or ongoing feature development.</li>
+      </ul>
+      <p>For a defensible planning range, calculate several rates and effort scenarios, inspect the repository's language and dependency composition, and calibrate against completed work by your own team. Read the <a href="/docs/methodology">counting methodology</a> for the input boundaries, or use the <a href="/docs/github-token-counter">GitHub token counter</a> when the planning question is LLM context rather than labor cost.</p>
+      <p><strong>Next step:</strong> <a href="/">measure a repository</a>, or <a href="/compare">compare two codebases</a> before applying the same transparent formula.</p>
+    </main>
+  </body>
+</html>

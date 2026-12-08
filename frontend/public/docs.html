@@ -46,7 +46,7 @@
       "url": "https://octocounts.com/docs",
       "inLanguage": "en",
       "datePublished": "2026-10-29",
-      "dateModified": "2026-12-08",
+      "dateModified": "2026-12-09",
       "publisher": {
         "@type": "Organization",
         "@id": "https://octocounts.com/#organization",
@@ -83,7 +83,9 @@
           { "@type": "ListItem", "position": 18, "name": "OctoCounts API Docs", "url": "https://octocounts.com/docs/api" },
           { "@type": "ListItem", "position": 19, "name": "OctoCounts CLI: count lines of code from a terminal", "url": "https://octocounts.com/docs/cli" },
           { "@type": "ListItem", "position": 20, "name": "OctoCounts GitHub Action: comment SLOC changes on pull requests", "url": "https://octocounts.com/docs/github-action" },
-          { "@type": "ListItem", "position": 21, "name": "OctoCounts MCP server: line counts for AI coding assistants", "url": "https://octocounts.com/docs/mcp-server" }
+          { "@type": "ListItem", "position": 21, "name": "OctoCounts MCP server: line counts for AI coding assistants", "url": "https://octocounts.com/docs/mcp-server" },
+          { "@type": "ListItem", "position": 22, "name": "GitHub Repository Token Counter", "url": "https://octocounts.com/docs/github-token-counter" },
+          { "@type": "ListItem", "position": 23, "name": "Codebase Cost Estimator (COCOMO)", "url": "https://octocounts.com/docs/codebase-cost-estimator" }
         ]
       }
     }
@@ -92,7 +94,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / Docs</nav>
     <main>
-      <p class="meta">Updated December 8, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 9, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts guides: counting lines of code in GitHub repositories</h1>
       <p class="answer">OctoCounts is a free SLOC counter for public GitHub repositories. These guides explain how to count lines of code in a GitHub repository with or without cloning it, how tokei, cloc, scc, and GitHub's language bar differ, how OctoCounts counts and how to cite its numbers, and how to use its API, README badges, and browser extension.</p>
 
@@ -114,6 +116,12 @@
         <li><a href="/docs/octocounts-vs-tokei">OctoCounts vs tokei</a>: the same tokei engine, run server-side on public repositories and pinned to commits.</li>
         <li><a href="/docs/octocounts-vs-scc">OctoCounts vs scc</a>: local counting with complexity estimates versus no-install public reports.</li>
         <li><a href="/docs/github-language-bar-alternative">GitHub language bar alternative</a>: why GitHub's bar shows byte percentages instead of line counts.</li>
+      </ul>
+
+      <h2>Planning with code metrics</h2>
+      <ul>
+        <li><a href="/docs/github-token-counter">GitHub repository token counter</a>: estimate LLM tokens and context-window fit from measured code lines.</li>
+        <li><a href="/docs/codebase-cost-estimator">Codebase cost estimator (COCOMO)</a>: apply an explicit effort formula and labor-rate assumption to a measured codebase.</li>
       </ul>
 
       <h2>Data and research</h2>

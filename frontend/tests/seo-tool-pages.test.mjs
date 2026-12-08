@@ -144,5 +144,5 @@ test("the tools are linked from the sitemap, the docs hub, the homepage and the 
   // The homepage no longer sends visitors to a source directory for a tool.
   assert.doesNotMatch(app, /tree\/main\/(cli|action|mcp)`/);
   assert.match(home, /href="\/languages">Largest codebases by programming language<\/a>/);
-  assert.match(home, /<time datetime="2026-11-24">Updated November 24, 2026\.<\/time>/);
+  assert.match(home, /<time datetime="2026-12-09">Updated December 9, 2026\.<\/time>/);
 });

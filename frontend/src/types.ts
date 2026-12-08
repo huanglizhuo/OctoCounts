@@ -48,6 +48,14 @@ export type LanguageReport = {
 export type RepositoryProvider = "github" | "gitHub";
 export type AnalysisSource = "web" | "extension" | "github_action" | "cli" | "mcp" | "api" | "seed" | "github_trending" | "sloc_backfill" | "unknown";
 
+export type HistorySummary = {
+  firstDate: string;
+  firstLines: number;
+  latestDate: string;
+  latestLines: number;
+  sampleCount: number;
+};
+
 export type Report = {
   id: string;
   repository: { owner: string; name: string; htmlUrl: string; provider?: RepositoryProvider; stars?: number | null };
@@ -61,6 +69,7 @@ export type Report = {
   analysisOptions: AnalysisOptions;
   countingPolicy?: CountingPolicy | null;
   snapshotUrl?: string;
+  historySummary?: HistorySummary | null;
   languages: LanguageReport[];
   /** Full language count when `languages` is a truncated SEO card list. */
   languageCount?: number;

@@ -13,6 +13,13 @@ type CopyReport = {
 };
 type ProseReport = Omit<CopyReport, "total"> & {
   total: Pick<Stats, "code" | "files" | "lines" | "comments" | "blanks">;
+  historySummary?: {
+    firstDate: string;
+    firstLines: number;
+    latestDate: string;
+    latestLines: number;
+    sampleCount: number;
+  } | null;
   refName: string;
   commitSha: string;
   generatedAt: string;
@@ -31,4 +38,6 @@ export function reportSourceLinks(report: { provider?: string; owner?: string; r
 export function readableDate(value: string): string;
 export function reportCapsuleText(report: ProseReport): string;
 export function reportInsightsText(report: ProseReport): string;
+export function reportHistorySummaryText(report: Pick<ProseReport, "historySummary">): string;
+export function reportTokenEstimateText(report: Pick<CopyReport, "repoFullName" | "total">): string;
 export function reportFaq(report: ProseReport): Array<{ question: string; answer: string }>;

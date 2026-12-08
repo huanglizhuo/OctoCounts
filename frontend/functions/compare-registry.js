@@ -109,6 +109,19 @@ export const COMPARE_REGISTRY = [
   { slug: "helm-vs-kustomize", name: "Helm vs Kustomize", left: { owner: "helm", repo: "helm" }, right: { owner: "kubernetes-sigs", repo: "kustomize" } },
   { slug: "argo-cd-vs-flux", name: "Argo CD vs Flux", left: { owner: "argoproj", repo: "argo-cd" }, right: { owner: "fluxcd", repo: "flux2" } },
   { slug: "nomad-vs-kubernetes", name: "Nomad vs Kubernetes", left: { owner: "hashicorp", repo: "nomad" }, right: { owner: "kubernetes", repo: "kubernetes" } },
+  { slug: "vllm-vs-ollama", name: "vLLM vs Ollama", left: { owner: "vllm-project", repo: "vllm" }, right: { owner: "ollama", repo: "ollama" } },
+  { slug: "dify-vs-n8n", name: "Dify vs n8n", left: { owner: "langgenius", repo: "dify" }, right: { owner: "n8n-io", repo: "n8n" } },
+  { slug: "open-webui-vs-librechat", name: "Open WebUI vs LibreChat", left: { owner: "open-webui", repo: "open-webui" }, right: { owner: "danny-avila", repo: "LibreChat" } },
+  { slug: "crewai-vs-autogen", name: "CrewAI vs AutoGen", left: { owner: "crewAIInc", repo: "crewAI" }, right: { owner: "microsoft", repo: "autogen" } },
+  { slug: "aider-vs-cline", name: "Aider vs Cline", left: { owner: "Aider-AI", repo: "aider" }, right: { owner: "cline", repo: "cline" } },
+  { slug: "ruff-vs-pylint", name: "Ruff vs Pylint", left: { owner: "astral-sh", repo: "ruff" }, right: { owner: "pylint-dev", repo: "pylint" } },
+  { slug: "biome-vs-eslint", name: "Biome vs ESLint", left: { owner: "biomejs", repo: "biome" }, right: { owner: "eslint", repo: "eslint" } },
+  { slug: "hono-vs-express", name: "Hono vs Express", left: { owner: "honojs", repo: "hono" }, right: { owner: "expressjs", repo: "express" } },
+  { slug: "shadcn-ui-vs-mui", name: "shadcn/ui vs MUI", left: { owner: "shadcn-ui", repo: "ui" }, right: { owner: "mui", repo: "material-ui" } },
+  { slug: "clickhouse-vs-duckdb", name: "ClickHouse vs DuckDB", left: { owner: "ClickHouse", repo: "ClickHouse" }, right: { owner: "duckdb", repo: "duckdb" } },
+  { slug: "redis-vs-valkey", name: "Redis vs Valkey", left: { owner: "redis", repo: "redis" }, right: { owner: "valkey-io", repo: "valkey" } },
+  { slug: "supabase-vs-appwrite", name: "Supabase vs Appwrite", left: { owner: "supabase", repo: "supabase" }, right: { owner: "appwrite", repo: "appwrite" } },
+  { slug: "gin-vs-fiber", name: "Gin vs Fiber", left: { owner: "gin-gonic", repo: "gin" }, right: { owner: "gofiber", repo: "fiber" } },
 ];
 
 const COMPARISON_BY_SLUG = new Map(COMPARE_REGISTRY.map((entry) => [entry.slug, entry]));
@@ -131,13 +144,13 @@ export function findCuratedComparison(slug) {
 }
 
 const COMPARISONS_BY_LANGUAGE = {
-  JavaScript: ["react-vs-vue", "nextjs-vs-vite", "vite-vs-webpack", "angular-vs-vue", "svelte-vs-vue", "jest-vs-vitest", "cypress-vs-playwright", "axios-vs-got", "moment-vs-dayjs", "chartjs-vs-d3", "threejs-vs-babylonjs", "express-vs-koa"],
-  TypeScript: ["nextjs-vs-vite", "angular-vs-vue", "svelte-vs-vue", "react-vs-vue", "fastify-vs-express", "nestjs-vs-express", "nestjs-vs-fastify", "prettier-vs-eslint", "prisma-vs-typeorm", "prisma-vs-drizzle", "biome-vs-prettier", "styled-components-vs-emotion", "grafana-vs-kibana"],
-  Rust: ["rust-vs-go", "electron-vs-tauri", "axum-vs-actix-web", "rocket-vs-axum", "tokio-vs-async-std", "yew-vs-leptos", "ripgrep-vs-fd", "alacritty-vs-kitty", "nushell-vs-fish", "uv-vs-poetry"],
-  Go: ["rust-vs-go", "deno-vs-node", "kubernetes-vs-terraform", "kubernetes-vs-docker-compose", "prometheus-vs-grafana", "terraform-vs-ansible", "gin-vs-echo", "fiber-vs-gin", "zap-vs-logrus", "cobra-vs-urfave-cli", "hugo-vs-jekyll", "cockroachdb-vs-yugabyte", "docker-vs-podman", "helm-vs-kustomize", "argo-cd-vs-flux", "nomad-vs-kubernetes", "milvus-vs-qdrant"],
-  Python: ["tensorflow-vs-pytorch", "django-vs-rails", "laravel-vs-django", "flask-vs-django", "fastapi-vs-flask", "pandas-vs-polars", "numpy-vs-scipy", "celery-vs-rq", "black-vs-ruff", "mypy-vs-pyright", "requests-vs-httpx", "uv-vs-poetry", "langchain-vs-llamaindex", "vllm-vs-tgi", "transformers-vs-diffusers"],
-  "C++": ["tensorflow-vs-pytorch", "electron-vs-tauri", "godot-vs-bevy", "cmake-vs-meson", "gcc-vs-llvm", "nlohmann-json-vs-rapidjson", "protobuf-vs-flatbuffers", "ollama-vs-llama-cpp", "clickhouse-vs-druid", "cassandra-vs-scylla", "redis-vs-memcached", "mysql-vs-postgres"],
-  "C": ["neovim-vs-vscode", "mongodb-vs-postgres", "vim-vs-neovim", "emacs-vs-vim", "gcc-vs-llvm", "redis-vs-memcached", "mysql-vs-postgres"],
+  JavaScript: ["react-vs-vue", "nextjs-vs-vite", "vite-vs-webpack", "angular-vs-vue", "svelte-vs-vue", "jest-vs-vitest", "cypress-vs-playwright", "axios-vs-got", "moment-vs-dayjs", "chartjs-vs-d3", "threejs-vs-babylonjs", "express-vs-koa", "dify-vs-n8n", "open-webui-vs-librechat", "aider-vs-cline", "biome-vs-eslint", "hono-vs-express", "shadcn-ui-vs-mui"],
+  TypeScript: ["nextjs-vs-vite", "angular-vs-vue", "svelte-vs-vue", "react-vs-vue", "fastify-vs-express", "nestjs-vs-express", "nestjs-vs-fastify", "prettier-vs-eslint", "prisma-vs-typeorm", "prisma-vs-drizzle", "biome-vs-prettier", "styled-components-vs-emotion", "grafana-vs-kibana", "dify-vs-n8n", "open-webui-vs-librechat", "aider-vs-cline", "biome-vs-eslint", "hono-vs-express", "shadcn-ui-vs-mui", "supabase-vs-appwrite"],
+  Rust: ["rust-vs-go", "electron-vs-tauri", "axum-vs-actix-web", "rocket-vs-axum", "tokio-vs-async-std", "yew-vs-leptos", "ripgrep-vs-fd", "alacritty-vs-kitty", "nushell-vs-fish", "uv-vs-poetry", "ruff-vs-pylint", "biome-vs-eslint", "clickhouse-vs-duckdb", "redis-vs-valkey"],
+  Go: ["rust-vs-go", "deno-vs-node", "kubernetes-vs-terraform", "kubernetes-vs-docker-compose", "prometheus-vs-grafana", "terraform-vs-ansible", "gin-vs-echo", "fiber-vs-gin", "zap-vs-logrus", "cobra-vs-urfave-cli", "hugo-vs-jekyll", "cockroachdb-vs-yugabyte", "docker-vs-podman", "helm-vs-kustomize", "argo-cd-vs-flux", "nomad-vs-kubernetes", "milvus-vs-qdrant", "vllm-vs-ollama", "supabase-vs-appwrite", "gin-vs-fiber"],
+  Python: ["tensorflow-vs-pytorch", "django-vs-rails", "laravel-vs-django", "flask-vs-django", "fastapi-vs-flask", "pandas-vs-polars", "numpy-vs-scipy", "celery-vs-rq", "black-vs-ruff", "mypy-vs-pyright", "requests-vs-httpx", "uv-vs-poetry", "langchain-vs-llamaindex", "vllm-vs-tgi", "transformers-vs-diffusers", "vllm-vs-ollama", "dify-vs-n8n", "crewai-vs-autogen", "aider-vs-cline", "ruff-vs-pylint"],
+  "C++": ["tensorflow-vs-pytorch", "electron-vs-tauri", "godot-vs-bevy", "cmake-vs-meson", "gcc-vs-llvm", "nlohmann-json-vs-rapidjson", "protobuf-vs-flatbuffers", "ollama-vs-llama-cpp", "clickhouse-vs-druid", "cassandra-vs-scylla", "redis-vs-memcached", "mysql-vs-postgres", "clickhouse-vs-duckdb"],
+  "C": ["neovim-vs-vscode", "mongodb-vs-postgres", "vim-vs-neovim", "emacs-vs-vim", "gcc-vs-llvm", "redis-vs-memcached", "mysql-vs-postgres", "redis-vs-valkey"],
   Java: ["spring-boot-vs-quarkus", "spring-boot-vs-micronaut", "maven-vs-gradle", "elasticsearch-vs-opensearch", "kafka-vs-rabbitmq", "clickhouse-vs-druid", "cassandra-vs-scylla"],
   Kotlin: ["ktor-vs-spring-boot", "swift-vs-kotlin", "spring-boot-vs-micronaut"],
   Swift: ["swift-vs-kotlin", "alamofire-vs-moya"],

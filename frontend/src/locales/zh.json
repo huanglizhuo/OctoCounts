@@ -372,6 +372,12 @@
     "markdownAria": "徽章 Markdown 输出",
     "defaultConfigNote": "徽章使用请求引用的默认分析配置，不能复现报告中的自定义选项。"
   },
+  "slocHistory": {
+    "title": "SLOC 历史趋势图",
+    "description": "把实时 SVG 趋势图嵌入 README，并链接到仓库的 OctoCounts 报告。历史点不足时显示最新报告摘要。",
+    "previewAlt": "{{repo}} 的 SLOC 历史趋势图",
+    "markdownAria": "SLOC 历史趋势图 Markdown 输出"
+  },
   "badgeWall": {
     "kicker": "实时徽章",
     "hint": "由徽章 API 实时渲染 · 用上方生成器嵌入你自己的仓库",

@@ -3,7 +3,7 @@
 Canonical URL: https://octocounts.com/
 Short context: https://octocounts.com/llms.txt
 Source code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-08
+Last-Updated: 2026-12-09
 
 ## What OctoCounts Does
 
@@ -108,6 +108,8 @@ For private repositories, run tokei locally.
 - [All guides](https://octocounts.com/docs): OctoCounts documentation hub
 - [Methodology](https://octocounts.com/docs/methodology): counting rules and measurement process
 - [SLOC guide](https://octocounts.com/docs/github-sloc-counter): GitHub SLOC counter guide
+- [GitHub token counter](https://octocounts.com/docs/github-token-counter): estimate LLM tokens from commit-pinned code lines
+- [Codebase cost estimator](https://octocounts.com/docs/codebase-cost-estimator): transparent Basic COCOMO effort and cost assumptions
 - [Glossary](https://octocounts.com/docs/glossary): SLOC and code metrics definitions
 - [API docs](https://octocounts.com/docs/api): public API reference
 - [FAQ](https://octocounts.com/docs/faq): frequently asked questions
@@ -130,7 +132,7 @@ For private repositories, run tokei locally.
 
 ## Report Sitemap Tiers
 
-The report sitemap is split in two. `sitemap-reports-core-N.xml` lists repositories that had at least 1,000 GitHub stars when OctoCounts last analyzed them; `sitemap-reports-tail-N.xml` lists every other report. The split gives search engines, and Search Console's per-sitemap reports, a set of repositories with plausible search demand. Star counts are snapshots, not live counts. `sitemap-languages.xml` lists the language hub and every leaderboard.
+The report sitemap index publishes only `sitemap-reports-core-N.xml`, listing repositories that had at least 1,000 GitHub stars and substantial source code when OctoCounts last analyzed them. Lower-star long-tail repository pages remain directly accessible and shareable, carry `noindex, follow`, and are excluded from the sitemap index so search engines focus crawl budget on high-demand repositories. Star counts are snapshots, not live counts. `sitemap-languages.xml` lists the language hub and every leaderboard.
 
 ## Report URL Patterns
 
@@ -180,6 +182,7 @@ GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
 GET /badge/:owner/:repo/commit/:sha
+GET /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
 ```
 
 `POST /api/analyze` accepts:
@@ -201,6 +204,7 @@ With no `options` object, the analysis counts under the canonical public options
 [![OctoCounts](https://api.octocounts.com/badge/huanglizhuo/OctoCounts)](https://octocounts.com/github/huanglizhuo/OctoCounts)
 [![Code lines](https://api.octocounts.com/badge/huanglizhuo/OctoCounts?type=code)](https://octocounts.com/github/huanglizhuo/OctoCounts)
 [![Rust lines](https://api.octocounts.com/badge/huanglizhuo/OctoCounts?lang=Rust)](https://octocounts.com/github/huanglizhuo/OctoCounts)
+[![SLOC History](https://api.octocounts.com/chart/huanglizhuo/OctoCounts.svg)](https://octocounts.com/github/huanglizhuo/OctoCounts)
 ```
 
 Badge `type` values include `code`, `lines`, `files`, `comments`, `languages`, `top-language`, and `ratio`. Use `lang=LanguageName` for a single-language badge.
@@ -358,5 +362,18 @@ The October 27, 2026 study covers 10 selected repositories across seven ecosyste
 - [Helm vs Kustomize](https://octocounts.com/compare/helm-vs-kustomize): helm/helm vs kubernetes-sigs/kustomize source line counts compared
 - [Argo CD vs Flux](https://octocounts.com/compare/argo-cd-vs-flux): argoproj/argo-cd vs fluxcd/flux2 source line counts compared
 - [Nomad vs Kubernetes](https://octocounts.com/compare/nomad-vs-kubernetes): hashicorp/nomad vs kubernetes/kubernetes source line counts compared
+- [vLLM vs Ollama](https://octocounts.com/compare/vllm-vs-ollama): vllm-project/vllm vs ollama/ollama source line counts compared
+- [Dify vs n8n](https://octocounts.com/compare/dify-vs-n8n): langgenius/dify vs n8n-io/n8n source line counts compared
+- [Open WebUI vs LibreChat](https://octocounts.com/compare/open-webui-vs-librechat): open-webui/open-webui vs danny-avila/LibreChat source line counts compared
+- [CrewAI vs AutoGen](https://octocounts.com/compare/crewai-vs-autogen): crewAIInc/crewAI vs microsoft/autogen source line counts compared
+- [Aider vs Cline](https://octocounts.com/compare/aider-vs-cline): Aider-AI/aider vs cline/cline source line counts compared
+- [Ruff vs Pylint](https://octocounts.com/compare/ruff-vs-pylint): astral-sh/ruff vs pylint-dev/pylint source line counts compared
+- [Biome vs ESLint](https://octocounts.com/compare/biome-vs-eslint): biomejs/biome vs eslint/eslint source line counts compared
+- [Hono vs Express](https://octocounts.com/compare/hono-vs-express): honojs/hono vs expressjs/express source line counts compared
+- [shadcn/ui vs MUI](https://octocounts.com/compare/shadcn-ui-vs-mui): shadcn-ui/ui vs mui/material-ui source line counts compared
+- [ClickHouse vs DuckDB](https://octocounts.com/compare/clickhouse-vs-duckdb): ClickHouse/ClickHouse vs duckdb/duckdb source line counts compared
+- [Redis vs Valkey](https://octocounts.com/compare/redis-vs-valkey): redis/redis vs valkey-io/valkey source line counts compared
+- [Supabase vs Appwrite](https://octocounts.com/compare/supabase-vs-appwrite): supabase/supabase vs appwrite/appwrite source line counts compared
+- [Gin vs Fiber](https://octocounts.com/compare/gin-vs-fiber): gin-gonic/gin vs gofiber/fiber source line counts compared
 
 <!-- END COMPARE PAGES -->

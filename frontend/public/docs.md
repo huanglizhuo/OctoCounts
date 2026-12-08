@@ -1,6 +1,6 @@
 # OctoCounts guides: counting lines of code in GitHub repositories
 
-Updated December 8, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 9, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts is a free SLOC counter for public GitHub repositories. These guides explain how to count lines of code in a GitHub repository with or without cloning it, how tokei, cloc, scc, and GitHub's language bar differ, how OctoCounts counts and how to cite its numbers, and how to use its API, README badges, and browser extension.
 
@@ -23,6 +23,11 @@ Canonical page: https://octocounts.com/docs
 - [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei): the same tokei engine, run server-side on public repositories and pinned to commits.
 - [OctoCounts vs scc](https://octocounts.com/docs/octocounts-vs-scc): local counting with complexity estimates versus no-install public reports.
 - [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative): why GitHub's bar shows byte percentages instead of line counts.
+
+## Planning with code metrics
+
+- [GitHub repository token counter](https://octocounts.com/docs/github-token-counter): estimate LLM tokens and context-window fit from measured code lines.
+- [Codebase cost estimator (COCOMO)](https://octocounts.com/docs/codebase-cost-estimator): apply an explicit effort formula and labor-rate assumption to a measured codebase.
 
 ## Data and research
 

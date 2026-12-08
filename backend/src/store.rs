@@ -23,6 +23,7 @@ macro_rules! card_projection {
             r.provider AS provider,
             r.owner AS owner,
             r.repo AS repo,
+            r.stars AS stars,
             r.language_count AS language_count,
             r.body->>'refName' AS ref_name,
             r.body->>'commitSha' AS commit_sha,
@@ -2328,6 +2329,75 @@ impl Store {
         Ok(())
     }
 
+    /// First/latest live history values and sample count, in one aggregate query.
+    /// Histories with fewer than three points do not produce a prose summary.
+    pub async fn sloc_history_summary(
+        &self,
+        provider: RepositoryProvider,
+        owner: &str,
+        repo: &str,
+    ) -> anyhow::Result<Option<(NaiveDate, i64, NaiveDate, i64, i64)>> {
+        let row = sqlx::query(
+            r#"
+            SELECT
+                COUNT(*) AS sample_count,
+                (ARRAY_AGG(snapshot_date ORDER BY snapshot_date ASC))[1] AS first_date,
+                (ARRAY_AGG(total_lines ORDER BY snapshot_date ASC))[1] AS first_lines,
+                (ARRAY_AGG(snapshot_date ORDER BY snapshot_date DESC))[1] AS latest_date,
+                (ARRAY_AGG(total_lines ORDER BY snapshot_date DESC))[1] AS latest_lines
+            FROM sloc_snapshots
+            WHERE provider = $1 AND owner = $2 AND repo = $3 AND superseded_at IS NULL
+            "#,
+        )
+        .bind(provider_to_str(&provider))
+        .bind(owner)
+        .bind(repo)
+        .fetch_one(&self.pool)
+        .await?;
+        let sample_count = row.try_get::<i64, _>("sample_count")?;
+        if sample_count < 3 {
+            return Ok(None);
+        }
+        Ok(Some((
+            row.try_get("first_date")?,
+            row.try_get("first_lines")?,
+            row.try_get("latest_date")?,
+            row.try_get("latest_lines")?,
+            sample_count,
+        )))
+    }
+
+    /// The date and line-count projection used by the embeddable history SVG.
+    pub async fn sloc_chart_history(
+        &self,
+        provider: RepositoryProvider,
+        owner: &str,
+        repo: &str,
+    ) -> anyhow::Result<Vec<(NaiveDate, i64)>> {
+        let rows = sqlx::query(
+            r#"
+            SELECT snapshot_date, total_lines
+            FROM sloc_snapshots
+            WHERE provider = $1 AND owner = $2 AND repo = $3 AND superseded_at IS NULL
+            ORDER BY snapshot_date ASC
+            "#,
+        )
+        .bind(provider_to_str(&provider))
+        .bind(owner)
+        .bind(repo)
+        .fetch_all(&self.pool)
+        .await?;
+
+        rows.into_iter()
+            .map(|row| {
+                Ok((
+                    row.try_get::<NaiveDate, _>("snapshot_date")?,
+                    row.try_get::<i64, _>("total_lines")?,
+                ))
+            })
+            .collect()
+    }
+
     /// The full recorded SLOC history for a repo, oldest first, excluding
     /// points the compaction task has superseded. Each point carries the
     /// commit SHA it was sampled from, so consumers can re-analyze a specific
@@ -4218,6 +4288,7 @@ pub struct ReportCard {
     pub analysis_options: Option<AnalysisOptions>,
     pub counting_policy: Option<CountingPolicy>,
     pub total: LanguageStats,
+    pub stars: Option<i64>,
     /// The number of languages in the report, *not* `languages.len()`.
     pub language_count: usize,
     /// The first [`SEO_CARD_LANGUAGES`] languages, in report order.
@@ -4240,6 +4311,7 @@ impl From<&Report> for ReportCard {
             analysis_options: Some(report.analysis_options.clone()),
             counting_policy: report.counting_policy.clone(),
             total: report.total.clone(),
+            stars: report.repository.stars.and_then(|s| i64::try_from(s).ok()),
             language_count: report.languages.len(),
             languages: report
                 .languages
@@ -4512,6 +4584,7 @@ fn row_to_report_card(row: sqlx::postgres::PgRow) -> anyhow::Result<ReportCard> 
             .map(|json| serde_json::from_str(&json))
             .transpose()?,
         total: serde_json::from_str(&total)?,
+        stars: row.try_get("stars").ok().flatten(),
         // Maintained by the reports_materialize_stats trigger, so it is only NULL
         // if a row escaped both the trigger and the backfill. The projected slice
         // is the best available fallback and is exact whenever the report has at
@@ -7589,6 +7662,19 @@ mod tests {
                 (today, 3_000, "sha-today".to_string(), None)
             ]
         );
+        let chart = store
+            .sloc_chart_history(RepositoryProvider::GitHub, "octo", "counts")
+            .await
+            .unwrap();
+        assert_eq!(
+            chart,
+            vec![(last_week, 1_000), (yesterday, 2_000), (today, 3_000)]
+        );
+        let summary = store
+            .sloc_history_summary(RepositoryProvider::GitHub, "octo", "counts")
+            .await
+            .unwrap();
+        assert_eq!(summary, Some((last_week, 1_000, today, 3_000, 3)));
         store.drop_schema().await;
     }
 

@@ -774,7 +774,7 @@ test("sitemap index lists the child sitemaps and keeps text assets out of every 
     const expectedStaticMax = staticDates.reduce((a, b) => (b > a ? b : a));
     assert.match(indexXml, new RegExp(`<loc>https://octocounts\\.com/sitemap-static\\.xml</loc>\\s*<lastmod>${expectedStaticMax}</lastmod>`));
     assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<\/sitemap>/);
-    assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-11-24<\/lastmod>/);
+    assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-12-09<\/lastmod>/);
 
     for (const path of ["/sitemap-static.xml", "/sitemap-compare.xml", "/sitemap-reports-1.xml"]) {
       const xml = await (await onRequest(await renderedContext(path, {
@@ -1130,7 +1130,7 @@ test("curated comparison SSR renders balanced citable content", async () => {
     assert.ok(dataset, `${slug} Dataset node`);
     assert.deepEqual(dataset.isBasedOn, [left.canonicalUrl, right.canonicalUrl]);
     assert.equal(dataset.url, `https://octocounts.com/compare/${slug}`);
-    assert.equal(dataset.dateModified, [left.generatedAt, right.generatedAt, "2026-11-24"].sort().at(-1));
+    assert.equal(dataset.dateModified, [left.generatedAt, right.generatedAt, "2026-12-09"].sort().at(-1));
     assert.equal(dataset.dateModified, model.updatedAt, `${slug} model updatedAt matches JSON-LD dateModified`);
     assert.ok(graph.some((node) => node["@type"] === "BreadcrumbList"), `${slug} breadcrumbs`);
 
@@ -2629,7 +2629,7 @@ test("trending and stats serve markdown twins on request but keep HTML for retri
   try {
     const response = await onRequest(await renderedContext("/stats?format=md"));
     assert.match(response.headers.get("content-type") ?? "", /^text\/markdown/);
-    assert.equal(response.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600");
+    assert.equal(response.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400");
     const md = await response.text();
     assert.match(md, /^# Public growth stats \| OctoCounts\n/);
     assert.match(md, /## Where analyses come from\n\n- Web app: 2,000 reports/);
@@ -3462,10 +3462,10 @@ test("comparison sitemap dates follow the newer of the two compared reports", as
     ]);
   });
   const xml = await (await onRequest(await renderedContext("/sitemap-compare.xml"))).text();
-  assert.match(xml, /<loc>https:\/\/octocounts\.com\/compare\/react-vs-vue<\/loc>\s*<lastmod>2026-11-24<\/lastmod>/);
+  assert.match(xml, /<loc>https:\/\/octocounts\.com\/compare\/react-vs-vue<\/loc>\s*<lastmod>2026-12-09<\/lastmod>/);
   assert.doesNotMatch(xml, /angular-vs-react/, "pairs without both reports stay out");
   const index = await (await onRequest(await renderedContext("/sitemap.xml"))).text();
-  assert.match(index, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<lastmod>2026-11-24<\/lastmod>/);
+  assert.match(index, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<lastmod>2026-12-09<\/lastmod>/);
   __resetCompareExistenceCacheForTests();
 });
 
@@ -3498,7 +3498,7 @@ test("data and prose formats stay consistent between the edge and backend", asyn
 test("the docs hub is a real page that every guide breadcrumb resolves to", async () => {
   const hub = await readFile(new URL("public/docs.html", ROOT), "utf8");
   const manifest = JSON.parse(await readFile(new URL("content/content-manifest.json", ROOT), "utf8"));
-  assert.equal(manifest.pages["https://octocounts.com/docs"], "2026-12-08");
+  assert.equal(manifest.pages["https://octocounts.com/docs"], "2026-12-09");
   assert.match(hub, /<link rel="canonical" href="https:\/\/octocounts\.com\/docs" \/>/);
   const { readdir } = await import("node:fs/promises");
   const slugs = (await readdir(new URL("public/docs/", ROOT))).filter((name) => name.endsWith(".html")).map((name) => name.slice(0, -5));

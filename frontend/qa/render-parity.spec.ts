@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { reportCapsuleText, reportFaq } from "../functions/report-copy.js";
+import { reportCapsuleText, reportFaq, reportTokenEstimateText } from "../functions/report-copy.js";
 import { COMPARE_REGISTRY } from "../functions/compare-registry.js";
 
 // createRoot() replaces the edge's server markup and Google indexes the
@@ -31,6 +31,7 @@ test("a rendered report page keeps the server's capsule, FAQ and comparison link
   const about = page.locator(".report-about");
   const copy = { ...summary, repoFullName: "react/react", total: totals };
   await expect(about).toContainText(reportCapsuleText(copy));
+  await expect(about).toContainText(reportTokenEstimateText(copy));
   for (const item of reportFaq(copy)) await expect(about).toContainText(item.answer);
   await expect(about.locator('a[href="/compare/react-vs-vue"]')).toHaveCount(1);
   await expect(about.locator('a[href="/docs/glossary"]')).toHaveCount(1);

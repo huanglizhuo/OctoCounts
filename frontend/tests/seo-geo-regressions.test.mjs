@@ -50,6 +50,7 @@ test("Organization and extension identities form one consistent entity graph", a
     "https://www.npmjs.com/package/octocounts-mcp",
     "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
     "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+    "https://cursor.directory/mcp/octocounts-mcp",
     "https://alternativeto.net/software/octocounts/about/",
   ];
   for (const file of ["index.html", "public/about.html"]) {
@@ -77,7 +78,7 @@ test("Organization and extension identities form one consistent entity graph", a
 test("every static TechArticle has image and publisher logo; English articles have id and language", async () => {
   const files = (await readdir(new URL("public/docs", ROOT))).filter((file) => file.endsWith(".html")).map((file) => `public/docs/${file}`);
   files.push("public/zh/docs/github-sloc-counter.html", "public/zh/docs/methodology.html", "public/zh/docs/faq.html", "public/zh/docs/cli.html", "public/zh/docs/mcp-server.html", "public/zh/docs/github-action.html", "public/zh/docs/best-sloc-counter-tools.html", "public/research.html");
-  assert.equal(files.length, 28);
+  assert.equal(files.length, 30);
   for (const file of files) {
     const article = schemaNodes(await readFile(new URL(file, ROOT), "utf8")).find((node) => node["@type"] === "TechArticle");
     assert.equal(article.image, "https://octocounts.com/og-image.jpg", file);
@@ -323,4 +324,68 @@ test("Explore mixed-language SSR stays noindex and editorial has no empty insigh
   const editorial = await readFile(new URL("functions/compare-editorial.js", ROOT), "utf8");
   assert.doesNotMatch(editorial, /the contains/);
   for (const [slug, entry] of Object.entries(COMPARE_EDITORIAL)) assert.ok(entry.insights.length > 0, slug);
+});
+
+test("robots.txt opens ai-train=yes across major AI crawlers", async () => {
+  const robots = await readFile(new URL("public/robots.txt", ROOT), "utf8");
+  assert.doesNotMatch(robots, /ai-train=no/);
+  for (const bot of ["*", "GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "Bytespider"]) {
+    const escaped = bot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const group = robots.match(new RegExp(`User-agent: ${escaped}\\n([\\s\\S]*?)(?:\\n\\s*\\n|$)`));
+    assert.ok(group, `${bot} group exists`);
+    assert.match(group[1], /Content-Signal: search=yes,ai-input=yes,ai-train=yes/, `${bot} ai-train=yes`);
+  }
+});
+
+test("report pages noindex low-star tail repos, link language breadcrumbs, and render LLM token estimates", async (t) => {
+  const makeReport = (owner, repo, stars) => ({
+    reportId: "rep-1",
+    provider: "github",
+    owner,
+    repo,
+    repoFullName: `${owner}/${repo}`,
+    htmlUrl: `https://github.com/${owner}/${repo}`,
+    publicPath: `/github/${owner}/${repo}`,
+    canonicalUrl: `https://octocounts.com/github/${owner}/${repo}`,
+    title: `${owner}/${repo}: 15,000 lines of code | OctoCounts`,
+    description: `${owner}/${repo} has 15,000 lines of code.`,
+    citation: `As of 2026-12-08, ${owner}/${repo} contains 18,000 total lines.`,
+    generatedAt: "2026-12-08T00:00:00Z",
+    refName: "main",
+    commitSha: "abcdef1234567890",
+    tokeiVersion: "tokei 14.0.0",
+    stars,
+    historySummary: { firstDate: "2024-01-01", firstLines: 12000, latestDate: "2026-12-01", latestLines: 18000, sampleCount: 13 },
+    total: { files: 40, lines: 18000, code: 15000, comments: 1500, blanks: 1500 },
+    languageCount: 2,
+    languages: [{ name: "Rust", stats: { files: 35, lines: 16000, code: 14000, comments: 1000, blanks: 1000 } }],
+  });
+
+  t.mock.method(globalThis, "fetch", async (input) => {
+    const url = new URL(typeof input === "string" ? input : input.url);
+    if (url.pathname === "/api/seo/report") {
+      const owner = url.searchParams.get("owner");
+      const repo = url.searchParams.get("repo");
+      return Response.json(makeReport(owner, repo, repo === "popular-rs" ? 5000 : 12));
+    }
+    if (url.pathname === "/api/seo/related") return Response.json({ reports: [] });
+    return new Response("not found", { status: 404 });
+  });
+
+  const coreHtml = await (await onRequest(context("/github/acme/popular-rs"))).text();
+  assert.match(coreHtml, /<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"/);
+  assert.match(coreHtml, /Estimated LLM token count &amp; context window fit/);
+  assert.match(coreHtml, /approximately 150\.0K LLM tokens/);
+  assert.match(coreHtml, /Between 2024-01-01 and 2026-12-01 \(13 sampled commits\), total lines changed from 12,000 to 18,000\./);
+  const breadcrumbs = schemaNodes(coreHtml).find((node) => node["@type"] === "BreadcrumbList");
+  assert.equal(breadcrumbs.itemListElement[1].name, "Rust repositories");
+  assert.equal(breadcrumbs.itemListElement[1].item, "https://octocounts.com/languages/rust");
+
+  const coreMd = await (await onRequest(context("/github/acme/popular-rs?format=md"))).text();
+  assert.match(coreMd, /## Estimated LLM token count & context window fit/);
+  assert.match(coreMd, /approximately 150\.0K LLM tokens/);
+  assert.match(coreMd, /Between 2024-01-01 and 2026-12-01 \(13 sampled commits\), total lines changed from 12,000 to 18,000\./);
+
+  const tailHtml = await (await onRequest(context("/github/acme/tiny-tail"))).text();
+  assert.match(tailHtml, /<meta name="robots" content="noindex,follow"/);
 });

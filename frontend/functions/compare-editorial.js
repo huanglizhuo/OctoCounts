@@ -1475,4 +1475,186 @@ export const COMPARE_EDITORIAL = {
     ],
     verifiedAt: "2026-09-16",
   },
+  "vllm-vs-ollama": {
+    scope:
+      "Repository layout before counting filters: vllm-project/vllm contains the vLLM inference and serving engine, including Python serving code and native kernel components. ollama/ollama contains the Ollama application for downloading, managing, and serving local models; the llama.cpp engine it builds on is a separate repository. These are adjacent layers of a local-model stack, counted on the dates in the methodology line.",
+    insights: [
+      "The measured trees separate an inference engine from an application that packages and operates model runtimes. Their language tables and totals therefore describe different responsibilities rather than two interchangeable model servers.",
+    ],
+    caution:
+      "Neither source-line total measures inference throughput, latency, memory use, or model quality. Model weights and the separately maintained llama.cpp engine are outside these repository counts.",
+    sources: [
+      { label: "vllm-project/vllm repository", url: "https://github.com/vllm-project/vllm" },
+      { label: "ollama/ollama repository", url: "https://github.com/ollama/ollama" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "dify-vs-n8n": {
+    scope:
+      "Repository layout before counting filters: langgenius/dify is the Dify application platform repository, with its backend, web interface, and deployment material. n8n-io/n8n is the n8n workflow-automation monorepo, with its editor, server, nodes, and packages. Both include full application surfaces, but Dify centers on LLM applications while n8n centers on general workflow automation.",
+    insights: [
+      "The comparison covers two broad application monorepos rather than isolated libraries. Package boundaries and in-tree integrations contribute to both totals, so the language tables are useful context for the scope of each tree.",
+    ],
+    caution:
+      "The projects overlap in AI workflows but are not equivalent products. Repository size does not measure workflow capability, model output quality, execution speed, or fit for a particular automation.",
+    sources: [
+      { label: "langgenius/dify repository", url: "https://github.com/langgenius/dify" },
+      { label: "n8n-io/n8n repository", url: "https://github.com/n8n-io/n8n" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "open-webui-vs-librechat": {
+    scope:
+      "Repository layout before counting filters: open-webui/open-webui contains the Open WebUI application, its backend and frontend, and supporting deployment files. danny-avila/LibreChat contains the LibreChat application and its client, server, and integration packages. Both are self-hosted chat-application source trees rather than model inference engines.",
+    insights: [
+      "Both totals include user-interface and application-server code, plus the integration surface maintained in each repository. They do not include the external models that either application calls.",
+    ],
+    caution:
+      "A larger application repository does not imply better answers or broader model support. Compare the pinned source trees as maintenance surface; response quality depends on the selected model and configuration.",
+    sources: [
+      { label: "open-webui/open-webui repository", url: "https://github.com/open-webui/open-webui" },
+      { label: "danny-avila/LibreChat repository", url: "https://github.com/danny-avila/LibreChat" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "crewai-vs-autogen": {
+    scope:
+      "Repository layout before counting filters: crewAIInc/crewAI contains the CrewAI agent framework, its tooling, examples, and documentation. microsoft/autogen contains the AutoGen agent framework and its associated packages, examples, and tests. Both repositories cover frameworks for orchestrating model-backed agents, measured on the dates shown above.",
+    insights: [
+      "Examples, integration packages, and framework machinery all contribute to the selected counts. The per-language tables describe the implementation trees, while the agent behavior executed by an application remains outside the numbers.",
+    ],
+    caution:
+      "Source-line counts cannot rank agent reliability, orchestration capability, token consumption, or task-completion cost. Those properties require workload-level evaluation rather than repository size.",
+    sources: [
+      { label: "crewAIInc/crewAI repository", url: "https://github.com/crewAIInc/crewAI" },
+      { label: "microsoft/autogen repository", url: "https://github.com/microsoft/autogen" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "aider-vs-cline": {
+    scope:
+      "Repository layout before counting filters: Aider-AI/aider contains the Aider terminal-based AI pair-programming tool and its tests and documentation. cline/cline contains the Cline coding agent and editor-extension application with its webview and supporting packages. Both assist with software changes, but their primary interfaces and repository shapes differ.",
+    insights: [
+      "The comparison places a terminal application beside an editor extension with a substantial UI layer. That interface difference is part of repository scope and should accompany any reading of files, code lines, or language shares.",
+    ],
+    caution:
+      "Neither total measures coding accuracy, edit safety, model cost, or developer productivity. A smaller interface footprint is not evidence of better or worse agent results.",
+    sources: [
+      { label: "Aider-AI/aider repository", url: "https://github.com/Aider-AI/aider" },
+      { label: "cline/cline repository", url: "https://github.com/cline/cline" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "ruff-vs-pylint": {
+    scope:
+      "Repository layout before counting filters: astral-sh/ruff is the Ruff workspace, containing a Python linter and formatter implemented in Rust. pylint-dev/pylint contains the Pylint static-analysis tool implemented in Python, with its tests and documentation. Ruff's formatting functionality has no direct counterpart in the Pylint repository.",
+    insights: [
+      "The language tables contrast a Rust toolchain workspace with a Python static-analysis project. The totals also cover different feature boundaries because Ruff includes both linting and formatting.",
+    ],
+    caution:
+      "Repository size does not measure linting speed, diagnostic quality, rule coverage, or compatibility. Evaluate those against the installed versions and the project's own configuration.",
+    sources: [
+      { label: "astral-sh/ruff repository", url: "https://github.com/astral-sh/ruff" },
+      { label: "pylint-dev/pylint repository", url: "https://github.com/pylint-dev/pylint" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "biome-vs-eslint": {
+    scope:
+      "Repository layout before counting filters: biomejs/biome contains Biome's Rust-based formatter, linter, and supporting toolchain. eslint/eslint contains the ESLint core linter and its rules and tests, while many additional ESLint plugins live in separate repositories. The selected trees overlap in linting but not in formatting scope.",
+    insights: [
+      "Biome's combined formatter-and-linter repository and ESLint's core-linter repository measure different slices of their ecosystems. The language tables expose the implementation difference without treating it as a performance result.",
+    ],
+    caution:
+      "These counts do not measure lint speed, formatting behavior, plugin availability, or diagnostic usefulness. A real project also loads plugins and dependencies not counted in either core repository.",
+    sources: [
+      { label: "biomejs/biome repository", url: "https://github.com/biomejs/biome" },
+      { label: "eslint/eslint repository", url: "https://github.com/eslint/eslint" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "hono-vs-express": {
+    scope:
+      "Repository layout before counting filters: honojs/hono contains the Hono web framework and its multi-runtime adapters and middleware. expressjs/express contains the Express core web framework for Node.js, with its router, middleware layer, tests, and examples. Both are web-framework source trees, with much of their wider ecosystems maintained elsewhere.",
+    insights: [
+      "Hono's adapters target several JavaScript runtimes while Express centers on Node.js. That target breadth is part of repository scope; the totals do not describe the code included by one deployed handler.",
+    ],
+    caution:
+      "Source-tree size does not predict request throughput, latency, bundle size, or runtime compatibility. Benchmark the released frameworks with the application and runtime actually in use.",
+    sources: [
+      { label: "honojs/hono repository", url: "https://github.com/honojs/hono" },
+      { label: "expressjs/express repository", url: "https://github.com/expressjs/express" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "shadcn-ui-vs-mui": {
+    scope:
+      "Repository layout before counting filters: shadcn-ui/ui contains the shadcn/ui component registry, CLI, documentation site, and example components. mui/material-ui is the MUI monorepo of React component packages, styling infrastructure, documentation, and tests. Both cover React UI ecosystems, but their distribution models and repository boundaries differ.",
+    insights: [
+      "The shadcn/ui tree includes registry content intended to be copied into applications, while MUI maintains installable component packages. Their counts consequently measure source distributed and maintained in different ways.",
+    ],
+    caution:
+      "Neither repository total is the client-side bundle size or the amount of component code an application must retain. Imports, selected components, styling, and build tooling determine that footprint.",
+    sources: [
+      { label: "shadcn-ui/ui repository", url: "https://github.com/shadcn-ui/ui" },
+      { label: "mui/material-ui repository", url: "https://github.com/mui/material-ui" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "clickhouse-vs-duckdb": {
+    scope:
+      "Repository layout before counting filters: ClickHouse/ClickHouse contains the ClickHouse columnar database server and a large contrib tree of bundled third-party code. duckdb/duckdb contains the DuckDB embedded analytical database, its extensions, clients, and tests. Both are C++ analytical-database projects, but one is a server system and the other an embedded engine.",
+    insights: [
+      "Deployment architecture and dependency accounting are central to this comparison: ClickHouse's counted server tree includes vendored contributions, while DuckDB's tree includes an embeddable engine and its in-tree extensions.",
+    ],
+    caution:
+      "Repository size does not measure query speed, compression, concurrency, or operating cost. Server versus embedded scope and vendored code make the totals unsuitable as a feature ranking.",
+    sources: [
+      { label: "ClickHouse/ClickHouse repository", url: "https://github.com/ClickHouse/ClickHouse" },
+      { label: "duckdb/duckdb repository", url: "https://github.com/duckdb/duckdb" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "redis-vs-valkey": {
+    scope:
+      "Repository layout before counting filters: redis/redis contains the Redis in-memory data structure server, bundled dependencies, tests, and utilities. valkey-io/valkey contains the Valkey server, which descends from Redis and has continued as an independent project. Both are C server trees with substantial shared lineage but different selected snapshots.",
+    insights: [
+      "Similar repository structure and language totals reflect shared ancestry, while later changes on each side remain independent. The pinned commit dates are therefore essential when interpreting even small differences.",
+    ],
+    caution:
+      "These counts cannot establish protocol compatibility, throughput, latency, or maintenance direction. Shared lineage also means the totals must not be added together as wholly independent code.",
+    sources: [
+      { label: "redis/redis repository", url: "https://github.com/redis/redis" },
+      { label: "valkey-io/valkey repository", url: "https://github.com/valkey-io/valkey" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "supabase-vs-appwrite": {
+    scope:
+      "Repository layout before counting filters: supabase/supabase contains the Supabase platform monorepo, including Studio, deployment configuration, documentation, and integration code; PostgreSQL and several platform services live in other repositories. appwrite/appwrite contains the Appwrite backend server and its in-tree modules and worker code. The measured repositories therefore partition each platform differently.",
+    insights: [
+      "The Supabase total covers a platform shell and application code around separately maintained services, while Appwrite's total centers on its backend server tree. Neither number represents the full source surface of every deployed component.",
+    ],
+    caution:
+      "Do not use these totals to rank database capability, hosting cost, scalability, or feature coverage. Repository boundaries differ, and external services perform much of the runtime work.",
+    sources: [
+      { label: "supabase/supabase repository", url: "https://github.com/supabase/supabase" },
+      { label: "appwrite/appwrite repository", url: "https://github.com/appwrite/appwrite" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
+  "gin-vs-fiber": {
+    scope:
+      "Repository layout before counting filters: gin-gonic/gin contains the Gin web framework, router, middleware, tests, and examples, built on Go's standard net/http package. gofiber/fiber contains the Fiber web framework and its in-tree middleware, built on the separately maintained fasthttp engine. Both are Go web-framework cores measured on the dates shown above.",
+    insights: [
+      "Both per-language tables describe Go framework trees with middleware included. Fiber's underlying fasthttp implementation is outside the count, just as dependencies used by a Gin application are outside its repository total.",
+    ],
+    caution:
+      "Framework source size does not predict request throughput, latency, or memory use. The different HTTP engines and the application's own middleware matter more than these repository totals.",
+    sources: [
+      { label: "gin-gonic/gin repository", url: "https://github.com/gin-gonic/gin" },
+      { label: "gofiber/fiber repository", url: "https://github.com/gofiber/fiber" },
+    ],
+    verifiedAt: "2026-12-09",
+  },
 };

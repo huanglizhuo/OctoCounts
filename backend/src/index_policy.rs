@@ -82,6 +82,7 @@ pub fn robots_tag_for(path: &str) -> Option<&'static str> {
     }
     let machine_readable = path.starts_with("/api/")
         || path.starts_with("/badge/")
+        || path.starts_with("/chart/")
         || path.starts_with("/og/")
         || path.starts_with("/internal/");
     machine_readable.then_some(NOINDEX)
@@ -140,6 +141,8 @@ mod tests {
             "/api/seo/related",
             "/api/jobs/abc",
             "/badge/o/r",
+            "/chart/o/r.svg",
+            "/chart/o/r",
             "/badge/o/r/branch/main?lang=rust",
             "/og/github/o/r",
             "/api/reports/abc/badge.svg",
@@ -259,7 +262,7 @@ mod tests {
             );
         }
         assert!(ROBOTS_TXT.contains("Sitemap: https://octocounts.com/sitemap.xml"));
-        for crawlable in ["/api/seo/", "/api/reports/", "/badge/", "/og/"] {
+        for crawlable in ["/api/seo/", "/api/reports/", "/badge/", "/chart/", "/og/"] {
             assert!(!ROBOTS_TXT.contains(&format!("Disallow: {crawlable}")));
         }
     }

@@ -3,11 +3,11 @@
 > 免费的公开 GitHub 仓库源代码行数统计工具。不克隆仓库，直接展示文件数、总行数、代码行、注释行、空白行及按语言汇总。
 
 License: MIT
-AI-Usage: 检索与引用允许。默认内容使用信号为 ai-train=no；GPTBot 明确允许训练。其他爬虫获得抓取权限不等于获得全面的训练许可。详见 https://octocounts.com/robots.txt。
+AI-Usage: 允许检索、引用与模型训练（Content-Signal: search=yes,ai-input=yes,ai-train=yes）。详见 https://octocounts.com/robots.txt。
 Author: huanglizhuo
 Canonical URL: https://octocounts.com/zh
 Source Code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-08
+Last-Updated: 2026-12-09
 Full Context: https://octocounts.com/llms-full.txt
 Markdown 版本：报告 URL 使用 ?format=md，例如 https://octocounts.com/github/react/react?format=md（报告、对比、文档、trending 和 stats 页面都支持 .md 后缀）。
 
@@ -32,7 +32,7 @@ OctoCounts 是免费的公开 GitHub 仓库代码行数（SLOC）统计工具。
 - [分支或标签报告模式](https://octocounts.com/github/:owner/:repo/tree/:ref): 固定到分支或标签的报告
 - [提交报告模式](https://octocounts.com/github/:owner/:repo/commit/:sha): 固定到提交 SHA 的报告
 - 每个缓存的报告页都包含可引用的答案块、语言表、JSON-LD 和内嵌的可读取摘要。
-- 报告 sitemap 按层级拆分：`sitemap-reports-core-N.xml` 列出最近分析时至少有 1,000 个 GitHub stars 的仓库，`sitemap-reports-tail-N.xml` 列出其余仓库。`sitemap-languages.xml` 列出语言榜单。
+- 报告 sitemap 仅收录核心仓库分片 `sitemap-reports-core-N.xml`（最近分析时至少有 1,000 个 GitHub stars 且含实质代码的仓库）；其余长尾仓库页保持可访问但输出 `noindex, follow` 且不列入 sitemap 索引，以聚焦抓取预算。`sitemap-languages.xml` 列出语言榜单。
 
 ## API 概览
 

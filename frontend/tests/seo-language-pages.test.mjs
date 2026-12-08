@@ -113,12 +113,10 @@ test("report sitemaps split by tier and the language sitemap lists every leaderb
     // children carry no lastmod rather than an invented one.
     ["sitemap-static.xml", null],
     ["sitemap-compare.xml", null],
-    // A live collection carries no lastmod it cannot justify.
-    ["sitemap-languages.xml", null],
+    ["sitemap-languages.xml", "2026-12-09"],
     // No shard is older than the report template, whatever its newest report.
-    ["sitemap-reports-core-1.xml", "2026-11-24"],
-    ["sitemap-reports-core-2.xml", "2026-11-24"],
-    ["sitemap-reports-tail-1.xml", "2026-11-24"],
+    ["sitemap-reports-core-1.xml", "2026-12-09"],
+    ["sitemap-reports-core-2.xml", "2026-12-09"],
   ]);
 
   const core = await (await onRequest(context("/sitemap-reports-core-1.xml"))).text();
@@ -127,9 +125,8 @@ test("report sitemaps split by tier and the language sitemap lists every leaderb
   assert.doesNotMatch(core, /star-c|long-tail/);
   const secondCore = await (await onRequest(context("/sitemap-reports-core-2.xml"))).text();
   assert.match(secondCore, /octo\/star-c/);
-  const tail = await (await onRequest(context("/sitemap-reports-tail-1.xml"))).text();
-  assert.match(tail, /octo\/long-tail/);
-  assert.doesNotMatch(tail, /star-/);
+  // Long-tail report shards are retired from the XML sitemap to focus crawl budget.
+  assert.equal((await onRequest(context("/sitemap-reports-tail-1.xml"))).status, 404);
   // The pre-tier file names still answer, from the whole list.
   const legacy = await (await onRequest(context("/sitemap-reports-1.xml"))).text();
   for (const name of ["star-a", "star-b", "star-c", "long-tail"]) assert.match(legacy, new RegExp(`octo/${name}`));

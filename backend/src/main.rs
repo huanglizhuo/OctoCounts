@@ -4,6 +4,7 @@ mod attributes;
 mod badge;
 mod bandwidth;
 mod cache;
+mod chart;
 mod config;
 mod coordinator;
 mod edge_cache;
@@ -309,6 +310,7 @@ fn build_router(state: AppState) -> Router {
         .route("/og/language/{slug}", get(og::language))
         .route("/og/trending", get(og::trending))
         .route("/og/gitlab/{*path}", get(og::gitlab))
+        .route("/chart/{owner}/{repo}", get(chart::sloc_history_chart))
         .route("/badge/{owner}/{repo}", get(badge::badge_default))
         .route(
             "/badge/{owner}/{repo}/star-history.svg",

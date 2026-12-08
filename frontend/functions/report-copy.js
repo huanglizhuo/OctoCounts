@@ -180,6 +180,34 @@ export function reportInsightsText(report) {
   return `This is a ${scale} codebase by counted code lines. Code represents ${codeRatio.toFixed(1)}% of all lines, comments represent ${commentRatio.toFixed(1)}%, and the repository averages ${formatCount(Math.round(codePerFile))} code lines per file. ${concentration}.`;
 }
 
+export function reportHistorySummaryText(report) {
+  const history = report.historySummary;
+  if (!history || Number(history.sampleCount) < 3) return "";
+  return `Between ${history.firstDate} and ${history.latestDate} (${formatCount(history.sampleCount)} sampled commits), total lines changed from ${formatCount(history.firstLines)} to ${formatCount(history.latestLines)}.`;
+}
+
+/// Deterministic rough LLM token estimate (~10 tokens per counted line of code)
+/// and context-window fit summary, rendered identically in SSR HTML and Markdown.
+export function reportTokenEstimateText(report) {
+  const codeLines = Math.max(Number(report.total.code) || 0, 0);
+  const estimatedTokens = codeLines * 10;
+  const formattedTokens = estimatedTokens >= 1_000_000
+    ? `${(estimatedTokens / 1_000_000).toFixed(2)}M`
+    : estimatedTokens >= 1_000
+      ? `${(estimatedTokens / 1_000).toFixed(1)}K`
+      : String(estimatedTokens);
+  const fit = estimatedTokens <= 128_000
+    ? "fits comfortably within a 128K-token context window (e.g., GPT-4o), as well as 200K (Claude) and 1M–2M (Gemini) windows"
+    : estimatedTokens <= 200_000
+      ? "fits within a 200K-token context window (e.g., Claude) and 1M–2M windows (e.g., Gemini), but exceeds a 128K window"
+      : estimatedTokens <= 1_000_000
+        ? "fits within a 1M-token context window (e.g., Gemini or Claude 1M), but requires selective file retrieval for 128K–200K windows"
+        : estimatedTokens <= 2_000_000
+          ? "fits within a 2M-token context window (e.g., Gemini 2M), but requires chunking or retrieval for smaller windows"
+          : "exceeds standard 1M–2M single-prompt context windows and requires selective file retrieval or repository indexing";
+  return `At roughly 10 tokens per line of code, the counted source in ${report.repoFullName} is approximately ${formattedTokens} LLM tokens (estimate based on ${formatCount(codeLines)} code lines; actual tokenizer counts vary by language and formatting). That ${fit}.`;
+}
+
 export function reportFaq(report) {
   const shortSha = report.commitSha.slice(0, 12);
   return [

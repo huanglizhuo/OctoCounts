@@ -1,5 +1,13 @@
 // Shared by the edge response and the hydrated report; use only displayed report facts.
+import { primaryLanguage } from "./report-copy.js";
+import { languageLeaderboardPath } from "./language-pages.js";
+
 export function reportJsonLd(report) {
+  const primary = primaryLanguage(report.languages, report.total?.code);
+  const languagePath = primary?.programming ? languageLeaderboardPath(primary.name) : null;
+  const parentBreadcrumb = languagePath
+    ? { "@type": "ListItem", position: 2, name: `${primary.name} repositories`, item: `https://octocounts.com${languagePath}` }
+    : { "@type": "ListItem", position: 2, name: "GitHub reports", item: "https://octocounts.com/recent" };
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -45,7 +53,7 @@ export function reportJsonLd(report) {
         "@id": `${report.canonicalUrl}#breadcrumbs`,
         itemListElement: [
           { "@type": "ListItem", position: 1, name: "OctoCounts", item: "https://octocounts.com/" },
-          { "@type": "ListItem", position: 2, name: "GitHub reports", item: "https://octocounts.com/recent" },
+          parentBreadcrumb,
           { "@type": "ListItem", position: 3, name: report.repoFullName, item: report.canonicalUrl },
         ],
       },

@@ -1,7 +1,7 @@
 import { renderExplore, explorePreloads, validateExploreList, validateExploreStats } from "../.generated/explore-ssr.js";
 import { trendingSloc, trendingReportPath, trendingIsStale, validateTrendingSnapshot } from "./trending-sloc.js";
 import { reportJsonLd } from "./report-schema.js";
-import { MIN_INDEXABLE_REPORT_FILES, MIN_RELATED_PEER_CODE_LINES, primaryLanguage, primaryLanguagePhrase, readableDate, reportCapsuleText, reportFaq, reportInsightsText, reportPageDescription, reportPageTitle, reportSourceLinks } from "./report-copy.js";
+import { MIN_INDEXABLE_REPORT_FILES, MIN_RELATED_PEER_CODE_LINES, primaryLanguage, primaryLanguagePhrase, readableDate, reportCapsuleText, reportFaq, reportHistorySummaryText, reportInsightsText, reportPageDescription, reportPageTitle, reportSourceLinks, reportTokenEstimateText } from "./report-copy.js";
 import { comparePolicies } from "./counting-policy.js";
 import { adjacentComparisons, COMPARE_REGISTRY, findCuratedComparison, relatedComparisons } from "./compare-registry.js";
 import { LANGUAGES_PATH, LANGUAGE_HUB_TITLE, languageHubModel, languageLeaderboardModel, languagePageJsonLd, languageLeaderboardPath, languageOgImageAlt } from "./language-pages.js";
@@ -31,7 +31,7 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/zh/docs/github-sloc-counter", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/zh/docs/faq", lastmod: "2026-11-25" },
   { loc: "https://octocounts.com/zh", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/", lastmod: "2026-11-24" },
+  { loc: "https://octocounts.com/", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/compare", lastmod: "2026-11-01" },
   { loc: "https://octocounts.com/diff", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/stats", lastmod: "2026-11-03" },
@@ -39,9 +39,11 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/popular", lastmod: "2026-11-03" },
   { loc: "https://octocounts.com/trending", lastmod: "2026-11-03" },
   { loc: "https://octocounts.com/hall-of-monoliths", lastmod: "2026-11-03" },
-  { loc: "https://octocounts.com/badges", lastmod: "2026-11-01" },
+  { loc: "https://octocounts.com/badges", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/extension", lastmod: "2026-11-01" },
-  { loc: "https://octocounts.com/docs", lastmod: "2026-12-08" },
+  { loc: "https://octocounts.com/docs", lastmod: "2026-12-09" },
+  { loc: "https://octocounts.com/docs/github-token-counter", lastmod: "2026-12-09" },
+  { loc: "https://octocounts.com/docs/codebase-cost-estimator", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/docs/github-sloc-counter", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/docs/api", lastmod: "2026-12-08" },
   { loc: "https://octocounts.com/docs/cli", lastmod: "2026-11-24" },
@@ -74,8 +76,8 @@ const STATIC_SITEMAP_ENTRIES = [
 // the robots.txt pointer, so it loses nothing by staying out of the sitemaps.
 // The homepage's own visible freshness line and the curated /compare/* pages
 // follow the manifest too.
-const COMPARE_CONTENT_LASTMOD = "2026-11-24";
-const REPORT_CONTENT_LASTMOD = "2026-11-24";
+const COMPARE_CONTENT_LASTMOD = "2026-12-09";
+const REPORT_CONTENT_LASTMOD = "2026-12-09";
 const LIVE_COLLECTION_PATHS = new Set(["/stats", "/recent", "/popular", "/hall-of-monoliths"]);
 
 export async function onRequest(context) {
@@ -415,7 +417,7 @@ const LEGACY_REPORT_REDIRECTS = {
   "github/huanglizhuo/octocount": "/github/huanglizhuo/OctoCounts",
 };
 
-const DOC_MARKDOWN_PAGES = new Set(["github-sloc-counter", "api", "cli", "mcp-server", "github-action", "methodology", "glossary", "faq", "octocounts-vs-cloc", "github-language-bar-alternative", "best-sloc-counter-tools", "tokei-online", "count-lines-of-code-github", "github-repository-size-checker", "octocounts-vs-tokei", "octocounts-vs-scc", "count-lines-without-cloning", "github-api-count-lines", "tokei-vs-cloc-vs-scc", "largest-codebases"]);
+const DOC_MARKDOWN_PAGES = new Set(["github-token-counter", "codebase-cost-estimator", "github-sloc-counter", "api", "cli", "mcp-server", "github-action", "methodology", "glossary", "faq", "octocounts-vs-cloc", "github-language-bar-alternative", "best-sloc-counter-tools", "tokei-online", "count-lines-of-code-github", "github-repository-size-checker", "octocounts-vs-tokei", "octocounts-vs-scc", "count-lines-without-cloning", "github-api-count-lines", "tokei-vs-cloc-vs-scc", "largest-codebases"]);
 
 async function docsMarkdownResponse(context, slug, options = {}) {
   const url = new URL(context.request.url);
@@ -717,6 +719,12 @@ Saved reports remain subject to cache cleanup and replacement. Export the JSON o
 
 ${reportInsightsText(report)}
 
+${reportHistorySummaryText(report)}
+
+## Estimated LLM token count & context window fit
+
+${reportTokenEstimateText(report)}
+
 ${table}
 
 ${reportLanguageLine(report)} Generated on ${readableDate(report.generatedAt)}. Canonical report: ${report.canonicalUrl}
@@ -847,7 +855,7 @@ async function listPageResponse(context, kind, url) {
       extraHead: explore.head,
       bodyContent: explore.html,
     }),
-    "public, s-maxage=300, stale-while-revalidate=600"
+    "public, s-maxage=3600, stale-while-revalidate=86400"
   );
 }
 
@@ -1110,7 +1118,7 @@ async function statsPageResponse(context, options = {}) {
   if (freshValid) scratch.set("stats:last-good", fresh);
   const stats = freshValid ? fresh : scratch.get("stats:last-good");
   if (!stats) return collectionUnavailableResponse(context, "/stats", STATS_TITLE, options);
-  const cacheControl = freshValid ? "public, s-maxage=300, stale-while-revalidate=600" : "public, max-age=60, stale-while-revalidate=600";
+  const cacheControl = freshValid ? "public, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=60, stale-while-revalidate=600";
   if (options.markdown) {
     return markdownResponse(statsMarkdown(stats), cacheControl, options);
   }
@@ -2467,7 +2475,7 @@ async function languagePageResponse(context, slug, options = {}) {
     if (!page) return collectionUnavailableResponse(context, path, fallbackTitle, options);
     model = languageLeaderboardModel(page, index);
   }
-  if (options.markdown) return markdownResponse(languagePageMarkdown(model), "public, s-maxage=300, stale-while-revalidate=600", options);
+  if (options.markdown) return markdownResponse(languagePageMarkdown(model), "public, s-maxage=3600, stale-while-revalidate=86400", options);
   const html = injectHeadAndNoscript(await indexPromise, {
     title: model.title,
     description: model.description,
@@ -2480,7 +2488,7 @@ async function languagePageResponse(context, slug, options = {}) {
     extraHead: `<script type="application/json" id="octocounts-language-data">${escapeScriptJson(model)}</script>`,
     bodyContent: languagePageHtml(model),
   });
-  return htmlResponse(html, "public, s-maxage=300, stale-while-revalidate=600");
+  return htmlResponse(html, "public, s-maxage=3600, stale-while-revalidate=86400");
 }
 
 async function fetchLanguagePage(context, slug, summary, leaderboardSize) {
@@ -2609,8 +2617,11 @@ ${(entry.alternates || []).map((alternate) => `    <xhtml:link rel="alternate" h
   });
 }
 
-const compareInventoryRepos = [...new Set(COMPARE_REGISTRY.flatMap(({ left, right }) =>
-  [left, right].map(({ owner, repo }) => `${owner}/${repo}`)))].join(",");
+const CORE_REPORT_INDEX_MIN_STARS = 1000;
+const compareInventoryRepoList = [...new Set(COMPARE_REGISTRY.flatMap(({ left, right }) =>
+  [left, right].map(({ owner, repo }) => `${owner}/${repo}`)))];
+const compareInventoryRepoSet = new Set(compareInventoryRepoList.map((slug) => slug.toLowerCase()));
+const compareInventoryRepos = compareInventoryRepoList.join(",");
 
 /// One bounded view of the report inventory. The API answers three shapes
 /// and this function returns one:
@@ -2850,13 +2861,13 @@ async function sitemapIndexResponse(context) {
   if (!view) return sitemapUnavailableResponse();
   // Include a child's freshest lastmod only when its underlying dates are known.
   const staticLastmod = maxLastmod(staticSitemapEntries(snapshot));
+  const coreShards = view.shards.filter((shard) => shard.tier !== "tail" && !String(shard.file || "").startsWith("sitemap-reports-tail-"));
+  const languagesLastmod = maxLastmod(coreShards.map((shard) => ({ lastmod: shard.lastmod > REPORT_CONTENT_LASTMOD ? shard.lastmod : REPORT_CONTENT_LASTMOD }))) || REPORT_CONTENT_LASTMOD;
   const children = [
     { loc: "https://octocounts.com/sitemap-static.xml", lastmod: snapshot ? staticLastmod : undefined },
     { loc: "https://octocounts.com/sitemap-compare.xml", lastmod: maxLastmod([...compareLastmods(view.entries).values()].map((lastmod) => ({ lastmod }))) },
-    // Leaderboards are live collections: no lastmod, like the other
-    // collections, rather than a date that does not track their content.
-    ...(languages && languages.languages.length ? [{ loc: "https://octocounts.com/sitemap-languages.xml" }] : []),
-    ...view.shards.map((shard) => ({
+    ...(languages && languages.languages.length ? [{ loc: "https://octocounts.com/sitemap-languages.xml", lastmod: languagesLastmod }] : []),
+    ...coreShards.map((shard) => ({
       loc: `https://octocounts.com/${shard.file}.xml`,
       lastmod: shard.lastmod > REPORT_CONTENT_LASTMOD ? shard.lastmod : REPORT_CONTENT_LASTMOD,
     })),
@@ -2904,6 +2915,7 @@ function sitemapNotFoundResponse() {
 
 async function reportsSitemapResponse(context, { tier = null, page }) {
   if (!Number.isSafeInteger(page) || page < 1) return sitemapNotFoundResponse();
+  if (tier === "tail") return sitemapNotFoundResponse();
   const params = { view: "page", page };
   // The legacy flat files carry no tier: an API that predates the split
   // answers them as before, and a tiered API answers them from the full list.
@@ -3086,11 +3098,14 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
   // first/last sample numbers render client-side and are never invented here.
   const growthSsrHtml = `<p class="growth-ssr">Play the growth animation for ${escapeHtml(report.repoFullName)} on this page — ${formatNumber(report.total.code)} code lines across ${formatNumber(languageCount(report))} languages, counted by tokei.</p>`;
   const jsonSummary = reportSummaryJson(report, relatedReports);
+  const isLowStarTail = typeof report.stars === "number"
+    && report.stars < CORE_REPORT_INDEX_MIN_STARS
+    && !compareInventoryRepoSet.has(String(report.repoFullName || "").toLowerCase());
   const html = injectHeadAndNoscript(index, {
     title: report.title,
     description: report.description,
     canonical: report.canonicalUrl,
-    robots: report.isSnapshot || report.refKind === "commit" ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1",
+    robots: report.isSnapshot || report.refKind === "commit" || isLowStarTail ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1",
     ogImage: ogImageUrl,
     ogImageAlt: report.isSnapshot ? "OctoCounts" : report.citation,
     jsonLd: reportJsonLd(report),
@@ -3146,7 +3161,8 @@ function reportReproduceMarkdown(report) {
 }
 
 function reportInsights(report) {
-  return `<section><h2>Repository size insights</h2><p>${escapeHtml(reportInsightsText(report))}</p></section>`;
+  const history = reportHistorySummaryText(report);
+  return `<section><h2>Repository size insights</h2><p>${escapeHtml(reportInsightsText(report))}</p>${history ? `<p>${escapeHtml(history)}</p>` : ""}</section><section><h2>Estimated LLM token count &amp; context window fit</h2><p>${escapeHtml(reportTokenEstimateText(report))}</p></section>`;
 }
 
 /// The report's full language count: SEO payloads list only their first

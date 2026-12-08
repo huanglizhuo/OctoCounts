@@ -717,8 +717,8 @@ fn single_badge_svg(label: &str, value: &str, color: &str) -> String {
 ///
 /// Shares its data path with the JSON endpoint at `repo_history::repo_history`
 /// via `ensure_repo_history` to read history and register the Star watch. Only the star series
-/// is rendered here; the SLOC series has no SVG badge (it lives on the
-/// interactive report-page chart only).
+/// is rendered here; the SLOC series is served separately by `chart::sloc_history_chart`
+/// and remains on the interactive report-page chart as well.
 pub async fn star_history_badge(
     State(state): State<AppState>,
     connect_info: Option<Extension<ConnectInfo<std::net::SocketAddr>>>,
