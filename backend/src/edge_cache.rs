@@ -26,6 +26,7 @@ fn request_tag(uri: &axum::http::Uri) -> Option<String> {
     // /api/jobs/*, /api/analyze, /api/seo/recent|popular|monoliths|sitemap|...).
     let tagged_path = path.starts_with("/api/reports/")
         || path.starts_with("/badge/")
+        || path.starts_with("/chart/")
         || path.starts_with("/og/")
         || matches!(
             path,
@@ -47,6 +48,11 @@ fn request_tag(uri: &axum::http::Uri) -> Option<String> {
     match p.as_slice() {
         ["api", "reports", id, ..] => Some(report_tag(id)),
         ["badge", owner, repo, ..] => Some(repo_tag("github", owner, repo)),
+        ["chart", owner, repo, ..] => Some(repo_tag(
+            "github",
+            owner,
+            repo.strip_suffix(".svg").unwrap_or(repo),
+        )),
         ["og", "github", owner, repo] => Some(repo_tag("github", owner, repo)),
         ["og", "gitlab", rest @ ..] if rest.len() >= 2 => Some(repo_tag(
             "gitlab",
@@ -259,6 +265,8 @@ mod tests {
             "/api/seo/report?repo=Count&owner=Octo&provider=github&refName=main",
             "/api/seo/report?owner=octo&provider=github&repo=count",
             "/badge/Octo/Count/branch/a%2Fb?lang=Rust",
+            "/chart/Octo/Count.svg?theme=dark",
+            "/chart/Octo/Count?metric=code",
             "/og/github/Octo/Count",
         ] {
             assert_eq!(request_tag(&path.parse().unwrap()), Some(expected.clone()));
