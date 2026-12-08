@@ -102,7 +102,7 @@ For measured examples of how these analysis options change reported counts acros
 ## Recommended Citation
 
 ```
-As of {date} (commit {sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with tokei via OctoCounts.
+As of {date} (commit {full_sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with tokei {version} via OctoCounts under {effective_counting_rules}. Saved report: {report_url_with_reportId}. Archived evidence: {exported_report_json}.
 ```
 
 Every cached report page includes its own generated citation text. For stable counts, prefer the saved report link with reportId and keep an exported copy. Canonical repository URLs follow cached public reports, for example `https://octocounts.com/github/torvalds/linux`.

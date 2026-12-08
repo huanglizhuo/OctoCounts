@@ -197,8 +197,17 @@ fn spawn_indexnow_core_task(store: Store, indexnow: Option<IndexNowService>) {
         loop {
             let ran = store
                 .run_if_due("indexnow-core", Duration::from_secs(86_400), || async {
-                    let count = indexnow.submit_core_urls().await?;
-                    tracing::info!(count, "IndexNow core sitemap pass queued URLs");
+                    let submission = indexnow.prepare_core_urls(BUILD).await?;
+                    let fingerprint = submission.fingerprint.clone();
+                    let task = format!("indexnow-core:{fingerprint}");
+                    let submitted = store.run_once(&task, || async {
+                        let count = submission.submit(&indexnow).await?;
+                        tracing::info!(count, %fingerprint, "IndexNow core sitemap change submitted");
+                        Ok(())
+                    }).await?;
+                    if !submitted {
+                        tracing::debug!(%fingerprint, "IndexNow core sitemaps unchanged; submission skipped");
+                    }
                     Ok(())
                 })
                 .await;
@@ -297,6 +306,8 @@ fn build_router(state: AppState) -> Router {
         .route("/api/auth/github/token", post(oauth::github_auth_token))
         .route("/og/github/{owner}/{repo}", get(og::github))
         .route("/og/compare", get(og::compare))
+        .route("/og/language/{slug}", get(og::language))
+        .route("/og/trending", get(og::trending))
         .route("/og/gitlab/{*path}", get(og::gitlab))
         .route("/badge/{owner}/{repo}", get(badge::badge_default))
         .route(
@@ -508,6 +519,8 @@ mod tests {
     };
     use sqlx::postgres::PgPoolOptions;
     use tower::ServiceExt;
+
+    use crate::models::RepositoryProvider;
 
     use super::*;
 
@@ -1066,6 +1079,24 @@ mod tests {
             let other = body_bytes_of(get(&format!("/og/compare?{query}")).await).await;
             assert_eq!(other, default, "{query}");
         }
+
+        store
+            .follow_repo_rename(
+                RepositoryProvider::GitHub,
+                "rusty-0",
+                "count",
+                "rusty-renamed",
+                "count",
+            )
+            .await
+            .unwrap();
+        let renamed = body_bytes_of(get("/og/github/rusty-renamed/count").await).await;
+        let old_slug = body_bytes_of(get("/og/github/rusty-0/count").await).await;
+        assert_eq!(
+            old_slug, renamed,
+            "the old OG URL renders the renamed repository"
+        );
+        assert_ne!(old_slug, default);
 
         pool.close().await;
         let pool = PgPoolOptions::new()

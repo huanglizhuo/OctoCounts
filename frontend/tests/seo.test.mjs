@@ -5,7 +5,7 @@ import test from "node:test";
 import { transform } from "esbuild";
 
 import { onRequest, __resetCompareExistenceCacheForTests } from "../functions/[[path]].js";
-import { COMPARE_REGISTRY } from "../functions/compare-registry.js";
+import { adjacentComparisons, COMPARE_REGISTRY } from "../functions/compare-registry.js";
 import { comparePolicies } from "../functions/counting-policy.js";
 
 const ROOT = new URL("../", import.meta.url);
@@ -121,6 +121,24 @@ test("legacy launch-kit URLs permanently redirect to the extension guide", async
   const launchKit = await readFile(new URL("../../docs/launch-kit.html", import.meta.url), "utf8");
   assert.match(launchKit, /Chrome Web Store/);
 });
+test("www redirects to the apex and preview hosts cannot be indexed", async () => {
+  const www = requestContext("/recent?page=2&source=test");
+  www.request = new Request("https://www.octocounts.com/recent?page=2&source=test");
+  const redirect = await onRequest(www);
+  assert.equal(redirect.status, 308);
+  assert.equal(redirect.headers.get("location"), "https://octocounts.com/recent?page=2&source=test");
+
+  for (const hostname of ["project.pages.dev", "preview.example.com"]) {
+    const preview = requestContext("/privacy");
+    preview.request = new Request(`https://${hostname}/privacy`);
+    const response = await onRequest(preview);
+    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
+  }
+  const local = requestContext("/privacy");
+  local.request = new Request("http://localhost:8788/privacy");
+  assert.equal((await onRequest(local)).headers.get("x-robots-tag"), null);
+});
+
 test("trailing-slash URLs permanently redirect to the slash-free canonical", async () => {
   for (const [pathname, expected] of [
     ["/github/huanglizhuo/OctoCounts/", "https://octocounts.com/github/huanglizhuo/OctoCounts"],
@@ -198,7 +216,7 @@ test("homepage schema describes the web app and extension separately", async () 
   assert.equal(extension.operatingSystem, "Any");
   assert.match(extension.browserRequirements, /Chrome, Edge, or Firefox/);
   assert.equal(extension.downloadUrl.length, 3);
-  assert.equal(extension.screenshot, "https://octocounts.com/octocounts-light-card-480.webp");
+  assert.equal(extension.screenshot, "https://octocounts.com/octocounts-light-card.webp");
   for (const key of ["softwareVersion", "downloadUrl", "screenshot", "datePublished"]) assert.equal(app[key], undefined, key);
   assert.equal(app.offers.price, "0");
   assert.equal(website.potentialAction, undefined, "repository analysis is not site search");
@@ -332,6 +350,10 @@ test("static and Pages Function responses apply production security headers", as
     repositories: [],
   }));
 
+  for (const path of ["/docs", "/research", "/about", "/contact", "/privacy"]) {
+    assert.ok(headers.includes(`${path}\n  Cache-Control: public, max-age=3600`), `${path} needs its own cache rule`);
+  }
+  assert.ok(headers.includes("/zh/llms.txt\n  Content-Type: text/plain; charset=utf-8\n  Cache-Control: public, max-age=3600"));
   for (const value of [
     "/fonts/*\n  Cache-Control: public, max-age=31536000, immutable",
     "/octocounts-*.webp\n  Cache-Control: public, max-age=86400, stale-while-revalidate=86400",
@@ -544,7 +566,8 @@ test("trending HTML, markdown and RSS share validated SLOC and report dates", as
         assert.match(body, /24,800 SLOC; counted 2026-10-27/);
         assert.match(body, /0 SLOC; counted 2026-10-26/);
       }
-      assert.ok(body.includes(`/github/octo/repo-0?reportId=${"a".repeat(64)}`));
+      assert.ok(body.includes("/github/octo/repo-0"));
+      assert.doesNotMatch(body, /[?&]reportId=/);
       assert.equal((body.match(path === "/trending" ? /class="trending-missing"/g : /SLOC: no count available/g) ?? []).length, 3);
       assert.doesNotMatch(body, /-1 SLOC|42 SLOC|counted invalid/);
       assert.ok(body.indexOf("octo/repo-0") < body.indexOf("octo/repo-1"));
@@ -612,7 +635,7 @@ test("generated sitemap gives Trending and reports only truthful lastmod values"
     assert.doesNotMatch(staticXml, /<changefreq>|<priority>/);
 
     const reportsXml = await (await onRequest(await renderedContext("/sitemap-reports-1.xml", snapshot))).text();
-    assert.match(reportsXml, /<loc>https:\/\/octocounts\.com\/github\/octo\/repo<\/loc>\s*<lastmod>2026-11-24<\/lastmod>/);
+    assert.match(reportsXml, /<loc>https:\/\/octocounts\.com\/github\/octo\/repo<\/loc>\s*<lastmod>2026-07-14<\/lastmod>/);
     assert.doesNotMatch(reportsXml, /<changefreq>|<priority>/);
   } finally {
     globalThis.fetch = originalFetch;
@@ -760,7 +783,7 @@ test("sitemap index lists the child sitemaps and keeps text assets out of every 
         date: "2026-07-15",
         repositories: [],
       }))).text();
-      assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/, path);
+      assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9"(?: xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml")?>/, path);
       // text/plain assets never belong in an XML sitemap (FIX-2).
       assert.doesNotMatch(xml, /llms\.txt|llms-full\.txt/, path);
     }
@@ -1744,6 +1767,10 @@ test("report SSR links similar repository reports when the related API answers",
   // Missing top language and HTML-significant characters are handled safely.
   assert.ok(html.includes("octo-org/odd &amp; &lt;named&gt;</a> — mixed, 12,000 code lines"));
   assert.doesNotMatch(html, /odd & <named>/);
+  const summary = JSON.parse(html.match(/<script type="application\/json" id="octocounts-report-summary">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(summary.relatedReports.length, 2);
+  assert.equal(summary.relatedReports[0].publicPath, "/github/tokio-rs/axum");
+  assert.ok(html.includes('href="/languages/rust"'));
 });
 
 test("report SSR omits the similar section when the related API fails or misbehaves", async () => {
@@ -1856,7 +1883,7 @@ test("embed routes are frameable by any site, noindexed, and link to the report"
   assert.match(response.headers.get("content-security-policy"), /frame-ancestors \*/);
   const html = await response.text();
   assert.match(html, /<meta name="robots" content="noindex,nofollow" \/>/);
-  assert.ok(html.includes('<link rel="canonical" href="https://octocounts.com/github/octo-org/octo-repo" />'));
+  assert.ok(html.includes('<link rel="canonical" href="https://octocounts.com/embed/github/octo-org/octo-repo" />'));
 
   // GitLab support was removed: a /embed/gitlab/ path is no longer a function
   // route and falls through to static asset handling (404 in production).
@@ -2090,7 +2117,7 @@ test("docs dateModified and sitemap lastmod follow the per-page content manifest
   }
   for (const [loc, lastmod] of manifestSitemapPages) {
     if (/\/(trending|stats|recent|popular|hall-of-monoliths)$/.test(loc)) continue; // dynamic dates are injected or omitted
-    const block = staticXml.match(new RegExp(`<url>\\s*<loc>${loc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<\\/loc>\\s*<lastmod>([^<]+)<\\/lastmod>`));
+    const block = staticXml.match(new RegExp(`<url>\\s*<loc>${loc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}<\\/loc>(?:\\s*<xhtml:link[^>]*>)*\\s*<lastmod>([^<]+)<\\/lastmod>`));
     assert.ok(block, `${loc} present in generated static sitemap`);
     assert.equal(block[1], lastmod, `${loc} generated sitemap lastmod matches manifest`);
   }
@@ -2338,6 +2365,23 @@ test("tree URLs consolidate only when the root serves the same saved report and 
   }
 });
 
+test("commit and tree views carry distinct ref metadata and commits stay noindex", async () => {
+  const restore = stubReportAndRelatedFetch({ reports: [] });
+  try {
+    const commit = await onRequest(await renderedContext("/github/octo-org/octo-repo/commit/abcdef123456"));
+    assert.equal(commit.status, 200);
+    const commitHtml = await commit.text();
+    assert.match(commitHtml, /<meta name="robots" content="noindex,follow"/);
+    assert.match(commitHtml, /<title>octo-org\/octo-repo @ abcdef123456: 15,000 lines of code/);
+    assert.match(commitHtml, /<meta name="description" content="octo-org\/octo-repo @ abcdef123456 has 15,000 lines of code/);
+
+    const tree = await onRequest(await renderedContext("/github/octo-org/octo-repo/tree/main"));
+    const treeHtml = await tree.text();
+    assert.match(treeHtml, /<title>octo-org\/octo-repo @ main: 15,000 lines of code/);
+    assert.match(treeHtml, /<meta name="description" content="octo-org\/octo-repo @ main has 15,000 lines of code/);
+  } finally { restore(); }
+});
+
 test("a commit URL never publishes another commit's report", async () => {
   const restore = stubReportAndRelatedFetch({ reports: [] });
   try {
@@ -2454,7 +2498,7 @@ test("canonical reports serve indexable HTML to AI, search and training crawlers
       const response = await onRequest(withUserAgent(await renderedContext("/github/octo-org/octo-repo"), ua));
       assert.match(response.headers.get("content-type") ?? "", /^text\/html/, ua);
       assert.equal(response.headers.get("x-robots-tag"), null, ua);
-      assert.equal(response.headers.get("vary"), null, ua);
+      assert.equal(response.headers.get("vary"), "Accept", ua);
       assert.match(await response.text(), /content="index,follow/);
     }
     // Cloaking guard: search engine crawlers and training crawlers must see
@@ -2470,7 +2514,7 @@ test("canonical reports serve indexable HTML to AI, search and training crawlers
       const response = await onRequest(withUserAgent(await renderedContext("/github/octo-org/octo-repo"), ua));
       assert.match(response.headers.get("content-type") ?? "", /^text\/html/, ua);
       assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600", ua);
-      assert.equal(response.headers.get("vary"), null, ua);
+      assert.equal(response.headers.get("vary"), "Accept", ua);
     }
     // Explicit markdown URLs have their own cache key, so they keep the shared
     // cache headers even when a retrieval bot asks for them.
@@ -2478,7 +2522,7 @@ test("canonical reports serve indexable HTML to AI, search and training crawlers
     assert.match(explicit.headers.get("content-type") ?? "", /^text\/markdown/);
     assert.equal(explicit.headers.get("x-robots-tag"), "noindex, follow");
     assert.equal(explicit.headers.get("cache-control"), "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600");
-    assert.equal(explicit.headers.get("vary"), null);
+    assert.equal(explicit.headers.get("vary"), "Accept");
   } finally {
     restore();
   }
@@ -2508,7 +2552,7 @@ test("curated comparison markdown mirrors the SSR comparison", async () => {
     const bot = await onRequest(withUserAgent(await renderedContext("/compare/react-vs-vue"), "PerplexityBot/1.0"));
     assert.match(bot.headers.get("content-type") ?? "", /^text\/html/);
     assert.equal(bot.headers.get("x-robots-tag"), null);
-    assert.equal(bot.headers.get("vary"), null);
+    assert.equal(bot.headers.get("vary"), "Accept");
   } finally {
     restore();
   }
@@ -2560,7 +2604,7 @@ test("trending and stats serve markdown twins on request but keep HTML for retri
   const bot = await onRequest(withUserAgent(await renderedContext("/trending", snapshot), "PerplexityBot/1.0"));
   assert.match(bot.headers.get("content-type") ?? "", /^text\/html/);
   assert.equal(bot.headers.get("x-robots-tag"), null);
-  assert.equal(bot.headers.get("vary"), null);
+  assert.equal(bot.headers.get("vary"), "Accept");
 
   // Ordinary browsers (and Googlebot, deliberately) keep HTML.
   const browser = await onRequest(await renderedContext("/trending", snapshot));
@@ -2587,7 +2631,7 @@ test("trending and stats serve markdown twins on request but keep HTML for retri
     assert.match(response.headers.get("content-type") ?? "", /^text\/markdown/);
     assert.equal(response.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600");
     const md = await response.text();
-    assert.match(md, /^# OctoCounts public growth stats\n/);
+    assert.match(md, /^# Public growth stats \| OctoCounts\n/);
     assert.match(md, /## Where analyses come from\n\n- Web app: 2,000 reports/);
     assert.match(md, /## Language coverage\n\n- Rust: 5,000,000 code lines across 300 reports/);
     assert.ok(md.includes("1. [torvalds/linux](https://octocounts.com/github/torvalds/linux) — 30,000,000 code lines (40,000,000 total lines)"));
@@ -2717,6 +2761,7 @@ test("compare registry targets stay well-formed and yugabyte keeps its real repo
   for (const entry of COMPARE_REGISTRY) {
     assert.match(entry.slug, /^[a-z0-9-]+$/, entry.slug);
     assert.ok(!slugs.has(entry.slug), `duplicate slug ${entry.slug}`);
+    assert.ok(adjacentComparisons(entry.slug).length >= 4, `${entry.slug} needs topical adjacent comparisons`);
     slugs.add(entry.slug);
     for (const side of [entry.left, entry.right]) {
       assert.match(`${side.owner}/${side.repo}`, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, `${entry.slug} target`);
@@ -2734,18 +2779,18 @@ test("llms.txt stays an index and llms-full.txt carries the generated comparison
   const llms = await readFile(new URL("public/llms.txt", ROOT), "utf8");
   const full = await readFile(new URL("public/llms-full.txt", ROOT), "utf8");
   assert.match(llms, /^Markdown Versions: .+\.md/m);
-  assert.match(llms, /^- Glossary: https:\/\/octocounts\.com\/docs\/glossary$/m);
-  assert.match(llms, /^- All guides \(docs hub\): https:\/\/octocounts\.com\/docs$/m);
+  assert.match(llms, /^- \[Glossary\]\(https:\/\/octocounts\.com\/docs\/glossary\): /m);
+  assert.match(llms, /^- \[All guides\]\(https:\/\/octocounts\.com\/docs\): /m);
   assert.doesNotMatch(llms, /BEGIN COMPARE PAGES/);
   assert.ok(full.length > llms.length, "the full context is a superset, not a shorter file");
   const generated = full.match(/<!-- BEGIN COMPARE PAGES[\s\S]*?END COMPARE PAGES -->/);
   assert.ok(generated, "generated compare block exists");
-  for (const entry of COMPARE_REGISTRY) assert.ok(generated[0].includes(`https://octocounts.com/compare/${entry.slug}\n`), entry.slug);
+  for (const entry of COMPARE_REGISTRY) assert.ok(generated[0].includes(`https://octocounts.com/compare/${entry.slug})`), entry.slug);
   // Every guide in the sitemap is listed in both files.
   const edge = await readFile(new URL("functions/[[path]].js", ROOT), "utf8");
   for (const [, loc] of edge.matchAll(/\{ loc: "(https:\/\/octocounts\.com\/docs(?:\/[^"]*)?)", lastmod/g)) {
-    assert.ok(llms.includes(`${loc}\n`), `llms.txt lists ${loc}`);
-    assert.ok(full.includes(`${loc}\n`), `llms-full.txt lists ${loc}`);
+    assert.ok(llms.includes(`${loc})`), `llms.txt lists ${loc}`);
+    assert.ok(full.includes(`${loc})`), `llms-full.txt lists ${loc}`);
   }
 });
 
@@ -2830,13 +2875,13 @@ test("sitemap includes the extension landing page", async () => {
   }
 });
 
-test("growth replay page serves the SPA shell canonicalized to the full report", async () => {
+test("growth replay page uses a self canonical and links the full report", async () => {
   const response = await onRequest(await renderedContext("/growth/facebook/react"));
   assert.equal(response.status, 200);
   assert.match(response.headers.get("cache-control"), /^public, max-age=60/);
   const html = await response.text();
   assert.ok(html.includes("<title>facebook/react code growth replay | OctoCounts</title>"));
-  assert.ok(html.includes('<link rel="canonical" href="https://octocounts.com/github/facebook/react" />'));
+  assert.ok(html.includes('<link rel="canonical" href="https://octocounts.com/growth/facebook/react" />'));
   assert.ok(html.includes('<meta name="robots" content="noindex,follow" />'));
   assert.ok(html.includes("<h1>facebook/react — code growth</h1>"));
   assert.ok(html.includes('href="https://octocounts.com/github/facebook/react"'));
@@ -2916,6 +2961,8 @@ test("fixed report HTML and markdown read the saved ID, including small filtered
   const response = await onRequest(await renderedContext(path));
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "private, no-store");
+  const expectedMarkdownUrl = `https://octocounts.com${path.split("?")[0]}?reportId=saved-filtered&analysis=${encodeURIComponent(JSON.stringify(options))}&format=md`;
+  assert.equal(response.headers.get("link"), `<${expectedMarkdownUrl}>; rel="alternate"; type="text/markdown"`);
   const html = await response.text();
   assert.match(html, /<meta name="robots" content="noindex,follow"/);
   assert.doesNotMatch(html, /api\.test\/og\/github/);
@@ -2970,7 +3017,7 @@ test("nginx routes Chinese pages and explicit Markdown without falling back to t
   assert.ok(nginx.includes('location = /zh { rewrite ^ /home-zh.html break; }'));
   assert.ok(nginx.includes('add_header X-Robots-Tag "noindex, nofollow" always;'));
   assert.ok(nginx.includes('text/markdown md;'));
-  for (const slug of ["github-sloc-counter", "methodology", "faq"]) {
+  for (const slug of ["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools"]) {
     assert.ok(nginx.includes(`location = /zh/docs/${slug} {`));
     assert.ok(nginx.includes(`try_files /zh/docs/${slug}.html =404;`));
     assert.ok(nginx.includes(`if ($arg_format = md) { rewrite ^ /zh/docs/${slug}.md last; }`));
@@ -2980,7 +3027,7 @@ test("nginx routes Chinese pages and explicit Markdown without falling back to t
 
 test("localized pages have self canonicals and reciprocal, complete language alternates", async () => {
   const manifest = JSON.parse(await readFile(new URL("content/content-manifest.json", ROOT), "utf8"));
-  for (const slug of ["", "docs/github-sloc-counter", "docs/methodology", "docs/faq"]) {
+  for (const slug of ["", "docs/github-sloc-counter", "docs/methodology", "docs/faq", "docs/cli", "docs/mcp-server", "docs/github-action", "docs/best-sloc-counter-tools"]) {
     const enUrl = `https://octocounts.com/${slug}`;
     const zhUrl = `https://octocounts.com/zh${slug ? `/${slug}` : ""}`;
     for (const locale of ["en", "zh"]) {
@@ -3008,7 +3055,7 @@ test("localized pages have self canonicals and reciprocal, complete language alt
           assert.equal(article.inLanguage, "zh-Hans");
           assert.equal(article.dateModified, manifest.pages[url]);
           const md = await readFile(new URL(file.replace(/\.html$/, ".md"), ROOT), "utf8");
-          for (const entry of faq.mainEntity) assert.ok(md.includes(entry.acceptedAnswer.text));
+          for (const entry of faq.mainEntity) assert.ok(md.includes(entry.acceptedAnswer.text), `${slug}: ${entry.name}`);
         }
       }
     }
@@ -3039,7 +3086,7 @@ test("Chinese redirects preserve unrelated queries and missing pages do not serv
 });
 
 test("Chinese guides serve HTML to all bots and explicit Markdown twins with noindex", async () => {
-  for (const slug of ["github-sloc-counter", "methodology", "faq"]) {
+  for (const slug of ["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools"]) {
     const path = `/zh/docs/${slug}`;
     for (const ua of [undefined, "Googlebot", "OAI-SearchBot", "ClaudeBot"]) {
       const response = await onRequest(docsAssetContext(path, ua));
@@ -3054,8 +3101,10 @@ test("Chinese guides serve HTML to all bots and explicit Markdown twins with noi
       assert.match(response.headers.get("x-robots-tag"), /noindex/);
       const md = await response.text();
       assert.ok(md.includes(`规范页面：https://octocounts.com${path}`));
-      assert.match(md, /countingPolicy/);
-      assert.match(md, /reportId/);
+      if (["github-sloc-counter", "methodology", "faq"].includes(slug)) {
+        assert.match(md, /countingPolicy/);
+        assert.match(md, /reportId/);
+      }
     }
   }
 });
@@ -3449,7 +3498,7 @@ test("data and prose formats stay consistent between the edge and backend", asyn
 test("the docs hub is a real page that every guide breadcrumb resolves to", async () => {
   const hub = await readFile(new URL("public/docs.html", ROOT), "utf8");
   const manifest = JSON.parse(await readFile(new URL("content/content-manifest.json", ROOT), "utf8"));
-  assert.equal(manifest.pages["https://octocounts.com/docs"], "2026-11-24");
+  assert.equal(manifest.pages["https://octocounts.com/docs"], "2026-12-08");
   assert.match(hub, /<link rel="canonical" href="https:\/\/octocounts\.com\/docs" \/>/);
   const { readdir } = await import("node:fs/promises");
   const slugs = (await readdir(new URL("public/docs/", ROOT))).filter((name) => name.endsWith(".html")).map((name) => name.slice(0, -5));

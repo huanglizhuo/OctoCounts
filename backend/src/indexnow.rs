@@ -133,26 +133,25 @@ impl IndexNowService {
         format!("https://{}", self.config.host)
     }
 
-    /// Queues every URL of the site's core sitemaps: the static pages, the
-    /// curated comparisons and the language leaderboards.
-    ///
-    /// A finished report already announces itself through `submit_report`,
-    /// but these three groups change only with a deploy, and nothing told
-    /// IndexNow about a deploy: the runbook asked for a manual `--core` run
-    /// after each release. The list is read from the site's own sitemaps so
-    /// the edge remains the single place that decides what is indexable. A
-    /// sitemap that cannot be read fails the pass, which is then retried on
-    /// the next loop instead of being recorded as done.
-    pub async fn submit_core_urls(&self) -> anyhow::Result<usize> {
+    /// Reads the core sitemaps and pins their contents to this build. The
+    /// caller can persist the fingerprint before deciding whether to submit.
+    pub async fn prepare_core_urls(&self, build: &str) -> anyhow::Result<CoreSitemapSubmission> {
         let client = Client::builder().timeout(self.config.timeout).build()?;
         let base = self.site_base();
-        self.submit_sitemaps(&client, &base).await
+        self.prepare_sitemaps(&client, &base, build).await
     }
 
-    /// `submit_core_urls` with the HTTP client and site base supplied, so it
+    /// `prepare_core_urls` with the HTTP client and site base supplied, so it
     /// can be exercised against a local server.
-    pub async fn submit_sitemaps(&self, client: &Client, site_base: &str) -> anyhow::Result<usize> {
-        let mut submitted = 0usize;
+    pub async fn prepare_sitemaps(
+        &self,
+        client: &Client,
+        site_base: &str,
+        build: &str,
+    ) -> anyhow::Result<CoreSitemapSubmission> {
+        let mut bodies = Vec::with_capacity(CORE_SITEMAPS.len());
+        let mut urls = Vec::new();
+        let mut discovered = 0usize;
         for path in CORE_SITEMAPS {
             let response = client.get(format!("{site_base}{path}")).send().await?;
             let status = response.status();
@@ -164,14 +163,73 @@ impl IndexNowService {
                 anyhow::bail!("sitemap {path} is larger than {MAX_CORE_SITEMAP_BYTES} bytes");
             }
             for loc in sitemap_locs(&body) {
-                // `submit` drops anything that is not a canonical URL on the
-                // configured host, so a foreign or variant URL in a sitemap
-                // never reaches IndexNow.
-                self.submit(loc);
-                submitted += 1;
+                discovered += 1;
+                if is_eligible_url(&self.config, &loc) {
+                    urls.push(loc);
+                } else {
+                    tracing::warn!(url = %loc, "skipping non-canonical IndexNow URL");
+                }
             }
+            bodies.push(body);
         }
-        Ok(submitted)
+        Ok(CoreSitemapSubmission::new(build, bodies, urls, discovered))
+    }
+
+    #[cfg(test)]
+    /// Test entry point with the HTTP client and site base supplied.
+    pub async fn submit_sitemaps(&self, client: &Client, site_base: &str) -> anyhow::Result<usize> {
+        self.prepare_sitemaps(client, site_base, "")
+            .await?
+            .submit(self)
+            .await
+    }
+}
+
+pub struct CoreSitemapSubmission {
+    pub fingerprint: String,
+    urls: Vec<String>,
+    discovered: usize,
+}
+
+impl CoreSitemapSubmission {
+    fn new(build: &str, bodies: Vec<String>, urls: Vec<String>, discovered: usize) -> Self {
+        use sha2::{Digest, Sha256};
+
+        let mut hash = Sha256::new();
+        hash.update((build.len() as u64).to_be_bytes());
+        hash.update(build.as_bytes());
+        for body in bodies {
+            hash.update((body.len() as u64).to_be_bytes());
+            hash.update(body.as_bytes());
+        }
+        let fingerprint: String = hash
+            .finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        Self {
+            fingerprint: format!("{build}:{fingerprint}"),
+            urls,
+            discovered,
+        }
+    }
+
+    /// Submits every batch and returns only after IndexNow has accepted them.
+    /// A failed batch is not recorded by the caller and is retried next time.
+    pub async fn submit(&self, service: &IndexNowService) -> anyhow::Result<usize> {
+        if service.config.dry_run {
+            tracing::info!(fingerprint = %self.fingerprint, count = self.urls.len(), "IndexNow dry-run: would submit core sitemaps");
+            return Ok(self.discovered);
+        }
+        for batch in self.urls.chunks(service.config.batch_size) {
+            post_batch(
+                &Client::builder().timeout(service.config.timeout).build()?,
+                &service.config,
+                batch,
+            )
+            .await?;
+        }
+        Ok(self.discovered)
     }
 }
 
@@ -649,7 +707,21 @@ mod tests {
         assert_eq!(service.site_base(), "https://octocounts.com");
 
         let client = Client::new();
-        let count = service.submit_sitemaps(&client, &site).await.unwrap();
+        let submission = service
+            .prepare_sitemaps(&client, &site, "build-a")
+            .await
+            .unwrap();
+        let same = service
+            .prepare_sitemaps(&client, &site, "build-a")
+            .await
+            .unwrap();
+        let next_build = service
+            .prepare_sitemaps(&client, &site, "build-b")
+            .await
+            .unwrap();
+        assert_eq!(submission.fingerprint, same.fingerprint);
+        assert_ne!(submission.fingerprint, next_build.fingerprint);
+        let count = submission.submit(&service).await.unwrap();
 
         // Seven URLs were read; IndexNow receives the five canonical ones.
         assert_eq!(count, 7);

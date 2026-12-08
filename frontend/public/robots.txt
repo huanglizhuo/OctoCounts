@@ -42,12 +42,21 @@ Allow: /
 User-agent: PerplexityBot
 Allow: /
 
+User-agent: Perplexity-User
+Allow: /
+
 # Google-Extended controls Gemini grounding/training, not Google Search.
 # Crawl access below does not override the default ai-train=no content signal.
 User-agent: Google-Extended
 Allow: /
 
 User-agent: Applebot
+Allow: /
+
+# Applebot-Extended is a content-use control rather than a separate search
+# crawler. Crawl access stays open; the default ai-train=no signal applies.
+User-agent: Applebot-Extended
+Content-Signal: search=yes,ai-input=yes,ai-train=no
 Allow: /
 
 User-agent: CCBot

@@ -3,7 +3,7 @@
 Canonical URL: https://octocounts.com/
 Short context: https://octocounts.com/llms.txt
 Source code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-11-25
+Last-Updated: 2026-12-08
 
 ## What OctoCounts Does
 
@@ -13,9 +13,9 @@ OctoCounts is useful when a developer wants to know whether a public repository 
 
 The browser extension is available from the Chrome Web Store, Microsoft Edge Add-ons, and Firefox Add-ons:
 
-- Chrome: https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj
-- Edge: https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim
-- Firefox: https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/
+- [Chrome Web Store](https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj): install the Chrome extension
+- [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim): install the Edge extension
+- [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/): install the Firefox extension
 
 ## How OctoCounts Counts
 
@@ -90,43 +90,43 @@ For private repositories, run tokei locally.
 
 ## Public Web Pages
 
-- Home: https://octocounts.com/
-- Recent reports: https://octocounts.com/recent
-- Popular reports (most-starred public GitHub repositories, ranked by GitHub stars at each repository's last analysis): https://octocounts.com/popular
-- Daily GitHub Trending reports: https://octocounts.com/trending
-- Hall of Monoliths (repositories whose largest language is a data format, and near-identical copies, are left out): https://octocounts.com/hall-of-monoliths
-- Language leaderboards (the largest public GitHub repositories grouped by primary programming language; a language needs ten repositories to have a page, a page lists up to 50): https://octocounts.com/languages
-- Public growth stats: https://octocounts.com/stats
-- Compare hub and interactive tool (compare two repositories, forks, branches, tags, or commits): https://octocounts.com/compare
-- Diff two refs of one repository: https://octocounts.com/diff
-- README badge builder: https://octocounts.com/badges
-- CLI guide (count a public GitHub repository from a terminal with npx octocounts): https://octocounts.com/docs/cli
-- GitHub Action guide (comment a pull request's SLOC change between base and head): https://octocounts.com/docs/github-action
-- MCP server guide (SLOC tools for AI coding assistants): https://octocounts.com/docs/mcp-server
-- Browser extension landing page: https://octocounts.com/extension
-- Curated comparisons (server-rendered "X vs Y" SLOC pages, e.g. React vs Vue): https://octocounts.com/compare/react-vs-vue
-- All guides (docs hub): https://octocounts.com/docs
-- Methodology: https://octocounts.com/docs/methodology
-- SLOC guide: https://octocounts.com/docs/github-sloc-counter
-- Glossary: https://octocounts.com/docs/glossary
-- API docs: https://octocounts.com/docs/api
-- FAQ: https://octocounts.com/docs/faq
-- Tool comparison: https://octocounts.com/docs/octocounts-vs-cloc
-- OctoCounts vs tokei: https://octocounts.com/docs/octocounts-vs-tokei
-- OctoCounts vs scc: https://octocounts.com/docs/octocounts-vs-scc
-- GitHub repository size checker (check a repository before cloning it): https://octocounts.com/docs/github-repository-size-checker
-- tokei online (run tokei on GitHub repos without installing): https://octocounts.com/docs/tokei-online
-- How to count lines of code in a GitHub repository: https://octocounts.com/docs/count-lines-of-code-github
-- Count lines of code without cloning: https://octocounts.com/docs/count-lines-without-cloning
-- Can the GitHub API count lines of code?: https://octocounts.com/docs/github-api-count-lines
-- tokei vs cloc vs scc (three open-source counters compared): https://octocounts.com/docs/tokei-vs-cloc-vs-scc
-- Largest codebases by lines of code: https://octocounts.com/docs/largest-codebases
+- [Home](https://octocounts.com/): count lines of code in a public GitHub repository
+- [Recent reports](https://octocounts.com/recent): recently analyzed public repositories
+- [Popular reports](https://octocounts.com/popular): most-starred repositories, ranked by GitHub stars at each repository's last analysis
+- [Daily GitHub Trending reports](https://octocounts.com/trending): daily trending repositories and their SLOC reports
+- [Hall of Monoliths](https://octocounts.com/hall-of-monoliths): largest measured repositories, excluding data-only repositories and near-identical copies
+- [Language leaderboards](https://octocounts.com/languages): largest public repositories by primary programming language; each language needs ten repositories and lists up to 50
+- [Public growth stats](https://octocounts.com/stats): aggregate public report activity
+- [Compare hub and interactive tool](https://octocounts.com/compare): compare repositories, forks, branches, tags, or commits
+- [Diff two refs](https://octocounts.com/diff): compare two refs of one repository
+- [README badge builder](https://octocounts.com/badges): generate live repository badges
+- [CLI guide](https://octocounts.com/docs/cli): count a public GitHub repository from a terminal with npx octocounts
+- [GitHub Action guide](https://octocounts.com/docs/github-action): comment a pull request's SLOC change between base and head
+- [MCP server guide](https://octocounts.com/docs/mcp-server): SLOC tools for AI coding assistants
+- [Browser extension](https://octocounts.com/extension): Chrome, Edge, and Firefox extension landing page
+- [Curated comparison example](https://octocounts.com/compare/react-vs-vue): React and Vue server-rendered SLOC comparison
+- [All guides](https://octocounts.com/docs): OctoCounts documentation hub
+- [Methodology](https://octocounts.com/docs/methodology): counting rules and measurement process
+- [SLOC guide](https://octocounts.com/docs/github-sloc-counter): GitHub SLOC counter guide
+- [Glossary](https://octocounts.com/docs/glossary): SLOC and code metrics definitions
+- [API docs](https://octocounts.com/docs/api): public API reference
+- [FAQ](https://octocounts.com/docs/faq): frequently asked questions
+- [OctoCounts vs cloc](https://octocounts.com/docs/octocounts-vs-cloc): tool comparison
+- [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei): web counter and local engine compared
+- [OctoCounts vs scc](https://octocounts.com/docs/octocounts-vs-scc): counting tools compared
+- [GitHub repository size checker](https://octocounts.com/docs/github-repository-size-checker): check a repository before cloning it
+- [tokei online](https://octocounts.com/docs/tokei-online): run tokei on GitHub repositories without installing it
+- [Count lines of code in a GitHub repository](https://octocounts.com/docs/count-lines-of-code-github): step-by-step guide
+- [Count lines of code without cloning](https://octocounts.com/docs/count-lines-without-cloning): archive-based counting guide
+- [Can the GitHub API count lines of code?](https://octocounts.com/docs/github-api-count-lines): API capabilities and limitations
+- [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc): three open-source counters compared
+- [Largest codebases by lines of code](https://octocounts.com/docs/largest-codebases): dated measurements for eight large repositories
   [November 2026 code counts for eight repositories](https://octocounts.com/docs/largest-codebases#november-2026). Each row links to the archived report with the full commit SHA and counting rules. The [October table](https://octocounts.com/docs/largest-codebases#october-2026) records an earlier measurement.
-- GitHub language bar alternative: https://octocounts.com/docs/github-language-bar-alternative
-- Best SLOC counter tools compared: https://octocounts.com/docs/best-sloc-counter-tools
-- Research (ten repositories, five configurations, archived full reports; separate historical pilot): https://octocounts.com/research
-- About: https://octocounts.com/about
-- Sitemap: https://octocounts.com/sitemap.xml
+- [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative): repository language statistics
+- [Best SLOC counter tools](https://octocounts.com/docs/best-sloc-counter-tools): SLOC counters compared
+- [Research](https://octocounts.com/research): ten repositories, five configurations, archived full reports, and a separate historical pilot
+- [About](https://octocounts.com/about): project and maintainer information
+- [Sitemap](https://octocounts.com/sitemap.xml): XML sitemap index
 
 ## Report Sitemap Tiers
 
@@ -151,115 +151,10 @@ Cached report pages include:
 
 ## Compare and Diff Pages
 
-- Compare hub and interactive tool: https://octocounts.com/compare — compare two repositories, forks, branches, tags, or commits side by side. Interactive URL pattern: `https://octocounts.com/compare?left=...&right=...&leftRef=...&rightRef=...`. Curated pairs additionally have server-rendered pages at `https://octocounts.com/compare/:slug` (for example https://octocounts.com/compare/react-vs-vue); the full curated pair list follows below.
-- Diff tool: https://octocounts.com/diff — counts two refs of one repository and shows how the line counts moved between them. URL pattern: `https://octocounts.com/diff?repo=...&base=...&head=...`.
+- [Compare hub and interactive tool](https://octocounts.com/compare): compare two repositories, forks, branches, tags, or commits side by side. Interactive URL pattern: `https://octocounts.com/compare?left=...&right=...&leftRef=...&rightRef=...`. Curated pairs additionally have server-rendered pages at `https://octocounts.com/compare/:slug` (for example https://octocounts.com/compare/react-vs-vue); the full curated pair list is in Optional below.
+- [Diff tool](https://octocounts.com/diff): count two refs of one repository and show how the line counts moved between them. URL pattern: `https://octocounts.com/diff?repo=...&base=...&head=...`.
 
-<!-- BEGIN COMPARE PAGES (generated by scripts/refresh-llms-lastupdated.mjs from functions/compare-registry.js; do not edit by hand) -->
-## Curated Comparison Pages
 
-- React vs Vue (react/react vs vuejs/core): https://octocounts.com/compare/react-vs-vue
-- Angular vs React (angular/angular vs react/react): https://octocounts.com/compare/angular-vs-react
-- Svelte vs React (sveltejs/svelte vs react/react): https://octocounts.com/compare/svelte-vs-react
-- Next.js vs React Router (vercel/next.js vs remix-run/react-router): https://octocounts.com/compare/nextjs-vs-react-router
-- Vite vs webpack (vitejs/vite vs webpack/webpack): https://octocounts.com/compare/vite-vs-webpack
-- Fastify vs Express (fastify/fastify vs expressjs/express): https://octocounts.com/compare/fastify-vs-express
-- NestJS vs Express (nestjs/nest vs expressjs/express): https://octocounts.com/compare/nestjs-vs-express
-- Deno vs Node.js (denoland/deno vs nodejs/node): https://octocounts.com/compare/deno-vs-node
-- pnpm vs Yarn (pnpm/pnpm vs yarnpkg/berry): https://octocounts.com/compare/pnpm-vs-yarn
-- TensorFlow vs PyTorch (tensorflow/tensorflow vs pytorch/pytorch): https://octocounts.com/compare/tensorflow-vs-pytorch
-- Electron vs Tauri (electron/electron vs tauri-apps/tauri): https://octocounts.com/compare/electron-vs-tauri
-- React Native vs Flutter (react/react-native vs flutter/flutter): https://octocounts.com/compare/react-native-vs-flutter
-- Rust vs Go (rust-lang/rust vs golang/go): https://octocounts.com/compare/rust-vs-go
-- MongoDB vs PostgreSQL (mongodb/mongo vs postgres/postgres): https://octocounts.com/compare/mongodb-vs-postgres
-- Grafana vs Kibana (grafana/grafana vs elastic/kibana): https://octocounts.com/compare/grafana-vs-kibana
-- Terraform vs Ansible (hashicorp/terraform vs ansible/ansible): https://octocounts.com/compare/terraform-vs-ansible
-- Next.js vs Vite (vercel/next.js vs vitejs/vite): https://octocounts.com/compare/nextjs-vs-vite
-- Angular vs Vue (angular/angular vs vuejs/core): https://octocounts.com/compare/angular-vs-vue
-- Svelte vs Vue (sveltejs/svelte vs vuejs/core): https://octocounts.com/compare/svelte-vs-vue
-- Neovim vs VS Code (neovim/neovim vs microsoft/vscode): https://octocounts.com/compare/neovim-vs-vscode
-- Kubernetes vs Docker Compose (kubernetes/kubernetes vs docker/compose): https://octocounts.com/compare/kubernetes-vs-docker-compose
-- Kubernetes vs Terraform (kubernetes/kubernetes vs hashicorp/terraform): https://octocounts.com/compare/kubernetes-vs-terraform
-- Prometheus vs Grafana (prometheus/prometheus vs grafana/grafana): https://octocounts.com/compare/prometheus-vs-grafana
-- NestJS vs Fastify (nestjs/nest vs fastify/fastify): https://octocounts.com/compare/nestjs-vs-fastify
-- Prettier vs ESLint (prettier/prettier vs eslint/eslint): https://octocounts.com/compare/prettier-vs-eslint
-- Godot vs Bevy (godotengine/godot vs bevyengine/bevy): https://octocounts.com/compare/godot-vs-bevy
-- Bootstrap vs Tailwind CSS (twbs/bootstrap vs tailwindlabs/tailwindcss): https://octocounts.com/compare/bootstrap-vs-tailwind
-- Django vs Ruby on Rails (django/django vs rails/rails): https://octocounts.com/compare/django-vs-rails
-- Laravel vs Django (laravel/laravel vs django/django): https://octocounts.com/compare/laravel-vs-django
-- Bun vs Node.js (oven-sh/bun vs nodejs/node): https://octocounts.com/compare/bun-vs-node
-- Bun vs Deno (oven-sh/bun vs denoland/deno): https://octocounts.com/compare/bun-vs-deno
-- esbuild vs SWC (evanw/esbuild vs swc-project/swc): https://octocounts.com/compare/esbuild-vs-swc
-- Nuxt vs Next.js (nuxt/nuxt vs vercel/next.js): https://octocounts.com/compare/nuxt-vs-nextjs
-- Astro vs Next.js (withastro/astro vs vercel/next.js): https://octocounts.com/compare/astro-vs-nextjs
-- SolidJS vs React (solidjs/solid vs react/react): https://octocounts.com/compare/solidjs-vs-react
-- Redux vs Zustand (reduxjs/redux vs pmndrs/zustand): https://octocounts.com/compare/redux-vs-zustand
-- Vuex vs Pinia (vuejs/vuex vs vuejs/pinia): https://octocounts.com/compare/vuex-vs-pinia
-- Jest vs Vitest (jestjs/jest vs vitest-dev/vitest): https://octocounts.com/compare/jest-vs-vitest
-- Cypress vs Playwright (cypress-io/cypress vs microsoft/playwright): https://octocounts.com/compare/cypress-vs-playwright
-- Prisma vs TypeORM (prisma/orm vs typeorm/typeorm): https://octocounts.com/compare/prisma-vs-typeorm
-- Prisma vs Drizzle ORM (prisma/orm vs drizzle-team/drizzle-orm): https://octocounts.com/compare/prisma-vs-drizzle
-- Biome vs Prettier (biomejs/biome vs prettier/prettier): https://octocounts.com/compare/biome-vs-prettier
-- Axios vs Got (axios/axios vs sindresorhus/got): https://octocounts.com/compare/axios-vs-got
-- Moment.js vs Day.js (moment/moment vs iamkun/dayjs): https://octocounts.com/compare/moment-vs-dayjs
-- Chart.js vs D3.js (chartjs/Chart.js vs d3/d3): https://octocounts.com/compare/chartjs-vs-d3
-- Three.js vs Babylon.js (mrdoob/three.js vs BabylonJS/Babylon.js): https://octocounts.com/compare/threejs-vs-babylonjs
-- Express vs Koa (expressjs/express vs koajs/koa): https://octocounts.com/compare/express-vs-koa
-- styled-components vs Emotion (styled-components/styled-components vs emotion-js/emotion): https://octocounts.com/compare/styled-components-vs-emotion
-- Flask vs Django (pallets/flask vs django/django): https://octocounts.com/compare/flask-vs-django
-- FastAPI vs Flask (fastapi/fastapi vs pallets/flask): https://octocounts.com/compare/fastapi-vs-flask
-- pandas vs Polars (pandas-dev/pandas vs pola-rs/polars): https://octocounts.com/compare/pandas-vs-polars
-- NumPy vs SciPy (numpy/numpy vs scipy/scipy): https://octocounts.com/compare/numpy-vs-scipy
-- Celery vs RQ (celery/celery vs rq/rq): https://octocounts.com/compare/celery-vs-rq
-- Black vs Ruff (psf/black vs astral-sh/ruff): https://octocounts.com/compare/black-vs-ruff
-- mypy vs Pyright (python/mypy vs microsoft/pyright): https://octocounts.com/compare/mypy-vs-pyright
-- Requests vs HTTPX (psf/requests vs encode/httpx): https://octocounts.com/compare/requests-vs-httpx
-- uv vs Poetry (astral-sh/uv vs python-poetry/poetry): https://octocounts.com/compare/uv-vs-poetry
-- Axum vs Actix Web (tokio-rs/axum vs actix/actix-web): https://octocounts.com/compare/axum-vs-actix-web
-- Rocket vs Axum (rwf2/Rocket vs tokio-rs/axum): https://octocounts.com/compare/rocket-vs-axum
-- Tokio vs async-std (tokio-rs/tokio vs async-rs/async-std): https://octocounts.com/compare/tokio-vs-async-std
-- Yew vs Leptos (yewstack/yew vs leptos-rs/leptos): https://octocounts.com/compare/yew-vs-leptos
-- ripgrep vs fd (BurntSushi/ripgrep vs sharkdp/fd): https://octocounts.com/compare/ripgrep-vs-fd
-- Gin vs Echo (gin-gonic/gin vs labstack/echo): https://octocounts.com/compare/gin-vs-echo
-- Fiber vs Gin (gofiber/fiber vs gin-gonic/gin): https://octocounts.com/compare/fiber-vs-gin
-- Zap vs Logrus (uber-go/zap vs sirupsen/logrus): https://octocounts.com/compare/zap-vs-logrus
-- Cobra vs urfave/cli (spf13/cobra vs urfave/cli): https://octocounts.com/compare/cobra-vs-urfave-cli
-- Hugo vs Jekyll (gohugoio/hugo vs jekyll/jekyll): https://octocounts.com/compare/hugo-vs-jekyll
-- Spring Boot vs Quarkus (spring-projects/spring-boot vs quarkusio/quarkus): https://octocounts.com/compare/spring-boot-vs-quarkus
-- Spring Boot vs Micronaut (spring-projects/spring-boot vs micronaut-projects/micronaut-core): https://octocounts.com/compare/spring-boot-vs-micronaut
-- Ktor vs Spring Boot (ktorio/ktor vs spring-projects/spring-boot): https://octocounts.com/compare/ktor-vs-spring-boot
-- Maven vs Gradle (apache/maven vs gradle/gradle): https://octocounts.com/compare/maven-vs-gradle
-- Elasticsearch vs OpenSearch (elastic/elasticsearch vs opensearch-project/OpenSearch): https://octocounts.com/compare/elasticsearch-vs-opensearch
-- Ruby on Rails vs Sinatra (rails/rails vs sinatra/sinatra): https://octocounts.com/compare/rails-vs-sinatra
-- Sidekiq vs Resque (sidekiq/sidekiq vs resque/resque): https://octocounts.com/compare/sidekiq-vs-resque
-- Laravel vs Symfony (laravel/laravel vs symfony/symfony): https://octocounts.com/compare/laravel-vs-symfony
-- WordPress vs Drupal (WordPress/WordPress vs drupal/drupal): https://octocounts.com/compare/wordpress-vs-drupal
-- CMake vs Meson (Kitware/CMake vs mesonbuild/meson): https://octocounts.com/compare/cmake-vs-meson
-- GCC vs LLVM (gcc-mirror/gcc vs llvm/llvm-project): https://octocounts.com/compare/gcc-vs-llvm
-- nlohmann/json vs RapidJSON (nlohmann/json vs Tencent/rapidjson): https://octocounts.com/compare/nlohmann-json-vs-rapidjson
-- Protocol Buffers vs FlatBuffers (protocolbuffers/protobuf vs google/flatbuffers): https://octocounts.com/compare/protobuf-vs-flatbuffers
-- Swift vs Kotlin (swiftlang/swift vs JetBrains/kotlin): https://octocounts.com/compare/swift-vs-kotlin
-- Alamofire vs Moya (Alamofire/Alamofire vs Moya/Moya): https://octocounts.com/compare/alamofire-vs-moya
-- Vim vs Neovim (vim/vim vs neovim/neovim): https://octocounts.com/compare/vim-vs-neovim
-- Emacs vs Vim (emacs-mirror/emacs vs vim/vim): https://octocounts.com/compare/emacs-vs-vim
-- Alacritty vs Kitty (alacritty/alacritty vs kovidgoyal/kitty): https://octocounts.com/compare/alacritty-vs-kitty
-- Nushell vs Fish (nushell/nushell vs fish-shell/fish-shell): https://octocounts.com/compare/nushell-vs-fish
-- LangChain vs LlamaIndex (langchain-ai/langchain vs run-llama/llama_index): https://octocounts.com/compare/langchain-vs-llamaindex
-- Ollama vs llama.cpp (ollama/ollama vs ggml-org/llama.cpp): https://octocounts.com/compare/ollama-vs-llama-cpp
-- vLLM vs Text Generation Inference (vllm-project/vllm vs huggingface/text-generation-inference): https://octocounts.com/compare/vllm-vs-tgi
-- Transformers vs Diffusers (huggingface/transformers vs huggingface/diffusers): https://octocounts.com/compare/transformers-vs-diffusers
-- Milvus vs Qdrant (milvus-io/milvus vs qdrant/qdrant): https://octocounts.com/compare/milvus-vs-qdrant
-- Redis vs Memcached (redis/redis vs memcached/memcached): https://octocounts.com/compare/redis-vs-memcached
-- MySQL vs PostgreSQL (mysql/mysql-server vs postgres/postgres): https://octocounts.com/compare/mysql-vs-postgres
-- Kafka vs RabbitMQ (apache/kafka vs rabbitmq/rabbitmq-server): https://octocounts.com/compare/kafka-vs-rabbitmq
-- ClickHouse vs Druid (ClickHouse/ClickHouse vs apache/druid): https://octocounts.com/compare/clickhouse-vs-druid
-- Cassandra vs ScyllaDB (apache/cassandra vs scylladb/scylladb): https://octocounts.com/compare/cassandra-vs-scylla
-- CockroachDB vs YugabyteDB (cockroachdb/cockroach vs yugabyte/yugabyte-db): https://octocounts.com/compare/cockroachdb-vs-yugabyte
-- Docker vs Podman (moby/moby vs podman-container-tools/podman): https://octocounts.com/compare/docker-vs-podman
-- Helm vs Kustomize (helm/helm vs kubernetes-sigs/kustomize): https://octocounts.com/compare/helm-vs-kustomize
-- Argo CD vs Flux (argoproj/argo-cd vs fluxcd/flux2): https://octocounts.com/compare/argo-cd-vs-flux
-- Nomad vs Kubernetes (hashicorp/nomad vs kubernetes/kubernetes): https://octocounts.com/compare/nomad-vs-kubernetes
-
-<!-- END COMPARE PAGES -->
 
 ## API
 
@@ -273,11 +168,14 @@ GET /api/seo/report?provider=github&owner=:owner&repo=:repo
 GET /api/seo/recent
 GET /api/seo/popular
 GET /api/seo/monoliths
+GET /api/stats
 GET /api/seo/sitemap (accepts view=index|page|rotating, and tier=core|tail with view=page)
 GET /api/seo/languages
 GET /api/seo/language/:slug
 GET /og/github/:owner/:repo
 GET /og/compare?left=owner/repo&right=owner/repo
+GET /og/language/:slug
+GET /og/trending?date=YYYY-MM-DD&count=N&top=owner/repo,owner/repo
 GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
@@ -337,12 +235,128 @@ For fixed counts, cite the saved report link containing `reportId`, and include 
 
 ## 简体中文 / Simplified Chinese
 
-- [中文首页](https://octocounts.com/zh)
-- [GitHub 代码行数统计指南](https://octocounts.com/zh/docs/github-sloc-counter)
-- [计数方法与引用规则](https://octocounts.com/zh/docs/methodology)
-- [中文常见问题](https://octocounts.com/zh/docs/faq)
-- [中文 AI 索引（中文 llms.txt）](https://octocounts.com/zh/llms.txt)
+- [中文首页](https://octocounts.com/zh): OctoCounts 简体中文首页
+- [GitHub 代码行数统计指南](https://octocounts.com/zh/docs/github-sloc-counter): 中文 SLOC 使用指南
+- [计数方法与引用规则](https://octocounts.com/zh/docs/methodology): 中文计数方法与引用说明
+- [中文常见问题](https://octocounts.com/zh/docs/faq): 中文常见问题与答案
+- [CLI 使用指南](https://octocounts.com/zh/docs/cli): 在终端使用 npx octocounts 统计代码行数
+- [MCP server 指南](https://octocounts.com/zh/docs/mcp-server): 为 AI 编程助手配置代码行数统计工具
+- [GitHub Action 指南](https://octocounts.com/zh/docs/github-action): 在拉取请求中评论 SLOC 变化
+- [SLOC 统计工具对比](https://octocounts.com/zh/docs/best-sloc-counter-tools): 六种代码行数统计方式对比
+- [中文 AI 索引（中文 llms.txt）](https://octocounts.com/zh/llms.txt): 简体中文 AI 索引
 
 ## Versioned filtering evidence
 
 The October 27, 2026 study covers 10 selected repositories across seven ecosystems, with five configurations at one fixed commit per repository. It measures directory-filter and repository-declaration effects, not the true proportion of all test code or a general open-source benchmark. The explicit all-included baseline is not the website default. Full reports, effective rules, complete SHAs and collector hashes are archived at https://octocounts.com/research/filtering-effects-2026-10-27.jsonl . Methods and limitations: https://octocounts.com/research#cross-language-2026-10-27 .
+
+<!-- BEGIN COMPARE PAGES (generated by scripts/refresh-llms-lastupdated.mjs from functions/compare-registry.js; do not edit by hand) -->
+## Optional
+
+- [Contact](https://octocounts.com/contact): contact the maintainer or report an issue
+- [Privacy](https://octocounts.com/privacy): privacy policy and data-handling details
+
+### Curated Comparison Pages
+
+- [React vs Vue](https://octocounts.com/compare/react-vs-vue): react/react vs vuejs/core source line counts compared
+- [Angular vs React](https://octocounts.com/compare/angular-vs-react): angular/angular vs react/react source line counts compared
+- [Svelte vs React](https://octocounts.com/compare/svelte-vs-react): sveltejs/svelte vs react/react source line counts compared
+- [Next.js vs React Router](https://octocounts.com/compare/nextjs-vs-react-router): vercel/next.js vs remix-run/react-router source line counts compared
+- [Vite vs webpack](https://octocounts.com/compare/vite-vs-webpack): vitejs/vite vs webpack/webpack source line counts compared
+- [Fastify vs Express](https://octocounts.com/compare/fastify-vs-express): fastify/fastify vs expressjs/express source line counts compared
+- [NestJS vs Express](https://octocounts.com/compare/nestjs-vs-express): nestjs/nest vs expressjs/express source line counts compared
+- [Deno vs Node.js](https://octocounts.com/compare/deno-vs-node): denoland/deno vs nodejs/node source line counts compared
+- [pnpm vs Yarn](https://octocounts.com/compare/pnpm-vs-yarn): pnpm/pnpm vs yarnpkg/berry source line counts compared
+- [TensorFlow vs PyTorch](https://octocounts.com/compare/tensorflow-vs-pytorch): tensorflow/tensorflow vs pytorch/pytorch source line counts compared
+- [Electron vs Tauri](https://octocounts.com/compare/electron-vs-tauri): electron/electron vs tauri-apps/tauri source line counts compared
+- [React Native vs Flutter](https://octocounts.com/compare/react-native-vs-flutter): react/react-native vs flutter/flutter source line counts compared
+- [Rust vs Go](https://octocounts.com/compare/rust-vs-go): rust-lang/rust vs golang/go source line counts compared
+- [MongoDB vs PostgreSQL](https://octocounts.com/compare/mongodb-vs-postgres): mongodb/mongo vs postgres/postgres source line counts compared
+- [Grafana vs Kibana](https://octocounts.com/compare/grafana-vs-kibana): grafana/grafana vs elastic/kibana source line counts compared
+- [Terraform vs Ansible](https://octocounts.com/compare/terraform-vs-ansible): hashicorp/terraform vs ansible/ansible source line counts compared
+- [Next.js vs Vite](https://octocounts.com/compare/nextjs-vs-vite): vercel/next.js vs vitejs/vite source line counts compared
+- [Angular vs Vue](https://octocounts.com/compare/angular-vs-vue): angular/angular vs vuejs/core source line counts compared
+- [Svelte vs Vue](https://octocounts.com/compare/svelte-vs-vue): sveltejs/svelte vs vuejs/core source line counts compared
+- [Neovim vs VS Code](https://octocounts.com/compare/neovim-vs-vscode): neovim/neovim vs microsoft/vscode source line counts compared
+- [Kubernetes vs Docker Compose](https://octocounts.com/compare/kubernetes-vs-docker-compose): kubernetes/kubernetes vs docker/compose source line counts compared
+- [Kubernetes vs Terraform](https://octocounts.com/compare/kubernetes-vs-terraform): kubernetes/kubernetes vs hashicorp/terraform source line counts compared
+- [Prometheus vs Grafana](https://octocounts.com/compare/prometheus-vs-grafana): prometheus/prometheus vs grafana/grafana source line counts compared
+- [NestJS vs Fastify](https://octocounts.com/compare/nestjs-vs-fastify): nestjs/nest vs fastify/fastify source line counts compared
+- [Prettier vs ESLint](https://octocounts.com/compare/prettier-vs-eslint): prettier/prettier vs eslint/eslint source line counts compared
+- [Godot vs Bevy](https://octocounts.com/compare/godot-vs-bevy): godotengine/godot vs bevyengine/bevy source line counts compared
+- [Bootstrap vs Tailwind CSS](https://octocounts.com/compare/bootstrap-vs-tailwind): twbs/bootstrap vs tailwindlabs/tailwindcss source line counts compared
+- [Django vs Ruby on Rails](https://octocounts.com/compare/django-vs-rails): django/django vs rails/rails source line counts compared
+- [Laravel vs Django](https://octocounts.com/compare/laravel-vs-django): laravel/laravel vs django/django source line counts compared
+- [Bun vs Node.js](https://octocounts.com/compare/bun-vs-node): oven-sh/bun vs nodejs/node source line counts compared
+- [Bun vs Deno](https://octocounts.com/compare/bun-vs-deno): oven-sh/bun vs denoland/deno source line counts compared
+- [esbuild vs SWC](https://octocounts.com/compare/esbuild-vs-swc): evanw/esbuild vs swc-project/swc source line counts compared
+- [Nuxt vs Next.js](https://octocounts.com/compare/nuxt-vs-nextjs): nuxt/nuxt vs vercel/next.js source line counts compared
+- [Astro vs Next.js](https://octocounts.com/compare/astro-vs-nextjs): withastro/astro vs vercel/next.js source line counts compared
+- [SolidJS vs React](https://octocounts.com/compare/solidjs-vs-react): solidjs/solid vs react/react source line counts compared
+- [Redux vs Zustand](https://octocounts.com/compare/redux-vs-zustand): reduxjs/redux vs pmndrs/zustand source line counts compared
+- [Vuex vs Pinia](https://octocounts.com/compare/vuex-vs-pinia): vuejs/vuex vs vuejs/pinia source line counts compared
+- [Jest vs Vitest](https://octocounts.com/compare/jest-vs-vitest): jestjs/jest vs vitest-dev/vitest source line counts compared
+- [Cypress vs Playwright](https://octocounts.com/compare/cypress-vs-playwright): cypress-io/cypress vs microsoft/playwright source line counts compared
+- [Prisma vs TypeORM](https://octocounts.com/compare/prisma-vs-typeorm): prisma/orm vs typeorm/typeorm source line counts compared
+- [Prisma vs Drizzle ORM](https://octocounts.com/compare/prisma-vs-drizzle): prisma/orm vs drizzle-team/drizzle-orm source line counts compared
+- [Biome vs Prettier](https://octocounts.com/compare/biome-vs-prettier): biomejs/biome vs prettier/prettier source line counts compared
+- [Axios vs Got](https://octocounts.com/compare/axios-vs-got): axios/axios vs sindresorhus/got source line counts compared
+- [Moment.js vs Day.js](https://octocounts.com/compare/moment-vs-dayjs): moment/moment vs iamkun/dayjs source line counts compared
+- [Chart.js vs D3.js](https://octocounts.com/compare/chartjs-vs-d3): chartjs/Chart.js vs d3/d3 source line counts compared
+- [Three.js vs Babylon.js](https://octocounts.com/compare/threejs-vs-babylonjs): mrdoob/three.js vs BabylonJS/Babylon.js source line counts compared
+- [Express vs Koa](https://octocounts.com/compare/express-vs-koa): expressjs/express vs koajs/koa source line counts compared
+- [styled-components vs Emotion](https://octocounts.com/compare/styled-components-vs-emotion): styled-components/styled-components vs emotion-js/emotion source line counts compared
+- [Flask vs Django](https://octocounts.com/compare/flask-vs-django): pallets/flask vs django/django source line counts compared
+- [FastAPI vs Flask](https://octocounts.com/compare/fastapi-vs-flask): fastapi/fastapi vs pallets/flask source line counts compared
+- [pandas vs Polars](https://octocounts.com/compare/pandas-vs-polars): pandas-dev/pandas vs pola-rs/polars source line counts compared
+- [NumPy vs SciPy](https://octocounts.com/compare/numpy-vs-scipy): numpy/numpy vs scipy/scipy source line counts compared
+- [Celery vs RQ](https://octocounts.com/compare/celery-vs-rq): celery/celery vs rq/rq source line counts compared
+- [Black vs Ruff](https://octocounts.com/compare/black-vs-ruff): psf/black vs astral-sh/ruff source line counts compared
+- [mypy vs Pyright](https://octocounts.com/compare/mypy-vs-pyright): python/mypy vs microsoft/pyright source line counts compared
+- [Requests vs HTTPX](https://octocounts.com/compare/requests-vs-httpx): psf/requests vs encode/httpx source line counts compared
+- [uv vs Poetry](https://octocounts.com/compare/uv-vs-poetry): astral-sh/uv vs python-poetry/poetry source line counts compared
+- [Axum vs Actix Web](https://octocounts.com/compare/axum-vs-actix-web): tokio-rs/axum vs actix/actix-web source line counts compared
+- [Rocket vs Axum](https://octocounts.com/compare/rocket-vs-axum): rwf2/Rocket vs tokio-rs/axum source line counts compared
+- [Tokio vs async-std](https://octocounts.com/compare/tokio-vs-async-std): tokio-rs/tokio vs async-rs/async-std source line counts compared
+- [Yew vs Leptos](https://octocounts.com/compare/yew-vs-leptos): yewstack/yew vs leptos-rs/leptos source line counts compared
+- [ripgrep vs fd](https://octocounts.com/compare/ripgrep-vs-fd): BurntSushi/ripgrep vs sharkdp/fd source line counts compared
+- [Gin vs Echo](https://octocounts.com/compare/gin-vs-echo): gin-gonic/gin vs labstack/echo source line counts compared
+- [Fiber vs Gin](https://octocounts.com/compare/fiber-vs-gin): gofiber/fiber vs gin-gonic/gin source line counts compared
+- [Zap vs Logrus](https://octocounts.com/compare/zap-vs-logrus): uber-go/zap vs sirupsen/logrus source line counts compared
+- [Cobra vs urfave/cli](https://octocounts.com/compare/cobra-vs-urfave-cli): spf13/cobra vs urfave/cli source line counts compared
+- [Hugo vs Jekyll](https://octocounts.com/compare/hugo-vs-jekyll): gohugoio/hugo vs jekyll/jekyll source line counts compared
+- [Spring Boot vs Quarkus](https://octocounts.com/compare/spring-boot-vs-quarkus): spring-projects/spring-boot vs quarkusio/quarkus source line counts compared
+- [Spring Boot vs Micronaut](https://octocounts.com/compare/spring-boot-vs-micronaut): spring-projects/spring-boot vs micronaut-projects/micronaut-core source line counts compared
+- [Ktor vs Spring Boot](https://octocounts.com/compare/ktor-vs-spring-boot): ktorio/ktor vs spring-projects/spring-boot source line counts compared
+- [Maven vs Gradle](https://octocounts.com/compare/maven-vs-gradle): apache/maven vs gradle/gradle source line counts compared
+- [Elasticsearch vs OpenSearch](https://octocounts.com/compare/elasticsearch-vs-opensearch): elastic/elasticsearch vs opensearch-project/OpenSearch source line counts compared
+- [Ruby on Rails vs Sinatra](https://octocounts.com/compare/rails-vs-sinatra): rails/rails vs sinatra/sinatra source line counts compared
+- [Sidekiq vs Resque](https://octocounts.com/compare/sidekiq-vs-resque): sidekiq/sidekiq vs resque/resque source line counts compared
+- [Laravel vs Symfony](https://octocounts.com/compare/laravel-vs-symfony): laravel/laravel vs symfony/symfony source line counts compared
+- [WordPress vs Drupal](https://octocounts.com/compare/wordpress-vs-drupal): WordPress/WordPress vs drupal/drupal source line counts compared
+- [CMake vs Meson](https://octocounts.com/compare/cmake-vs-meson): Kitware/CMake vs mesonbuild/meson source line counts compared
+- [GCC vs LLVM](https://octocounts.com/compare/gcc-vs-llvm): gcc-mirror/gcc vs llvm/llvm-project source line counts compared
+- [nlohmann/json vs RapidJSON](https://octocounts.com/compare/nlohmann-json-vs-rapidjson): nlohmann/json vs Tencent/rapidjson source line counts compared
+- [Protocol Buffers vs FlatBuffers](https://octocounts.com/compare/protobuf-vs-flatbuffers): protocolbuffers/protobuf vs google/flatbuffers source line counts compared
+- [Swift vs Kotlin](https://octocounts.com/compare/swift-vs-kotlin): swiftlang/swift vs JetBrains/kotlin source line counts compared
+- [Alamofire vs Moya](https://octocounts.com/compare/alamofire-vs-moya): Alamofire/Alamofire vs Moya/Moya source line counts compared
+- [Vim vs Neovim](https://octocounts.com/compare/vim-vs-neovim): vim/vim vs neovim/neovim source line counts compared
+- [Emacs vs Vim](https://octocounts.com/compare/emacs-vs-vim): emacs-mirror/emacs vs vim/vim source line counts compared
+- [Alacritty vs Kitty](https://octocounts.com/compare/alacritty-vs-kitty): alacritty/alacritty vs kovidgoyal/kitty source line counts compared
+- [Nushell vs Fish](https://octocounts.com/compare/nushell-vs-fish): nushell/nushell vs fish-shell/fish-shell source line counts compared
+- [LangChain vs LlamaIndex](https://octocounts.com/compare/langchain-vs-llamaindex): langchain-ai/langchain vs run-llama/llama_index source line counts compared
+- [Ollama vs llama.cpp](https://octocounts.com/compare/ollama-vs-llama-cpp): ollama/ollama vs ggml-org/llama.cpp source line counts compared
+- [vLLM vs Text Generation Inference](https://octocounts.com/compare/vllm-vs-tgi): vllm-project/vllm vs huggingface/text-generation-inference source line counts compared
+- [Transformers vs Diffusers](https://octocounts.com/compare/transformers-vs-diffusers): huggingface/transformers vs huggingface/diffusers source line counts compared
+- [Milvus vs Qdrant](https://octocounts.com/compare/milvus-vs-qdrant): milvus-io/milvus vs qdrant/qdrant source line counts compared
+- [Redis vs Memcached](https://octocounts.com/compare/redis-vs-memcached): redis/redis vs memcached/memcached source line counts compared
+- [MySQL vs PostgreSQL](https://octocounts.com/compare/mysql-vs-postgres): mysql/mysql-server vs postgres/postgres source line counts compared
+- [Kafka vs RabbitMQ](https://octocounts.com/compare/kafka-vs-rabbitmq): apache/kafka vs rabbitmq/rabbitmq-server source line counts compared
+- [ClickHouse vs Druid](https://octocounts.com/compare/clickhouse-vs-druid): ClickHouse/ClickHouse vs apache/druid source line counts compared
+- [Cassandra vs ScyllaDB](https://octocounts.com/compare/cassandra-vs-scylla): apache/cassandra vs scylladb/scylladb source line counts compared
+- [CockroachDB vs YugabyteDB](https://octocounts.com/compare/cockroachdb-vs-yugabyte): cockroachdb/cockroach vs yugabyte/yugabyte-db source line counts compared
+- [Docker vs Podman](https://octocounts.com/compare/docker-vs-podman): moby/moby vs podman-container-tools/podman source line counts compared
+- [Helm vs Kustomize](https://octocounts.com/compare/helm-vs-kustomize): helm/helm vs kubernetes-sigs/kustomize source line counts compared
+- [Argo CD vs Flux](https://octocounts.com/compare/argo-cd-vs-flux): argoproj/argo-cd vs fluxcd/flux2 source line counts compared
+- [Nomad vs Kubernetes](https://octocounts.com/compare/nomad-vs-kubernetes): hashicorp/nomad vs kubernetes/kubernetes source line counts compared
+
+<!-- END COMPARE PAGES -->

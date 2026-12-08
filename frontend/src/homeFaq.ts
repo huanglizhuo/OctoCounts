@@ -42,7 +42,7 @@ export const HOME_FAQ: Record<"en" | "zh", HomeFaqEntry[]> = {
     {
       question: "What programming languages does OctoCounts support?",
       answer:
-        "OctoCounts uses tokei for language detection, which supports over 200 programming languages and file types. Languages covered include Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, C#, Ruby, Swift, Kotlin, PHP, Scala, Haskell, Elixir, Erlang, Clojure, F#, Lua, R, Julia, Dart, Perl, Shell, Bash, PowerShell, HTML, CSS, SCSS, SQL, GraphQL, Dockerfile, YAML, JSON, TOML, XML, Markdown, and many more.\n\ntokei detects languages primarily by file extension, with fallback to shebang lines and content-based detection for ambiguous files. It handles multi-language files and supports configuration to exclude specific directories such as node_modules, vendor, or build output folders. OctoCounts automatically skips heavy generated folders before passing the archive to tokei, these are rule-based exclusions, not proof that all remaining source is human-written.",
+        "OctoCounts uses tokei for language detection, which supports over 200 programming languages and file types. Languages covered include Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, C#, Ruby, Swift, Kotlin, PHP, Scala, Haskell, Elixir, Erlang, Clojure, F#, Lua, R, Julia, Dart, Perl, Shell, Bash, PowerShell, HTML, CSS, SCSS, SQL, GraphQL, Dockerfile, YAML, JSON, TOML, XML, Markdown, and many more.\n\ntokei detects languages primarily by file extension, with fallback to shebang lines and content-based detection for ambiguous files. It handles multi-language files. OctoCounts excludes dependency, build, documentation, test and generated directories by default, including docs, tests, generated and node_modules. These are rule-based exclusions, not proof that all remaining source is human-written.",
     },
     {
       question: "Can I export the source line count results?",
@@ -52,7 +52,7 @@ export const HOME_FAQ: Record<"en" | "zh", HomeFaqEntry[]> = {
     {
       question: "Does OctoCounts support private repositories?",
       answer:
-        "OctoCounts supports public GitHub repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads. If you need to count lines of code in a private repository, run tokei locally. Download tokei from github.com/XAMPPRocky/tokei, clone your repository, and run tokei in the repository root. tokei is free, open source, and produces the same output format that OctoCounts uses.",
+        "OctoCounts supports public GitHub repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads. If you need to count lines of code in a private repository, run tokei locally. Download tokei from github.com/XAMPPRocky/tokei, clone your repository, and run tokei in the repository root. tokei is free and open source. Both tools provide per-language totals, but OctoCounts applies its own directory rules, caching, and report/export formats, so their complete outputs are not identical.",
     },
   ],
   zh: [
@@ -79,7 +79,7 @@ export const HOME_FAQ: Record<"en" | "zh", HomeFaqEntry[]> = {
     {
       question: "OctoCounts 支持哪些编程语言？",
       answer:
-        "OctoCounts 使用 tokei 做语言检测，支持超过 200 种编程语言和文件类型，涵盖 Rust、Python、JavaScript、TypeScript、Go、Java、C、C++、C#、Ruby、Swift、Kotlin、PHP、Scala、Haskell、Elixir、Erlang、Clojure、F#、Lua、R、Julia、Dart、Perl、Shell、Bash、PowerShell、HTML、CSS、SCSS、SQL、GraphQL、Dockerfile、YAML、JSON、TOML、XML、Markdown 等等。\n\ntokei 主要按文件扩展名检测语言，对有歧义的文件回退到 shebang 行和基于内容的检测。它支持多语言文件，并支持配置排除特定目录，例如 node_modules、vendor 或构建产物目录。OctoCounts 在把归档交给 tokei 之前会自动跳过重型生成目录，这些是基于规则的排除，不能证明剩余内容全部由人编写。",
+        "OctoCounts 使用 tokei 做语言检测，支持超过 200 种编程语言和文件类型，涵盖 Rust、Python、JavaScript、TypeScript、Go、Java、C、C++、C#、Ruby、Swift、Kotlin、PHP、Scala、Haskell、Elixir、Erlang、Clojure、F#、Lua、R、Julia、Dart、Perl、Shell、Bash、PowerShell、HTML、CSS、SCSS、SQL、GraphQL、Dockerfile、YAML、JSON、TOML、XML、Markdown 等等。\n\ntokei 主要按文件扩展名检测语言，对有歧义的文件回退到 shebang 行和基于内容的检测。它支持多语言文件。OctoCounts 默认排除依赖、构建、文档、测试和生成目录，包括 docs、tests、generated 和 node_modules。这些是基于规则的排除，不能证明剩余内容全部由人编写。",
     },
     {
       question: "可以导出源代码行数统计结果吗？",
@@ -89,7 +89,7 @@ export const HOME_FAQ: Record<"en" | "zh", HomeFaqEntry[]> = {
     {
       question: "OctoCounts 支持私有仓库吗？",
       answer:
-        "OctoCounts 仅支持公开 GitHub 仓库。它分析无需 GitHub 账号权限、不支持私有仓库、也不接受源代码上传。如果你需要统计私有仓库的代码行数，请在本地运行 tokei：从 github.com/XAMPPRocky/tokei 下载 tokei，克隆你的仓库，然后在仓库根目录运行 tokei。tokei 免费开源，输出格式与 OctoCounts 使用的完全一致。",
+        "OctoCounts 仅支持公开 GitHub 仓库。它分析无需 GitHub 账号权限、不支持私有仓库、也不接受源代码上传。如果你需要统计私有仓库的代码行数，请在本地运行 tokei：从 github.com/XAMPPRocky/tokei 下载 tokei，克隆你的仓库，然后在仓库根目录运行 tokei。tokei 免费开源。两者都提供按语言汇总，但 OctoCounts 使用自己的目录规则、缓存以及报告和导出格式，因此完整输出并不相同。",
     },
   ],
 };

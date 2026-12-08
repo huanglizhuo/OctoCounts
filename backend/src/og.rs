@@ -1,7 +1,7 @@
 use std::sync::{Arc, OnceLock};
 
 use axum::{
-    extract::{Path, Query, State},
+    extract::{Path, Query, RawQuery, State},
     http::{header, StatusCode},
     response::{IntoResponse, Response},
 };
@@ -50,13 +50,28 @@ pub async fn github(
         return png_response(png);
     }
 
-    let report = state
-        .coordinator
-        .store()
+    let store = state.coordinator.store();
+    let mut owner = owner;
+    let mut repo = repo;
+    let mut report = store
         .latest_og_summary(RepositoryProvider::GitHub, &owner, &repo)
         .await
         .ok()
         .flatten();
+    if report.is_none() {
+        if let Ok(Some((new_owner, new_repo))) = store
+            .redirect_target(RepositoryProvider::GitHub, &owner, &repo)
+            .await
+        {
+            report = store
+                .latest_og_summary(RepositoryProvider::GitHub, &new_owner, &new_repo)
+                .await
+                .ok()
+                .flatten();
+            owner = new_owner;
+            repo = new_repo;
+        }
+    }
     let png = render_or_cached_png(
         &state.caches,
         og_cache_key(RepositoryProvider::GitHub, &owner, &repo, report.as_ref()),
@@ -112,6 +127,168 @@ pub async fn compare(State(state): State<AppState>, Query(query): Query<CompareQ
         state.caches.og_latest.insert(latest_key, png.clone()).await;
     }
     png_response(png)
+}
+
+/// `GET /og/language/:slug`: the current language leaderboard, or the same
+/// repo-less default card as a missing report when the leaderboard is absent
+/// or temporarily unavailable.
+pub async fn language(State(state): State<AppState>, Path(slug): Path<String>) -> Response {
+    let generation = state.caches.generation();
+    let latest_key = format!("{generation}:language:{slug}");
+    if let Some(png) = state.caches.og_latest.get(&latest_key).await {
+        return png_response(png);
+    }
+
+    let card = load_language_card(&state, &slug).await;
+    let cache_key = card
+        .as_ref()
+        .map(language_cache_key)
+        .unwrap_or_else(|| DEFAULT_OG_CACHE_KEY.to_string());
+    let png = render_or_cached_png(&state.caches, cache_key, move || {
+        Ok(match card.as_ref() {
+            Some(card) => render_png(&render_language_svg(card))?,
+            None => return render_png(&render_svg(None)),
+        })
+    })
+    .await;
+    if !png.is_empty() && generation == state.caches.generation() {
+        state.caches.og_latest.insert(latest_key, png.clone()).await;
+    }
+    png_response(png)
+}
+
+#[derive(Clone, Debug)]
+struct LanguageCard {
+    language: String,
+    slug: String,
+    repositories: i64,
+    top: Vec<LanguageRepository>,
+}
+
+#[derive(Clone, Debug)]
+struct LanguageRepository {
+    full_name: String,
+    code: i64,
+    generated_at: String,
+}
+
+async fn load_language_card(state: &AppState, slug: &str) -> Option<LanguageCard> {
+    if !crate::seo::is_language_slug(slug) {
+        return None;
+    }
+    let index = crate::seo::cached_language_index(state).await.ok()?;
+    let summary = index
+        .index
+        .languages
+        .iter()
+        .find(|entry| entry.slug == slug)?
+        .clone();
+    let rows = state
+        .coordinator
+        .store()
+        .language_reports(
+            &summary.language,
+            crate::seo::MIN_INDEXABLE_REPORT_FILES as i64,
+            3,
+        )
+        .await
+        .ok()?;
+    if rows.is_empty() {
+        return None;
+    }
+    Some(LanguageCard {
+        language: summary.language,
+        slug: summary.slug,
+        repositories: summary.repositories,
+        top: rows
+            .into_iter()
+            .map(|row| LanguageRepository {
+                full_name: format!("{}/{}", row.owner, row.repo),
+                code: row.total_code,
+                generated_at: row.generated_at,
+            })
+            .collect(),
+    })
+}
+
+fn language_cache_key(card: &LanguageCard) -> String {
+    let top = card
+        .top
+        .iter()
+        .map(|repo| format!("{}:{}:{}", repo.full_name, repo.code, repo.generated_at))
+        .collect::<Vec<_>>()
+        .join("|");
+    format!(
+        "language:{}:{}:{}:{}",
+        card.slug, card.language, card.repositories, top
+    )
+}
+
+/// `GET /og/trending?date=YYYY-MM-DD&count=N&top=owner/repo,owner/repo`.
+/// `top` may also be repeated. Invalid values are ignored, duplicate names
+/// collapse case-insensitively, and at most three names reach the cache key.
+pub async fn trending(State(state): State<AppState>, RawQuery(raw): RawQuery) -> Response {
+    let card = normalize_trending_query(raw.as_deref());
+    og_response(&state.caches, trending_cache_key(&card), move || {
+        render_png(&render_trending_svg(&card))
+    })
+    .await
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct TrendingCard {
+    date: Option<String>,
+    count: Option<u64>,
+    top: Vec<String>,
+}
+
+fn normalize_trending_query(raw: Option<&str>) -> TrendingCard {
+    let mut card = TrendingCard::default();
+    let mut seen = std::collections::HashSet::new();
+    for (key, value) in url::form_urlencoded::parse(raw.unwrap_or("").as_bytes()) {
+        match key.as_ref() {
+            "date" => {
+                if value.len() == 10
+                    && chrono::NaiveDate::parse_from_str(&value, "%Y-%m-%d").is_ok()
+                {
+                    card.date = Some(value.into_owned());
+                }
+            }
+            "count" => {
+                if let Ok(count) = value.parse::<u64>() {
+                    if count <= 1_000_000 {
+                        card.count = Some(count);
+                    }
+                }
+            }
+            "top" => {
+                for candidate in value.split(',') {
+                    if card.top.len() == 3 {
+                        break;
+                    }
+                    if let Some((owner, repo)) = parse_slug(candidate) {
+                        let full_name = format!("{owner}/{repo}");
+                        if seen.insert(full_name.to_ascii_lowercase()) {
+                            card.top.push(full_name);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    card
+}
+
+fn trending_cache_key(card: &TrendingCard) -> String {
+    format!(
+        "trending:{}:{}:{}",
+        card.date.as_deref().unwrap_or(""),
+        card.count
+            .map(|count| count.to_string())
+            .unwrap_or_default(),
+        card.top.join(",")
+    )
 }
 
 #[derive(Deserialize)]
@@ -286,6 +463,17 @@ where
 }
 
 fn png_response(png: Bytes) -> Response {
+    if png.is_empty() {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [
+                (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
+                (header::CACHE_CONTROL, "no-store"),
+            ],
+            "OG image temporarily unavailable",
+        )
+            .into_response();
+    }
     (
         StatusCode::OK,
         [
@@ -493,6 +681,118 @@ fn render_compare_svg(card: Option<&CompareCard>) -> String {
     )
 }
 
+fn render_language_svg(card: &LanguageCard) -> String {
+    let title = format!("{} — Largest GitHub Repositories", card.language);
+    let rows = card
+        .top
+        .iter()
+        .enumerate()
+        .map(|(index, repo)| {
+            let y = 278 + index as i32 * 82;
+            format!(
+                r##"<text x="104" y="{y}" class="rank">#{rank}</text>
+<text x="176" y="{y}" class="row">{name}</text>
+<text x="1080" y="{y}" class="code end">{code} SLOC</text>
+<rect x="104" y="{line_y}" width="976" height="1" fill="#2b3b2c" />"##,
+                rank = index + 1,
+                name = escape_xml(&truncate(&repo.full_name, 48)),
+                code = escape_xml(&format_number(repo.code)),
+                line_y = y + 28,
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<style>
+  text {{ font-family: "DejaVu Sans Mono", "Menlo", monospace; fill: #e8f5e1; }}
+  .muted {{ fill: #8ca18c; font-size: 18px; }}
+  .title {{ font-size: 34px; font-weight: 700; }}
+  .count {{ fill: #78ff5b; font-size: 22px; font-weight: 700; }}
+  .rank {{ fill: #78ff5b; font-size: 22px; }}
+  .row {{ font-size: 22px; }}
+  .code {{ fill: #78ff5b; font-size: 20px; }}
+  .end {{ text-anchor: end; }}
+</style>
+<rect width="1200" height="630" fill="#050a06" />
+<circle cx="1020" cy="105" r="230" fill="#0f2510" opacity="0.55" />
+<rect x="46" y="46" width="1108" height="538" fill="#081108" stroke="#2b3b2c" />
+<rect x="46" y="46" width="1108" height="54" fill="#0d170f" stroke="#2b3b2c" />
+<circle cx="78" cy="73" r="8" fill="#ff5f56" />
+<circle cx="104" cy="73" r="8" fill="#d29922" />
+<circle cx="130" cy="73" r="8" fill="#78ff5b" />
+<text x="1086" y="80" class="muted end">octocounts.com</text>
+<text x="88" y="158" class="title">{title}</text>
+<text x="88" y="204" class="count">{repositories} repositories indexed · Top 3 by code lines</text>
+{rows}
+<text x="88" y="552" class="muted">octocounts.com/languages/{slug}</text>
+</svg>"##,
+        title = escape_xml(&truncate(&title, 52)),
+        repositories = escape_xml(&format_number(card.repositories)),
+        rows = rows,
+        slug = escape_xml(&card.slug),
+    )
+}
+
+fn render_trending_svg(card: &TrendingCard) -> String {
+    let subtitle = card.date.as_deref().unwrap_or("Daily GitHub snapshot");
+    let count = card
+        .count
+        .map(|count| format!("{} repositories in snapshot", format_number(count)))
+        .unwrap_or_else(|| "Daily SLOC report links".to_string());
+    let rows = if card.top.is_empty() {
+        r#"<text x="104" y="310" class="row">Repositories ranked by GitHub Trending</text>
+<text x="104" y="374" class="muted">Source lines counted with tokei at pinned commits</text>
+<text x="104" y="438" class="accent">octocounts.com/trending</text>"#
+            .to_string()
+    } else {
+        card.top
+            .iter()
+            .enumerate()
+            .map(|(index, repo)| {
+                let y = 300 + index as i32 * 78;
+                format!(
+                    r##"<text x="104" y="{y}" class="rank">#{rank}</text>
+<text x="176" y="{y}" class="row">{repo}</text>
+<rect x="104" y="{line_y}" width="976" height="1" fill="#2b3b2c" />"##,
+                    rank = index + 1,
+                    repo = escape_xml(&truncate(repo, 62)),
+                    line_y = y + 24,
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<style>
+  text {{ font-family: "DejaVu Sans Mono", "Menlo", monospace; fill: #e8f5e1; }}
+  .muted {{ fill: #8ca18c; font-size: 18px; }}
+  .accent {{ fill: #78ff5b; font-size: 18px; }}
+  .title {{ font-size: 36px; font-weight: 700; }}
+  .subtitle {{ fill: #78ff5b; font-size: 22px; }}
+  .rank {{ fill: #78ff5b; font-size: 22px; }}
+  .row {{ font-size: 24px; }}
+</style>
+<rect width="1200" height="630" fill="#050a06" />
+<circle cx="1020" cy="105" r="230" fill="#0f2510" opacity="0.55" />
+<rect x="46" y="46" width="1108" height="538" fill="#081108" stroke="#2b3b2c" />
+<rect x="46" y="46" width="1108" height="54" fill="#0d170f" stroke="#2b3b2c" />
+<circle cx="78" cy="73" r="8" fill="#ff5f56" />
+<circle cx="104" cy="73" r="8" fill="#d29922" />
+<circle cx="130" cy="73" r="8" fill="#78ff5b" />
+<text x="1086" y="80" class="muted">octocounts.com</text>
+<text x="88" y="158" class="title">GitHub Trending — Daily SLOC Snapshots</text>
+<text x="88" y="208" class="subtitle">{subtitle} · {count}</text>
+{rows}
+<text x="88" y="552" class="muted">octocounts.com/trending</text>
+</svg>"##,
+        subtitle = escape_xml(subtitle),
+        count = escape_xml(&count),
+        rows = rows,
+    )
+}
+
 fn language_color(name: &str) -> &'static str {
     match name.to_ascii_lowercase().as_str() {
         "rust" => "#dea584",
@@ -529,7 +829,7 @@ fn escape_xml(value: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn format_number(value: usize) -> String {
+fn format_number(value: impl std::fmt::Display) -> String {
     let raw = value.to_string();
     let mut out = String::with_capacity(raw.len() + raw.len() / 3);
     for (index, ch) in raw.chars().rev().enumerate() {
@@ -610,6 +910,110 @@ mod tests {
         assert!(!first.is_empty(), "rendered png must not be empty");
         assert_eq!(&first[..8], b"\x89PNG\r\n\x1a\n", "output must be a png");
         assert_eq!(first, second, "repeated renders must be byte-identical");
+    }
+
+    #[tokio::test]
+    async fn empty_png_is_retryable_and_never_cached() {
+        let response = png_response(Bytes::new());
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(
+            response
+                .headers()
+                .get(header::CACHE_CONTROL)
+                .and_then(|value| value.to_str().ok()),
+            Some("no-store"),
+        );
+        assert_eq!(
+            response
+                .headers()
+                .get(header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok()),
+            Some("text/plain; charset=utf-8"),
+        );
+        assert_eq!(
+            body_bytes(response).await,
+            Bytes::from_static(b"OG image temporarily unavailable"),
+        );
+    }
+
+    #[test]
+    fn language_and_trending_cards_escape_svg_text() {
+        let language = LanguageCard {
+            language: "Rust</text><script>alert(1)</script>".to_string(),
+            slug: "rust".to_string(),
+            repositories: 12,
+            top: vec![LanguageRepository {
+                full_name: "owner/<repo>&fork".to_string(),
+                code: 123_456,
+                generated_at: "2026-12-08T00:00:00Z".to_string(),
+            }],
+        };
+        let svg = render_language_svg(&language);
+        assert!(svg.contains("Rust&lt;/text&gt;&lt;script&gt;"));
+        assert!(svg.contains("owner/&lt;repo&gt;&amp;fork"));
+        assert!(!svg.contains("<script>alert(1)</script>"));
+
+        let trending = TrendingCard {
+            date: Some("2026-12-08".to_string()),
+            count: Some(1),
+            top: vec!["owner/<repo>&fork".to_string()],
+        };
+        let svg = render_trending_svg(&trending);
+        assert!(svg.contains("owner/&lt;repo&gt;&amp;fork"));
+        assert!(!svg.contains("owner/<repo>"));
+    }
+
+    #[test]
+    fn language_and_trending_cards_render_non_empty_pngs() {
+        let language = LanguageCard {
+            language: "Rust".to_string(),
+            slug: "rust".to_string(),
+            repositories: 187,
+            top: vec![LanguageRepository {
+                full_name: "rust-lang/rust".to_string(),
+                code: 2_306_821,
+                generated_at: "2026-12-08T00:00:00Z".to_string(),
+            }],
+        };
+        for svg in [
+            render_language_svg(&language),
+            render_trending_svg(&TrendingCard::default()),
+            render_trending_svg(&TrendingCard {
+                date: Some("2026-12-08".to_string()),
+                count: Some(25),
+                top: vec!["rust-lang/rust".to_string()],
+            }),
+        ] {
+            let png = render_png(&svg).expect("card renders");
+            assert!(!png.is_empty());
+            assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+        }
+    }
+
+    #[test]
+    fn trending_parameters_are_validated_and_cache_keys_normalized() {
+        let invalid = normalize_trending_query(Some(
+            "date=2026-02-30&count=-1&top=https%3A%2F%2Fevil.example%2Fx",
+        ));
+        assert_eq!(invalid, TrendingCard::default());
+        assert_eq!(
+            trending_cache_key(&invalid),
+            trending_cache_key(&TrendingCard::default())
+        );
+
+        let first = normalize_trending_query(Some(
+            "date=2026-12-08&count=25&top=rust-lang%2Frust,tokio-rs%2Ftokio&top=RUST-LANG%2FRUST",
+        ));
+        let second = normalize_trending_query(Some(
+            "count=25&top=rust-lang%2Frust&date=2026-12-08&top=tokio-rs%2Ftokio",
+        ));
+        assert_eq!(first, second);
+        assert_eq!(first.top, ["rust-lang/rust", "tokio-rs/tokio"]);
+        assert_eq!(trending_cache_key(&first), trending_cache_key(&second));
+
+        let capped = normalize_trending_query(Some("top=a/one,b/two,c/three,d/four&count=1000001"));
+        assert_eq!(capped.top, ["a/one", "b/two", "c/three"]);
+        assert_eq!(capped.count, None);
     }
 
     #[test]

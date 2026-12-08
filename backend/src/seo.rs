@@ -1008,7 +1008,7 @@ pub fn language_slug(name: &str) -> String {
 
 /// `true` for a slug this module can have produced; anything else never
 /// matches a language and is not worth a database lookup.
-fn is_language_slug(slug: &str) -> bool {
+pub(crate) fn is_language_slug(slug: &str) -> bool {
     !slug.is_empty()
         && slug.len() <= 48
         && slug
@@ -1051,7 +1051,9 @@ async fn load_language_index(state: &AppState) -> anyhow::Result<LanguageIndex> 
     })
 }
 
-async fn cached_language_index(state: &AppState) -> Result<Arc<CachedLanguageIndex>, ApiError> {
+pub(crate) async fn cached_language_index(
+    state: &AppState,
+) -> Result<Arc<CachedLanguageIndex>, ApiError> {
     let generation = state.caches.generation();
     let cache_key = format!("{generation}:index");
     state

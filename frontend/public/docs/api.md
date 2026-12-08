@@ -2,7 +2,7 @@
 
 OctoCounts is a free API for counting source lines of code in public GitHub repositories. A client posts a repository URL and an optional branch, tag, or commit SHA to the analyze endpoint, polls the returned job, and fetches a report with files, total lines, code lines, comments, blanks, and per-language totals. No account or API token is required, and reports are cached by commit SHA, tokei version, and analysis options.
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 8, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 > OctoCounts analyzes public GitHub repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads.
 
@@ -112,10 +112,15 @@ GET https://api.octocounts.com/api/seo/recent
 GET https://api.octocounts.com/api/seo/popular
 GET https://api.octocounts.com/api/seo/monoliths
 GET https://api.octocounts.com/api/seo/sitemap
+GET https://api.octocounts.com/api/seo/languages
+GET https://api.octocounts.com/api/seo/language/:slug
 GET https://api.octocounts.com/og/github/:owner/:repo
+GET https://api.octocounts.com/og/compare?left=owner/repo&right=owner/repo
+GET https://api.octocounts.com/og/language/:slug
+GET https://api.octocounts.com/og/trending?date=YYYY-MM-DD&count=N&top=owner/repo,owner/repo
 ```
 
-These endpoints power indexable report pages on `octocounts.com`. They return cached report metadata only; they do not start new analyses.
+These endpoints power indexable pages on `octocounts.com`. They use cached report metadata or the supplied Trending snapshot summary; they do not start new analyses. Language cards show the repository count and Top 3 leaderboard rows, with the default OctoCounts card as a fallback. Trending parameters are optional: `date` is a calendar date, `count` is a non-negative integer, and `top` accepts at most three comma-separated or repeated `owner/repo` names. Without parameters, the Trending endpoint renders its default daily-snapshot card.
 
 ## How do I generate a SLOC badge for a repository?
 

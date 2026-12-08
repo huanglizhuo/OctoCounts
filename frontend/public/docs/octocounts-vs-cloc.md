@@ -56,14 +56,14 @@ For public GitHub repositories, OctoCounts is that alternative — it produces c
 
 | cloc habit | OctoCounts equivalent |
 |---|---|
-| `cloc .` in a checkout | Paste the repository URL into the [web app](/) — no checkout step at all |
+| `cloc .` in a checkout | Paste the repository URL into the [web app](https://octocounts.com/) — no checkout step at all |
 | `cloc --exclude-dir=node_modules` | Dependency, build, documentation, test and generated folders (`node_modules`, `target`, `dist`, `docs`, `tests`, `generated`, …) are excluded by default; custom ignores are part of the analysis options |
-| `cloc --include-lang=Rust` | The per-language table is always shown; [badges](/badges) take `?lang=Rust` for a single-language count |
-| `cloc --json` | Export a report as JSON, or fetch it via the [API](/docs/api) |
+| `cloc --include-lang=Rust` | The per-language table is always shown; [badges](https://octocounts.com/badges) take `?lang=Rust` for a single-language count |
+| `cloc --json` | Export a report as JSON, or fetch it via the [API](https://octocounts.com/docs/api) |
 | `cloc --vcs=git` | Counts the source archive after filtering; this is not a Git-tracked-files mode |
-| Pasting cloc output into a PR or issue | Every report has a stable URL, a PNG card, and a copyable citation — the [methodology page](/docs/methodology) shows the citation format |
+| Pasting cloc output into a PR or issue | Every report has a stable URL, a PNG card, and a copyable citation — the [methodology page](https://octocounts.com/docs/methodology) shows the citation format |
 
-What cloc still does better: private repositories, offline environments, `--diff` between two local trees, and its language database. For other tool-to-tool trade-offs, see the dedicated [tokei vs cloc vs scc comparison](/docs/tokei-vs-cloc-vs-scc).
+What cloc still does better: private repositories, offline environments, `--diff` between two local trees, and its language database. For other tool-to-tool trade-offs, see the dedicated [tokei vs cloc vs scc comparison](https://octocounts.com/docs/tokei-vs-cloc-vs-scc).
 
 ## Which one should I use?
 
@@ -100,9 +100,9 @@ Use OctoCounts when you want a quick, shareable report without installing anythi
 
 ## Related reading
 
-- [tokei vs cloc vs scc: the three open-source counters compared](/docs/tokei-vs-cloc-vs-scc)
-- [Best SLOC counter tools compared (including sloccount and GitHub's language bar)](/docs/best-sloc-counter-tools)
-- [GitHub SLOC counter guide](/docs/github-sloc-counter)
-- [OctoCounts counting methodology](/docs/methodology)
-- [OctoCounts API docs](/docs/api)
-- [OctoCounts FAQ](/docs/faq)
+- [tokei vs cloc vs scc: the three open-source counters compared](https://octocounts.com/docs/tokei-vs-cloc-vs-scc)
+- [Best SLOC counter tools compared (including sloccount and GitHub's language bar)](https://octocounts.com/docs/best-sloc-counter-tools)
+- [GitHub SLOC counter guide](https://octocounts.com/docs/github-sloc-counter)
+- [OctoCounts counting methodology](https://octocounts.com/docs/methodology)
+- [OctoCounts API docs](https://octocounts.com/docs/api)
+- [OctoCounts FAQ](https://octocounts.com/docs/faq)

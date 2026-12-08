@@ -33,10 +33,13 @@
     {
       "@context": "https://schema.org",
       "@type": "TechArticle",
+      "inLanguage": "en",
+      "@id": "https://octocounts.com/docs/api#article",
+      "image": "https://octocounts.com/og-image.jpg",
       "headline": "OctoCounts API Docs",
       "description": "API documentation for public GitHub repository SLOC analysis, jobs, reports, badges, compare URLs, and diff URLs.",
       "datePublished": "2026-06-12",
-      "dateModified": "2026-11-24",
+      "dateModified": "2026-12-08",
       "mainEntityOfPage": "https://octocounts.com/docs/api",
       "speakable": {
         "@type": "SpeakableSpecification",
@@ -52,7 +55,8 @@
         "@type": "Organization",
         "@id": "https://octocounts.com/#organization",
         "name": "OctoCounts",
-        "url": "https://octocounts.com/"
+        "url": "https://octocounts.com/",
+        "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png"
       }
     }
     </script>
@@ -154,7 +158,7 @@
     <main>
     <h1>OctoCounts API Docs</h1>
     <p class="answer">OctoCounts is a free API for counting source lines of code in public GitHub repositories. A client posts a repository URL and an optional branch, tag, or commit SHA to the analyze endpoint, polls the returned job, and fetches a report with files, total lines, code lines, comments, blanks, and per-language totals. No account or API token is required, and reports are cached by commit SHA, tokei version, and analysis options.</p>
-    <p class="meta">Updated November 24, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+    <p class="meta">Updated December 8, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
     <p class="note">OctoCounts analyzes public GitHub repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads.</p>
 
     <h2>How do I analyze a public GitHub repository?</h2>
@@ -221,8 +225,13 @@ GET https://api.octocounts.com/api/seo/recent
 GET https://api.octocounts.com/api/seo/popular
 GET https://api.octocounts.com/api/seo/monoliths
 GET https://api.octocounts.com/api/seo/sitemap
-GET https://api.octocounts.com/og/github/:owner/:repo</code></pre>
-    <p>These endpoints power indexable report pages on <code>octocounts.com</code>. They return cached report metadata only; they do not start new analyses.</p>
+GET https://api.octocounts.com/api/seo/languages
+GET https://api.octocounts.com/api/seo/language/:slug
+GET https://api.octocounts.com/og/github/:owner/:repo
+GET https://api.octocounts.com/og/compare?left=owner/repo&amp;right=owner/repo
+GET https://api.octocounts.com/og/language/:slug
+GET https://api.octocounts.com/og/trending?date=YYYY-MM-DD&amp;count=N&amp;top=owner/repo,owner/repo</code></pre>
+    <p>These endpoints power indexable pages on <code>octocounts.com</code>. They use cached report metadata or the supplied Trending snapshot summary; they do not start new analyses. Language cards show the repository count and Top 3 leaderboard rows, with the default OctoCounts card as a fallback. Trending parameters are optional: <code>date</code> is a calendar date, <code>count</code> is a non-negative integer, and <code>top</code> accepts at most three comma-separated or repeated <code>owner/repo</code> names. Without parameters, the Trending endpoint renders its default daily-snapshot card.</p>
 
     <h2>How do I generate a SLOC badge for a repository?</h2>
     <pre><code>GET https://api.octocounts.com/badge/:owner/:repo

@@ -78,6 +78,7 @@ export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
   }, [route.pathname, route.search]);
 
   useEffect(() => {
+    if (bootstrap && route.pathname === bootstrap.pathname && route.search === bootstrap.search && i18n.language === "en") return;
     const url = new URL(location.href);
     if (i18n.language === "zh" || url.searchParams.has("lng")) {
       url.searchParams.set("lng", i18n.language === "zh" ? "zh" : "en");
@@ -95,7 +96,7 @@ export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
       ['meta[name="description"]', description], ['meta[property="og:description"]', description],
       ['meta[property="og:title"]', title], ['meta[name="twitter:title"]', title],
       ['meta[name="twitter:description"]', description], ['meta[property="og:url"]', canonical.href],
-      ['meta[name="robots"]', page > 1 ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1"],
+      ['meta[name="robots"]', url.searchParams.get("lng") === "zh" ? "noindex,follow" : page > 1 ? "noindex,follow,max-image-preview:large" : "index,follow,max-image-preview:large,max-snippet:-1"],
     ]) document.querySelector(selector)?.setAttribute("content", value);
     // A client navigation must not leave the previous collection's ItemList in the head.
     if (bootstrap && (route.pathname !== bootstrap.pathname || route.search !== bootstrap.search)) {

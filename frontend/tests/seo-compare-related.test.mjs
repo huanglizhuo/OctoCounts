@@ -52,13 +52,15 @@ function stubReports(t, codes) {
 
 const seed = html => JSON.parse(html.match(/<script type="application\/json" id="octocounts-compare-data">([\s\S]*?)<\/script>/)[1]);
 
-test("adjacent comparisons share a repository and never include the page itself", () => {
+test("adjacent comparisons share a repository or language and never include the page itself", () => {
   assert.deepEqual(adjacentComparisons("react-vs-vue").map(entry => entry.slug), [
     "angular-vs-react", "svelte-vs-react", "angular-vs-vue", "svelte-vs-vue", "solidjs-vs-react",
   ]);
-  // react-native is its own repository, so React Native vs Flutter is not
-  // a neighbor of React vs Vue.
-  assert.deepEqual(adjacentComparisons("alacritty-vs-kitty"), []);
+  // With no shared repository, the Rust language neighborhood still prevents
+  // a dead end and never links the page to itself.
+  const topical = adjacentComparisons("alacritty-vs-kitty");
+  assert.ok(topical.length >= 4);
+  assert.ok(topical.every(entry => entry.slug !== "alacritty-vs-kitty"));
   assert.deepEqual(adjacentComparisons("not-a-slug"), []);
 });
 
@@ -91,11 +93,11 @@ test("a comparison page links its neighbors in HTML, Markdown and the client mod
   assert.match(text, /## Related comparisons\n\n- \[Angular vs React: lines of code compared\]\(https:\/\/octocounts\.com\/compare\/angular-vs-react\)\n- \[Svelte vs React: lines of code compared\]/);
   assert.match(text, /- \[SolidJS vs React: lines of code compared\]\(https:\/\/octocounts\.com\/compare\/solidjs-vs-react\)\n\n## Related OctoCounts pages/);
 
-  // A comparison whose neighbors share none of its repositories has no
-  // related block, and still gets its own card.
+  // A comparison without shared-repository neighbors falls back to its
+  // language neighborhood and still gets its own card.
   const lone = await (await onRequest(context("/compare/alacritty-vs-kitty"))).text();
-  assert.doesNotMatch(lone, /<h2>Related comparisons<\/h2>/);
-  assert.deepEqual(seed(lone).relatedComparisons, []);
+  assert.match(lone, /<h2>Related comparisons<\/h2>/);
+  assert.ok(seed(lone).relatedComparisons.length >= 4);
   assert.ok(lone.includes("og/compare?left=alacritty%2Falacritty&amp;right=kovidgoyal%2Fkitty"));
 });
 

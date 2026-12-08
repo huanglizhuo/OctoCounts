@@ -574,7 +574,7 @@
       "analyze": "Analyze repo"
     },
     "stats": {
-      "title": "OctoCounts growth dashboard",
+      "title": "Public growth stats",
       "subtitle": "Public report activity and the repositories we have measured."
     },
     "metrics": {

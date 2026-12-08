@@ -87,11 +87,13 @@ const TITLE_LIMIT = 60;
 /// What a SERP shows of a description before truncating it.
 const DESCRIPTION_LIMIT = 160;
 
-export function reportPageTitle({ repoFullName, total, analysisOptions }) {
+export function reportPageTitle({ repoFullName, total, analysisOptions, refKind, requestedRef, refName }) {
   const label = analysisOptionsLabel(analysisOptions);
+  const viewRef = refKind === "commit" ? String(requestedRef || refName || "").slice(0, 12) : refKind === "tree" ? String(requestedRef || refName || "") : "";
+  const subject = `${repoFullName}${viewRef ? ` @ ${viewRef}` : ""}`;
   const title = label
-    ? `${repoFullName}: ${formatCount(total.code)} code lines (${label})`
-    : `${repoFullName}: ${formatCount(total.code)} lines of code`;
+    ? `${subject}: ${formatCount(total.code)} code lines (${label})`
+    : `${subject}: ${formatCount(total.code)} lines of code`;
   // The brand suffix goes first when a long owner/repo would otherwise push
   // the line count past the truncation point.
   return title.length + BRAND_SUFFIX.length > TITLE_LIMIT ? title : `${title}${BRAND_SUFFIX}`;
@@ -99,13 +101,14 @@ export function reportPageTitle({ repoFullName, total, analysisOptions }) {
 
 /// languageCount is the report's full language count; SEO payloads carry
 /// only their first twelve languages, so languages.length can undercount.
-export function reportPageDescription({ repoFullName, total, languages, languageCount, analysisOptions }) {
+export function reportPageDescription({ repoFullName, total, languages, languageCount, analysisOptions, refKind, requestedRef, refName }) {
   const label = analysisOptionsLabel(analysisOptions);
   const count = label ? `${formatCount(total.code)} code lines (${label})` : `${formatCount(total.code)} lines of code`;
   const languagesCounted = Number.isSafeInteger(languageCount) ? languageCount : Array.isArray(languages) ? languages.length : 0;
   const phrase = primaryLanguagePhrase(languages, total.code);
   const rules = isCanonicalAnalysisOptions(analysisOptions) ? " Tests, docs and generated files excluded." : "";
-  const subject = `${repoFullName} has ${count}`;
+  const viewRef = refKind === "commit" ? String(requestedRef || refName || "").slice(0, 12) : refKind === "tree" ? String(requestedRef || refName || "") : "";
+  const subject = `${repoFullName}${viewRef ? ` @ ${viewRef}` : ""} has ${count}`;
   // Long repository names need the snippet's room. Detail is dropped in
   // order of how little a search snippet needs it: the file count, then the
   // top language. The counting-scope sentence goes last, because it is what

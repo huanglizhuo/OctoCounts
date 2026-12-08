@@ -6,8 +6,7 @@ export function trendingSloc(value) {
 }
 
 export function trendingReportPath(repo) {
-  const sloc = trendingSloc(repo.sloc);
-  return sloc ? `${repo.publicPath}?reportId=${sloc.reportId}` : repo.publicPath;
+  return repo.publicPath;
 }
 
 export function trendingIsStale(snapshot, now = Date.now()) {

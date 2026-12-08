@@ -7,7 +7,6 @@
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
     <meta name="application-name" content="OctoCounts" />
     <meta name="apple-mobile-web-app-title" content="OctoCounts" />
-    <meta name="keywords" content="SLOC counter, GitHub line count, source lines of code, count lines of code, tokei web app, repository size, code metrics" />
     <meta name="theme-color" content="#151d1a" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2eee4" />
     <link rel="canonical" href="https://octocounts.com/" />
@@ -24,7 +23,7 @@
          hero h1's font-weight:800 sits on the system sans stack), so neither
          the 800 preload nor its face is shipped. -->
     <link rel="preload" as="font" href="/fonts/jetbrains-mono-700-latin.woff2" type="font/woff2" crossorigin />
-    <script>{let t=null;try{t=new URLSearchParams(location.search).get("theme");if(t!=="matrix"&&t!=="paper")t=localStorage.getItem("octocounts.theme")}catch{}document.documentElement.dataset.scheme="matrix"===t||"paper"===t?t:matchMedia("(prefers-color-scheme: dark)").matches?"matrix":"paper"}try{const p=new URLSearchParams(location.search),l=location.pathname==="/zh"?"zh":location.pathname==="/"?"en":p.get("lng")||localStorage.getItem("i18nextLng")||navigator.language.split("-")[0];if(l)document.documentElement.lang=l}catch{}</script>
+    <script>{let t=null;try{t=new URLSearchParams(location.search).get("theme");if(t!=="matrix"&&t!=="paper")t=localStorage.getItem("octocounts.theme")}catch{}document.documentElement.dataset.scheme="matrix"===t||"paper"===t?t:matchMedia("(prefers-color-scheme: dark)").matches?"matrix":"paper"}try{const p=new URLSearchParams(location.search),l=location.pathname==="/zh"?"zh-Hans":location.pathname==="/"?"en":p.get("lng")||localStorage.getItem("i18nextLng")||navigator.language.split("-")[0];if(l)document.documentElement.lang=l}catch{}</script>
     <script async src="https://cloud.umami.is/script.js" data-website-id="4f3a87a4-fd4c-4dc5-8959-8fcf93e858c7"></script>
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
@@ -107,6 +106,8 @@
         "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
         "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
         "https://www.npmjs.com/package/octocounts",
+        "https://www.npmjs.com/package/octocounts-mcp",
+        "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
         "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
         "https://alternativeto.net/software/octocounts/about/"
       ]
@@ -139,7 +140,7 @@
         "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
         "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/"
       ],
-      "screenshot": "https://octocounts.com/octocounts-light-card-480.webp",
+      "screenshot": "https://octocounts.com/octocounts-light-card.webp",
       "description": "Browser extension that adds a SLOC card to GitHub repository sidebars, showing source line counts per language without cloning.",
       "sameAs": [
         "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
@@ -177,19 +178,19 @@
       <main>
         <h1>OctoCounts: count lines of code in GitHub repositories</h1>
         <p class="answer">OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It resolves a branch, tag, or commit SHA to an exact commit, downloads the source archive instead of cloning git history, and counts files, total lines, code lines, comments, and blanks per language with tokei, an open-source Rust line counter. Reports are cached by commit and can be exported as plain text, JSON, or a 1200&times;630 PNG card.</p>
-        <p><strong>OctoCounts is a free SLOC counter for public GitHub repositories.</strong> It shows files, total lines, code, comments, blanks, and per-language totals without cloning. Install <a href="https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj">OctoCounts from the Chrome Web Store</a>, <a href="https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim">OctoCounts from Microsoft Edge Add-ons</a>, or <a href="https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc">OctoCounts from Firefox Add-ons</a> to see SLOC directly in GitHub's repo sidebar, or paste a public GitHub repo URL into the web app for a full report. OctoCounts downloads the archive tarball, runs <a href="https://github.com/XAMPPRocky/tokei">tokei</a>, caches the result by commit SHA, and returns a sortable breakdown without cloning. <time datetime="2026-11-24">Updated November 24, 2026.</time></p>
+        <p><strong>OctoCounts is a free SLOC counter for public GitHub repositories.</strong> It shows files, total lines, code, comments, blanks, and per-language totals without cloning. Install <a href="https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj">OctoCounts from the Chrome Web Store</a>, <a href="https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim">OctoCounts from Microsoft Edge Add-ons</a>, or <a href="https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/">OctoCounts from Firefox Add-ons</a> to see SLOC directly in GitHub's repo sidebar, or paste a public GitHub repo URL into the web app for a full report. OctoCounts downloads the archive tarball, runs <a href="https://github.com/XAMPPRocky/tokei">tokei</a>, caches the result by commit SHA, and returns a sortable breakdown without cloning. <time datetime="2026-11-24">Updated November 24, 2026.</time></p>
 
         <h2>Why use OctoCounts instead of cloning and running tokei locally?</h2>
-        <p>OctoCounts downloads a compressed archive tarball rather than a full git clone with history, so the transfer covers the current source tree instead of the repository's entire history. It caches results by commit SHA, tokei version, and analysis options, so any repeated analysis of the same commit returns instantly with zero re-processing. There is nothing to install. Paste a public GitHub URL and get results in seconds.</p>
+        <p>OctoCounts downloads a compressed archive tarball rather than a full git clone with history, so the transfer covers the current source tree instead of the repository's entire history. Results are cached by commit SHA, tokei version, and analysis options. A matching retained cache entry avoids another download and count; a missing or expired entry requires a new analysis. There is nothing to install.</p>
 
         <h2>What is OctoCounts?</h2>
-        <p>OctoCounts is a source lines of code (SLOC) counter for public GitHub repositories. The browser extension adds a sidebar card on GitHub repo pages, then opens a full panel with files, total lines, code lines, comment lines, blank lines, language rows, local cache, auto-analyze settings, and placement settings. The web app sends the URL to the OctoCounts API, which resolves the requested branch, tag, or commit SHA, downloads the archive tarball, and runs tokei in a queued worker job before returning a language-by-language breakdown. Results are cached by commit SHA, tokei version, and analysis options so repeat queries are instant.</p>
+        <p>OctoCounts is a source lines of code (SLOC) counter for public GitHub repositories. The browser extension adds a sidebar card on GitHub repo pages, then opens a full panel with files, total lines, code lines, comment lines, blank lines, language rows, local cache, auto-analyze settings, and placement settings. The web app sends the URL to the OctoCounts API, which resolves the requested branch, tag, or commit SHA, downloads the archive tarball, and runs tokei in a queued worker job before returning a language-by-language breakdown. Results are cached by commit SHA, tokei version, and analysis options, so a matching retained entry can be reused without downloading or counting again.</p>
 
         <h2>How does OctoCounts work?</h2>
         <ol>
           <li><strong>Resolve:</strong> OctoCounts validates the GitHub URL and pins the run to a specific commit SHA using the GitHub API.</li>
           <li><strong>Count:</strong> The Rust backend (Axum + Tokio) downloads the repository archive, extracts it, and runs tokei for language statistics in a queued worker job.</li>
-          <li><strong>Cache:</strong> Reports are stored by owner, repo, commit SHA, and tokei version. Re-analysis of the same commit is instant, with no re-download and no re-count.</li>
+          <li><strong>Cache:</strong> Reports are stored by owner, repo, commit SHA, and tokei version. A matching retained result avoids another download and count; a missing or expired result requires a new analysis.</li>
         </ol>
 
         <h2>Frequently Asked Questions</h2>
@@ -201,7 +202,7 @@
         <p>OctoCounts uses tokei for language detection, which supports over 200 programming languages and file types including Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, Ruby, Swift, Kotlin, and many more.</p>
 
         <h3>Does OctoCounts have a browser extension?</h3>
-        <p>Yes. Install <a href="https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj">OctoCounts – GitHub SLOC & Code Statistics from the Chrome Web Store</a>, <a href="https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim">OctoCounts – GitHub SLOC & Code Statistics from Microsoft Edge Add-ons</a>, or <a href="https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc">OctoCounts – GitHub SLOC & Code Statistics from Firefox Add-ons</a> to add a SLOC card directly to GitHub repository sidebars. The card shows repository line-count status and opens the full extension panel.</p>
+        <p>Yes. Install <a href="https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj">OctoCounts – GitHub SLOC & Code Statistics from the Chrome Web Store</a>, <a href="https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim">OctoCounts – GitHub SLOC & Code Statistics from Microsoft Edge Add-ons</a>, or <a href="https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/">OctoCounts – GitHub SLOC & Code Statistics from Firefox Add-ons</a> to add a SLOC card directly to GitHub repository sidebars. The card shows repository line-count status and opens the full extension panel.</p>
 
         <h3>Is OctoCounts free to use?</h3>
         <p>Yes. OctoCounts is completely free to use for public GitHub repositories. No account or authentication is required.</p>
@@ -221,6 +222,15 @@
           <li><a href="/hall-of-monoliths">Hall of Monoliths: largest repositories by SLOC</a></li>
           <li><a href="/languages">Largest codebases by programming language</a></li>
           <li><a href="/docs/github-sloc-counter">GitHub SLOC counter guide</a></li>
+          <li><a href="/docs">All OctoCounts guides</a></li>
+          <li><a href="/docs/cli">OctoCounts CLI</a></li>
+          <li><a href="/docs/github-action">SLOC diff GitHub Action</a></li>
+          <li><a href="/docs/mcp-server">OctoCounts MCP server</a></li>
+          <li><a href="/research">Original SLOC filtering research</a></li>
+          <li><a href="/compare">Compare repositories</a></li>
+          <li><a href="/diff">Diff two refs</a></li>
+          <li><a href="/badges">README badge builder</a></li>
+          <li><a href="/stats">Public growth stats</a></li>
           <li><a href="/docs/methodology">Counting methodology</a></li>
           <li><a href="/docs/api">OctoCounts API docs</a></li>
           <li><a href="/docs/faq">Frequently asked questions</a></li>
@@ -239,7 +249,7 @@
           <tbody>
             <tr><td>Repository access</td><td>Fetches the archive tarball for the requested ref. No git clone, no history objects.</td><td>Requires a local clone or checkout.</td></tr>
             <tr><td>Install</td><td>Nothing for the web app. One-time install for the browser extension.</td><td>Install git plus tokei or cloc.</td></tr>
-            <tr><td>Reproducibility</td><td>Reports are cached by commit SHA, tokei version, and analysis options. Re-running the same commit returns the identical report instantly.</td><td>Output depends on your checkout state and tool version.</td></tr>
+            <tr><td>Reproducibility</td><td>Reports are cached by commit SHA, tokei version, and analysis options. A matching retained report can be reused without re-downloading or recounting.</td><td>Output depends on your checkout state and tool version.</td></tr>
             <tr><td>Sharing</td><td>Stable report URLs, README badge, JSON API, and PNG/JSON/plain-text export.</td><td>Terminal output you copy by hand.</td></tr>
             <tr><td>Compare and diff</td><td><a href="/compare">Compare two repositories</a> or <a href="/diff">diff two refs of one repository</a> side by side.</td><td>Run the tool twice and diff the outputs yourself.</td></tr>
           </tbody>

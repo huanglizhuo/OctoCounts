@@ -2,6 +2,8 @@
 
 Article updated November 21, 2026. The October study and September pilot use separate datasets.
 
+OctoCounts public statistics and research datasets—including data from [/research](https://octocounts.com/research), [/stats](https://octocounts.com/stats), [/docs/largest-codebases](https://octocounts.com/docs/largest-codebases), and public report summaries—are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source code remains licensed under MIT.
+
 ## Cross-language study — October 27, 2026
 
 In this non-random sample of 10 public repositories, excluding test directories reduced code-line counts by 0.0% to 84.3% at a fixed commit per repository. These are filter effects, not estimates of each project’s total test code. All 50 runs used tokei-14.0.0; complete reports and effective rules are archived below.
@@ -68,13 +70,13 @@ Cite: OctoCounts, “How Filtering Changes SLOC Counts: 10-Repository Study”, 
 
 _Original OctoCounts research. All pilot measurements were collected by OctoCounts on 2026-09-08 from public GitHub repositories with the tokei-12.1 engine. If you cite these numbers, please credit OctoCounts and link to [octocounts.com/research](https://octocounts.com/research)._
 
-## Research question
+### Research question
 
 For the same repository at the same commit, how much do OctoCounts' analysis options — excluding tests, docs, or generated files — change the reported line counts, and what does that imply for comparing reports?
 
 The question matters because SLOC comparisons are only valid when both sides were counted under the same configuration. New reports record known effective counting rules; older reports may lack that metadata. This pilot records its selected options but predates the current effective-policy record, which limits exact reproduction.
 
-## Method
+### Method
 
 The pilot sampled two public GitHub repositories already present in the OctoCounts corpus — [react/react](https://octocounts.com/github/react/react) (counted under its former `facebook/react` path; the repository has since moved organizations) and [vitejs/vite](https://octocounts.com/github/vitejs/vite) — and counted each one under four configurations: the pilot baseline (docs, tests, and generated files all included), `exclude-tests`, `exclude-docs`, and `exclude-generated`. That is 2 repositories × 4 configurations = 8 counted runs, all recorded on 2026-09-08.
 
@@ -83,9 +85,9 @@ Two design choices make the deltas pure configuration effects rather than drift:
 - **Commit pinning.** The baseline configuration ran first and recorded the resolved commit SHA; every other configuration pinned `refName` to that exact SHA. All four runs per repository therefore count identical source material — react at `9b7a0d4029ee`, Vite at `e6f6b3e31192`.
 - **Bounded execution.** Requests ran sequentially (concurrency 1) with no force-refresh and at most one retry per request — none was needed. Every run recorded the repository, commit, configuration, wall time, and returned totals; failures would have been recorded, never dropped.
 
-## Key findings
+### Key findings
 
-| Code lines | default | exclude-tests | exclude-docs | exclude-generated |
+| Code lines | all-included baseline | exclude-tests | exclude-docs | exclude-generated |
 | --- | ---: | ---: | ---: | ---: |
 | react/react @ `9b7a0d4029ee` | 696,459 | 364,248 (−47.7%) | 696,459 (0) | 696,459 (0) |
 | vitejs/vite @ `e6f6b3e31192` | 112,297 | 82,439 (−26.6%) | 110,808 (−1.3%) | 112,297 (0) |
@@ -96,21 +98,21 @@ Two design choices make the deltas pure configuration effects rather than drift:
 
 The instrument itself worked: commit pinning, per-run timing, and totals were all recorded, with the tokei-12.1 engine on every run, wall time of 1,254–1,842 ms per request (≈13 s total), and zero failures or retries across the 8 requests.
 
-## Limitations
+### Limitations
 
 - The sample is not random and n=2: these are two JavaScript/TypeScript tooling repositories. No claim about open source in general is possible from it.
 - Filtering is heuristic (path/extension based). "Generated" and "docs" classification cannot be perfect, and the measured deltas are bounded by that heuristic rather than ground truth.
 - A single engine version (tokei-12.1) and a single collection date (2026-09-08): the results describe these repositories at these commits. For the engine and filtering rules used in new reports, see the [counting methodology](https://octocounts.com/docs/methodology).
 
-## Pilot follow-up
+### Pilot follow-up
 
 The October 27 study above expands the sample to ten repositories and archives complete tokei-14.0.0 reports. It is a separate measurement set; these historical pilot rows remain unchanged.
 
-## Data
+### Data
 
 The complete pilot dataset is published as newline-delimited JSON, one recorded run per row (8 rows): [pilot-samples.jsonl](https://octocounts.com/research/pilot-samples.jsonl). Each row carries the repository, configuration options, pinned commit SHA, collection timestamp, outcome, wall time, engine version (`tokei-12.1`), and full totals (files, lines, code, comments, blanks). This is original data collected by OctoCounts; if you use it, please cite OctoCounts as the source and link to [octocounts.com/research](https://octocounts.com/research).
 
-## Related reading
+### Related reading
 
 - [OctoCounts counting methodology](https://octocounts.com/docs/methodology)
 - [react/react SLOC report](https://octocounts.com/github/react/react) and [vitejs/vite SLOC report](https://octocounts.com/github/vitejs/vite)

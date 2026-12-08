@@ -49,6 +49,9 @@
     {
       "@context": "https://schema.org",
       "@type": "TechArticle",
+      "inLanguage": "en",
+      "@id": "https://octocounts.com/docs/github-sloc-counter#article",
+      "image": "https://octocounts.com/og-image.jpg",
       "headline": "GitHub SLOC Counter Guide",
       "description": "A practical guide to counting source lines of code in public GitHub repositories with OctoCounts.",
       "datePublished": "2026-06-12",
@@ -63,7 +66,8 @@
         "@type": "Organization",
         "@id": "https://octocounts.com/#organization",
         "name": "OctoCounts",
-        "url": "https://octocounts.com/"
+        "url": "https://octocounts.com/",
+        "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png"
       },
       "mainEntityOfPage": "https://octocounts.com/docs/github-sloc-counter",
       "speakable": {
@@ -269,6 +273,12 @@ https://octocounts.com/diff?repo=https://github.com/huanglizhuo/OctoCounts&amp;b
 
       <h3>What is the difference between code lines and total lines?</h3>
       <p>Total lines are code lines plus comment lines plus blank lines. &ldquo;SLOC&rdquo; usually means the code-line figure &mdash; executable or meaningful source lines after language parsing. OctoCounts reports all three categories side by side, per language and in the totals row, so any of the three definitions can be quoted from the same report.</p>
+      <h2>Related OctoCounts pages</h2>
+      <ul>
+        <li><a href="/docs/cli">OctoCounts CLI: count SLOC from a terminal</a></li>
+        <li><a href="/docs/github-action">SLOC diff GitHub Action for pull requests</a></li>
+        <li><a href="/docs/mcp-server">OctoCounts MCP server for AI coding assistants</a></li>
+      </ul>
     </main>
   </body>
 </html>

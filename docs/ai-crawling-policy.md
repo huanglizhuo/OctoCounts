@@ -23,6 +23,7 @@
 | CCBot | Common Crawl | Open corpus building (training pipelines downstream) | Allow | HTML |
 | Bytespider | ByteDance | Training corpus crawl (TikTok/Douyin AI) | Allow | HTML |
 | Applebot | Apple | Apple Intelligence / Siri grounding | Allow | HTML |
+| Applebot-Extended | Apple | Content-use control, not a separate search crawler | Crawl allowed; `ai-train=no` content-use signal | HTML |
 
 Key distinction this matrix exists to keep straight (SG-08 finding): **GPTBot
 is a training crawler. Allowing or blocking it does not change ChatGPT's
@@ -46,13 +47,15 @@ current documented Anthropic tokens are listed individually above.
   (server-rendered bodies), so HTML alone is sufficient for any client.
 - Explicit markdown twins exist for every SSR page: append `.md` or add
   `?format=md`. These are cacheable, distinct URLs.
-- Canonical URLs return HTML to every user agent. As of 2026-10-18, the
+- Canonical URLs return HTML to clients that accept HTML. As of 2026-10-18, the
   UA-derived switch and `AI_MARKDOWN_UA` setting have been removed: search
   crawlers must not receive the explicit Markdown twins' `noindex` header
   on the canonical URL. Explicit `.md` / `?format=md` responses retain
   `X-Robots-Tag: noindex, follow` to avoid duplicate indexed URLs.
-- Accept-header negotiation is intentionally NOT implemented; adding it later
-  requires defining its cache key and Vary first.
+- Clients that explicitly send `Accept: text/markdown` receive the same
+  Markdown twin on its corresponding route. HTML responses carrying a Markdown
+  alternate advertise it in an HTTP `Link` header, and both representations
+  send `Vary: Accept` so caches cannot mix negotiated variants.
 
 ## 3. What we do not claim
 
@@ -113,8 +116,8 @@ cached responses pick up the new headers.
 ## Independent Chinese pages
 
 The Chinese homepage is `/zh`; `/?lng=zh` permanently redirects there. The
-Chinese guides are `/zh/docs/github-sloc-counter` and `/zh/docs/methodology`.
-These three pages have self-referencing canonicals and reciprocal `en`,
+Chinese guides are `/zh/docs/github-sloc-counter`, `/zh/docs/methodology`, and `/zh/docs/faq`.
+These six pages have self-referencing canonicals and reciprocal `en`,
 `zh-Hans`, and `x-default` HTML links to their English counterparts. Browser
 language preferences do not change the homepage language selected by its URL.
 The sitemap lists both languages. Chinese guide Markdown twins are explicit

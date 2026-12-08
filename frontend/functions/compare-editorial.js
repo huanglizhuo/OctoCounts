@@ -42,7 +42,7 @@ export const COMPARE_EDITORIAL = {
   },
   "nextjs-vs-vite": {
     scope:
-      "Repository layout before counting filters: vercel/next.js is the Next.js monorepo — the framework packages, examples, documentation site, and test suites — while vitejs/vite is the Vite core repository only. The comparison is framework-repository vs build-tool-repository: related layers of the stack, but not the same kind of software, and the contains were taken on the dates shown above.",
+      "Repository layout before counting filters: vercel/next.js is the Next.js monorepo — the framework packages, examples, documentation site, and test suites — while vitejs/vite is the Vite core repository only. The comparison is framework-repository vs build-tool-repository: related layers of the stack, but not the same kind of software, and the counts were taken on the dates shown above.",
     insights: [
       "The two counts describe different layers: Next.js is a framework that orchestrates rendering, routing, and data loading (and uses build tooling underneath), while Vite is that build tooling layer. Reading the numbers side by side is most useful as a sense of each project's reading and maintenance surface.",
     ],
@@ -101,9 +101,9 @@ export const COMPARE_EDITORIAL = {
     scope:
       "Repository layout before counting filters: sveltejs/svelte is the Svelte monorepo: the compiler, runtime packages, tests, and documentation, while react/react is the React monorepo — the React packages plus fixtures, documentation site content, and test infrastructure. Both repositories are framework source trees, not applications built with them, and both archives were counted on the dates shown in the methodology line above.",
     insights: [
+      "The file, code-line and language rows above compare the two framework repositories themselves: they show the relative source and test surface, not the size of an application built with either framework.",
+      "The per-language totals let readers compare the implementation mix directly rather than inferring it from Svelte's compile-time model or React's runtime model.",
     ],
-    caution:
-      "The counts say nothing about the size of what ships to a browser: Svelte moves work into build output and React ships a runtime subset, so neither repository's line count tracks bundle size, runtime behavior, or app performance.",
     sources: [
       { label: "sveltejs/svelte repository (compiler and packages)", url: "https://github.com/sveltejs/svelte" },
       { label: "react/react repository structure (packages/ monorepo)", url: "https://github.com/react/react" },
@@ -114,9 +114,9 @@ export const COMPARE_EDITORIAL = {
     scope:
       "Repository layout before counting filters: vercel/next.js is the Next.js monorepo — framework packages, documentation site, examples, and test suites. remix-run/react-router is the React Router repository: the routing library packages, docs, and tests. This is a framework-repository vs library-repository comparison: related layers of the same stack, but not the same kind of software, counted on the dates shown in the methodology line above.",
     insights: [
+      "The measured rows put Next.js's framework, examples and test tree next to React Router's routing packages, making the difference in repository scope visible in files, code lines and language totals.",
+      "Both sides' language tables describe the implementation behind the React integration; the totals do not include an application that consumes either package.",
     ],
-    caution:
-      "This is not framework-vs-framework: React Router supplies routing and is typically paired with a separate data and build layer, while Next.js bundles those concerns. Neither number indicates which fits an application better.",
     sources: [
       { label: "vercel/next.js repository structure (monorepo with examples and docs)", url: "https://github.com/vercel/next.js" },
       { label: "remix-run/react-router repository", url: "https://github.com/remix-run/react-router" },
@@ -245,7 +245,7 @@ export const COMPARE_EDITORIAL = {
   },
   "terraform-vs-ansible": {
     scope:
-      "Repository layout before counting filters: hashicorp/terraform is the Terraform core repository — the configuration language, state management, plan/apply engine, and built-in providers for its plugin protocol — while ansible/ansible is the Ansible core: the automation engine, modules, and plugin machinery, with most content collections maintained in separate repositories. The two tools sit in adjacent but different categories, so the contains describe different kinds of software rather than two takes on one job.",
+      "Repository layout before counting filters: hashicorp/terraform is the Terraform core repository — the configuration language, state management, plan/apply engine, and built-in providers for its plugin protocol — while ansible/ansible is the Ansible core: the automation engine, modules, and plugin machinery, with most content collections maintained in separate repositories. The two tools sit in adjacent but different categories, so the counts describe different kinds of software rather than two takes on one job.",
     insights: [
       "The language tables show the implementation split directly: Terraform core is a Go codebase, while Ansible core is predominantly Python — each project's chosen language for its domain, visible without any inference from totals.",
       "Ansible's count includes a large module and plugin surface inside the core repository, so its tree size partly reflects how much automation functionality ships from one repository rather than from a registry of collections.",
@@ -303,7 +303,7 @@ export const COMPARE_EDITORIAL = {
   },
   "kubernetes-vs-docker-compose": {
     scope:
-      "Repository layout before counting filters: kubernetes/kubernetes is the Kubernetes core monorepo: API server, scheduler, kubelet, controllers, client libraries, and a substantial amount of generated code and tests. docker/compose is the Compose CLI — the single tool that defines and runs multi-container applications, written in Go. The two repositories are different kinds of software at different scales, and the contains were taken on the dates shown above.",
+      "Repository layout before counting filters: kubernetes/kubernetes is the Kubernetes core monorepo: API server, scheduler, kubelet, controllers, client libraries, and a substantial amount of generated code and tests. docker/compose is the Compose CLI — the single tool that defines and runs multi-container applications, written in Go. The two repositories are different kinds of software at different scales, and the counts were taken on the dates shown above.",
     insights: [
       "Both counted trees are predominantly Go as the per-language tables show, which makes the language mix unremarkable here and puts the entire weight of the difference on repository scope rather than implementation language.",
     ],
@@ -489,7 +489,7 @@ export const COMPARE_EDITORIAL = {
   },
   "astro-vs-nextjs": {
     scope:
-      "Repository layout before counting filters: withastro/astro is the Astro core repository: the static-site generator, its rendering and island integrations, and the documentation included in the repo. vercel/next.js is the Next.js monorepo — framework packages, examples, documentation site, and test suites. Both are framework repositories aimed at web content, but organized differently, and the contains were taken on the dates shown above.",
+      "Repository layout before counting filters: withastro/astro is the Astro core repository: the static-site generator, its rendering and island integrations, and the documentation included in the repo. vercel/next.js is the Next.js monorepo — framework packages, examples, documentation site, and test suites. Both are framework repositories aimed at web content, but organized differently, and the counts were taken on the dates shown above.",
     insights: [
       "Astro's counted code is written predominantly in TypeScript, as is Next.js's — the per-language tables show two projects in the same implementation language with different repository organization rather than different languages.",
     ],
@@ -548,9 +548,9 @@ export const COMPARE_EDITORIAL = {
     scope:
       "Repository layout before counting filters: jestjs/jest is the Jest monorepo: the test runner, expect matchers, mocking and snapshot machinery, reporters, and the family of packages around them. vitest-dev/vitest is the Vitest repository: the runner and its core integrations, written in TypeScript. Both repositories are test-runner source trees, counted on the dates in the methodology line; the broader ecosystems and environment adapters for both tools live partly elsewhere.",
     insights: [
+      "The table above compares the runners' counted files, code lines and language mix, showing how much source and test infrastructure each repository carries.",
+      "Because both are test tools, their own language tables also provide a concrete maintenance-surface comparison without treating repository size as execution speed.",
     ],
-    caution:
-      "These counts do not predict test execution speed, memory use, or which runner fits a project; those depend on the runner version, the transform and environment setup, and the test suite itself. Read the numbers as the maintenance surface of each tool.",
     sources: [
       { label: "jestjs/jest repository (packages monorepo)", url: "https://github.com/jestjs/jest" },
       { label: "vitest-dev/vitest repository", url: "https://github.com/vitest-dev/vitest" },
@@ -573,7 +573,7 @@ export const COMPARE_EDITORIAL = {
   },
   "prisma-vs-typeorm": {
     scope:
-      "Repository layout before counting filters: prisma/orm is the Prisma monorepo: the query-engine and schema-engine code written in Rust, the TypeScript client and CLI packages, plus tests and documentation. typeorm/typeorm is the TypeORM repository — the ORM source, largely a TypeScript codebase, with its own tests and docs. Both are ORMs for the Node.js/TypeScript ecosystem, but their repositories partition the work differently, and the contains were taken on the dates shown above.",
+      "Repository layout before counting filters: prisma/orm is the Prisma monorepo: the query-engine and schema-engine code written in Rust, the TypeScript client and CLI packages, plus tests and documentation. typeorm/typeorm is the TypeORM repository — the ORM source, largely a TypeScript codebase, with its own tests and docs. Both are ORMs for the Node.js/TypeScript ecosystem, but their repositories partition the work differently, and the counts were taken on the dates shown above.",
     insights: [
       "The per-language tables make the structural difference visible: Prisma's counted tree mixes a Rust engine core with TypeScript client code, while TypeORM's counted tree is overwhelmingly TypeScript, so the two totals are not the same kind of artifact.",
     ],
@@ -661,7 +661,7 @@ export const COMPARE_EDITORIAL = {
   },
   "threejs-vs-babylonjs": {
     scope:
-      "Repository layout before counting filters: mrdoob/three.js is the Three.js repository: the rendering library, its examples and documentation pages, and utilities in one tree — the project deliberately keeps the core small. BabylonJS/Babylon.js is the Babylon.js monorepo: the engine packages, loaders, materials, tooling, and their tests. Both are browser 3D rendering libraries, but the repositories are organized differently, which the contains and language tables above reflect.",
+      "Repository layout before counting filters: mrdoob/three.js is the Three.js repository: the rendering library, its examples and documentation pages, and utilities in one tree — the project deliberately keeps the core small. BabylonJS/Babylon.js is the Babylon.js monorepo: the engine packages, loaders, materials, tooling, and their tests. Both are browser 3D rendering libraries, but the repositories are organized differently, which the counts and language tables above reflect.",
     insights: [
       "The per-language tables show Three.js's counted code as predominantly JavaScript while Babylon.js's is predominantly TypeScript — a direct consequence of each project's chosen implementation language for the rendering core.",
     ],
@@ -703,7 +703,7 @@ export const COMPARE_EDITORIAL = {
   },
   "flask-vs-django": {
     scope:
-      "Repository layout before counting filters: pallets/flask is the Flask core repository — the Python microframework itself, deliberately small, with extensions and documentation largely maintained in separate repositories under the same organization. django/django is the Django repository: the full-stack web framework with its ORM, admin, forms, templating, and contrib modules all in one tree. The comparison is minimal-core vs batteries-included monorepo, so the contains differ in what they include by design.",
+      "Repository layout before counting filters: pallets/flask is the Flask core repository — the Python microframework itself, deliberately small, with extensions and documentation largely maintained in separate repositories under the same organization. django/django is the Django repository: the full-stack web framework with its ORM, admin, forms, templating, and contrib modules all in one tree. The comparison is minimal-core vs batteries-included monorepo, so the counts differ in what they include by design.",
     insights: [
       "Both repositories are Python codebases, as the per-language tables confirm; the size gap between them is structural — Django ships its ORM, admin interface, and contrib modules in the counted tree, while Flask's core keeps comparable functionality in external packages that are not counted.",
       "Reading Flask's count against Django's as if both covered the same scope understates the Flask ecosystem: a substantial amount of Flask-adjacent library code exists in repositories that are not part of either counted archive.",
@@ -807,9 +807,9 @@ export const COMPARE_EDITORIAL = {
     scope:
       "Repository layout before counting filters: psf/requests is the Requests repository: the Python HTTP client library, its documentation, and tests. encode/httpx is the HTTPX repository — a Python HTTP client library with both synchronous and asynchronous APIs, plus its docs and tests. Both are single-purpose client-library trees in the Python ecosystem, counted on the dates shown above; HTTPX's lower-level transport dependency lives in a separate repository and is not part of either count.",
     insights: [
+      "The code, file and language rows above compare two Python client-library trees directly, including their counted tests and implementation code under the stated rules.",
+      "HTTPX's separate transport dependency is absent from both totals, so the measured comparison covers the checked-out libraries rather than their complete runtime dependency trees.",
     ],
-    caution:
-      "Line count does not map to API coverage: differences between the libraries (for example sync- and async-style usage) are design properties that a source count cannot express, so read the totals as size, not capability.",
     sources: [
       { label: "psf/requests repository", url: "https://github.com/psf/requests" },
       { label: "encode/httpx repository", url: "https://github.com/encode/httpx" },
@@ -1050,7 +1050,7 @@ export const COMPARE_EDITORIAL = {
   },
   "rails-vs-sinatra": {
     scope:
-      "Repository layout before counting filters: rails/rails is the Ruby on Rails monorepo — the framework's component gems (railties, Active Record, Action Pack, and the rest of the stack) developed together in one repository. sinatra/sinatra is the Sinatra repository: the small Ruby DSL for web applications, with most extensions and middleware living outside the counted tree. The comparison is full-stack monorepo vs minimal core, so the contains differ in scope by design.",
+      "Repository layout before counting filters: rails/rails is the Ruby on Rails monorepo — the framework's component gems (railties, Active Record, Action Pack, and the rest of the stack) developed together in one repository. sinatra/sinatra is the Sinatra repository: the small Ruby DSL for web applications, with most extensions and middleware living outside the counted tree. The comparison is full-stack monorepo vs minimal core, so the counts differ in scope by design.",
     insights: [
       "Both repositories are Ruby codebases, per the per-language tables; the size gap is structural, since Rails's counted tree includes its ORM, mailer, job, and routing layers while Sinatra's core intentionally omits them.",
       "Much of what a Rails application uses ships from the single counted repository, while comparable functionality for Sinatra lives in separate gems that are not part of either archive — the counts therefore cover unequal slices of each ecosystem.",
@@ -1124,7 +1124,7 @@ export const COMPARE_EDITORIAL = {
   },
   "gcc-vs-llvm": {
     scope:
-      "Repository layout before counting filters: gcc-mirror/gcc is a Git mirror of the GCC source repository: the compiler collection — front ends, optimizers, code generators, runtime libraries, and test suites across several languages. llvm/llvm-project is the LLVM monorepo: the LLVM core plus Clang, MLIR, LLDB, libc++, and other subprojects in one tree. Both are compiler-infrastructure source trees, but they are organized very differently, which the contains above reflect.",
+      "Repository layout before counting filters: gcc-mirror/gcc is a Git mirror of the GCC source repository: the compiler collection — front ends, optimizers, code generators, runtime libraries, and test suites across several languages. llvm/llvm-project is the LLVM monorepo: the LLVM core plus Clang, MLIR, LLDB, libc++, and other subprojects in one tree. Both are compiler-infrastructure source trees, but they are organized very differently, which the counts above reflect.",
     insights: [
       "Both trees are predominantly C and C++ in the per-language tables, befitting their shared role as native toolchains; the remaining share on each side marks the front ends and runtime libraries that are not written in the core languages.",
       "The totals are scoped differently by construction: llvm-project consolidates many subprojects into one counted tree, while the GCC mirror counts the GNU compiler collection proper, so the two numbers describe differently-scoped collections rather than two counts of 'one compiler'.",

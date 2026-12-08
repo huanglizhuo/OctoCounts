@@ -53,20 +53,36 @@
       "description": "About OctoCounts, a free source lines of code counter for public GitHub repositories.",
       "url": "https://octocounts.com/about",
       "datePublished": "2026-08-29",
-      "dateModified": "2026-11-20",
+      "dateModified": "2026-10-25",
       "mainEntity": {
         "@type": "Organization",
         "@id": "https://octocounts.com/#organization",
         "name": "OctoCounts",
         "url": "https://octocounts.com/",
         "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+        "founder": { "@id": "https://github.com/huanglizhuo" },
         "sameAs": [
           "https://github.com/huanglizhuo/OctoCounts",
           "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
           "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
-          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/"
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://alternativeto.net/software/octocounts/about/"
         ]
       }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "OctoCounts", "item": "https://octocounts.com/" },
+        { "@type": "ListItem", "position": 2, "name": "About", "item": "https://octocounts.com/about" }
+      ]
     }
     </script>
     <script type="application/ld+json">
@@ -94,7 +110,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / About</nav>
     <main>
-      <p class="meta">Updated November 20, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated October 25, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>About OctoCounts</h1>
       <p class="note">OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code, comments, blanks, and per-language totals without cloning.</p>
 
@@ -109,12 +125,15 @@
         <li>Counting every source file with <a href="https://github.com/XAMPPRocky/tokei">tokei</a>.</li>
         <li>Reporting files, total lines, code lines, comment lines, blank lines, and per-language totals.</li>
         <li>Caching reports by commit SHA, engine version, and options so matching requests can reuse a saved result while it remains cached.</li>
-        <li>Offering shareable report URLs, README badges, PNG cards, JSON export, an API, a CLI, a GitHub Action, and browser extensions.</li>
+        <li>Offering shareable report URLs, README badges, PNG cards, JSON export, an API, a CLI, a GitHub Action, an MCP server, and browser extensions.</li>
       </ul>
 
       <h2>Open source</h2>
       <p>OctoCounts is open source under the MIT license. The source code, issue tracker, and contribution guidelines live on GitHub:</p>
       <p><a href="https://github.com/huanglizhuo/OctoCounts">github.com/huanglizhuo/OctoCounts</a></p>
+
+      <h2>Data licensing</h2>
+      <p>OctoCounts public statistics and research datasets—including data from <a href="/research">/research</a>, <a href="/stats">/stats</a>, <a href="/docs/largest-codebases">/docs/largest-codebases</a>, and public report summaries—are released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Source code remains licensed under MIT.</p>
 
       <h2>Maintainer</h2>
       <p>I'm <a href="https://github.com/huanglizhuo">huanglizhuo</a>, the developer behind OctoCounts. I also built <a href="https://echopod.clothpath.com/">EchoPod</a>, an app for learning languages with podcasts.</p>
@@ -127,6 +146,7 @@
         <li><a href="/docs/github-sloc-counter">GitHub SLOC counter guide</a></li>
         <li><a href="/docs/methodology">Counting methodology</a></li>
         <li><a href="/docs/api">API docs</a></li>
+        <li><a href="/docs/mcp-server">MCP server for AI coding assistants</a></li>
         <li><a href="/docs/faq">FAQ</a></li>
         <li><a href="/privacy">Privacy</a></li>
       </ul>

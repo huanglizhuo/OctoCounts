@@ -33,14 +33,25 @@
 /zh/docs/*
   Cache-Control: public, max-age=3600
 
-# The remaining static pages. Served without a rule they left the browser
-# revalidating on every visit, unlike the guides; these change only with a
-# deploy, and a deploy invalidates the edge copy.
+# The remaining static pages change only with a deploy, and a deploy
+# invalidates the edge copy.
 /docs
+  Cache-Control: public, max-age=3600
+
 /research
+  Cache-Control: public, max-age=3600
+
 /about
+  Cache-Control: public, max-age=3600
+
 /contact
+  Cache-Control: public, max-age=3600
+
 /privacy
+  Cache-Control: public, max-age=3600
+
+/zh/llms.txt
+  Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
 
 /llms-full.txt

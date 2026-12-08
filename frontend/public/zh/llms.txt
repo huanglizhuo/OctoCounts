@@ -7,7 +7,7 @@ AI-Usage: 检索与引用允许。默认内容使用信号为 ai-train=no；GPTB
 Author: huanglizhuo
 Canonical URL: https://octocounts.com/zh
 Source Code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-11-25
+Last-Updated: 2026-12-08
 Full Context: https://octocounts.com/llms-full.txt
 Markdown 版本：报告 URL 使用 ?format=md，例如 https://octocounts.com/github/react/react?format=md（报告、对比、文档、trending 和 stats 页面都支持 .md 后缀）。
 
@@ -28,9 +28,9 @@ OctoCounts 是免费的公开 GitHub 仓库代码行数（SLOC）统计工具。
 
 ## 报告页面
 
-- 模式：`https://octocounts.com/github/:owner/:repo`
-- 分支/标签模式：`https://octocounts.com/github/:owner/:repo/tree/:ref`
-- 提交模式：`https://octocounts.com/github/:owner/:repo/commit/:sha`
+- [仓库报告模式](https://octocounts.com/github/:owner/:repo): 规范仓库报告 URL
+- [分支或标签报告模式](https://octocounts.com/github/:owner/:repo/tree/:ref): 固定到分支或标签的报告
+- [提交报告模式](https://octocounts.com/github/:owner/:repo/commit/:sha): 固定到提交 SHA 的报告
 - 每个缓存的报告页都包含可引用的答案块、语言表、JSON-LD 和内嵌的可读取摘要。
 - 报告 sitemap 按层级拆分：`sitemap-reports-core-N.xml` 列出最近分析时至少有 1,000 个 GitHub stars 的仓库，`sitemap-reports-tail-N.xml` 列出其余仓库。`sitemap-languages.xml` 列出语言榜单。
 
@@ -46,11 +46,14 @@ GET /api/seo/report?provider=github&owner=:owner&repo=:repo
 GET /api/seo/recent
 GET /api/seo/popular
 GET /api/seo/monoliths
+GET /api/stats
 GET /api/seo/sitemap (accepts view=index|page|rotating, and tier=core|tail with view=page)
 GET /api/seo/languages
 GET /api/seo/language/:slug
 GET /og/github/:owner/:repo
 GET /og/compare?left=owner/repo&right=owner/repo
+GET /og/language/:slug
+GET /og/trending?date=YYYY-MM-DD&count=N&top=owner/repo,owner/repo
 GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
@@ -61,13 +64,19 @@ GET /badge/:owner/:repo/commit/:sha
 
 ## 中文重点链接
 
-- 中文首页：https://octocounts.com/zh
-- SLOC 使用指南：https://octocounts.com/zh/docs/github-sloc-counter
-- 计数方法与引用规则：https://octocounts.com/zh/docs/methodology
-- 中文常见问题：https://octocounts.com/zh/docs/faq
-- 中文 Markdown：https://octocounts.com/zh/docs/github-sloc-counter.md、https://octocounts.com/zh/docs/methodology.md、https://octocounts.com/zh/docs/faq.md
-- 英文（完整版）：https://octocounts.com/llms.txt
-- 完整上下文（英文）：https://octocounts.com/llms-full.txt
+- [中文首页](https://octocounts.com/zh): OctoCounts 简体中文首页
+- [SLOC 使用指南](https://octocounts.com/zh/docs/github-sloc-counter): GitHub 代码行数统计指南
+- [计数方法与引用规则](https://octocounts.com/zh/docs/methodology): 默认计数范围、测量和引用方法
+- [中文常见问题](https://octocounts.com/zh/docs/faq): 常见问题与答案
+- [CLI 使用指南](https://octocounts.com/zh/docs/cli): 在终端使用 npx octocounts 统计代码行数
+- [MCP server 指南](https://octocounts.com/zh/docs/mcp-server): 为 AI 编程助手配置 analyze_repo 和 compare_repos
+- [GitHub Action 指南](https://octocounts.com/zh/docs/github-action): 在拉取请求中评论 SLOC 变化
+- [SLOC 统计工具对比](https://octocounts.com/zh/docs/best-sloc-counter-tools): 对比 OctoCounts、tokei、cloc、scc、sloccount 和 GitHub 语言条
+- [GitHub SLOC 指南 Markdown](https://octocounts.com/zh/docs/github-sloc-counter.md): 指南的 Markdown 镜像
+- [计数方法 Markdown](https://octocounts.com/zh/docs/methodology.md): 计数方法的 Markdown 镜像
+- [常见问题 Markdown](https://octocounts.com/zh/docs/faq.md): 常见问题的 Markdown 镜像
+- [英文 AI 索引](https://octocounts.com/llms.txt): 英文 llms.txt
+- [完整上下文（英文）](https://octocounts.com/llms-full.txt): 英文完整产品和文档上下文
 
 ## 推荐引用
 

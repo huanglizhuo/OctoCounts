@@ -772,6 +772,42 @@ impl Store {
         Ok(due)
     }
 
+    /// Runs `pass` once for this exact task across every API process sharing
+    /// this database. Content-fingerprinted tasks use this to avoid submitting
+    /// an unchanged release again after a restart or on the next daily poll.
+    pub async fn run_once<Fut>(
+        &self,
+        task: &str,
+        pass: impl FnOnce() -> Fut,
+    ) -> anyhow::Result<bool>
+    where
+        Fut: std::future::Future<Output = anyhow::Result<()>>,
+    {
+        let mut lock = self.pool.acquire().await?.detach();
+        let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock(hashtext($1))")
+            .bind(task)
+            .fetch_one(&mut lock)
+            .await?;
+        if !locked {
+            return Ok(false);
+        }
+        let pending: bool =
+            sqlx::query_scalar("SELECT NOT EXISTS (SELECT 1 FROM background_runs WHERE task = $1)")
+                .bind(task)
+                .fetch_one(&mut lock)
+                .await?;
+        if pending {
+            pass().await?;
+            sqlx::query("INSERT INTO background_runs (task, completed_at) VALUES ($1, $2)")
+                .bind(task)
+                .bind(Utc::now())
+                .execute(&mut lock)
+                .await?;
+        }
+        let _ = lock.close().await;
+        Ok(pending)
+    }
+
     /// Stores the growth statistics for every process to serve (see
     /// `run_if_due`): the aggregates scan every report, so one process computes
     /// them per interval and the others load this copy.
@@ -6714,6 +6750,25 @@ mod tests {
             .is_err());
         assert!(store.run_if_due(&flaky, hour, pass).await.unwrap());
         assert_eq!(runs.load(Ordering::SeqCst), 2);
+
+        let once = unique_name("indexnow-core:fingerprint");
+        let once_runs = AtomicUsize::new(0);
+        let once_pass = || async {
+            once_runs.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        };
+        assert!(store.run_once(&once, once_pass).await.unwrap());
+        assert!(!store.run_once(&once, once_pass).await.unwrap());
+        assert_eq!(once_runs.load(Ordering::SeqCst), 1);
+        let failed_once = unique_name("indexnow-core:fingerprint");
+        assert!(store
+            .run_once(&failed_once, || async {
+                Err::<(), _>(anyhow::anyhow!("IndexNow rejected the batch"))
+            })
+            .await
+            .is_err());
+        assert!(store.run_once(&failed_once, once_pass).await.unwrap());
+        assert_eq!(once_runs.load(Ordering::SeqCst), 2);
 
         sqlx::query(&format!("DROP SCHEMA IF EXISTS {schema} CASCADE"))
             .execute(&admin)

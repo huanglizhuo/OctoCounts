@@ -17,6 +17,20 @@ const DESCRIPTION_LIMIT = 160;
 
 const DATA_FORMAT_EXAMPLES = "JSON, YAML, TOML and Markdown";
 
+const KNOWN_LEADERBOARD_SLUGS = new Set([
+  "c", "cpp", "c-sharp", "css", "dart", "go", "html", "java", "javascript",
+  "kotlin", "lua", "php", "python", "ruby", "rust", "shell", "swift", "typescript", "zig",
+]);
+
+/// The public leaderboard for a report's primary programming language. Slug
+/// generation mirrors backend/src/seo.rs; unknown languages get no dead link.
+export function languageLeaderboardPath(languageName) {
+  const lower = String(languageName || "").trim().toLowerCase();
+  const spelled = { "c++": "cpp", "c#": "c-sharp", "f#": "f-sharp", "objective-c++": "objective-cpp" }[lower];
+  const slug = (spelled ?? lower.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48).replace(/-+$/g, ""));
+  return KNOWN_LEADERBOARD_SLUGS.has(slug) ? `${LANGUAGES_PATH}/${slug}` : null;
+}
+
 function formatNumber(value) {
   return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
@@ -107,6 +121,7 @@ export function languageLeaderboardModel(page, index) {
     kind: "leaderboard",
     slug: page.slug,
     language,
+    repositories: page.repositories,
     title: pageTitle(`${language} repositories by lines of code`, `${language} by lines of code`),
     heading: `The largest ${language} repositories by lines of code`,
     description,
@@ -141,6 +156,11 @@ export function languageLeaderboardModel(page, index) {
       { href: "/", label: "OctoCounts: count lines of code in any public GitHub repository" },
     ],
   };
+}
+
+export function languageOgImageAlt(model) {
+  const top = model.rows.slice(0, 3).map((row) => row[1].text).join(", ");
+  return `${model.language} — Largest GitHub Repositories: ${formatNumber(model.repositories)} repositories indexed. Top repositories: ${top}.`;
 }
 
 /// The first candidate that fits the snippet, dropping detail in order.

@@ -63,9 +63,10 @@ test("the compare hub and the client diff page agree with the server", async () 
     assert.ok(server.includes(`<title>${heading} | OctoCounts</title>`), `${path} title`);
   }
 
-  // The client metadata uses the same description as the edge.
+  // Metadata for these routes is owned by their marketing pages, not an
+  // unreachable branch in the report App.
   const app = await readFile(new URL("../src/App.tsx", import.meta.url), "utf8");
-  assert.ok(app.includes(`: "${DIFF_GUIDE.description}";`), "App.tsx diff description matches diff-copy.js");
+  assert.doesNotMatch(app, /Compare source line count changes between two branches/);
 
   // The hydrated diff page renders the same guide and FAQ.
   const page = await readFile(new URL("../src/pages/marketing.tsx", import.meta.url), "utf8");

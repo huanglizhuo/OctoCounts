@@ -16,13 +16,17 @@ GitHub shows language percentages in the repository sidebar, but it does not sho
 - Counting every source file with [tokei](https://github.com/XAMPPRocky/tokei).
 - Reporting files, total lines, code lines, comment lines, blank lines, and per-language totals.
 - Caching reports by commit SHA, engine version, and options so matching requests can reuse a saved result while it remains cached.
-- Offering shareable report URLs, README badges, PNG cards, JSON export, an API, a CLI, a GitHub Action, and browser extensions.
+- Offering shareable report URLs, README badges, PNG cards, JSON export, an API, a CLI, a GitHub Action, an MCP server, and browser extensions.
 
 ## Open source
 
 OctoCounts is open source under the MIT license. The source code, issue tracker, and contribution guidelines live on GitHub:
 
 [github.com/huanglizhuo/OctoCounts](https://github.com/huanglizhuo/OctoCounts)
+
+## Data licensing
+
+OctoCounts public statistics and research datasets—including data from [/research](https://octocounts.com/research), [/stats](https://octocounts.com/stats), [/docs/largest-codebases](https://octocounts.com/docs/largest-codebases), and public report summaries—are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source code remains licensed under MIT.
 
 ## Maintainer
 
@@ -34,8 +38,9 @@ For bug reports, feature requests, or questions, please open an issue on [GitHub
 
 ## Related pages
 
-- [GitHub SLOC counter guide](/docs/github-sloc-counter)
-- [Counting methodology](/docs/methodology)
-- [API docs](/docs/api)
-- [FAQ](/docs/faq)
-- [Privacy](/privacy)
+- [GitHub SLOC counter guide](https://octocounts.com/docs/github-sloc-counter)
+- [Counting methodology](https://octocounts.com/docs/methodology)
+- [API docs](https://octocounts.com/docs/api)
+- [MCP server for AI coding assistants](https://octocounts.com/docs/mcp-server)
+- [FAQ](https://octocounts.com/docs/faq)
+- [Privacy](https://octocounts.com/privacy)

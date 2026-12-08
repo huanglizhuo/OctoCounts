@@ -9,6 +9,7 @@ export function reportJsonLd(report) {
         name: `${report.repoFullName} source line count`,
         description: report.description,
         url: report.canonicalUrl,
+        license: "https://creativecommons.org/licenses/by/4.0/",
         dateModified: typeof report.generatedAt === "string" ? report.generatedAt.replace(/(\.\d{3})\d+/, "$1") : report.generatedAt,
         ...(report.analysisKey ? { identifier: report.analysisKey } : {}),
         measurementTechnique: `Counted with ${report.tokeiVersion || "unknown tokei version"} via OctoCounts; effective policy ${report.countingPolicy?.version || "unknown"}. See the report's counting rules for exclusions.`,

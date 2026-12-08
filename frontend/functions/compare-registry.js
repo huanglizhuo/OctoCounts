@@ -131,23 +131,24 @@ export function findCuratedComparison(slug) {
 }
 
 const COMPARISONS_BY_LANGUAGE = {
-  JavaScript: ["react-vs-vue", "nextjs-vs-vite", "vite-vs-webpack", "angular-vs-vue"],
-  TypeScript: ["nextjs-vs-vite", "angular-vs-vue", "svelte-vs-vue", "react-vs-vue"],
-  Rust: ["rust-vs-go", "electron-vs-tauri", "deno-vs-node"],
-  Go: ["rust-vs-go", "deno-vs-node", "kubernetes-vs-terraform"],
-  Python: ["tensorflow-vs-pytorch", "django-vs-rails", "laravel-vs-django"],
-  "C++": ["tensorflow-vs-pytorch", "electron-vs-tauri", "godot-vs-bevy"],
-  "C": ["neovim-vs-vscode", "mongodb-vs-postgres"],
-  Java: ["mongodb-vs-postgres", "kubernetes-vs-docker-compose", "kubernetes-vs-terraform"],
-  Kotlin: ["react-native-vs-flutter"],
+  JavaScript: ["react-vs-vue", "nextjs-vs-vite", "vite-vs-webpack", "angular-vs-vue", "svelte-vs-vue", "jest-vs-vitest", "cypress-vs-playwright", "axios-vs-got", "moment-vs-dayjs", "chartjs-vs-d3", "threejs-vs-babylonjs", "express-vs-koa"],
+  TypeScript: ["nextjs-vs-vite", "angular-vs-vue", "svelte-vs-vue", "react-vs-vue", "fastify-vs-express", "nestjs-vs-express", "nestjs-vs-fastify", "prettier-vs-eslint", "prisma-vs-typeorm", "prisma-vs-drizzle", "biome-vs-prettier", "styled-components-vs-emotion", "grafana-vs-kibana"],
+  Rust: ["rust-vs-go", "electron-vs-tauri", "axum-vs-actix-web", "rocket-vs-axum", "tokio-vs-async-std", "yew-vs-leptos", "ripgrep-vs-fd", "alacritty-vs-kitty", "nushell-vs-fish", "uv-vs-poetry"],
+  Go: ["rust-vs-go", "deno-vs-node", "kubernetes-vs-terraform", "kubernetes-vs-docker-compose", "prometheus-vs-grafana", "terraform-vs-ansible", "gin-vs-echo", "fiber-vs-gin", "zap-vs-logrus", "cobra-vs-urfave-cli", "hugo-vs-jekyll", "cockroachdb-vs-yugabyte", "docker-vs-podman", "helm-vs-kustomize", "argo-cd-vs-flux", "nomad-vs-kubernetes", "milvus-vs-qdrant"],
+  Python: ["tensorflow-vs-pytorch", "django-vs-rails", "laravel-vs-django", "flask-vs-django", "fastapi-vs-flask", "pandas-vs-polars", "numpy-vs-scipy", "celery-vs-rq", "black-vs-ruff", "mypy-vs-pyright", "requests-vs-httpx", "uv-vs-poetry", "langchain-vs-llamaindex", "vllm-vs-tgi", "transformers-vs-diffusers"],
+  "C++": ["tensorflow-vs-pytorch", "electron-vs-tauri", "godot-vs-bevy", "cmake-vs-meson", "gcc-vs-llvm", "nlohmann-json-vs-rapidjson", "protobuf-vs-flatbuffers", "ollama-vs-llama-cpp", "clickhouse-vs-druid", "cassandra-vs-scylla", "redis-vs-memcached", "mysql-vs-postgres"],
+  "C": ["neovim-vs-vscode", "mongodb-vs-postgres", "vim-vs-neovim", "emacs-vs-vim", "gcc-vs-llvm", "redis-vs-memcached", "mysql-vs-postgres"],
+  Java: ["spring-boot-vs-quarkus", "spring-boot-vs-micronaut", "maven-vs-gradle", "elasticsearch-vs-opensearch", "kafka-vs-rabbitmq", "clickhouse-vs-druid", "cassandra-vs-scylla"],
+  Kotlin: ["ktor-vs-spring-boot", "swift-vs-kotlin", "spring-boot-vs-micronaut"],
+  Swift: ["swift-vs-kotlin", "alamofire-vs-moya"],
   Dart: ["react-native-vs-flutter"],
-  Ruby: ["django-vs-rails", "laravel-vs-django"],
-  PHP: ["laravel-vs-django", "django-vs-rails"],
-  Shell: ["deno-vs-node", "bun-vs-node"],
+  Ruby: ["django-vs-rails", "laravel-vs-django", "rails-vs-sinatra", "sidekiq-vs-resque", "hugo-vs-jekyll"],
+  PHP: ["laravel-vs-django", "laravel-vs-symfony", "wordpress-vs-drupal"],
+  Shell: ["deno-vs-node", "bun-vs-node", "nushell-vs-fish", "docker-vs-podman"],
   Zig: ["rust-vs-go", "bun-vs-deno"],
-  Lua: ["neovim-vs-vscode", "godot-vs-bevy"],
-  HTML: ["bootstrap-vs-tailwind"],
-  CSS: ["bootstrap-vs-tailwind"],
+  Lua: ["neovim-vs-vscode", "godot-vs-bevy", "vim-vs-neovim"],
+  HTML: ["bootstrap-vs-tailwind", "astro-vs-nextjs"],
+  CSS: ["bootstrap-vs-tailwind", "styled-components-vs-emotion"],
 };
 
 const LANGUAGE_COMPARISON_ENTRIES = new Map(
@@ -169,10 +170,9 @@ export function relatedComparisons(repoFullName, topLanguageName) {
   return [...new Set([...own, ...byLanguage])].slice(0, 4);
 }
 
-/// Comparisons that share a repository with `slug`: someone reading React
-/// vs Vue plausibly also wants React vs Angular or Svelte vs Vue. Registry
-/// order, never the comparison itself, at most six. Shared by the edge
-/// compare page and the client compare page.
+/// Comparisons that share a repository with `slug`, then comparisons in the
+/// same implementation-language ecosystems when the pair has fewer than four
+/// direct neighbors. Registry order keeps every page deterministic.
 export function adjacentComparisons(slug) {
   const entry = COMPARISON_BY_SLUG.get(slug);
   if (!entry) return [];
@@ -183,6 +183,23 @@ export function adjacentComparisons(slug) {
     ...(COMPARISONS_BY_REPO.get(rightKey) || []),
   ]);
   candidates.delete(entry);
+  if (candidates.size < 4) {
+    const languages = Object.entries(COMPARISONS_BY_LANGUAGE)
+      .filter(([, slugs]) => slugs.includes(slug))
+      .map(([language]) => language);
+    for (const language of languages) {
+      for (const candidate of LANGUAGE_COMPARISON_ENTRIES.get(language) || []) {
+        if (candidate !== entry) candidates.add(candidate);
+      }
+    }
+  }
+  // Every curated pair should have a language neighborhood. Retain a safe
+  // registry fallback for a future entry whose language metadata is omitted.
+  if (candidates.size < 4) {
+    for (const candidate of COMPARE_REGISTRY) {
+      if (candidate !== entry) candidates.add(candidate);
+    }
+  }
   return [...candidates]
     .sort((a, b) => COMPARISON_INDEX.get(a) - COMPARISON_INDEX.get(b))
     .slice(0, 6);

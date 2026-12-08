@@ -130,6 +130,12 @@ Cite the tool and exact version, full commit SHA, effective counting rules, and 
 
 Total lines are code lines plus comment lines plus blank lines. "SLOC" usually means the code-line figure — executable or meaningful source lines after language parsing. OctoCounts reports all three categories side by side, per language and in the totals row, so any of the three definitions can be quoted from the same report.
 
+## Related OctoCounts pages
+
+- [OctoCounts CLI: count SLOC from a terminal](https://octocounts.com/docs/cli)
+- [SLOC diff GitHub Action for pull requests](https://octocounts.com/docs/github-action)
+- [OctoCounts MCP server for AI coding assistants](https://octocounts.com/docs/mcp-server)
+
 ## Other languages
 
 [简体中文](https://octocounts.com/zh/docs/github-sloc-counter)

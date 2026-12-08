@@ -232,6 +232,12 @@ test("a language leaderboard names its repositories, its rule and its largest me
   const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
   assert.ok(description.length <= 160, description);
   assert.match(description, /rust-lang\/rust leads with 2,306,821 code lines/);
+  const ogImage = "https://api.octocounts.com/og/language/rust";
+  const ogImageAlt = "Rust — Largest GitHub Repositories: 187 repositories indexed. Top repositories: rust-lang/rust, tokio-rs/tokio.";
+  assert.ok(html.includes(`<meta property="og:image" content="${ogImage}" />`));
+  assert.ok(html.includes(`<meta name="twitter:image" content="${ogImage}" />`));
+  assert.ok(html.includes(`<meta property="og:image:alt" content="${ogImageAlt}" />`));
+  assert.ok(html.includes(`<meta name="twitter:image:alt" content="${ogImageAlt}" />`));
 
   const graph = jsonLd(html)["@graph"];
   const page = graph.find(node => node["@type"] === "CollectionPage");

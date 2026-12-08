@@ -61,11 +61,11 @@ Four things to record when comparing counts:
 3. **The commit.** A default branch moves daily; a count without a commit SHA describes a moving target.
 4. **The date.** The measurement date records when the count was made; a fixed commit identifies the same tree regardless of measurement date.
 
-So the citable form is: *tool + version + options + commit + date*. "32,360,324 code lines of torvalds/linux at `4056b3c9d3c9`, tokei 14.0.0, tests/docs/generated excluded, counted 2026-10-14" states the known measurement context, although a full reproduction also requires the original effective rules; "Linux has 32 million lines" cannot.
+So the citable form is: *tool + version + options + commit + date*. "32,874,442 code lines of torvalds/linux at `4405c18c95d2`, tokei 15.0.0, tests/docs/generated excluded, counted 2026-11-18" states the known measurement context, although a full reproduction also requires the original effective rules; "Linux has 32 million lines" cannot.
 
 ## Does more code mean a worse codebase?
 
-No — and this dataset is the argument. PostgreSQL averages 395 code lines per file with 30.3% of all lines being comments: dense, heavily documented code. Kubernetes averages 260 code lines per file at 80.5% code. The linux kernel averages 363 code lines per file across 50 languages. Size is an input to planning, budgeting, and the honest sanity check ("is this really too big to audit before we depend on it?") — not a verdict on engineering quality.
+No — and this dated dataset is the argument. In the November 2026 measurements, PostgreSQL averages 395 code lines per file with 30.4% of all lines being comments: dense, heavily documented code. Kubernetes averages 265 code lines per file at 80.5% code. The Linux kernel averages 365 code lines per file in its November 18 measurement. Size is an input to planning, budgeting, and the honest sanity check ("is this really too big to audit before we depend on it?") — not a verdict on engineering quality.
 
 For a November figure, cite the archived JSON report in its table row. For an October figure, cite the historical JSON table and record the commit prefix. Only the November archive includes full SHAs and effective rules. The [methodology page](https://octocounts.com/docs/methodology) includes the recommended citation format.
 

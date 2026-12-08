@@ -134,7 +134,9 @@ test("the tools are linked from the sitemap, the docs hub, the homepage and the 
   const faq = await readFile(new URL("../public/docs/faq.md", import.meta.url), "utf8");
   for (const [slug] of pages) {
     const url = `https://octocounts.com/docs/${slug}`;
-    assert.ok(sitemap.includes(`<loc>${url}</loc>\n    <lastmod>2026-11-24</lastmod>`), `${slug} in the static sitemap`);
+    const entry = sitemap.split("<url>").find((block) => block.includes(`<loc>${url}</loc>`));
+    assert.ok(entry?.includes("<lastmod>2026-11-24</lastmod>"), `${slug} in the static sitemap`);
+    assert.ok(entry.includes(`hreflang="zh-Hans" href="https://octocounts.com/zh/docs/${slug}"`), `${slug} has a Chinese sitemap alternate`);
     assert.ok(hub.includes(`href="/docs/${slug}"`), `${slug} linked from the docs hub`);
     assert.ok(app.includes(`href: "/docs/${slug}"`), `${slug} linked from the homepage tools`);
     assert.ok(faq.includes(`](https://octocounts.com/docs/${slug})`), `${slug} linked from the FAQ`);

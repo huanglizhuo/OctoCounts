@@ -101,8 +101,8 @@ function checkIdentity(value, file) {
     for (const item of value) checkIdentity(item, file);
   } else if (value && typeof value === "object") {
     if (value["@type"] === "Dataset") {
-      if (file.endsWith("largest-codebases.html") && value.license) {
-        note(`${path.relative(ROOT, file)}: dataset licensing needs an explicit data-license source; the code license is insufficient`);
+      if (value.license !== "https://creativecommons.org/licenses/by/4.0/") {
+        note(`${path.relative(ROOT, file)}: Dataset.license must be https://creativecommons.org/licenses/by/4.0/`);
       }
       if (file.endsWith("research.html") && value.distribution?.some((item) => item.contentUrl?.endsWith("/pilot-samples.jsonl")) && value.dateModified !== "2026-10-16") {
         note(`${path.relative(ROOT, file)}: unchanged pilot Dataset must retain its recorded metadata date, independent of article edits`);

@@ -5,11 +5,14 @@
 // here so both versions of the page say the same thing, word for word.
 import { primaryLanguage, reportCapsuleText, reportFaq, reportInsightsText, reportSourceLinks } from "../../functions/report-copy.js";
 import { relatedComparisons } from "../../functions/compare-registry.js";
+import { languageLeaderboardPath } from "../../functions/language-pages.js";
 import type { Report } from "../types";
 
 export function ReportAbout({ report }: { report: Report }) {
   const copy = { ...report, repoFullName: `${report.repository.owner}/${report.repository.name}` };
   const comparisons = relatedComparisons(copy.repoFullName, primaryLanguage(report.languages, report.total.code)?.name);
+  const primary = primaryLanguage(report.languages, report.total.code);
+  const leaderboardPath = primary ? languageLeaderboardPath(primary.name) : null;
   // Same links the server HTML renders under the citation: the counted
   // repository and the exact commit, built from the report's own identity.
   const source = reportSourceLinks({ provider: "github", owner: report.repository.owner, repo: report.repository.name, commitSha: report.commitSha });
@@ -27,6 +30,7 @@ export function ReportAbout({ report }: { report: Report }) {
         </p>
       ) : null}
       <p>{reportInsightsText(copy)}</p>
+      {leaderboardPath && primary ? <p>Explore the <a href={leaderboardPath}>largest {primary.name} repositories by lines of code</a>.</p> : null}
       <p>
         See the <a href="/docs/glossary">SLOC and code metrics glossary</a> and{" "}
         <a href="/research">how test, docs, and generated-file filtering changes SLOC counts</a>.

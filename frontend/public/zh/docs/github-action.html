@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OctoCounts GitHub Action：拉取请求 SLOC 差异评论</title>
+    <meta name="description" content="配置 OctoCounts GitHub Action，在拉取请求中评论 base 与 head 的代码、注释和空白行变化，并链接两份完整 SLOC 报告。" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="https://octocounts.com/zh/docs/github-action" />
+    <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/docs/github-action.md" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/docs/github-action" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/docs/github-action" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/docs/github-action" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化" />
+    <meta property="og:description" content="比较拉取请求 base 与 head 的代码行数，自动发布 SLOC 差异评论并链接完整报告。" />
+    <meta property="og:url" content="https://octocounts.com/zh/docs/github-action" />
+    <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化" />
+    <meta name="twitter:description" content="比较拉取请求 base 与 head 的代码行数，自动发布 SLOC 差异评论并链接完整报告。" />
+    <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { max-width: 920px; margin: 40px auto; padding: 0 20px 56px; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2328; background: #ffffff; overflow-wrap: anywhere; }
+      nav, .meta, .note { color: #57606a; }
+      h1, h2, h3 { line-height: 1.2; color: #111827; }
+      h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: 0; margin: 0 0 16px; }
+      h2 { font-size: 1.45rem; margin: 36px 0 12px; }
+      h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+      a { color: #0969da; }
+      code, pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+      code { padding: 1px 5px; overflow-wrap: anywhere; }
+      pre { max-width: 100%; padding: 14px; overflow: auto; }
+      pre code { overflow-wrap: normal; }
+      table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 18px 0; display: block; overflow-x: auto; }
+      th, td { border: 1px solid #d0d7de; padding: 10px; text-align: left; vertical-align: top; }
+      th { background: #f6f8fa; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #e6edf3; background: #0d1117; }
+        h1, h2, h3 { color: #f0f6fc; }
+        nav, .meta, .note { color: #8b949e; }
+        code, pre, th { background: #161b22; border-color: #30363d; }
+        td, th { border-color: #30363d; }
+        a { color: #58a6ff; }
+      }
+    </style>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "@id": "https://octocounts.com/zh/docs/github-action#article",
+  "image": "https://octocounts.com/og-image.jpg",
+  "headline": "OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化",
+  "description": "配置 OctoCounts GitHub Action，在拉取请求中评论 base 与 head 的代码、注释和空白行变化，并链接两份完整 SLOC 报告。",
+  "inLanguage": "zh-Hans",
+  "datePublished": "2026-12-08",
+  "dateModified": "2026-12-08",
+  "author": { "@type": "Person", "@id": "https://github.com/huanglizhuo", "name": "huanglizhuo", "url": "https://github.com/huanglizhuo" },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://octocounts.com/#organization",
+    "name": "OctoCounts",
+    "url": "https://octocounts.com/",
+    "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png"
+  },
+  "mainEntityOfPage": "https://octocounts.com/zh/docs/github-action",
+  "speakable": { "@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"] }
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "中文首页", "item": "https://octocounts.com/zh" },
+    { "@type": "ListItem", "position": 2, "name": "OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化", "item": "https://octocounts.com/zh/docs/github-action" }
+  ]
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "@id": "https://octocounts.com/zh/docs/github-action#faq",
+  "inLanguage": "zh-Hans",
+  "mainEntity": [
+    { "@type": "Question", "name": "OctoCounts GitHub Action 免费吗？", "acceptedAnswer": { "@type": "Answer", "text": "免费。它调用公开 OctoCounts API，统计公开 GitHub 仓库无需账户或令牌。API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。" } },
+    { "@type": "Question", "name": "Action 会上传我的代码吗？", "acceptedAnswer": { "@type": "Answer", "text": "不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 tokei 统计。工作流不会为计数检出或上传代码。" } },
+    { "@type": "Question", "name": "Action 比较哪些 ref？", "acceptedAnswer": { "@type": "Answer", "text": "默认比较拉取请求的 base SHA 和 head SHA。需要使用其他 ref 时，base-ref 和 head-ref 接受该仓库的任意分支、标签或 SHA。" } },
+    { "@type": "Question", "name": "可以不发布评论，只查看内容吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。设置 comment: false 后，Action 会打印原本要发布的 Markdown，而不写入拉取请求。" } },
+    { "@type": "Question", "name": "Action 支持私有仓库吗？", "acceptedAnswer": { "@type": "Answer", "text": "不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 tokei 或 cloc。" } }
+  ]
+}
+    </script>
+  </head>
+  <body>
+    <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / GitHub Action · <a href="/docs/github-action" hreflang="en" lang="en">English</a></nav>
+    <main>
+      <p class="meta">更新于 2026-12-08 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <h1>OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化</h1>
+      <p class="answer">OctoCounts GitHub Action 会在拉取请求中评论 base 与 head ref 之间的源代码行数变化，包括变更前后的文件数、总行数、代码行、注释行和空白行，并链接完整 OctoCounts 报告。它在 <code>pull_request</code> 事件上运行，使用相同规则统计两个 ref，只需要 GitHub 已向工作流提供的令牌。Action 本身不会克隆仓库，两个 ref 都由 OctoCounts API 统计。</p>
+      <p>规范页面：<a href="https://octocounts.com/zh/docs/github-action">https://octocounts.com/zh/docs/github-action</a> · <a href="https://octocounts.com/zh/docs/github-action.md">Markdown 版本</a> · <a href="https://octocounts.com/docs/github-action">English version</a></p>
+      <h2>如何为拉取请求添加 SLOC 差异评论？</h2>
+      <p>把 Action 添加到在拉取请求上运行的工作流，并授予写入拉取请求评论的权限：</p>
+      <pre><code>name: SLOC diff
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  sloc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: huanglizhuo/octocounts-sloc-diff-action@v1
+        with:
+          github-token: ${{ github.token }}</code></pre>
+      <p>该 Action 在 GitHub Marketplace 中名为 OctoCounts SLOC Diff，开发副本保存在 OctoCounts 仓库的 <code>action/</code> 目录。</p>
+      <h2>输入参数</h2>
+      <table><thead><tr><th>输入</th><th>默认值</th><th>用途</th></tr></thead><tbody>
+        <tr><td><code>github-token</code></td><td><code>${{ github.token }}</code></td><td>必填。用于创建或更新拉取请求评论的令牌。</td></tr>
+        <tr><td><code>repo</code></td><td>当前仓库</td><td>要分析的仓库，格式为 <code>owner/name</code>。</td></tr>
+        <tr><td><code>base-ref</code></td><td><code>pull_request.base.sha</code></td><td>base ref，可以是分支、标签或 SHA。</td></tr>
+        <tr><td><code>head-ref</code></td><td><code>pull_request.head.sha</code></td><td>head ref，可以是分支、标签或 SHA。</td></tr>
+        <tr><td><code>api-base</code></td><td><code>https://api.octocounts.com</code></td><td>OctoCounts API 基础 URL。</td></tr>
+        <tr><td><code>comment</code></td><td><code>true</code></td><td>是否创建或更新拉取请求评论；设为 <code>false</code> 时只打印 Markdown，不发布评论。</td></tr>
+        <tr><td><code>respect-gitattributes</code></td><td><code>false</code></td><td>对两个 ref 应用仓库的 linguist-generated 和 linguist-vendored 声明。</td></tr>
+      </tbody></table>
+      <h2>评论包含什么</h2>
+      <p>评论说明 base 与 head ref 之间已统计规模的净变化，并链接完整 OctoCounts 报告。两个 ref 使用相同的规范选项统计；评论会说明实际策略是否匹配，并链接两份保存结果。差异是两个已统计源码树之间的净规模变化，不是 Git 列出的新增或删除行数。</p>
+      <p>设置 <code>respect-gitattributes: true</code> 可从两次计数中排除仓库声明的 generated 和 vendored 文件，默认关闭。</p>
+      <h2>Action 如何处理失败</h2>
+      <p>每次分析的总时限为五分钟，采用有上限的安全重试和长轮询。失败信息会保留任务 ID，以便恢复分析。GitHub 评论写入请求有 30 秒超时，绝不会自动重放，因此结果未知的写入不会重复执行。保存的报告 ID 仍受缓存保留策略约束。</p>
+      <h2>要求与范围</h2>
+      <p>Action 适用于公开 GitHub 仓库，不支持私有仓库或源码上传，也不需要 OctoCounts 账户。工作流需要 <code>pull-requests: write</code> 权限才能发布评论。统计遵循<a href="/zh/docs/methodology">统计方法</a>中的规则，底层端点见 <a href="/docs/api">API 文档</a>。</p>
+      <h2>GitHub Action 常见问题</h2>
+      <h3>OctoCounts GitHub Action 免费吗？</h3>
+      <p>免费。它调用公开 OctoCounts API，统计公开 GitHub 仓库无需账户或令牌。API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。</p>
+      <h3>Action 会上传我的代码吗？</h3>
+      <p>不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 tokei 统计。工作流不会为计数检出或上传代码。</p>
+      <h3>Action 比较哪些 ref？</h3>
+      <p>默认比较拉取请求的 base SHA 和 head SHA。需要使用其他 ref 时，<code>base-ref</code> 和 <code>head-ref</code> 接受该仓库的任意分支、标签或 SHA。</p>
+      <h3>可以不发布评论，只查看内容吗？</h3>
+      <p>可以。设置 <code>comment: false</code> 后，Action 会打印原本要发布的 Markdown，而不写入拉取请求。</p>
+      <h3>Action 支持私有仓库吗？</h3>
+      <p>不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 tokei 或 cloc。</p>
+      <nav aria-label="相关页面"><ul>
+        <li><a href="/zh/docs/cli">OctoCounts CLI：在终端统计 SLOC</a></li>
+        <li><a href="/zh/docs/mcp-server">面向 AI 编程助手的 MCP server</a></li>
+        <li><a href="/docs/api">OctoCounts API 文档</a></li>
+        <li><a href="/zh/docs/methodology">OctoCounts 统计方法</a></li>
+        <li><a href="/docs">全部 OctoCounts 指南</a></li>
+        <li><a href="/docs/github-action" hreflang="en" lang="en">English version</a></li>
+      </ul></nav>
+    </main>
+  </body>
+</html>

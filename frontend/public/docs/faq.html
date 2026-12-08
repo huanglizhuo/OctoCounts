@@ -49,6 +49,9 @@
     <script type="application/ld+json">{
   "@context": "https://schema.org",
   "@type": "TechArticle",
+  "inLanguage": "en",
+  "@id": "https://octocounts.com/docs/faq#article",
+  "image": "https://octocounts.com/og-image.jpg",
   "headline": "OctoCounts FAQ",
   "description": "Frequently asked questions about OctoCounts, source lines of code counting, GitHub support, browser extensions, badges, and API usage.",
   "datePublished": "2026-08-29",
@@ -63,7 +66,8 @@
     "@type": "Organization",
     "@id": "https://octocounts.com/#organization",
     "name": "OctoCounts",
-    "url": "https://octocounts.com/"
+    "url": "https://octocounts.com/",
+    "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png"
   },
   "mainEntityOfPage": "https://octocounts.com/docs/faq",
   "speakable": {
@@ -155,7 +159,7 @@
       "name": "What programming languages does OctoCounts support?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "OctoCounts uses tokei for language detection, which supports over 200 programming languages and file types. Languages covered include Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, C#, Ruby, Swift, Kotlin, PHP, Scala, Haskell, Elixir, Erlang, Clojure, F#, Lua, R, Julia, Dart, Perl, Shell, Bash, PowerShell, HTML, CSS, SCSS, SQL, GraphQL, Dockerfile, YAML, JSON, TOML, XML, Markdown, and many more. tokei detects languages primarily by file extension, with fallback to shebang lines and content-based detection for ambiguous files. It handles multi-language files and supports configuration to exclude specific directories such as node_modules, vendor, or build output folders. OctoCounts automatically skips heavy generated folders before passing the archive to tokei, which means the SLOC count reflects actual human-written source code rather than auto-generated files that would inflate the numbers."
+        "text": "OctoCounts uses tokei for language detection, which supports over 200 programming languages and file types. Languages covered include Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, C#, Ruby, Swift, Kotlin, PHP, Scala, Haskell, Elixir, Erlang, Clojure, F#, Lua, R, Julia, Dart, Perl, Shell, Bash, PowerShell, HTML, CSS, SCSS, SQL, GraphQL, Dockerfile, YAML, JSON, TOML, XML, Markdown, and many more. tokei detects languages primarily by file extension, with fallback to shebang lines and content-based detection for ambiguous files. It handles multi-language files and supports configuration to exclude specific directories such as node_modules, vendor, or build output folders. OctoCounts automatically excludes dependency, build, documentation, test and generated directories by default. These rule-based exclusions limit vendored and generated content; files outside those directories still count, so the result is not a claim that every remaining line is human-written."
       }
     },
     {
@@ -227,7 +231,7 @@
       "name": "How do I cite an OctoCounts report?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "For a fixed count, cite the saved-report URL containing reportId together with the full commit SHA, measurement date, tokei version, and effective counting rules. Export the report JSON or text for durable retention: saved reports remain subject to cache cleanup and replacement. Canonical repository and ref URLs follow live cached reports and can change. Every report page includes a recommended citation block; appending .md to its saved-report path while keeping the reportId query returns Markdown for the same saved result."
+        "text": "For a fixed count, cite the saved-report URL containing reportId together with the full commit SHA, measurement date, tokei version, and effective counting rules. Export the report JSON or text for durable retention: saved reports remain subject to cache cleanup and replacement. Canonical repository and ref URLs follow live cached reports and can change. Every report page includes a recommended citation block; use ?format=md on a canonical report URL or &format=md on a saved-report URL that already has reportId to retrieve Markdown for the same result."
       }
     },
     {
@@ -322,7 +326,7 @@
 
         <h3>What programming languages does OctoCounts support?</h3>
         <p>OctoCounts uses <a href="https://github.com/XAMPPRocky/tokei">tokei</a> for language detection, which supports over 200 programming languages and file types, including Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, C#, Ruby, Swift, Kotlin, PHP, Scala, Haskell, Elixir, Erlang, Clojure, F#, Lua, R, Julia, Dart, Perl, Shell, Bash, PowerShell, HTML, CSS, SCSS, SQL, GraphQL, Dockerfile, YAML, JSON, TOML, XML, Markdown, and many more.</p>
-        <p>Language detection is extension-based, with fallback to shebang lines and content-based detection for ambiguous files. OctoCounts automatically skips heavy generated folders before passing the archive to tokei, so the SLOC count reflects actual human-written source code rather than auto-generated files that would inflate the numbers.</p>
+        <p>Language detection is extension-based, with fallback to shebang lines and content-based detection for ambiguous files. OctoCounts excludes dependency, build, documentation, test and generated directories by default. These rule-based exclusions limit vendored and generated content; files outside those directories still count, so the result is not a claim that every remaining line is human-written.</p>
 
         <h3>Can I export SLOC results?</h3>
         <p>Yes. OctoCounts supports three export formats, available from the action buttons below the analysis results. Plain text copies a formatted table to your clipboard, showing language name, file count, total lines, code lines, comment lines, and blank lines in a column-aligned layout suitable for pasting into README files, GitHub issues, or documentation. JSON downloads the full structured report, including per-language stats and aggregate totals, formatted for scripts, CI pipelines, or other tools that consume JSON.</p>
@@ -373,7 +377,7 @@
         <p>Very large repositories may exceed the analyzer's archive-size or time limits, in which case the analysis fails with a clear error instead of returning partial numbers. Workarounds: retry later, analyze a smaller branch or tag of the same repository, or run tokei locally where no download limits apply. Earlier successful reports can remain available while cached, but are subject to retention and size limits.</p>
 
         <h3>How do I cite an OctoCounts report?</h3>
-        <p>For a fixed count, cite the saved-report URL containing reportId together with the full commit SHA, measurement date, tokei version, and effective counting rules. Export the report JSON or text for durable retention: saved reports remain subject to cache cleanup and replacement. Canonical repository and ref URLs follow live cached reports and can change. Every report page includes a recommended citation block; appending .md to its saved-report path while keeping the reportId query returns Markdown for the same saved result.</p>
+        <p>For a fixed count, cite the saved-report URL containing reportId together with the full commit SHA, measurement date, tokei version, and effective counting rules. Export the report JSON or text for durable retention: saved reports remain subject to cache cleanup and replacement. Canonical repository and ref URLs follow live cached reports and can change. Every report page includes a recommended citation block; use ?format=md on a canonical report URL or &format=md on a saved-report URL that already has reportId to retrieve Markdown for the same result.</p>
 
         <h3>Who maintains OctoCounts?</h3>
         <p>OctoCounts is built and maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a>, who also wrote the browser extensions and the Rust backend. The project is <a href="https://github.com/huanglizhuo/OctoCounts">open source on GitHub</a> under the MIT license, accepts issues and pull requests, and documents its counting methodology publicly. For background and contact details see the <a href="/about">About OctoCounts</a> page.</p>

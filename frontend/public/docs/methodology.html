@@ -48,6 +48,9 @@
     {
       "@context": "https://schema.org",
       "@type": "TechArticle",
+      "inLanguage": "en",
+      "@id": "https://octocounts.com/docs/methodology#article",
+      "image": "https://octocounts.com/og-image.jpg",
       "headline": "OctoCounts Methodology",
       "description": "How OctoCounts counts public GitHub repository source lines of code with archive downloads, commit pinning, tokei, ignored folders, cache keys, and limitations.",
       "datePublished": "2026-07-06",
@@ -62,7 +65,8 @@
         "@type": "Organization",
         "@id": "https://octocounts.com/#organization",
         "name": "OctoCounts",
-        "url": "https://octocounts.com/"
+        "url": "https://octocounts.com/",
+        "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png"
       },
       "mainEntityOfPage": "https://octocounts.com/docs/methodology",
       "speakable": {
@@ -221,7 +225,7 @@ vendor</code></pre>
       <p>For measured examples of how these analysis options change reported counts across real repositories, see <a href="/research">the pilot study on how test, docs, and generated-file filtering changes SLOC counts</a>.</p>
 
       <h2>Recommended Citation</h2>
-      <pre><code>As of {date} (commit {sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with tokei via OctoCounts.</code></pre>
+      <pre><code>As of {date} (commit {full_sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with tokei {version} via OctoCounts under {effective_counting_rules}. Saved report: {report_url_with_reportId}. Archived evidence: {exported_report_json}.</code></pre>
 
       <p>Every cached report page includes its own generated citation text. For stable counts, prefer the saved report link with reportId and keep an exported copy. Canonical repository URLs follow cached public reports, for example <code>https://octocounts.com/github/torvalds/linux</code>.</p>
 

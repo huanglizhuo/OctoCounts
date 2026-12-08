@@ -40,7 +40,7 @@ A local cache lets repeat visits to the same repository and ref reuse saved coun
 
 OctoCounts uses tokei for language detection, which supports over 200 programming languages and file types, including Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, C#, Ruby, Swift, Kotlin, PHP, Scala, Haskell, Elixir, Erlang, Clojure, F#, Lua, R, Julia, Dart, Perl, Shell, Bash, PowerShell, HTML, CSS, SCSS, SQL, GraphQL, Dockerfile, YAML, JSON, TOML, XML, Markdown, and many more.
 
-Language detection is extension-based, with fallback to shebang lines and content-based detection for ambiguous files. OctoCounts automatically skips heavy generated folders before passing the archive to tokei, so the SLOC count reflects actual human-written source code rather than auto-generated files that would inflate the numbers.
+Language detection is extension-based, with fallback to shebang lines and content-based detection for ambiguous files. OctoCounts excludes dependency, build, documentation, test and generated directories by default. These rule-based exclusions limit vendored and generated content; files outside those directories still count, so the result is not a claim that every remaining line is human-written.
 
 ### Can I export SLOC results?
 
@@ -102,7 +102,7 @@ Very large repositories may exceed the analyzer's archive-size or time limits, i
 
 ### How do I cite an OctoCounts report?
 
-For a fixed count, cite the saved-report URL containing reportId together with the full commit SHA, measurement date, tokei version, and effective counting rules. Export the report JSON or text for durable retention: saved reports remain subject to cache cleanup and replacement. Canonical repository and ref URLs follow live cached reports and can change. Every report page includes a recommended citation block; appending .md to its saved-report path while keeping the reportId query returns Markdown for the same saved result.
+For a fixed count, cite the saved-report URL containing reportId together with the full commit SHA, measurement date, tokei version, and effective counting rules. Export the report JSON or text for durable retention: saved reports remain subject to cache cleanup and replacement. Canonical repository and ref URLs follow live cached reports and can change. Every report page includes a recommended citation block; use ?format=md on a canonical report URL or &format=md on a saved-report URL that already has reportId to retrieve Markdown for the same result.
 
 ### Who maintains OctoCounts?
 

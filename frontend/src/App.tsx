@@ -1013,18 +1013,6 @@ function syncPageMetadata({
   defaultDescription: string;
 }) {
   const path = window.location.pathname;
-  if (path === "/compare" || path === "/diff") {
-    const title = path === "/compare" ? "Compare repository SLOC | OctoCounts" : "Compare branch SLOC diff | OctoCounts";
-    const description = path === "/compare"
-      ? "Compare two public GitHub repositories or refs side by side (files, code, comments, blanks, language mix), or browse curated line-count comparisons of popular tools."
-      // The same pair functions/[[path]].js server-renders for these routes.
-      : "Compare source line count changes between two branches, tags, or commits in a public GitHub repository: code, comment and blank line deltas, pinned to commits.";
-    // Server-side injection (functions/[[path]].js) makes these indexable;
-    // keep the client-side value aligned so hydration does not flip them to noindex.
-    applyPageMetadata({ title, description, canonical: `${window.location.origin}${path}` });
-    return;
-  }
-
   const isPublicReportPath = path.startsWith("/github/");
   if (!isPublicReportPath) {
     applyPageMetadata({
@@ -1038,9 +1026,11 @@ function syncPageMetadata({
 
   const parsed = report ? { owner: report.repository.owner, repo: report.repository.name } : parsePublicRepo(repoUrl);
   const effectiveRef = report?.refName || refName.trim();
+  const publicRoute = parsePublicReportPath(path);
+  const refKind = path.split("/")[3];
   // A loaded report uses the edge function's own title/description builder,
   // so the rendered DOM keeps the metadata the server sent.
-  const copy = report ? { repoFullName: `${report.repository.owner}/${report.repository.name}`, total: report.total, languages: report.languages, languageCount: report.languageCount, analysisOptions: report.analysisOptions } : null;
+  const copy = report ? { repoFullName: `${report.repository.owner}/${report.repository.name}`, total: report.total, languages: report.languages, languageCount: report.languageCount, analysisOptions: report.analysisOptions, refKind, requestedRef: publicRoute?.refName } : null;
   const title = copy ? reportPageTitle(copy) : parsed ? `${parsed.owner}/${parsed.repo} SLOC report | OctoCounts` : defaultTitle;
   const description = copy
     ? reportPageDescription(copy)
@@ -1054,7 +1044,8 @@ function syncPageMetadata({
       : window.location.origin + "/";
 
   // Keep the edge's noindex while a missing/custom report is still loading.
-  const noindex = new URL(canonical).searchParams.has("reportId")
+  const noindex = refKind === "commit"
+    || new URL(canonical).searchParams.has("reportId")
     || new URLSearchParams(window.location.search).has("analysis")
     || (report ? report.total.files < MIN_INDEXABLE_REPORT_FILES
       : /\bnoindex\b/.test(document.head.querySelector('meta[name="robots"]')?.getAttribute("content") ?? ""));

@@ -102,13 +102,26 @@ function zhHead(html) {
     .replace('<link rel="canonical" href="https://octocounts.com/"', '<link rel="canonical" href="https://octocounts.com/zh"')
     .replace('<meta property="og:url" content="https://octocounts.com/"', '<meta property="og:url" content="https://octocounts.com/zh"')
     .replace('<link rel="help" href="https://octocounts.com/docs/github-sloc-counter"', '<link rel="help" href="https://octocounts.com/zh/docs/github-sloc-counter"')
+    .replace('<link rel="alternate" type="text/plain" href="https://octocounts.com/llms.txt"', '<link rel="alternate" type="text/plain" href="https://octocounts.com/zh/llms.txt"')
     .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
     .replace(replaceMeta('<meta name="description"'), `<meta name="description" content="${description}" />`)
     .replace(replaceMeta('<meta property="og:title"'), `<meta property="og:title" content="${title}" />`)
     .replace(replaceMeta('<meta property="og:description"'), `<meta property="og:description" content="${description}" />`)
     .replace(replaceMeta('<meta property="og:locale"'), `<meta property="og:locale" content="zh_CN" />`)
     .replace(replaceMeta('<meta name="twitter:title"'), `<meta name="twitter:title" content="${title}" />`)
-    .replace(replaceMeta('<meta name="twitter:description"'), `<meta name="twitter:description" content="${description}" />`);
+    .replace(replaceMeta('<meta name="twitter:description"'), `<meta name="twitter:description" content="${description}" />`)
+    .replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (match, source) => {
+      try {
+        const withoutDescriptions = (value) => Array.isArray(value)
+          ? value.map(withoutDescriptions)
+          : value && typeof value === "object"
+            ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== "description").map(([key, child]) => [key, withoutDescriptions(child)]))
+            : value;
+        return `<script type="application/ld+json">${JSON.stringify(withoutDescriptions(JSON.parse(source)))}</script>`;
+      } catch {
+        return match;
+      }
+    });
 }
 
 for (const locale of ["en", "zh"]) {

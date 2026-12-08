@@ -17,6 +17,17 @@ export function SimilarRepos({ report }: { report: Report }) {
   const provider = normalizedProvider(report);
   const query = useQuery({
     queryKey: ["related-reports", provider, report.repository.owner, report.repository.name],
+    initialData: () => {
+      try {
+        const summary = JSON.parse(document.getElementById("octocounts-report-summary")?.textContent ?? "null");
+        if (String(summary?.repository?.owner ?? "").toLowerCase() !== report.repository.owner.toLowerCase()
+          || String(summary?.repository?.repo ?? "").toLowerCase() !== report.repository.name.toLowerCase()
+          || !Array.isArray(summary?.relatedReports)) return undefined;
+        return { reports: summary.relatedReports as RelatedReport[] };
+      } catch {
+        return undefined;
+      }
+    },
     queryFn: ({ signal }) =>
       fetchJson<{ reports: RelatedReport[] }>(
         `/api/seo/related?provider=${encodeURIComponent(provider)}&owner=${encodeURIComponent(report.repository.owner)}&repo=${encodeURIComponent(report.repository.name)}`,
