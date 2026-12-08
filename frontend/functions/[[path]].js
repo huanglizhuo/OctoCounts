@@ -2862,7 +2862,7 @@ async function sitemapIndexResponse(context) {
   // Include a child's freshest lastmod only when its underlying dates are known.
   const staticLastmod = maxLastmod(staticSitemapEntries(snapshot));
   const coreShards = view.shards.filter((shard) => shard.tier !== "tail" && !String(shard.file || "").startsWith("sitemap-reports-tail-"));
-  const languagesLastmod = maxLastmod(coreShards.map((shard) => ({ lastmod: shard.lastmod > REPORT_CONTENT_LASTMOD ? shard.lastmod : REPORT_CONTENT_LASTMOD }))) || REPORT_CONTENT_LASTMOD;
+  const languagesLastmod = languageSitemapLastmod(coreShards);
   const children = [
     { loc: "https://octocounts.com/sitemap-static.xml", lastmod: snapshot ? staticLastmod : undefined },
     { loc: "https://octocounts.com/sitemap-compare.xml", lastmod: maxLastmod([...compareLastmods(view.entries).values()].map((lastmod) => ({ lastmod }))) },
@@ -2925,15 +2925,23 @@ async function reportsSitemapResponse(context, { tier = null, page }) {
   return view.entries.length ? urlsetResponse(view.entries) : sitemapNotFoundResponse();
 }
 
+function languageSitemapLastmod(shards) {
+  return maxLastmod(shards.map((shard) => ({ lastmod: shard.lastmod > REPORT_CONTENT_LASTMOD ? shard.lastmod : REPORT_CONTENT_LASTMOD }))) || REPORT_CONTENT_LASTMOD;
+}
+
 /// `/sitemap-languages.xml`: the language hub and one URL per leaderboard.
 async function languagesSitemapResponse(context) {
-  const index = await fetchLanguageIndex(context);
-  if (!index) return sitemapUnavailableResponse();
+  const [index, view] = await Promise.all([
+    fetchLanguageIndex(context),
+    fetchSitemapView(context, { view: "index" }),
+  ]);
+  if (!index || !view) return sitemapUnavailableResponse();
   // Without a leaderboard there is no hub page either (it answers 404).
   if (!index.languages.length) return sitemapNotFoundResponse();
+  const lastmod = languageSitemapLastmod(view.shards.filter((shard) => shard.tier !== "tail" && !String(shard.file || "").startsWith("sitemap-reports-tail-")));
   return urlsetResponse([
-    { loc: "https://octocounts.com/languages" },
-    ...index.languages.map((entry) => ({ loc: `https://octocounts.com/languages/${entry.slug}` })),
+    { loc: "https://octocounts.com/languages", lastmod },
+    ...index.languages.map((entry) => ({ loc: `https://octocounts.com/languages/${entry.slug}`, lastmod })),
   ]);
 }
 

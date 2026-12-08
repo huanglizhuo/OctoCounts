@@ -146,7 +146,8 @@ test("report sitemaps split by tier and the language sitemap lists every leaderb
     "https://octocounts.com/languages/rust",
     "https://octocounts.com/languages/cpp",
   ]);
-  assert.doesNotMatch(languages, /<lastmod>/);
+  const lastmods = [...languages.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(match => match[1]);
+  assert.deepEqual(lastmods, Array(locs.length).fill("2026-12-09"));
 });
 
 test("the sitemap index and language sitemap stay retryable while the API is down", async (t) => {
