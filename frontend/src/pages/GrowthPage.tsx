@@ -36,7 +36,9 @@ export function GrowthPage({ path }: { path: string }) {
   });
 
   useEffect(() => {
-    document.title = valid ? `${owner}/${repo} · Growth · OctoCounts` : "Growth · OctoCounts";
+    // Matches the edge route's SSR title (growthPageResponse) so the client
+    // page and a full page load agree on the document title.
+    document.title = valid ? `${owner}/${repo} code growth replay | OctoCounts` : "Growth · OctoCounts";
   }, [valid, owner, repo]);
 
   return (

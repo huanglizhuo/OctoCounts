@@ -38,12 +38,16 @@ export default defineConfig({
       },
     },
     {
-      // The stylesheet was the shell's only render-blocking request, and it
-      // downloaded alongside ~180 KB of modulepreloaded JavaScript, so on a
-      // slow link the first paint waited ~1.5 s for 18 KB of CSS. Inlined, the
-      // first paint needs only the document: the server-rendered reports,
-      // lists and homepage paint before any script arrives. The CSS file stays
-      // emitted for the manifest and the asset budget.
+      // The core stylesheet (src/styles.css) is the shell's only
+      // render-blocking request, so it is inlined: the first paint needs only
+      // the document — the server-rendered reports, lists and homepage paint
+      // before any script arrives — and SSR routes do not re-download it as a
+      // separate request. Route-specific CSS (src/styles/*.css) deliberately
+      // stays OUT of this entry: it is imported by lazy route components, so
+      // it ships as cacheable /assets/*.css files that Vite's dynamic-import
+      // preload loads (and waits for) with their chunk — no FOUC, and every
+      // HTML document only carries the lean core. The CSS file stays emitted
+      // for the manifest and the asset budget.
       name: "inline-entry-css",
       apply: "build",
       transformIndexHtml: {

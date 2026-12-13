@@ -69,6 +69,8 @@ Every guide in this section, with what each covers:
 - [Best SLOC counter tools compared](https://octocounts.com/docs/best-sloc-counter-tools) — six tools including sloccount and GitHub's built-in language bar.
 - [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative) — why GitHub's byte-based language bar is not a line count.
 - [SLOC glossary](https://octocounts.com/docs/glossary) — precise definitions of code lines, comments, blanks, and related terms.
+- [GitHub repository token counter](https://octocounts.com/docs/github-token-counter) — estimate LLM tokens and context-window fit from measured code lines.
+- [Codebase cost estimator (COCOMO)](https://octocounts.com/docs/codebase-cost-estimator) — apply an explicit effort formula and labor-rate assumption to a measured codebase.
 - [OctoCounts API docs](https://octocounts.com/docs/api) — analyze endpoints, report fields, and badge routes.
 - [OctoCounts FAQ](https://octocounts.com/docs/faq) — answers about counting, extensions, badges, and the API.
 

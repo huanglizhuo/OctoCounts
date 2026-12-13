@@ -4,6 +4,14 @@
 
 export const MIN_INDEXABLE_REPORT_FILES = 5;
 
+// The report corpus's two-tier indexing rule, mirrored by backend/src/seo.rs
+// (CORE_REPORT_INDEX_MIN_STARS): a report page is core (indexable) at 1,000+
+// GitHub stars, and anything under 500 counted code lines is long-tail thin
+// content even at high star counts. The edge's isLowStarTail and the hydrated
+// page's noindex guard both read these so SSR and CSR can never disagree.
+export const CORE_REPORT_INDEX_MIN_STARS = 1000;
+export const MIN_INDEXABLE_TAIL_CODE_LINES = 500;
+
 // Peers below this many code lines are the junk tail of the similarity
 // ranking (placeholder and toy repositories surfaced as size-peers of large
 // ones). RelatedReport carries only totals — no stars — so an absolute code

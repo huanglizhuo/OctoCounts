@@ -1,0 +1,359 @@
+/* Share showcase and the 1200x630 share card (src/report/Share.tsx — the
+   report page's lazy share section). Loaded with that chunk, so the card and
+   its PNG-export offscreen mount never paint unstyled. */
+
+.share-mode {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+  font-size: var(--text-xs);
+}
+
+.share-mode select {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid var(--rule);
+  padding: 8px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.share-mode small {
+  grid-column: 1 / -1;
+  color: var(--fg-dim);
+  line-height: 1.6;
+}
+
+/* The growth moment: a visible shareable card (this used to be exported off
+   screen only, never actually shown to the person about to share it) next to
+   the one-click share targets and the two primary CTAs. Prominent on purpose
+   — this is the one part of the result page meant to look like an ad for
+   itself. */
+.share-showcase {
+  padding: var(--space-5);
+  border-top: 1px solid var(--rule);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%),
+    var(--panel);
+}
+
+.share-showcase-head {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+  margin-bottom: var(--space-4);
+}
+
+.share-showcase-head strong {
+  color: var(--fg);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+/* The h2 that replaced the old <strong> in .share-showcase-head: same box,
+   same type scale — only the tag changed for the heading outline. */
+.share-showcase-head h2.share-showcase-title {
+  margin: 0;
+  color: var(--fg);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: inherit;
+}
+
+.share-showcase-head span:last-child {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+.share-showcase-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.share-showcase-actions {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.share-card {
+  /* Exports must be self-contained: do not inherit paper theme foregrounds
+     into this deliberately dark card. */
+  --fg: #f4f8f0;
+  --fg-dim: #c2d0c4;
+  --fg-mute: #94a796;
+  --accent: #7ee787;
+  --accent-2: #7cc7ff;
+  --warn: #f2cc60;
+  --err: #ff7b72;
+  --rule: #29402d;
+  --bg: #050a06;
+  --bg-2: #0a140b;
+  width: 1200px;
+  height: 630px;
+  padding: 48px;
+  background:
+    radial-gradient(circle at 82% 18%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 28%),
+    linear-gradient(135deg, #050a06, #081108 58%, #040706);
+  color: var(--fg);
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.share-window {
+  height: 100%;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--bg-2) 94%, black);
+  box-shadow:
+    0 0 0 1px var(--bg) inset,
+    0 32px 90px rgba(0, 0, 0, .52),
+    0 0 42px color-mix(in srgb, var(--accent) 12%, transparent);
+  display: flex;
+  flex-direction: column;
+}
+
+.share-head {
+  height: 54px;
+  border-bottom: 1px solid var(--rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  color: var(--fg-mute);
+  font-size: 16px;
+}
+
+.share-head .lights {
+  display: flex;
+  gap: 10px;
+}
+
+.share-head .lights span {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+}
+
+.share-head .lights .r {
+  background: var(--err);
+}
+
+.share-head .lights .y {
+  background: var(--warn);
+}
+
+.share-head .lights .g {
+  background: var(--accent);
+}
+
+.share-body {
+  padding: 34px 42px 44px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 430px;
+  grid-template-rows: auto auto 140px 130px 42px;
+  gap: 10px 52px;
+  flex: 1;
+  min-height: 0;
+}
+
+.share-kicker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 0;
+}
+
+.share-kicker {
+  color: var(--fg);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* GitHub-style star badge on the share card: inline SVG so html-to-image
+   renders it without loading any external resource. */
+.share-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-mute);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.share-stars svg {
+  color: var(--accent-2);
+}
+
+.share-ref {
+  color: var(--fg-mute);
+  font-size: 15px;
+  line-height: 1.35;
+  grid-column: 1;
+}
+
+.share-policy {
+  color: var(--fg-mute);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.share-total {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: start;
+  min-width: 0;
+  margin-top: 16px;
+}
+
+.share-total span {
+  display: block;
+  color: var(--accent);
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.share-total strong {
+  display: block;
+  color: #f4f8f0;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 78px;
+  line-height: .9;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 18%, transparent);
+  white-space: nowrap;
+}
+
+.share-breakdown {
+  grid-column: 1;
+  grid-row: 4;
+  display: grid;
+  gap: 8px;
+  align-self: start;
+  margin-top: 0;
+}
+
+.share-stat {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  font-size: 24px;
+}
+
+.share-stat span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.share-stat p {
+  margin: 0;
+}
+
+.share-stat strong {
+  font-size: 24px;
+  color: #f4f8f0;
+}
+
+.share-ticker {
+  grid-column: 2;
+  grid-row: 1 / 5;
+  border: 1px solid var(--rule);
+  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  align-self: stretch;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+}
+
+.share-ticker-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 13px;
+}
+
+.share-ticker-row {
+  display: grid;
+  grid-template-columns: 126px 1fr 82px;
+  gap: 16px;
+  align-items: center;
+  font-size: 18px;
+}
+
+.share-ticker-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-ticker-row i {
+  height: 18px;
+  background: var(--rule-2);
+  display: block;
+  overflow: hidden;
+}
+
+.share-ticker-row b {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+}
+
+.share-ticker-row em {
+  color: var(--accent);
+  font-style: normal;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.share-ticker-note {
+  margin-top: 4px;
+  color: var(--fg-mute);
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-align: right;
+  text-transform: uppercase;
+}
+
+.share-foot {
+  grid-column: 1 / -1;
+  grid-row: 5;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  border-top: 1px dashed var(--rule);
+  padding-top: 10px;
+  color: var(--fg-mute);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+@media (max-width: 720px) {
+  .share-showcase-body {
+    align-items: stretch;
+  }
+}
+
+.utility-manual-copy {
+  max-height: 12rem;
+  font-size: var(--text-xs);
+}

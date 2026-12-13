@@ -30,11 +30,11 @@ OctoCounts public statistics and research datasets—including data from [/resea
 
 ## Maintainer
 
-I'm [huanglizhuo](https://github.com/huanglizhuo), the developer behind OctoCounts. I also built [EchoPod](https://echopod.clothpath.com/), an app for learning languages with podcasts.
+I'm [huanglizhuo](https://github.com/huanglizhuo), the developer behind OctoCounts. I also built [EchoPod](https://echopod.clothpath.com/), an app for learning languages with podcasts. You can also find me on [X (Twitter)](https://x.com/huang4fun).
 
 ## Contact
 
-For bug reports, feature requests, or questions, please open an issue on [GitHub Issues](https://github.com/huanglizhuo/OctoCounts/issues).
+For bug reports, feature requests, or questions, please open an issue on [GitHub Issues](https://github.com/huanglizhuo/OctoCounts/issues). The [contact page](https://octocounts.com/contact) lists what to include so a report can be acted on quickly.
 
 ## Related pages
 

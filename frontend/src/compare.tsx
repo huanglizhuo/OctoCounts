@@ -10,6 +10,7 @@ import { useScheme } from "./scheme";
 import { ShareButtons } from "./ShareButtons";
 import { AnalysisOptionsPanel, canonicalAnalysisOptions, parseAnalysisOptions } from "./AnalysisOptionsPanel";
 import { comparePolicies } from "./report/CountingPolicy";
+import "./styles/compare.css";
 import type { AnalysisOptions, Report } from "./types";
 
 // Compare (two repos) and Diff (two refs of one repo) share one panel layout,

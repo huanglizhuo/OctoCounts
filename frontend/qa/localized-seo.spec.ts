@@ -39,7 +39,7 @@ for (const locale of ['en', 'zh']) {
     await page.addInitScript((stored) => localStorage.setItem('i18nextLng', stored), locale === 'zh' ? 'en' : 'zh');
     const path = locale === 'zh' ? '/zh' : '/';
     await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await expect(page.locator('html')).toHaveAttribute('lang', locale === 'zh' ? 'zh-Hans' : 'en');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `http://127.0.0.1:5173${path}`);
     await expect(page.locator('link[hreflang]')).toHaveCount(3);
     await page.locator('#repo-url').fill('https://github.com/facebook/react');
@@ -51,7 +51,7 @@ for (const locale of ['en', 'zh']) {
     await page.locator('.topbar-controls').getByRole('link', { name: locale === 'zh' ? 'EN' : '中文', exact: true }).click();
     await page.waitForLoadState('networkidle');
     await expect(page).toHaveURL(locale === 'zh' ? 'http://127.0.0.1:5173/' : 'http://127.0.0.1:5173/zh');
-    await expect(page.locator('html')).toHaveAttribute('lang', locale === 'zh' ? 'en' : 'zh');
+    await expect(page.locator('html')).toHaveAttribute('lang', locale === 'zh' ? 'en' : 'zh-Hans');
     expect(errors).toEqual([]);
   });
 }

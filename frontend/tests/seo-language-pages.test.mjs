@@ -267,7 +267,17 @@ test("a language leaderboard names its repositories, its rule and its largest me
 
 test("a language without a leaderboard is a real 404, never a soft empty page", async (t) => {
   mockApi(t);
-  for (const path of ["/languages/missing-language", "/languages/Rust", "/languages/-rust"]) {
+  // A mixed-case slug for a language that HAS a leaderboard 308s to the
+  // lowercase canonical instead of 404ing — external hand-typed links keep
+  // one hop to the real page.
+  const redirect = await onRequest(context("/languages/Rust"));
+  assert.equal(redirect.status, 308);
+  assert.equal(redirect.headers.get("location"), "https://octocounts.com/languages/rust");
+  const redirectMd = await onRequest(context("/languages/Rust.md"));
+  assert.equal(redirectMd.status, 308);
+  assert.equal(redirectMd.headers.get("location"), "https://octocounts.com/languages/rust.md");
+
+  for (const path of ["/languages/missing-language", "/languages/rust-lang", "/languages/-rust"]) {
     const response = await onRequest(context(path));
     assert.equal(response.status, 404, path);
     const html = await response.text();

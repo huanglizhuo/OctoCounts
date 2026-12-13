@@ -87,7 +87,9 @@ export function SchemeProvider({ children, hydrating = false }: { children: Reac
   }, [scheme]);
 
   useEffect(() => {
-    document.documentElement.lang = i18n.language;
+    // BCP 47 with the script subtag, matching the sitemap's hreflang and the
+    // prerendered zh home's <html lang>.
+    document.documentElement.lang = i18n.language === "zh" ? "zh-Hans" : i18n.language;
   }, [i18n.language]);
 
   return <SchemeContext.Provider value={{ scheme, setScheme }}>{children}</SchemeContext.Provider>;

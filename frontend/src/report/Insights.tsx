@@ -2,6 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../reportUtils";
 import type { Report } from "../types";
+import "../styles/insights.css";
 
 // Speed/result readouts for the Technical details disclosure. Scale used to
 // be the third card here but moved up to the runner head tag, and the

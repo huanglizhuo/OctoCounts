@@ -1,0 +1,248 @@
+/* Badge builders, badge wall and report badge card (src/badges.tsx
+   components and the report's lazy share section, src/report/Share.tsx).
+   Both consumers are lazy chunks (/badges route and the report share
+   section), so this ships as a cacheable route asset instead of riding the
+   inline core stylesheet. */
+
+.badge-embed-desc {
+  margin: 0 0 8px;
+  font-size: var(--text-sm);
+  color: var(--fg-dim);
+}
+
+/* Embed builder preview: the live iframe the /badges page's embed builder
+   shows next to its snippet output. */
+.embed-builder-preview {
+  justify-content: center;
+}
+
+.embed-builder-preview iframe {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.report-badge {
+  flex-basis: 100%;
+  min-width: 0;
+  scroll-margin-top: 100px;
+}
+
+.report-badge h3 {
+  margin-top: 0;
+}
+
+.report-badge .badge-builder-output {
+  margin-top: var(--space-3);
+}
+
+.badge-builder {
+  border: 1px solid var(--rule);
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--bg) inset;
+}
+
+.badge-builder-controls {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(160px, 220px);
+  gap: 12px;
+  align-items: end;
+}
+
+.badge-builder label {
+  display: grid;
+  gap: 6px;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.badge-builder select,
+.badge-builder input {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  color: var(--fg);
+  padding: 8px 10px;
+}
+
+.badge-builder input:disabled {
+  color: var(--fg-mute);
+  opacity: .7;
+}
+
+.badge-builder select:focus,
+.badge-builder input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.badge-builder-preview {
+  min-height: 44px;
+  border: 1px dashed var(--rule);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 23px, color-mix(in srgb, var(--accent) 5%, transparent) 23px 24px),
+    var(--bg);
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  color: var(--fg-mute);
+}
+
+.badge-builder-preview img {
+  max-width: 100%;
+  height: auto;
+  image-rendering: auto;
+}
+
+.badge-builder-output {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+
+.badge-builder-output code {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  color: var(--fg-dim);
+  padding: 8px 10px;
+  overflow-x: auto;
+  text-overflow: clip;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+}
+
+.badge-wall {
+  margin-top: 12px;
+  border: 1px dashed var(--rule);
+  background: color-mix(in srgb, var(--bg) 42%, transparent);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+}
+
+.badge-wall-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+.badge-wall-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.badge-wall-row a {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  text-decoration: none;
+}
+
+/* Badge SVGs vary in width with their text: fix one dimension only so the
+   width/height attributes (kept to reserve space) never distort them. */
+.badge-wall-row img {
+  height: 20px;
+  width: auto;
+  max-width: 100%;
+}
+
+.report-badge img {
+  height: auto;
+  max-width: 100%;
+}
+
+.badge-wall-row code {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}
+
+.badge-wall-row a:hover code,
+.badge-wall-row a:focus-visible code {
+  color: var(--accent);
+}
+
+/* /badges repository target form. */
+.badge-target {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.badge-target label {
+  display: grid;
+  gap: 4px;
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+}
+
+.badge-target input {
+  min-width: min(320px, 78vw);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--fg);
+  padding: 8px;
+}
+
+.badge-builder-layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, .8fr) minmax(16rem, 1.2fr);
+  gap: var(--space-3);
+  align-items: stretch;
+}
+
+.badge-builder-settings {
+  display: grid;
+  align-content: start;
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--panel) 92%, var(--bg));
+  border: 1px solid var(--rule);
+}
+
+.badge-builder-result {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.badge-builder-layout .badge-builder-controls {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 720px) {
+  .badge-builder-controls,
+  .badge-builder-output {
+    grid-template-columns: 1fr;
+    display: grid;
+  }
+
+  .badge-builder-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.badge-semantics {
+  margin: 0;
+  color: var(--fg-mute);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}

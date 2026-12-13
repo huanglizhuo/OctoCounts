@@ -8,16 +8,23 @@
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="https://octocounts.com/about" />
     <link rel="alternate" type="text/markdown" href="https://octocounts.com/about.md" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="About OctoCounts" />
     <meta property="og:description" content="OctoCounts is a free source lines of code counter for public GitHub repositories. Built by huanglizhuo and open source under the MIT license." />
     <meta property="og:url" content="https://octocounts.com/about" />
     <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts source line count report preview" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="About OctoCounts" />
     <meta name="twitter:description" content="About OctoCounts: free SLOC counter for public GitHub repositories, built by huanglizhuo." />
     <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts source line count report preview" />
     <style>
       :root { color-scheme: light dark; }
       * { box-sizing: border-box; }
@@ -53,13 +60,18 @@
       "description": "About OctoCounts, a free source lines of code counter for public GitHub repositories.",
       "url": "https://octocounts.com/about",
       "datePublished": "2026-08-29",
-      "dateModified": "2026-10-25",
+      "dateModified": "2026-12-08",
       "mainEntity": {
         "@type": "Organization",
         "@id": "https://octocounts.com/#organization",
         "name": "OctoCounts",
         "url": "https://octocounts.com/",
-        "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        },
         "founder": { "@id": "https://github.com/huanglizhuo" },
         "sameAs": [
           "https://github.com/huanglizhuo/OctoCounts",
@@ -94,7 +106,8 @@
       "name": "huanglizhuo",
       "url": "https://github.com/huanglizhuo",
       "sameAs": [
-        "https://github.com/huanglizhuo"
+        "https://github.com/huanglizhuo",
+        "https://x.com/huang4fun"
       ],
       "knowsAbout": [
         "source lines of code",
@@ -107,11 +120,12 @@
       "jobTitle": "Software Developer"
     }
     </script>
+    <script type="module" src="/analytics.js"></script>
   </head>
   <body>
     <nav><a href="/">OctoCounts</a> / About</nav>
     <main>
-      <p class="meta">Updated October 25, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 8, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>About OctoCounts</h1>
       <p class="note">OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code, comments, blanks, and per-language totals without cloning.</p>
 
@@ -137,10 +151,10 @@
       <p>OctoCounts public statistics and research datasets—including data from <a href="/research">/research</a>, <a href="/stats">/stats</a>, <a href="/docs/largest-codebases">/docs/largest-codebases</a>, and public report summaries—are released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Source code remains licensed under MIT.</p>
 
       <h2>Maintainer</h2>
-      <p>I'm <a href="https://github.com/huanglizhuo">huanglizhuo</a>, the developer behind OctoCounts. I also built <a href="https://echopod.clothpath.com/">EchoPod</a>, an app for learning languages with podcasts.</p>
+      <p>I'm <a href="https://github.com/huanglizhuo">huanglizhuo</a>, the developer behind OctoCounts. I also built <a href="https://echopod.clothpath.com/">EchoPod</a>, an app for learning languages with podcasts. You can also find me on <a href="https://x.com/huang4fun">X (Twitter)</a>.</p>
 
       <h2>Contact</h2>
-      <p>For bug reports, feature requests, or questions, please open an issue on <a href="https://github.com/huanglizhuo/OctoCounts/issues">GitHub Issues</a>.</p>
+      <p>For bug reports, feature requests, or questions, please open an issue on <a href="https://github.com/huanglizhuo/OctoCounts/issues">GitHub Issues</a>. The <a href="/contact">contact page</a> lists what to include so a report can be acted on quickly.</p>
 
       <h2>Related pages</h2>
       <ul>

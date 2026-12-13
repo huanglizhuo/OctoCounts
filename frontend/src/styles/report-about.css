@@ -1,0 +1,22 @@
+/* Report prose shared word for word with the edge pre-render
+   (src/report/ReportAbout.tsx — lazy chunk of the report page). */
+
+.report-about {
+  margin: 0;
+  padding: var(--space-5);
+  border-top: 1px solid var(--rule);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  color: var(--fg-dim);
+}
+
+.report-about p {
+  margin: 0 0 var(--space-2);
+  max-width: 78ch;
+}
+
+.report-about h3 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--fg);
+}

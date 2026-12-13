@@ -13,6 +13,8 @@ import { ShareButtons } from "../ShareButtons";
 import { copyText, formatNumber, formatPercent, normalizedProvider, policySummary, tickerRows, visibleLanguageColor } from "../reportUtils";
 import type { Report } from "../types";
 import { StarBadge, buildSnapshotReportUrl, useCopied } from "./shared";
+import "../styles/badges.css";
+import "../styles/share.css";
 
 // The "Share & embed" surface: the one-click share targets plus the
 // badge-markdown / embed-iframe copies. (The old card preview lived here too;
@@ -61,7 +63,9 @@ export function ShareSection({ report }: { report: Report }) {
   return (
     <section id="share-showcase" className="share-showcase" aria-label={t("reportCta.ariaLabel")}>
       <div className="share-showcase-head">
-        <strong>{t("reportCta.title")}</strong>
+        {/* An h2, styled exactly like the old <strong>: the section needs a
+            real heading for the document outline (h3s follow inside). */}
+        <h2 className="share-showcase-title">{t("reportCta.title")}</h2>
         <span>{t("reportCta.subtitle")}</span>
       </div>
       <div className="share-showcase-body">

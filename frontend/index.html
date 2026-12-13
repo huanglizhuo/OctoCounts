@@ -41,76 +41,127 @@
     <meta name="twitter:title" content="GitHub Lines of Code Counter – Free, No Cloning | OctoCounts" />
     <meta name="twitter:description" content="See actual source line counts for public GitHub repositories: files, code, comments, blanks, and language totals." />
     <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts source line count report preview" />
     <title>GitHub Lines of Code Counter – Free, No Cloning | OctoCounts</title>
+    <!-- One entity graph, not five loose blocks: WebSite, WebApplication,
+         Organization, the extension SoftwareApplication and the author
+         Person all reference each other by @id, and WebSite.publisher links
+         to #organization so consumers merge the site with its publisher
+         instead of treating them as strangers. -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "@id": "https://octocounts.com/#app",
-      "name": "OctoCounts",
-      "url": "https://octocounts.com/",
-      "description": "Free source line count reports for public GitHub repositories: files, code lines, comments, blanks, and per-language totals. No cloning required.",
-      "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "Any",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "featureList": [
-        "SLOC counting by language",
-        "Public GitHub repository analysis",
-        "No git clone required",
-        "Results cached by commit SHA",
-        "Export as PNG, JSON, or plain text",
-        "Supports branches, tags, and commit SHAs"
-      ],
-      "author": {
-        "@type": "Person",
-        "@id": "https://github.com/huanglizhuo",
-        "name": "huanglizhuo",
-        "url": "https://github.com/huanglizhuo"
-      },
-      "sameAs": [
-        "https://github.com/huanglizhuo/OctoCounts"
-      ]
-    }
-    </script>
-    <!-- The homepage's FAQPage JSON-LD is no longer a static block here: it is
-         rendered inside the prerendered homepage's own body by the React FAQ
-         section (src/homeFaq.ts is the single source for both the visible
-         answers and the structured data, EN and ZH). This shell is what every
-         non-home route serves, and those routes replace the head JSON-LD with
-         their own anyway. -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "@id": "https://octocounts.com/#website",
-      "name": "OctoCounts",
-      "url": "https://octocounts.com/",
-      "description": "Free GitHub SLOC counter. See source line counts for public repositories: files, code, comments, blanks, and language totals. No cloning required."
-    }
-    </script>
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "@id": "https://octocounts.com/#organization",
-      "name": "OctoCounts",
-      "url": "https://octocounts.com/",
-      "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
-      "sameAs": [
-        "https://github.com/huanglizhuo/OctoCounts",
-        "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
-        "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
-        "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
-        "https://www.npmjs.com/package/octocounts",
-        "https://www.npmjs.com/package/octocounts-mcp",
-        "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
-        "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
-        "https://cursor.directory/mcp/octocounts-mcp",
-        "https://alternativeto.net/software/octocounts/about/"
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://octocounts.com/#website",
+          "name": "OctoCounts",
+          "url": "https://octocounts.com/",
+          "description": "Free GitHub SLOC counter. See source line counts for public repositories: files, code, comments, blanks, and language totals. No cloning required.",
+          "inLanguage": "en",
+          "publisher": { "@id": "https://octocounts.com/#organization" }
+        },
+        {
+          "@type": "WebApplication",
+          "@id": "https://octocounts.com/#app",
+          "name": "OctoCounts",
+          "url": "https://octocounts.com/",
+          "description": "Free source line count reports for public GitHub repositories: files, code lines, comments, blanks, and per-language totals. No cloning required.",
+          "inLanguage": "en",
+          "applicationCategory": "DeveloperApplication",
+          "operatingSystem": "Any",
+          "isAccessibleForFree": true,
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "featureList": [
+            "SLOC counting by language",
+            "Public GitHub repository analysis",
+            "No git clone required",
+            "Results cached by commit SHA",
+            "Export as PNG, JSON, or plain text",
+            "Supports branches, tags, and commit SHAs"
+          ],
+          "author": {
+            "@type": "Person",
+            "@id": "https://github.com/huanglizhuo",
+            "name": "huanglizhuo",
+            "url": "https://github.com/huanglizhuo"
+          },
+          "sameAs": [
+            "https://github.com/huanglizhuo/OctoCounts"
+          ]
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://octocounts.com/#organization",
+          "name": "OctoCounts",
+          "url": "https://octocounts.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+            "width": 512,
+            "height": 512
+          },
+          "sameAs": [
+            "https://github.com/huanglizhuo/OctoCounts",
+            "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+            "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+            "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+            "https://www.npmjs.com/package/octocounts",
+            "https://www.npmjs.com/package/octocounts-mcp",
+            "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+            "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+            "https://cursor.directory/mcp/octocounts-mcp",
+            "https://alternativeto.net/software/octocounts/about/"
+          ]
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://octocounts.com/#extension",
+          "name": "OctoCounts – GitHub SLOC & Code Statistics",
+          "operatingSystem": "Any",
+          "applicationCategory": "BrowserApplication",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+          },
+          "url": "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "downloadUrl": [
+            "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+            "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+            "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/"
+          ],
+          "screenshot": "https://octocounts.com/octocounts-light-card.webp",
+          "description": "Browser extension that adds a SLOC card to GitHub repository sidebars, showing source line counts per language without cloning.",
+          "sameAs": [
+            "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+            "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+            "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/"
+          ],
+          "author": {
+            "@type": "Person",
+            "@id": "https://github.com/huanglizhuo",
+            "name": "huanglizhuo",
+            "url": "https://github.com/huanglizhuo"
+          },
+          "browserRequirements": "Requires Chrome, Edge, or Firefox on desktop",
+          "softwareVersion": "__EXTENSION_VERSION__"
+        },
+        {
+          "@type": "Person",
+          "@id": "https://github.com/huanglizhuo",
+          "name": "huanglizhuo",
+          "url": "https://github.com/huanglizhuo",
+          "sameAs": [
+            "https://github.com/huanglizhuo",
+            "https://x.com/huang4fun"
+          ],
+          "description": "Developer and maintainer of OctoCounts, a free source lines of code counter for public GitHub repositories."
+        }
       ]
     }
     </script>
@@ -122,55 +173,6 @@
          count is worth showing in search snippets (≥10). An earlier comment
          here claimed "5.0/118"; that figure was wrong — always re-read the
          store page instead of trusting this file's history. -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "@id": "https://octocounts.com/#extension",
-      "name": "OctoCounts – GitHub SLOC & Code Statistics",
-      "operatingSystem": "Any",
-      "applicationCategory": "BrowserApplication",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "url": "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
-      "downloadUrl": [
-        "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
-        "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
-        "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/"
-      ],
-      "screenshot": "https://octocounts.com/octocounts-light-card.webp",
-      "description": "Browser extension that adds a SLOC card to GitHub repository sidebars, showing source line counts per language without cloning.",
-      "sameAs": [
-        "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
-        "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
-        "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/"
-      ],
-      "author": {
-        "@type": "Person",
-        "@id": "https://github.com/huanglizhuo",
-        "name": "huanglizhuo",
-        "url": "https://github.com/huanglizhuo"
-      },
-      "browserRequirements": "Requires Chrome, Edge, or Firefox on desktop",
-      "softwareVersion": "__EXTENSION_VERSION__"
-    }
-    </script>
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Person",
-      "@id": "https://github.com/huanglizhuo",
-      "name": "huanglizhuo",
-      "url": "https://github.com/huanglizhuo",
-      "sameAs": [
-        "https://github.com/huanglizhuo"
-      ],
-      "description": "Developer and maintainer of OctoCounts, a free source lines of code counter for public GitHub repositories."
-    }
-    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -773,6 +773,7 @@ fn render_trending_svg(card: &TrendingCard) -> String {
   .subtitle {{ fill: #78ff5b; font-size: 22px; }}
   .rank {{ fill: #78ff5b; font-size: 22px; }}
   .row {{ font-size: 24px; }}
+  .end {{ text-anchor: end; }}
 </style>
 <rect width="1200" height="630" fill="#050a06" />
 <circle cx="1020" cy="105" r="230" fill="#0f2510" opacity="0.55" />
@@ -781,7 +782,7 @@ fn render_trending_svg(card: &TrendingCard) -> String {
 <circle cx="78" cy="73" r="8" fill="#ff5f56" />
 <circle cx="104" cy="73" r="8" fill="#d29922" />
 <circle cx="130" cy="73" r="8" fill="#78ff5b" />
-<text x="1086" y="80" class="muted">octocounts.com</text>
+<text x="1086" y="80" class="muted end">octocounts.com</text>
 <text x="88" y="158" class="title">GitHub Trending — Daily SLOC Snapshots</text>
 <text x="88" y="208" class="subtitle">{subtitle} · {count}</text>
 {rows}
@@ -988,6 +989,22 @@ mod tests {
             assert!(!png.is_empty());
             assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
         }
+    }
+
+    /// The title-bar wordmark is right-aligned at its `x` so the text cannot
+    /// overflow the card the way a left-anchored `<text>` at `x=1086` does;
+    /// every other card already anchors it with `.end`.
+    #[test]
+    fn trending_card_right_aligns_the_title_bar_wordmark() {
+        let svg = render_trending_svg(&TrendingCard {
+            date: Some("2026-12-08".to_string()),
+            count: Some(25),
+            top: vec!["rust-lang/rust".to_string()],
+        });
+        assert!(svg.contains(".end { text-anchor: end; }"));
+        assert!(svg.contains(r#"<text x="1086" y="80" class="muted end">octocounts.com</text>"#));
+        // Only the wordmark is right-anchored; the rows keep their left edge.
+        assert!(!svg.contains(r#"class="row end""#));
     }
 
     #[test]

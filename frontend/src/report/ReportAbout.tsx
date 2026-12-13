@@ -7,6 +7,7 @@ import { primaryLanguage, reportCapsuleText, reportFaq, reportHistorySummaryText
 import { relatedComparisons } from "../../functions/compare-registry.js";
 import { languageLeaderboardPath } from "../../functions/language-pages.js";
 import type { Report } from "../types";
+import "../styles/report-about.css";
 
 export function ReportAbout({ report }: { report: Report }) {
   const copy = { ...report, repoFullName: `${report.repository.owner}/${report.repository.name}` };
@@ -44,12 +45,18 @@ export function ReportAbout({ report }: { report: Report }) {
         See the <a href="/docs/glossary">SLOC and code metrics glossary</a> and{" "}
         <a href="/research">how test, docs, and generated-file filtering changes SLOC counts</a>.
       </p>
-      {reportFaq(copy).map((item) => (
-        <div key={item.question}>
-          <h3>{item.question}</h3>
-          <p>{item.answer}</p>
-        </div>
-      ))}
+      {/* Matches the SSR report body: one FAQ section with an h2, questions as
+          h3 — the client page used to drop the h3s in without the h2 section,
+          leaving h3s directly under the section's h2-less content. */}
+      <section>
+        <h2>Report FAQ</h2>
+        {reportFaq(copy).map((item) => (
+          <div key={item.question}>
+            <h3>{item.question}</h3>
+            <p>{item.answer}</p>
+          </div>
+        ))}
+      </section>
       {comparisons.length ? (
         <p>
           Related comparisons:{" "}

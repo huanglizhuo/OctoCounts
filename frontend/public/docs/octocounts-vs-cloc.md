@@ -1,4 +1,4 @@
-# OctoCounts vs cloc, scc, and tokei
+# OctoCounts vs cloc
 
 Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 

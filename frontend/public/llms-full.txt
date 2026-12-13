@@ -3,7 +3,7 @@
 Canonical URL: https://octocounts.com/
 Short context: https://octocounts.com/llms.txt
 Source code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-09
+Last-Updated: 2026-12-13
 
 ## What OctoCounts Does
 
@@ -122,8 +122,7 @@ For private repositories, run tokei locally.
 - [Count lines of code without cloning](https://octocounts.com/docs/count-lines-without-cloning): archive-based counting guide
 - [Can the GitHub API count lines of code?](https://octocounts.com/docs/github-api-count-lines): API capabilities and limitations
 - [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc): three open-source counters compared
-- [Largest codebases by lines of code](https://octocounts.com/docs/largest-codebases): dated measurements for eight large repositories
-  [November 2026 code counts for eight repositories](https://octocounts.com/docs/largest-codebases#november-2026). Each row links to the archived report with the full commit SHA and counting rules. The [October table](https://octocounts.com/docs/largest-codebases#october-2026) records an earlier measurement.
+- [Largest codebases by lines of code](https://octocounts.com/docs/largest-codebases): dated first-party measurements for eight famous repositories — the November 2026 and October 2026 tables each link every row to the archived report with its full commit SHA and counting rules.
 - [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative): repository language statistics
 - [Best SLOC counter tools](https://octocounts.com/docs/best-sloc-counter-tools): SLOC counters compared
 - [Research](https://octocounts.com/research): ten repositories, five configurations, archived full reports, and a separate historical pilot

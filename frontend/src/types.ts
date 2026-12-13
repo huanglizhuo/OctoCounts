@@ -73,6 +73,10 @@ export type Report = {
   languages: LanguageReport[];
   /** Full language count when `languages` is a truncated SEO card list. */
   languageCount?: number;
+  /** GitHub stars at analysis time, when the payload carries them (SEO report
+   *  and the SSR summary do; plain analysis responses may not). Drives the
+   *  low-star tail noindex rule shared with the edge function. */
+  stars?: number | null;
   total: Stats;
 };
 

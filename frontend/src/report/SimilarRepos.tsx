@@ -5,6 +5,7 @@ import { fetchJson } from "../api";
 import { trackEvent } from "../analytics";
 import { formatCompactNumber, normalizedProvider } from "../reportUtils";
 import type { RelatedReport, Report } from "../types";
+import "../styles/similar-repos.css";
 
 // "Similar repositories" cards under a finished report. The data comes from
 // the public /api/seo/related endpoint (same feed the edge SSR embeds for

@@ -2,6 +2,8 @@ import type { AnalysisOptions, Stats } from "../src/types";
 
 export const MIN_INDEXABLE_REPORT_FILES = 5;
 export const MIN_RELATED_PEER_CODE_LINES = 10000;
+export const CORE_REPORT_INDEX_MIN_STARS = 1000;
+export const MIN_INDEXABLE_TAIL_CODE_LINES = 500;
 
 type CopyLanguage = { name: string; stats: Pick<Stats, "code"> };
 type CopyReport = {

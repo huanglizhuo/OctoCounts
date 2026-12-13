@@ -66,6 +66,21 @@ Dataset SHA-256: `03dc0f9f6a0896bad5cb2bb25edd0ffcd7f067ce777b7fe2847d06488339ba
 
 Cite: OctoCounts, “How Filtering Changes SLOC Counts: 10-Repository Study”, October 27, 2026, tokei-14.0.0. Include the repository, full commit SHA and named configuration; link to this section and the versioned dataset.
 
+Copy-ready BibTeX for the dataset:
+
+```
+@dataset{octocounts2026filtering,
+  author    = {{OctoCounts}},
+  title     = {How Filtering Changes SLOC Counts: 10-Repository Study},
+  year      = {2026},
+  month     = oct,
+  date      = {2026-10-27},
+  publisher = {OctoCounts},
+  url       = {https://octocounts.com/research\#cross-language-2026-10-27},
+  note      = {50 SLOC counts across 10 repositories at one pinned commit each, collected with tokei-14.0.0. Dataset SHA-256: 03dc0f9f6a0896bad5cb2bb25edd0ffcd7f067ce777b7fe2847d06488339ba34}
+}
+```
+
 ## Historical two-repository pilot — September 8, 2026
 
 _Original OctoCounts research. All pilot measurements were collected by OctoCounts on 2026-09-08 from public GitHub repositories with the tokei-12.1 engine. If you cite these numbers, please credit OctoCounts and link to [octocounts.com/research](https://octocounts.com/research)._

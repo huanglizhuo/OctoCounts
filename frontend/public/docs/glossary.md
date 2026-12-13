@@ -46,7 +46,7 @@ tokei is a fast, open-source code statistics tool written in Rust that counts fi
 
 ## COCOMO
 
-COCOMO (Constructive Cost Model) is a software cost estimation model, published by Barry Boehm in 1981, that predicts development effort, schedule, and cost from estimated source lines of code. The basic model applies an equation of the form effort = a × (KLOC)^b, where KLOC is thousands of source lines and the constants depend on the project's development mode. Later revisions added cost-driver multipliers, but SLOC remains the central input. OctoCounts supplies the measured SLOC input for public GitHub repositories; it does not itself compute COCOMO estimates.
+COCOMO (Constructive Cost Model) is a software cost estimation model, published by Barry Boehm in 1981, that predicts development effort, schedule, and cost from estimated source lines of code. The basic model applies an equation of the form effort = a × (KLOC)^b, where KLOC is thousands of source lines and the constants depend on the project's development mode. Later revisions added cost-driver multipliers, but SLOC remains the central input. OctoCounts supplies the measured SLOC input for public GitHub repositories; it does not itself compute COCOMO estimates. The [codebase cost estimator guide](https://octocounts.com/docs/codebase-cost-estimator) walks through applying Basic COCOMO's organic-mode formula to a measured OctoCounts count.
 
 ## Repository language breakdown
 

@@ -13,7 +13,8 @@ Allow: /
 # GPTBot and CCBot below are TRAINING crawlers; their permission is a separate
 # decision from search visibility — OpenAI search access is governed by
 # OAI-SearchBot/ChatGPT-User above, not by GPTBot. See
-# docs/ai-crawling-policy.md for the full matrix.
+# https://github.com/huanglizhuo/OctoCounts/blob/main/docs/ai-crawling-policy.md
+# for the full matrix.
 User-agent: GPTBot
 Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
@@ -62,8 +63,24 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-# Bytespider (ByteDance) crawl and training access are allowed. See docs/ai-crawling-policy.md.
+# Bytespider (ByteDance) crawl and training access are allowed. See
+# https://github.com/huanglizhuo/OctoCounts/blob/main/docs/ai-crawling-policy.md.
 User-agent: Bytespider
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
+Allow: /
+
+# Meta-ExternalAgent crawls for Meta's AI surfaces and assistants.
+User-agent: Meta-ExternalAgent
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
+Allow: /
+
+# Amazonbot crawls for Alexa and other Amazon AI surfaces.
+User-agent: Amazonbot
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
+Allow: /
+
+# DuckAssistBot crawls for DuckDuckGo's AI Assist answers.
+User-agent: DuckAssistBot
 Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 

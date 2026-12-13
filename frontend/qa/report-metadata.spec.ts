@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const commit = "abcdef1234567890abcdef1234567890abcdef1234";
-const totals = { files: 5, lines: 123, code: 123, comments: 0, blanks: 0 };
+const totals = { files: 5, lines: 1230, code: 1230, comments: 0, blanks: 0 };
 
 for (const robots of ["noindex,follow", "index,follow"]) {
   test(`unavailable reports preserve the server indexing decision: ${robots}`, async ({ page }) => {
@@ -36,6 +36,7 @@ for (const suffix of ["", "/tree/main", "/tree/deadbee", `/commit/${commit}`, "/
       tokeiVersion: "tokei-13.0.0",
       analysisKey: "seed-analysis",
       totals: { ...totals, files: suffix === "/tree/tiny" ? 4 : totals.files },
+      stars: 1500,
       languages: [{ name: "TypeScript", stats: totals }],
     };
     let analyses = 0;

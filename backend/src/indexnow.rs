@@ -106,10 +106,19 @@ impl IndexNowService {
     }
 
     /// Queue a report already confirmed as the store's latest public row.
+    /// Only core-tier reports are announced: the same star and code-line
+    /// floors that place a report in the core sitemap shard, so a low-star,
+    /// thin or starless long-tail report — published as `noindex` — is never
+    /// told to a search engine.
     pub fn submit_report(&self, report: &Report) {
         if report.repository.provider != RepositoryProvider::GitHub
             || report.analysis_options != AnalysisOptions::canonical()
             || report.total.files < seo::MIN_INDEXABLE_REPORT_FILES
+            || !report
+                .repository
+                .stars
+                .is_some_and(|stars| stars >= seo::CORE_SITEMAP_MIN_STARS as u64)
+            || report.total.code < seo::CORE_SITEMAP_MIN_CODE_LINES as usize
         {
             return;
         }
@@ -434,7 +443,7 @@ mod tests {
                 owner: "octo".to_string(),
                 name: "count".to_string(),
                 html_url: "https://github.com/octo/count".to_string(),
-                stars: None,
+                stars: Some(seo::CORE_SITEMAP_MIN_STARS as u64),
             },
             ref_name: "main".to_string(),
             commit_sha: "abc123".to_string(),
@@ -449,8 +458,8 @@ mod tests {
                 name: "Rust".to_string(),
                 stats: LanguageStats {
                     files: 1,
-                    lines: 110,
-                    code: 100,
+                    lines: seo::CORE_SITEMAP_MIN_CODE_LINES as usize + 10,
+                    code: seo::CORE_SITEMAP_MIN_CODE_LINES as usize,
                     comments: 7,
                     blanks: 3,
                 },
@@ -458,8 +467,8 @@ mod tests {
             }],
             total: LanguageStats {
                 files: 5,
-                lines: 110,
-                code: 100,
+                lines: seo::CORE_SITEMAP_MIN_CODE_LINES as usize + 10,
+                code: seo::CORE_SITEMAP_MIN_CODE_LINES as usize,
                 comments: 7,
                 blanks: 3,
             },
@@ -624,6 +633,18 @@ mod tests {
         report.analysis_options = AnalysisOptions::canonical();
         report.repository.provider = RepositoryProvider::GitLab;
         service.submit_report(&report);
+        report.repository.provider = RepositoryProvider::GitHub;
+        // Long-tail reports: no star count, below the star floor, or below
+        // the code-line floor. They are published as noindex, so they are
+        // never announced to IndexNow either.
+        report.repository.stars = None;
+        service.submit_report(&report);
+        report.repository.stars = Some(seo::CORE_SITEMAP_MIN_STARS as u64 - 1);
+        service.submit_report(&report);
+        report.repository.stars = Some(seo::CORE_SITEMAP_MIN_STARS as u64);
+        report.total.code = seo::CORE_SITEMAP_MIN_CODE_LINES as usize - 1;
+        service.submit_report(&report);
+        report.total.code = seo::CORE_SITEMAP_MIN_CODE_LINES as usize;
         tokio::time::sleep(Duration::from_millis(200)).await;
         assert_eq!(request_count(&requests), 0);
     }

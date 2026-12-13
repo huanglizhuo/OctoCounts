@@ -136,6 +136,20 @@ Badge query parameters:
 - `type=code`, `lines`, `files`, `comments`, `languages`, `top-language`, or `ratio`
 - `lang=Rust` for a single-language code-line badge
 
+## How do I embed a SLOC history chart?
+
+```
+GET https://api.octocounts.com/chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
+```
+
+Returns an SVG chart of a repository's sampled SLOC history. Query parameters are optional: `theme` is `light` (default) or `dark`, and `metric` is `lines` (default, total lines) or `code` (code lines). The `.svg` suffix is optional but recommended so the URL reads as an image. While the history is sparse, the chart falls back to the latest cached report summary, so it renders for any analyzed repository and fills in as more reports are collected. The response is cached for 5 minutes in the browser and 24 hours at the edge, with stale-while-revalidate.
+
+Embed it in a README like a badge, linking the image back to the live report:
+
+```
+[![SLOC History](https://api.octocounts.com/chart/huanglizhuo/OctoCounts.svg)](https://octocounts.com/github/huanglizhuo/OctoCounts)
+```
+
 ## What shareable web URLs does OctoCounts provide?
 
 ```
@@ -183,3 +197,12 @@ Request `https://api.octocounts.com/badge/:owner/:repo` with optional `type` par
 Every analyzed repository gets live web URLs such as `https://octocounts.com/github/:owner/:repo`, plus ref, compare, and diff URLs, so a report can be cited and shared without re-running the analysis.
 
 [Back to OctoCounts](https://octocounts.com/)
+
+## Related OctoCounts pages
+
+- [OctoCounts CLI: count SLOC from a terminal](https://octocounts.com/docs/cli)
+- [MCP server for AI coding assistants](https://octocounts.com/docs/mcp-server)
+- [GitHub Action: SLOC diff on pull requests](https://octocounts.com/docs/github-action)
+- [OctoCounts Methodology](https://octocounts.com/docs/methodology)
+- [README badge builder](https://octocounts.com/badges)
+- [OctoCounts FAQ](https://octocounts.com/docs/faq)

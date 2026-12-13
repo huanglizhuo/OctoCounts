@@ -17,14 +17,20 @@ use crate::{
     store::RelatedCandidate,
 };
 
-/// Pre-serialized `/api/seo/report` response plus the two fields needed to
-/// build response headers (`Link: canonical` vs `X-Robots-Tag: noindex`)
-/// without keeping or re-serializing the full `SeoReport` tree on every hit.
+/// Pre-serialized `/api/seo/report` response plus the fields needed to
+/// build response headers (`Link: canonical` vs `X-Robots-Tag: noindex`,
+/// `noindex, follow`) without keeping or re-serializing the full `SeoReport`
+/// tree on every hit.
 #[derive(Clone)]
 pub struct CachedSeoReport {
     pub body: Bytes,
     pub public_path: Arc<str>,
     pub total_files: usize,
+    /// The repository's star count at analysis time and the report's counted
+    /// code lines: the core-tier floors the header builder needs to decide
+    /// between the canonical link and the long-tail `noindex, follow`.
+    pub stars: Option<i64>,
+    pub total_code: usize,
 }
 
 #[derive(Clone)]

@@ -186,6 +186,8 @@ export function languagePageJsonLd(model) {
         description: model.description,
         url: canonical,
         inLanguage: "en",
+        publisher: { "@id": "https://octocounts.com/#organization" },
+        isPartOf: { "@id": "https://octocounts.com/#website" },
         breadcrumb: { "@type": "BreadcrumbList", itemListElement: breadcrumb },
         mainEntity: { "@type": "ItemList", numberOfItems: items.length, itemListElement: items },
       },

@@ -26,7 +26,7 @@ import { exploreKind } from "./growth/explorePages";
 import { usePrerenderedHome, useExtensionPromo } from "./prerenderContext";
 import { faqForLanguage, faqJsonLdScript } from "./homeFaq";
 import { reportJsonLd } from "../functions/report-schema.js";
-import { isCanonicalAnalysisOptions, MIN_INDEXABLE_REPORT_FILES, reportPageDescription, reportPageTitle } from "../functions/report-copy.js";
+import { CORE_REPORT_INDEX_MIN_STARS, isCanonicalAnalysisOptions, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, reportPageDescription, reportPageTitle } from "../functions/report-copy.js";
 import { buildSnapshotReportUrl } from "./report/shared";
 import "./styles.css";
 import initialReportData from "./initialReport.json";
@@ -208,6 +208,7 @@ function seedReportFromSsrSummary(): (Report & { canonicalUrl?: string }) | null
         children: [],
       })),
       total: summary.totals,
+      stars: typeof summary.stars === "number" ? summary.stars : undefined,
     } as Report;
   } catch {
     return null;
@@ -218,6 +219,42 @@ function seedReportFromSsrSummary(): (Report & { canonicalUrl?: string }) | null
 // and no route, which is exactly the homepage case — the bundled demo report
 // is the prerender's seed, matching the client hydration render on "/".
 const ssrSeed = typeof document === "undefined" ? null : seedReportFromSsrSummary();
+
+/// The edge function decides a report URL's indexability when it server-
+/// renders the page: saved snapshots, commit views and the low-star long tail
+/// get noindex,follow, and that decision is stamped both into the robots meta
+/// and the #octocounts-report-summary payload (`noindex`, with `stars`).
+/// Captured once at module load so client-side metadata sync can never
+/// upgrade an SSR noindex,follow page — a later report payload does not carry
+/// the edge's inventory-aware computation (which curated-comparison repos are
+/// exempt), so it cannot re-derive it either. The DOM robots value is the
+/// fallback for SSR'd pages whose summary predates the flag.
+function readSsrIndexability(): { noindex: boolean | undefined; stars: number | undefined } {
+  if (typeof document === "undefined") return { noindex: undefined, stars: undefined };
+  let noindex: boolean | undefined;
+  let stars: number | undefined;
+  try {
+    const summary: unknown = JSON.parse(document.getElementById("octocounts-report-summary")?.textContent ?? "null");
+    if (summary && typeof summary === "object") {
+      const flag = (summary as { noindex?: unknown }).noindex;
+      if (typeof flag === "boolean") noindex = flag;
+      const starCount = (summary as { stars?: unknown }).stars;
+      if (typeof starCount === "number") stars = starCount;
+    }
+  } catch {
+    /* Corrupt summary: the robots meta below is the authority. */
+  }
+  if (noindex === undefined && window.location.pathname.startsWith("/github/")) {
+    // Report routes only: there the robots meta IS the edge's decision for
+    // this URL. Any other entry page (the home) says nothing about a report
+    // URL the visitor analyzes next, so the flag stays unknown and the
+    // client-side tail heuristic below may apply.
+    noindex = /\bnoindex\b/.test(document.head.querySelector('meta[name="robots"]')?.getAttribute("content") ?? "");
+  }
+  return { noindex, stars };
+}
+const ssrIndexability = readSsrIndexability();
+
 // On a report route with no URL-matching SSR seed, no seed at all beats the
 // bundled demo repository: metadata falls back to the per-repo "Source line
 // count report for owner/repo" line while the auto-run fetches the real
@@ -468,7 +505,7 @@ export function App() {
   }, [repoUrl]);
 
   useEffect(() => {
-    syncPageMetadata({ report, repoUrl: debouncedRepoUrl, refName, defaultTitle: t("app.title"), defaultDescription: t("app.description") });
+    syncPageMetadata({ report, repoUrl: debouncedRepoUrl, refName, defaultTitle: t("app.title"), defaultDescription: t("app.description"), defaultImageAlt: t("app.ogImageAlt") });
   }, [report, debouncedRepoUrl, refName, t, i18n.language]);
 
   const submit = (event: FormEvent) => {
@@ -767,6 +804,8 @@ export function App() {
               <ul>
                 <li><a href="/docs/api">{t("footer.apiDocs")}</a></li>
                 <li><a href={i18n.language === "zh" ? "/zh/docs/github-sloc-counter" : "/docs/github-sloc-counter"}>{t("footer.slocGuide")}</a></li>
+                <li><a href="/docs/github-token-counter">{t("footer.tokenCounter")}</a></li>
+                <li><a href="/docs/codebase-cost-estimator">{t("footer.costEstimator")}</a></li>
                 <li><a href="/docs/faq">{t("footer.faq")}</a></li>
                 <li><a href="/docs/count-lines-of-code-github">{t("footer.countLines")}</a></li>
                 <li><a href="/docs/github-language-bar-alternative">{t("footer.languageBar")}</a></li>
@@ -1005,12 +1044,14 @@ function syncPageMetadata({
   refName,
   defaultTitle,
   defaultDescription,
+  defaultImageAlt,
 }: {
   report: Report | null;
   repoUrl: string;
   refName: string;
   defaultTitle: string;
   defaultDescription: string;
+  defaultImageAlt: string;
 }) {
   const path = window.location.pathname;
   const isPublicReportPath = path.startsWith("/github/");
@@ -1020,6 +1061,7 @@ function syncPageMetadata({
       description: defaultDescription,
       canonical: `${window.location.origin}${path === "/zh" ? "/zh" : "/"}`,
       extraRobots: ",max-video-preview:-1",
+      imageAlt: defaultImageAlt,
     });
     return;
   }
@@ -1043,16 +1085,27 @@ function syncPageMetadata({
       ? buildCanonicalUrlForParsedRepo(parsed, repoUrl, effectiveRef)
       : window.location.origin + "/";
 
-  // Keep the edge's noindex while a missing/custom report is still loading.
+  // Keep the edge's noindex while a missing/custom report is still loading,
+  // and never upgrade an SSR noindex,follow page: the edge's decision
+  // (snapshot / commit view / low-star tail, including the curated-comparison
+  // inventory exception) is captured at module load and always wins. The
+  // client-side tail heuristic — sub-500 code lines, or stars below the core
+  // threshold when known — only fires on reports no SSR decision covers, so
+  // it cannot disagree with the server-rendered head either.
+  const ssrDecided = typeof ssrIndexability.noindex === "boolean";
+  const stars = report?.stars ?? ssrIndexability.stars;
   const noindex = refKind === "commit"
     || new URL(canonical).searchParams.has("reportId")
     || new URLSearchParams(window.location.search).has("analysis")
+    || (ssrDecided ? ssrIndexability.noindex! : false)
     || (report ? report.total.files < MIN_INDEXABLE_REPORT_FILES
+      || report.total.code < MIN_INDEXABLE_TAIL_CODE_LINES
+      || (!ssrDecided && typeof stars === "number" && stars < CORE_REPORT_INDEX_MIN_STARS)
       : /\bnoindex\b/.test(document.head.querySelector('meta[name="robots"]')?.getAttribute("content") ?? ""));
   const image = report && !noindex
     ? `${import.meta.env.VITE_BADGE_API_BASE ?? "https://api.octocounts.com"}/og/${encodeURIComponent(normalizedProvider(report))}/${encodeURIComponent(report.repository.owner)}/${encodeURIComponent(report.repository.name)}`
     : `${window.location.origin}/og-image.jpg`;
-  applyPageMetadata({ title, description, canonical, noindex, image, imageAlt: report && !noindex ? description : "OctoCounts", extraRobots: ",max-video-preview:-1" });
+  applyPageMetadata({ title, description, canonical, noindex, image, imageAlt: report && !noindex ? description : defaultImageAlt, extraRobots: ",max-video-preview:-1" });
   // Replace shell/previous-report markup even when the title and totals are unchanged.
   document.head.querySelectorAll('script[type="application/ld+json"]').forEach((node) => node.remove());
   if (report) {
@@ -1110,11 +1163,8 @@ function applyPageMetadata({ title, description, canonical, extraRobots, noindex
   const snapshot = new URLSearchParams(window.location.search).has("reportId");
   const fingerprint = JSON.stringify([title, description, canonical, extraRobots ?? "", snapshot, noindex, image, imageAlt]);
   if (fingerprint === lastMetaFingerprint) return;
+  const previousFingerprint = lastMetaFingerprint;
   lastMetaFingerprint = fingerprint;
-  if (!["/", "/zh"].includes(new URL(canonical).pathname)) {
-    document.querySelectorAll('link[hreflang], #octocounts-home-page').forEach((node) => node.remove());
-  }
-  document.title = title;
   const robots = snapshot || noindex ? "noindex,follow" : `index,follow,max-image-preview:large,max-snippet:-1${extraRobots ?? ""}`;
   const metas: Array<["name" | "property", string, string]> = [
     ["name", "description", description],
@@ -1129,8 +1179,29 @@ function applyPageMetadata({ title, description, canonical, extraRobots, noindex
     ["name", "twitter:image", image],
     ["name", "twitter:image:alt", imageAlt],
   ];
+  // The prerendered homepage hydrates with a head that already carries the
+  // active locale's metadata (and SSR-only tags like og:image dimensions
+  // this writer never sets). When every value matches, skip the writes
+  // entirely: mutating anyway would only risk clobbering the served head.
+  if (previousFingerprint === "" && document.title === title && headMetadataMatches(metas, canonical)) return;
+  if (!["/", "/zh"].includes(new URL(canonical).pathname)) {
+    document.querySelectorAll('link[hreflang], #octocounts-home-page').forEach((node) => node.remove());
+  }
+  document.title = title;
   for (const [attr, key, content] of metas) setMeta(attr, key, content);
   setCanonical(canonical);
+}
+
+/// True when every meta this writer owns plus the canonical link already hold
+/// the target values in the live DOM.
+function headMetadataMatches(metas: Array<["name" | "property", string, string]>, canonical: string): boolean {
+  const canonicalLink = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!canonicalLink || canonicalLink.href !== canonical) return false;
+  for (const [attr, key, content] of metas) {
+    const element = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+    if (!element || element.content !== content) return false;
+  }
+  return true;
 }
 
 function setMeta(attr: "name" | "property", key: string, content: string) {

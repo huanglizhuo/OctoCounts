@@ -19,10 +19,15 @@
     <meta property="og:description" content="关于 OctoCounts 的常见问题：SLOC 计数、GitHub 支持、浏览器扩展、徽章、API 与隐私。" />
     <meta property="og:url" content="https://octocounts.com/zh/docs/faq" />
     <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts 源代码行数统计报告预览" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="OctoCounts 常见问题 | 代码行数统计" />
     <meta name="twitter:description" content="关于 OctoCounts 的常见问题：SLOC 计数、GitHub 支持、浏览器扩展、徽章、API 与隐私。" />
     <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts 源代码行数统计报告预览" />
     <style>
       :root { color-scheme: light dark; }
       * { box-sizing: border-box; }
@@ -66,14 +71,20 @@
     "@type": "Person",
     "@id": "https://github.com/huanglizhuo",
     "name": "huanglizhuo",
-    "url": "https://github.com/huanglizhuo"
+    "url": "https://github.com/huanglizhuo",
+    "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
   },
   "publisher": {
     "@type": "Organization",
     "@id": "https://octocounts.com/#organization",
     "name": "OctoCounts",
     "url": "https://octocounts.com/",
-    "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png"
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+      "width": 512,
+      "height": 512
+    }
   },
   "mainEntityOfPage": "https://octocounts.com/zh/docs/faq"
 }
@@ -276,6 +287,7 @@
   ]
 }
     </script>
+    <script type="module" src="/analytics.js"></script>
   </head>
   <body>
     <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> · <a href="/zh/docs/github-sloc-counter">SLOC 使用指南</a> · <a href="/zh/docs/methodology">计数方法</a> · <a href="/docs/faq" hreflang="en" lang="en">English</a></nav>

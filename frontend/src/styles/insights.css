@@ -1,0 +1,85 @@
+/* Repository size insights readout (src/report/Insights.tsx — lazy chunk of
+   the report's Technical details disclosure). */
+
+.insights {
+  padding: var(--space-5);
+  border-bottom: 1px solid var(--rule);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent),
+    color-mix(in srgb, var(--bg-2) 88%, var(--bg));
+}
+
+.insight-grid {
+  display: grid;
+  /* Two readouts now (speed, result); scale moved to the runner head tag. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+}
+
+.insight-card {
+  min-width: 0;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--fg-mute) 4%, transparent), transparent 70%),
+    var(--panel);
+  padding: var(--space-3) var(--space-4);
+  border-top: 2px solid var(--fg-mute);
+  transition: background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
+}
+
+.insight-card:hover {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%),
+    var(--panel);
+}
+
+.insight-card.accent {
+  border-top-color: var(--accent);
+}
+
+.insight-card.warn {
+  border-top-color: var(--warn);
+}
+
+.insight-card span {
+  display: block;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.insight-card strong {
+  display: block;
+  color: var(--fg);
+  margin-top: 5px;
+  font-size: var(--text-lg);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.insight-card.accent strong {
+  color: var(--accent);
+}
+
+.insight-card p {
+  margin: 6px 0 0;
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/* Inside the Technical details disclosure the insights drop their chrome. */
+.technical-details .insights {
+  padding: 0 0 var(--space-4);
+  border-bottom: 0;
+  background: none;
+}
+
+@media (max-width: 560px) {
+  .insight-grid {
+    grid-template-columns: 1fr;
+  }
+}

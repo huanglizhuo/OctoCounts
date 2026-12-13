@@ -264,7 +264,7 @@ export function ReportListPage({ kind }: { kind: CollectionKind }) {
   );
 }
 
-function readTrendingSnapshot(value: unknown) {
+export function readTrendingSnapshot(value: unknown) {
   try {
     return validateTrendingSnapshot(value) ?? undefined;
   } catch {
@@ -272,24 +272,36 @@ function readTrendingSnapshot(value: unknown) {
   }
 }
 
-export function TrendingPage() {
-  const { seeds, now } = useContext(ExploreContext);
-  const { t } = useTranslation();
-  const query = useQuery({
-    queryKey: ["github-trending", "daily"],
-    initialData: () => readTrendingSnapshot(seeds["octocounts-trending-data"] ?? readExploreSeed("octocounts-trending-data")),
+type TrendingSnapshot = import("../../functions/trending-sloc.js").TrendingSnapshot;
+
+/// Shared options for the daily trending snapshot query. TrendingPage owns
+/// the fetch (and the SSR seed as initialData); ExploreApp runs a disabled
+/// observer with the same key purely to mirror the cache, so its navigation
+/// metadata effect re-runs with the snapshot the page just loaded.
+export function trendingSnapshotQueryOptions() {
+  return {
+    queryKey: ["github-trending", "daily"] as const,
     retry: false,
-    networkMode: "always",
+    networkMode: "always" as const,
     refetchOnReconnect: true,
-    queryFn: async ({ signal }) => {
+    staleTime: 60 * 60 * 1000,
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<TrendingSnapshot> => {
       const response = await fetch("/github-trending.json", { signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
       if (!response.ok) throw new Error(`Trending snapshot returned ${response.status}`);
       const snapshot = validateTrendingSnapshot(await response.json());
       if (!snapshot) throw new Error("Invalid Trending snapshot");
       return snapshot;
     },
+  };
+}
+
+export function TrendingPage() {
+  const { seeds, now } = useContext(ExploreContext);
+  const { t } = useTranslation();
+  const query = useQuery({
+    ...trendingSnapshotQueryOptions(),
+    initialData: () => readTrendingSnapshot(seeds["octocounts-trending-data"] ?? readExploreSeed("octocounts-trending-data")),
     initialDataUpdatedAt: now || undefined,
-    staleTime: 60 * 60 * 1000,
   });
   const stale = query.data && trendingIsStale(query.data, now);
 

@@ -1,0 +1,20 @@
+/* One-click share row (src/ShareButtons.tsx). Rendered by the lazy compare
+   and report-share chunks, so it loads as their route CSS. */
+
+.share-buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+  padding: 10px 16px;
+}
+
+.share-buttons .copybtn {
+  min-height: 44px;
+}
+
+.share-buttons-label {
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+}

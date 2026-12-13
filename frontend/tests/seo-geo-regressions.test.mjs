@@ -55,7 +55,9 @@ test("Organization and extension identities form one consistent entity graph", a
   ];
   for (const file of ["index.html", "public/about.html"]) {
     const nodes = schemaNodes(await readFile(new URL(file, ROOT), "utf8"));
-    const organization = nodes.find((node) => node["@id"] === "https://octocounts.com/#organization");
+    // The homepage graph now leads with bare @id references (WebSite.publisher
+    // -> #organization), so the finder must skip reference stubs.
+    const organization = nodes.find((node) => node["@id"] === "https://octocounts.com/#organization" && node["@type"] === "Organization");
     assert.deepEqual(organization.sameAs, expected, file);
   }
 
@@ -70,7 +72,7 @@ test("Organization and extension identities form one consistent entity graph", a
   assert.ok(nodes.some((node) => node["@type"] === "BreadcrumbList"));
 
   const about = schemaNodes(await readFile(new URL("public/about.html", ROOT), "utf8"));
-  const organization = about.find((node) => node["@id"] === "https://octocounts.com/#organization");
+  const organization = about.find((node) => node["@id"] === "https://octocounts.com/#organization" && node["@type"] === "Organization");
   assert.deepEqual(organization.founder, { "@id": "https://github.com/huanglizhuo" });
   assert.ok(about.some((node) => node["@type"] === "BreadcrumbList"));
 });
@@ -82,7 +84,14 @@ test("every static TechArticle has image and publisher logo; English articles ha
   for (const file of files) {
     const article = schemaNodes(await readFile(new URL(file, ROOT), "utf8")).find((node) => node["@type"] === "TechArticle");
     assert.equal(article.image, "https://octocounts.com/og-image.jpg", file);
-    assert.equal(article.publisher.logo, "https://octocounts.com/favicons/web-app-manifest-512x512.png", file);
+    // The publisher logo is an ImageObject with explicit dimensions — the
+    // same node the homepage graph and the edge functions inline.
+    assert.deepEqual(article.publisher.logo, {
+      "@type": "ImageObject",
+      url: "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+      width: 512,
+      height: 512,
+    }, file);
     if (!file.includes("/zh/")) {
       assert.match(article["@id"], /^https:\/\/octocounts\.com\/.+#article$/, file);
       assert.equal(article.inLanguage, "en", file);

@@ -207,7 +207,10 @@ test("documentation canonical, Open Graph, and JSON-LD URLs agree", async () => 
 test("homepage schema describes the web app and extension separately", async () => {
   const extensionPackage = JSON.parse(await readFile(EXTENSION_PACKAGE, "utf8"));
   const html = await readFile(new URL("dist/index.html", ROOT), "utf8");
-  const nodes = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((match) => JSON.parse(match[1]));
+  // The homepage ships one entity @graph, not loose blocks.
+  assert.equal(blocks.length, 1);
+  const nodes = blocks.flatMap((block) => (Array.isArray(block["@graph"]) ? block["@graph"] : [block]));
   const app = nodes.find((node) => node["@type"] === "WebApplication");
   const extension = nodes.find((node) => node["@id"] === "https://octocounts.com/#extension");
   const website = nodes.find((node) => node["@type"] === "WebSite");
@@ -219,6 +222,8 @@ test("homepage schema describes the web app and extension separately", async () 
   assert.equal(extension.screenshot, "https://octocounts.com/octocounts-light-card.webp");
   for (const key of ["softwareVersion", "downloadUrl", "screenshot", "datePublished"]) assert.equal(app[key], undefined, key);
   assert.equal(app.offers.price, "0");
+  // WebSite.publisher links the site to the Organization by @id.
+  assert.deepEqual(website.publisher, { "@id": "https://octocounts.com/#organization" });
   assert.equal(website.potentialAction, undefined, "repository analysis is not site search");
   assert.equal(website.dateModified, undefined, "no hardcoded site-wide freshness claim");
   assert.equal(author.image, undefined, "a promotional card is not an author portrait");
@@ -454,6 +459,7 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     commitSha: "abcdef1234567890abcdef1234567890abcdef12",
     tokeiVersion: "13.0.0",
     durationMs: 100,
+    stars: 5000,
     total: { files: 100, lines: 20000, code: 15000, comments: 3000, blanks: 2000 },
     topLanguage: { name: "Rust", code: 12000, percent: 80 },
     languages: [{ name: "Rust", stats: { files: 80, lines: 16000, code: 12000, comments: 2500, blanks: 1500 } }],
@@ -501,8 +507,12 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     assert.doesNotMatch(html, /rel="modulepreload"/);
     assert.doesNotMatch(html, /rel="preload" as="font"/);
     assert.match(html, /<script type="module" crossorigin src="\/assets\/index-[^"]+\.js"><\/script>/);
-    assert.match(html, /<link rel="preload" as="image" href="https:\/\/api\.test\/og\/github\/octo-org\/octo-repo" fetchpriority="high" \/>/);
+    // The OG image preload sits right after the API preconnect (before the
+    // inline stylesheet) and carries crossorigin to match the <img>.
+    assert.match(html, /<link rel="preload" as="image" href="https:\/\/api\.test\/og\/github\/octo-org\/octo-repo" crossorigin="anonymous" fetchpriority="high" \/>/);
     assert.ok(html.indexOf('as="image"') < html.indexOf("<style>"));
+    assert.ok(html.indexOf('rel="preconnect"') < html.indexOf('as="image"'));
+    assert.match(html, /<img src="https:\/\/api\.test\/og\/github\/octo-org\/octo-repo" width="1200" height="630" alt="[^"]+" crossorigin="anonymous" fetchpriority="high" \/>/);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -1726,6 +1736,7 @@ const RELATED_REPORT_FIXTURE = {
   commitSha: "abcdef1234567890abcdef1234567890abcdef12",
   tokeiVersion: "13.0.0",
   durationMs: 100,
+  stars: 5000,
   total: { files: 100, lines: 20000, code: 15000, comments: 3000, blanks: 2000 },
   topLanguage: { name: "Rust", code: 12000, percent: 80 },
   languages: [{ name: "Rust", stats: { files: 80, lines: 16000, code: 12000, comments: 2500, blanks: 1500 } }],
@@ -2693,7 +2704,11 @@ test("/research serves its static HTML without a directory-redirect loop and hon
   const response = await onRequest(researchAssetContext("/research"));
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html/);
-  assert.equal(await response.text(), html.replace("</head>", '<script type="module" src="/analytics.js"></script></head>'));
+  // public/research.html ships its own analytics boot, so the body streams
+  // through untouched (no double tag, no rewriting) and the asset layer's
+  // validators survive.
+  assert.equal(await response.text(), html);
+  assert.equal((html.match(/src="\/analytics\.js"/g) ?? []).length, 1);
 
   // The canonical URL is slash-free: /research/ redirects to it instead of
   // looping (the asset server 308s /research → /research/ for directories;
@@ -3077,9 +3092,16 @@ test("Chinese redirects preserve unrelated queries and missing pages do not serv
     assert.equal(response.status, 308, path);
     assert.equal(response.headers.get("location"), `https://octocounts.com${target}`);
   }
-  for (const path of ["/zh/docs/api", "/zh/unknown", "/zh.md"]) {
+  for (const path of ["/zh/docs/api", "/zh/unknown"]) {
     assert.equal((await onRequest(requestContext(path))).status, 404, path);
   }
+  // /zh.md is the Chinese homepage's markdown twin (zh/llms.txt) — the .md
+  // suffix used to 404; the home route now negotiates it like every other
+  // page's twin.
+  const zhMd = await onRequest(requestContext("/zh.md"));
+  assert.equal(zhMd.status, 200);
+  assert.match(zhMd.headers.get("content-type") ?? "", /^text\/markdown/);
+  assert.equal(zhMd.headers.get("x-robots-tag"), "noindex, follow");
   const missing = await onRequest(await homeAssetContext("/zh", { missingHome: true }));
   assert.equal(missing.status, 503);
   assert.equal(missing.headers.get("cache-control"), "no-store");

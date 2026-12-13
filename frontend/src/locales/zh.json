@@ -1,7 +1,17 @@
 {
   "app": {
     "title": "GitHub 代码行数统计工具：免费在线统计仓库代码量 | OctoCounts",
-    "description": "OctoCounts 显示公开 GitHub 仓库的实际源代码行数：文件数、代码行、注释行、空行和每种语言的统计。无需克隆。"
+    "description": "OctoCounts 显示公开 GitHub 仓库的实际源代码行数：文件数、代码行、注释行、空行和每种语言的统计。无需克隆。",
+    "ogImageAlt": "OctoCounts 源代码行数报告预览",
+    "websiteDescription": "免费的 GitHub SLOC 计数器。查看公开仓库的源代码行数：文件数、代码行、注释行、空行和语言统计，无需克隆。",
+    "featureList": [
+      "按语言统计 SLOC",
+      "公开 GitHub 仓库分析",
+      "无需 git clone",
+      "结果按 commit SHA 缓存",
+      "导出 PNG、JSON 或纯文本",
+      "支持分支、标签和 commit SHA"
+    ]
   },
   "topbar": {
     "brandName": "OctoCounts",
@@ -293,6 +303,8 @@
     "contact": "联系",
     "apiDocs": "API 文档",
     "slocGuide": "SLOC 指南",
+    "tokenCounter": "GitHub token 计数器",
+    "costEstimator": "代码库成本估算器",
     "faq": "常见问题",
     "countLines": "统计代码行数（英文）",
     "languageBar": "语言条替代方案",
@@ -527,6 +539,13 @@
     "netChange": "这些数字表示仓库规模的净变化，不是 Git diff 的新增和删除行数。"
   },
   "growth": {
+    "breadcrumbs": {
+      "stats": "站点统计",
+      "recent": "最新报告",
+      "popular": "热门报告",
+      "hall": "巨石殿堂",
+      "trending": "趋势仓库"
+    },
     "footerTagline": "查看公开 GitHub 仓库的代码行数与语言统计。",
     "loading": "正在加载公开报告统计...",
     "error": "数据暂时无法加载，请重试。",

@@ -7,9 +7,9 @@ AI-Usage: search, retrieval, and model training allowed (Content-Signal: search=
 Author: huanglizhuo
 Canonical URL: https://octocounts.com/
 Source Code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-09
+Last-Updated: 2026-12-13
 Full Context: https://octocounts.com/llms-full.txt
-Markdown Versions: use ?format=md on report URLs, including repositories and refs ending in .md, e.g. https://octocounts.com/github/react/react?format=md. Comparison, docs, trending and stats pages also support the .md suffix.
+Markdown Versions: every page has a Markdown twin — request it with `Accept: text/markdown` content negotiation, the `?format=md` parameter, or the `.md` URL suffix. Report URLs support all three, including repositories and refs ending in .md, e.g. https://octocounts.com/github/react/react?format=md. The `.md` suffix also works on curated compare pages, docs guides (English and Chinese), /docs, /languages and its leaderboards, /research, /trending, /stats, /extension, /about, /contact, and /privacy.
 
 ## Short Answer
 
@@ -58,6 +58,7 @@ GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
 GET /badge/:owner/:repo/commit/:sha
+GET /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
 ```
 
 `repoUrl` must be a public `github.com` URL. Private repositories and source-code uploads are not supported.
@@ -95,8 +96,7 @@ GET /badge/:owner/:repo/commit/:sha
 - [Count lines of code without cloning](https://octocounts.com/docs/count-lines-without-cloning): archive-based counting guide
 - [Can the GitHub API count lines of code?](https://octocounts.com/docs/github-api-count-lines): API capabilities and limitations
 - [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc): three open-source counters compared
-- [Largest codebases by lines of code](https://octocounts.com/docs/largest-codebases): dated measurements for eight large repositories
-  [November 2026 code counts for eight repositories](https://octocounts.com/docs/largest-codebases#november-2026). Each row links to the archived report with the full commit SHA and counting rules. The [October table](https://octocounts.com/docs/largest-codebases#october-2026) records an earlier measurement.
+- [Largest codebases by lines of code](https://octocounts.com/docs/largest-codebases): dated first-party measurements for eight famous repositories — the November 2026 and October 2026 tables each link every row to the archived report with its full commit SHA and counting rules.
 - [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative): repository language statistics
 - [Best SLOC counter tools](https://octocounts.com/docs/best-sloc-counter-tools): SLOC counters compared
 - [Research](https://octocounts.com/research): ten-repository filtering study with archived reports and a separate historical pilot

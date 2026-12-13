@@ -8,16 +8,23 @@
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="https://octocounts.com/docs/glossary" />
     <link rel="alternate" type="text/markdown" href="https://octocounts.com/docs/glossary.md" />
+        <link rel="icon" href="/favicon.ico" sizes="any" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="SLOC Glossary | OctoCounts" />
     <meta property="og:description" content="Precise definitions of SLOC terms: code lines, comment lines, blank lines, comment ratio, tokei, cloc, scc, COCOMO, language breakdown, and deltas." />
     <meta property="og:url" content="https://octocounts.com/docs/glossary" />
     <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts source line count report preview" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="SLOC Glossary | OctoCounts" />
     <meta name="twitter:description" content="Precise definitions of SLOC and code counting terms, with how each one maps to OctoCounts reports." />
     <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts source line count report preview" />
     <style>
       :root { color-scheme: light dark; }
       * { box-sizing: border-box; }
@@ -57,14 +64,20 @@
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
         "name": "huanglizhuo",
-        "url": "https://github.com/huanglizhuo"
+        "url": "https://github.com/huanglizhuo",
+        "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
       },
       "publisher": {
         "@type": "Organization",
         "@id": "https://octocounts.com/#organization",
         "name": "OctoCounts",
         "url": "https://octocounts.com/",
-        "logo": "https://octocounts.com/favicons/web-app-manifest-512x512.png"
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        }
       },
       "mainEntityOfPage": "https://octocounts.com/docs/glossary",
       "speakable": {
@@ -78,7 +91,7 @@
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://octocounts.com/" },
+        { "@type": "ListItem", "position": 1, "name": "OctoCounts", "item": "https://octocounts.com/" },
         { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://octocounts.com/docs" },
         { "@type": "ListItem", "position": 3, "name": "SLOC Glossary", "item": "https://octocounts.com/docs/glossary" }
       ]
@@ -207,7 +220,8 @@
       "name": "huanglizhuo",
       "url": "https://github.com/huanglizhuo",
       "sameAs": [
-        "https://github.com/huanglizhuo"
+        "https://github.com/huanglizhuo",
+        "https://x.com/huang4fun"
       ],
       "knowsAbout": [
         "source lines of code",
@@ -217,6 +231,7 @@
       ]
     }
     </script>
+    <script type="module" src="/analytics.js"></script>
   </head>
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / Glossary</nav>
@@ -273,7 +288,7 @@
 
       <section id="cocomo">
         <h2>COCOMO</h2>
-        <p>COCOMO (Constructive Cost Model) is a software cost estimation model, published by Barry Boehm in 1981, that predicts development effort, schedule, and cost from estimated source lines of code. The basic model applies an equation of the form effort = a &times; (KLOC)<sup>b</sup>, where KLOC is thousands of source lines and the constants depend on the project's development mode. Later revisions added cost-driver multipliers, but SLOC remains the central input. OctoCounts supplies the measured SLOC input for public GitHub repositories; it does not itself compute COCOMO estimates.</p>
+        <p>COCOMO (Constructive Cost Model) is a software cost estimation model, published by Barry Boehm in 1981, that predicts development effort, schedule, and cost from estimated source lines of code. The basic model applies an equation of the form effort = a &times; (KLOC)<sup>b</sup>, where KLOC is thousands of source lines and the constants depend on the project's development mode. Later revisions added cost-driver multipliers, but SLOC remains the central input. OctoCounts supplies the measured SLOC input for public GitHub repositories; it does not itself compute COCOMO estimates. The <a href="/docs/codebase-cost-estimator">codebase cost estimator guide</a> walks through applying Basic COCOMO's organic-mode formula to a measured OctoCounts count.</p>
       </section>
 
       <section id="language-breakdown">

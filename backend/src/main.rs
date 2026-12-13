@@ -670,6 +670,35 @@ mod tests {
         }
     }
 
+    /// `/og/*` images are fetched cross-origin from the site with
+    /// `<link rel="preload" as="image" crossorigin="anonymous">`, so the
+    /// production stack must answer `Access-Control-Allow-Origin: *` — without
+    /// it the preload fails its CORS check and the preconnected socket cannot
+    /// be reused for it. The header must ride on the plain GET too, not only
+    /// on requests that carry `Origin`.
+    #[tokio::test]
+    async fn og_images_answer_access_control_allow_origin_star() {
+        let app =
+            apply_middleware(Router::new().route("/og/trending", get(|| async { "stub-png" })));
+        for origin in [None, Some("https://octocounts.com")] {
+            let mut builder = Request::builder().uri("/og/trending");
+            if let Some(origin) = origin {
+                builder = builder.header(header::ORIGIN, origin);
+            }
+            let response = app
+                .clone()
+                .oneshot(builder.body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            assert_eq!(
+                response.headers()[header::ACCESS_CONTROL_ALLOW_ORIGIN],
+                "*",
+                "origin = {origin:?}"
+            );
+        }
+    }
+
     /// The report JSON names its HTML page as canonical; a report below the
     /// indexable floor has no HTML page and answers noindex instead.
     #[tokio::test]
@@ -680,15 +709,20 @@ mod tests {
             return;
         };
         let store = Store::new(pool.clone());
-        for (owner, files, id) in [
-            ("octo", 5usize, "1111111111111111"),
-            ("thin", 4, "2222222222222222"),
+        let code = crate::seo::CORE_SITEMAP_MIN_CODE_LINES as usize;
+        // A core report (at both floors) plus the two shapes that must not
+        // name a canonical: the long tail (indexable but starless and thin of
+        // code) and a below-the-floor report whose HTML route answers 404.
+        for (owner, files, stars, code, id) in [
+            ("octo", 5usize, Some(2_000u64), code, "1111111111111111"),
+            ("tail", 5, None, code / 2, "2222222222222222"),
+            ("thin", 4, Some(2_000), code, "3333333333333333"),
         ] {
             let report: crate::models::Report = serde_json::from_value(serde_json::json!({
                 "id": id,
                 "repository": {
                     "provider": "github", "owner": owner, "name": "count",
-                    "htmlUrl": format!("https://github.com/{owner}/count")
+                    "htmlUrl": format!("https://github.com/{owner}/count"), "stars": stars
                 },
                 "refName": "main",
                 "commitSha": "abc123",
@@ -700,10 +734,10 @@ mod tests {
                 "analysisOptions": AnalysisOptions::canonical(),
                 "languages": [{
                     "name": "Rust",
-                    "stats": { "files": files, "lines": 10, "code": 5, "comments": 2, "blanks": 3 },
+                    "stats": { "files": files, "lines": code + 5, "code": code, "comments": 2, "blanks": 3 },
                     "children": []
                 }],
-                "total": { "files": files, "lines": 10, "code": 5, "comments": 2, "blanks": 3 }
+                "total": { "files": files, "lines": code + 5, "code": code, "comments": 2, "blanks": 3 }
             }))
             .unwrap();
             store
@@ -712,7 +746,15 @@ mod tests {
                 .unwrap();
         }
 
-        for (owner, indexable) in [("octo", true), ("thin", false)] {
+        for (owner, link, robots) in [
+            (
+                "octo",
+                Some("<https://octocounts.com/github/octo/count>; rel=\"canonical\""),
+                None,
+            ),
+            ("tail", None, Some("noindex, follow")),
+            ("thin", None, Some("noindex")),
+        ] {
             let response = app
                 .clone()
                 .oneshot(
@@ -726,22 +768,22 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(response.status(), StatusCode::OK, "{owner}");
-            if indexable {
-                assert_eq!(
-                    response.headers()[header::LINK],
-                    "<https://octocounts.com/github/octo/count>; rel=\"canonical\"",
-                    "{owner}"
-                );
-                assert!(response
+            assert_eq!(
+                response
+                    .headers()
+                    .get(header::LINK)
+                    .and_then(|value| value.to_str().ok()),
+                link,
+                "{owner}"
+            );
+            assert_eq!(
+                response
                     .headers()
                     .get(&index_policy::X_ROBOTS_TAG)
-                    .is_none());
-            } else {
-                // Below the floor the HTML page answers 404, so no canonical
-                // exists for the JSON to point at.
-                assert_eq!(response.headers()[&index_policy::X_ROBOTS_TAG], "noindex");
-                assert!(response.headers().get(header::LINK).is_none());
-            }
+                    .and_then(|value| value.to_str().ok()),
+                robots,
+                "{owner}"
+            );
         }
 
         // A ref-scoped lookup cannot say which page is canonical.
@@ -1063,6 +1105,19 @@ mod tests {
             .collect();
         assert_eq!(locs.len(), 10);
         assert!(locs.iter().all(|loc| loc.contains("/rusty-")));
+
+        // The legacy untiered list answers with the core tier, so the flat
+        // /sitemap-reports-N.xml files never serve a tail noindex URL.
+        let response = get("/api/seo/sitemap?view=page&page=1").await;
+        let view: serde_json::Value =
+            serde_json::from_slice(&body_bytes_of(response).await).unwrap();
+        let legacy_locs: Vec<&str> = view["entries"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["loc"].as_str().unwrap())
+            .collect();
+        assert_eq!(legacy_locs, locs);
 
         // The comparison card: a PNG for two known repositories, the shared
         // default card when a side is unknown or malformed.

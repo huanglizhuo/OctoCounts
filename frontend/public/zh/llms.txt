@@ -7,7 +7,7 @@ AI-Usage: 允许检索、引用与模型训练（Content-Signal: search=yes,ai-i
 Author: huanglizhuo
 Canonical URL: https://octocounts.com/zh
 Source Code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-09
+Last-Updated: 2026-12-13
 Full Context: https://octocounts.com/llms-full.txt
 Markdown 版本：报告 URL 使用 ?format=md，例如 https://octocounts.com/github/react/react?format=md（报告、对比、文档、trending 和 stats 页面都支持 .md 后缀）。
 
@@ -58,6 +58,7 @@ GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
 GET /badge/:owner/:repo/commit/:sha
+GET /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
 ```
 
 `repoUrl` 必须是公开的 `github.com` 链接。私有仓库与源码上传不受支持。
@@ -75,6 +76,10 @@ GET /badge/:owner/:repo/commit/:sha
 - [GitHub SLOC 指南 Markdown](https://octocounts.com/zh/docs/github-sloc-counter.md): 指南的 Markdown 镜像
 - [计数方法 Markdown](https://octocounts.com/zh/docs/methodology.md): 计数方法的 Markdown 镜像
 - [常见问题 Markdown](https://octocounts.com/zh/docs/faq.md): 常见问题的 Markdown 镜像
+- [CLI 使用指南 Markdown](https://octocounts.com/zh/docs/cli.md): CLI 使用指南的 Markdown 镜像
+- [MCP server 指南 Markdown](https://octocounts.com/zh/docs/mcp-server.md): MCP server 指南的 Markdown 镜像
+- [GitHub Action 指南 Markdown](https://octocounts.com/zh/docs/github-action.md): GitHub Action 指南的 Markdown 镜像
+- [SLOC 统计工具对比 Markdown](https://octocounts.com/zh/docs/best-sloc-counter-tools.md): SLOC 统计工具对比的 Markdown 镜像
 - [英文 AI 索引](https://octocounts.com/llms.txt): 英文 llms.txt
 - [完整上下文（英文）](https://octocounts.com/llms-full.txt): 英文完整产品和文档上下文
 

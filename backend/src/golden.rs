@@ -494,12 +494,7 @@ async fn seo_sitemap_matches_golden() {
     assert_eq!(status, StatusCode::OK);
     assert_golden("seo_sitemap.json", &body);
     let body: serde_json::Value = serde_json::from_str(&body).unwrap();
-    for query in [
-        "view=page&page=1",
-        "view=page&tier=tail&page=1",
-        "view=rotating&day=123",
-        "view=index&repos=rust-lang%2Frust",
-    ] {
+    for query in ["view=rotating&day=123", "view=index&repos=rust-lang%2Frust"] {
         let (status, view) = harness.get(&format!("/api/seo/sitemap?{query}")).await;
         assert_eq!(status, StatusCode::OK);
         let view: serde_json::Value = serde_json::from_str(&view).unwrap();
@@ -512,6 +507,20 @@ async fn seo_sitemap_matches_golden() {
             );
         }
     }
+    // The tail shard still lists the fixture repository.
+    let (status, view) = harness
+        .get("/api/seo/sitemap?view=page&tier=tail&page=1")
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let view: serde_json::Value = serde_json::from_str(&view).unwrap();
+    assert_eq!(view["entries"], serde_json::json!([body[1]]));
+    // The legacy untiered list serves the core tier only, so the flat
+    // /sitemap-reports-N.xml files never answer with a noindex URL. The
+    // fixture repository has no star count, so it is long tail and absent.
+    let (status, view) = harness.get("/api/seo/sitemap?view=page&page=1").await;
+    assert_eq!(status, StatusCode::OK);
+    let view: serde_json::Value = serde_json::from_str(&view).unwrap();
+    assert_eq!(view["entries"], serde_json::json!([]));
     // The core shard lists only repositories at or above the star floor.
     let (status, view) = harness
         .get("/api/seo/sitemap?view=page&tier=core&page=1")

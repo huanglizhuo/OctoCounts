@@ -23,6 +23,7 @@ import type { Report } from "../types";
 import { buildScene } from "../growth/buildScene";
 import { exportGrowthGif, exportGrowthPng, exportGrowthWebm } from "../growth/exportGif";
 import "../growth/animation.css";
+import "../styles/growth-section.css";
 import { GrowthAnimation } from "../growth/GrowthAnimation";
 import { GrowthSkeleton } from "../growth/GrowthSkeleton";
 import { useGrowthPlayer } from "../growth/useGrowthPlayer";

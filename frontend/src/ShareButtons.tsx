@@ -1,6 +1,7 @@
 import { Share2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AnalyticsEvents, trackEvent } from "./analytics";
+import "./styles/share-buttons.css";
 
 // One-click share row (X / Reddit / Hacker News, plus the native Web Share
 // sheet where the browser offers it). Shared by the report page and the

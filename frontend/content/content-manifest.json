@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-09",
+  "updated": "2026-12-13",
   "purpose": "Per-URL record of real content changes (SG-07). A page's lastmod changes ONLY when that page's content, key links, or structured facts change — build changes, unrelated commits, and date-only edits never bump it. frontend/functions/[[path]].js (STATIC_SITEMAP_ENTRIES) mirrors this file; tests assert the sync. llms.txt / llms-full.txt stay recorded here as a content-change log but are intentionally NOT sitemap entries (text/plain assets do not belong in XML sitemaps). Update the manifest and the functions mirror together in the same change.",
   "provenance": {
     "2026-09-05": "Inherited from the pre-manifest blanket date (2026-09-05 site-wide update). Replace with the page's true content-change date next time that page actually changes; do not bulk-edit.",
@@ -26,7 +26,8 @@
     "2026-11-24": "SEO/GEO round 7, after the 2026-11-23 review (docs/seo-geo-round7-2026-11-24.md). Default counting scope: the methodology page (English and Chinese), the pillar guide (both languages), the API, FAQ, count-lines and cloc-comparison guides, llms.txt and llms-full.txt now state the canonical scope and list the eighteen directory names it excludes; the first API example no longer opts into an include-all count. Report and comparison templates: visible links to the counted repository and commit, a main landmark in the server HTML, snippet-length titles and descriptions, a Server-Timing header, a Related comparisons block on every curated comparison and a share card of its own figures (REPORT_CONTENT_LASTMOD and comparePages.lastmod move with the templates). New pages: /languages and one leaderboard per language, /docs/cli, /docs/github-action and /docs/mcp-server; the docs hub, the homepage tools and the FAQ link to them. Collections: /popular ranks by GitHub stars and the Hall of Monoliths leaves out data-only repositories and copies. /diff gained an explanation and FAQ and now shares its heading with the client page. The tool comparison guide drops the year from its title; contact, privacy, the size guide and the collection descriptions were corrected. Homepage dates moved because its tool links changed.",
     "2026-11-25": "SEO/GEO round 8: new Chinese FAQ guide (/zh/docs/faq, HTML and Markdown twin, 21-question FAQPage, TechArticle, hreflang and manifest/sitemap entries); English FAQ refreshed (hreflang alternates, zh link, new visible date); /zh/llms.txt added and llms.txt / llms-full.txt gained the Chinese FAQ and Chinese AI-index links.",
     "2026-12-08": "SEO/GEO batch 2: four Chinese developer-tool guides (CLI, MCP server, GitHub Action and SLOC counter tools) with HTML/Markdown twins, reciprocal hreflang, sitemap entries and AI-index links; public Dataset licensing is CC BY 4.0.",
-    "2026-12-09": "SEO/GEO 100x phases 1-2: AI-training crawler signals, sitemap tiering and report index floors; report token estimates and sampled SLOC history in SSR/Markdown/client copy; embeddable SLOC History SVG sharing; two planning guides; thirteen new curated AI and developer-tool comparisons."
+    "2026-12-09": "SEO/GEO 100x phases 1-2: AI-training crawler signals, sitemap tiering and report index floors; report token estimates and sampled SLOC history in SSR/Markdown/client copy; embeddable SLOC History SVG sharing; two planning guides; thirteen new curated AI and developer-tool comparisons.",
+    "2026-12-13": "Static-content GEO pass: all 34 static pages gained complete og:image dimensions/type/alt and twitter:image:alt, English pages gained og:locale en_US and the favicon link, and every static page now embeds the analytics script so the edge worker no longer rewrites HTML (404 stays analytics-free, matching the worker's ok-only injection). Breadcrumb position 1 standardized to OctoCounts on the docs pages and the hub. /docs/api gained a visible breadcrumb, a related-pages nav, dark-mode CSS and the GET /chart/:owner/:repo.svg endpoint docs (HTML and Markdown); /docs/methodology gained a related-pages nav and now calls /research the ten-repository filtering study. The github-sloc-counter hub list and the glossary COCOMO entry link the token-counter and cost-estimator guides. /about gained the /contact link and moves to 2026-12-08. llms.txt, zh/llms.txt and llms-full.txt: chart endpoint in the API list, Markdown-versions route list, flattened largest-codebases bullets and the four Chinese .md mirrors. /research gained a BibTeX block and a Dataset citation. octocounts-vs-cloc refocuses its title/H1 on OctoCounts vs cloc."
   },
   "comparePages": {
     "lastmod": "2026-12-09",
@@ -67,9 +68,9 @@
     "https://octocounts.com/docs/tokei-vs-cloc-vs-scc": "2026-11-05",
     "https://octocounts.com/docs/largest-codebases": "2026-11-21",
     "https://octocounts.com/research": "2026-11-21",
-    "https://octocounts.com/about": "2026-10-25",
-    "https://octocounts.com/llms.txt": "2026-12-09",
-    "https://octocounts.com/llms-full.txt": "2026-12-09",
+    "https://octocounts.com/about": "2026-12-08",
+    "https://octocounts.com/llms.txt": "2026-12-13",
+    "https://octocounts.com/llms-full.txt": "2026-12-13",
     "https://octocounts.com/privacy": "2026-11-24",
     "https://octocounts.com/contact": "2026-11-24",
     "https://octocounts.com/zh": "2026-11-24",
@@ -80,6 +81,6 @@
     "https://octocounts.com/zh/docs/mcp-server": "2026-12-08",
     "https://octocounts.com/zh/docs/github-action": "2026-12-08",
     "https://octocounts.com/zh/docs/best-sloc-counter-tools": "2026-12-08",
-    "https://octocounts.com/zh/llms.txt": "2026-12-09"
+    "https://octocounts.com/zh/llms.txt": "2026-12-13"
   }
 }

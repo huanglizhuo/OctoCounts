@@ -8,6 +8,7 @@ import type { Report } from "./types";
 import { buildSnapshotReportPath } from "./report/shared";
 import { buildPublicReportUrl, type EmbedProvider } from "./badges";
 import { formatCompactNumber, formatNumber, formatPercent, languageColor } from "./reportUtils";
+import "./styles/embed.css";
 
 // iframe-embeddable SLOC card served at /embed/:provider/:owner/:repo. No page
 // chrome, transparent background, fixed light palette so it drops cleanly into

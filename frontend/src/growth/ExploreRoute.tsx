@@ -27,7 +27,17 @@ export function ExploreRoute({ kind }: { kind: ExploreKind }) {
 export function ExploreFrame({ kind, children }: { kind: ExploreKind; children: React.ReactNode }) {
   const { t } = useTranslation();
   const key = kind === "stats" ? "growth.stats" : `growth.pages.${kind === "monoliths" ? "hall" : kind}`;
+  // Visible breadcrumb matching the page's BreadcrumbList JSON-LD (home +
+  // this collection). Rendered inside the React tree so the SSR markup and
+  // the hydrated tree stay byte-identical.
+  const breadcrumbLabel = t(`growth.breadcrumbs.${kind === "monoliths" ? "hall" : kind}`);
   return <MarketingShell>
+    <nav className="ssr-breadcrumb" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">OctoCounts</a></li>
+        <li aria-current="page">{breadcrumbLabel}</li>
+      </ol>
+    </nav>
     <section className={`growth-hero${kind === "stats" ? "" : " list-hero"}`} aria-label={t(`${key}.title`)}>
       <h1 tabIndex={-1}>{t(`${key}.title`)}</h1>
       <p>{t(`${key}.subtitle`)}</p>

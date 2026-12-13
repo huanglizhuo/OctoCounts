@@ -326,6 +326,8 @@ pub async fn report(
             seo_report_response_headers(
                 &cached.public_path,
                 cached.total_files,
+                cached.stars,
+                cached.total_code,
                 reference.is_some(),
             ),
             cached.body,
@@ -364,6 +366,8 @@ pub async fn report(
             let report = seo_report_with_history(&card, canonical_slug, history_summary);
             let public_path: Arc<str> = Arc::from(report.public_path.as_str());
             let total_files = report.total.files;
+            let stars = report.stars;
+            let total_code = report.total.code;
             let body = Bytes::from(
                 serde_json::to_vec(&report)
                     .map_err(|error| SeoLookupError::Internal(error.into()))?,
@@ -372,6 +376,8 @@ pub async fn report(
                 body,
                 public_path,
                 total_files,
+                stars,
+                total_code,
             })
         })
         .await
@@ -383,7 +389,13 @@ pub async fn report(
         })?;
 
     Ok(json_bytes_response(
-        seo_report_response_headers(&cached.public_path, cached.total_files, reference.is_some()),
+        seo_report_response_headers(
+            &cached.public_path,
+            cached.total_files,
+            cached.stars,
+            cached.total_code,
+            reference.is_some(),
+        ),
         cached.body,
     ))
 }
@@ -715,12 +727,14 @@ impl SitemapInventory {
     }
 
     /// One sitemap file. `None` selects the legacy single list, which
-    /// predates the tiers; a tier selects that tier's list.
+    /// predates the tiers; a tier selects that tier's list. The legacy list
+    /// serves the core tier: a sitemap index some engine still holds from
+    /// before the split keeps resolving `/sitemap-reports-N.xml` against it,
+    /// and those flat files must never answer with the tail's noindex URLs.
     fn page(&self, tier: Option<SitemapTier>, page: usize) -> &[usize] {
         let members = match tier {
-            None => &self.ordered,
-            Some(SitemapTier::Core) => &self.core,
             Some(SitemapTier::Tail) => &self.tail,
+            None | Some(SitemapTier::Core) => &self.core,
         };
         page.checked_sub(1)
             .and_then(|p| p.checked_mul(SITEMAP_PAGE_SIZE))
@@ -875,10 +889,15 @@ fn sitemap_shards_cover_eligible_urls_once() {
     entries.push(thin);
     let inventory = SitemapInventory::new(entries);
     let eligible = SITEMAP_PAGE_SIZE + 1;
-    // The legacy single list still covers everything, once.
-    assert_eq!(inventory.page(None, 1).len(), SITEMAP_PAGE_SIZE);
-    assert_eq!(inventory.page(None, 2), &[0]);
-    assert!(inventory.page(None, 3).is_empty());
+    // The legacy single list serves the core tier only: the flat
+    // /sitemap-reports-N.xml files an older sitemap index still names must
+    // never answer with a tail noindex URL.
+    assert_eq!(
+        inventory.page(None, 1),
+        inventory.page(Some(SitemapTier::Core), 1)
+    );
+    assert_eq!(inventory.page(None, 1).len(), eligible.div_ceil(2));
+    assert!(inventory.page(None, 2).is_empty());
     assert!(inventory.page(None, usize::MAX).is_empty());
     assert_eq!(inventory.ordered.len(), eligible);
     assert!(inventory
@@ -1378,20 +1397,35 @@ fn seo_report_cache_headers() -> HeaderMap {
 /// Cache policy plus the search-index directive. This JSON is the machine
 /// reading of a repository's public report page, so it names that page as its
 /// canonical and a search engine that crawls the API consolidates there
-/// instead of filing a JSON URL. Two cases have no page to point at: a report
-/// below the indexable floor (its HTML route answers 404) and a ref-scoped
-/// lookup (the tree and root URLs may or may not share a canonical). Both
-/// carry `noindex`.
+/// instead of filing a JSON URL. Three cases have no page to point at: a
+/// report below the indexable floor (its HTML route answers 404), a
+/// ref-scoped lookup (the tree and root URLs may or may not share a
+/// canonical), and a GitLab report (the site serves no `/gitlab/*` route).
+/// All three carry `noindex`. A fourth case sits between them: the long
+/// tail — a report whose repository is below the core sitemap tier's star or
+/// code floor, published only as a noindex URL. Its JSON carries
+/// `noindex, follow`, mirroring the page it would otherwise name: out of the
+/// index, with the page's links still crawlable.
 fn seo_report_response_headers(
     public_path: &str,
     total_files: usize,
+    stars: Option<i64>,
+    total_code: usize,
     ref_scoped: bool,
 ) -> HeaderMap {
     let mut headers = seo_report_cache_headers();
     let indexable = !ref_scoped && total_files >= MIN_INDEXABLE_REPORT_FILES;
-    match crate::index_policy::report_canonical_link(public_path, indexable) {
+    let core = stars.is_some_and(|stars| stars >= CORE_SITEMAP_MIN_STARS)
+        && total_code >= CORE_SITEMAP_MIN_CODE_LINES as usize;
+    match crate::index_policy::report_canonical_link(public_path, indexable && core) {
         Some(link) => {
             headers.insert(header::LINK, link);
+        }
+        None if indexable && public_path.starts_with("/github/") => {
+            headers.insert(
+                crate::index_policy::X_ROBOTS_TAG.clone(),
+                HeaderValue::from_static("noindex, follow"),
+            );
         }
         None => {
             crate::index_policy::set_noindex(&mut headers);
@@ -1709,7 +1743,9 @@ fn format_number(value: usize) -> String {
 mod tests {
     use super::{
         configuration_summary, primary_language_phrase, repository_html_url, seo_report,
-        seo_report_with_history, snapshot_url, HistorySummary, ReportCard,
+        seo_report_response_headers, seo_report_with_history, snapshot_url, HistorySummary,
+        ReportCard, CORE_SITEMAP_MIN_CODE_LINES, CORE_SITEMAP_MIN_STARS,
+        MIN_INDEXABLE_REPORT_FILES,
     };
     use crate::models::{AnalysisOptions, AnalysisProfile, LanguageReport, LanguageStats};
     use chrono::{TimeZone, Utc};
@@ -1962,5 +1998,101 @@ mod tests {
             ),
             "https://github.com/huanglizhuo/OctoCounts"
         );
+    }
+
+    /// The report JSON's index directive follows the sitemap tier: a core
+    /// report names its HTML page as canonical; a long-tail report — no star
+    /// count, below the star floor, or below the code-line floor — carries
+    /// `noindex, follow`, mirroring the noindex URL the page itself is
+    /// published as while leaving its links crawlable; and a thin or
+    /// ref-scoped report keeps plain `noindex`, because its HTML route
+    /// answers 404 or has no canonical to name.
+    #[test]
+    fn report_headers_follow_the_sitemap_tier() {
+        use crate::index_policy::X_ROBOTS_TAG;
+        use axum::http::header;
+
+        let headers = |stars: Option<i64>, code: usize| {
+            seo_report_response_headers(
+                "/github/octo/count",
+                MIN_INDEXABLE_REPORT_FILES,
+                stars,
+                code,
+                false,
+            )
+        };
+
+        // At or above both floors: the JSON names its HTML page as canonical.
+        let canonical = headers(
+            Some(CORE_SITEMAP_MIN_STARS),
+            CORE_SITEMAP_MIN_CODE_LINES as usize,
+        );
+        assert_eq!(
+            canonical
+                .get(header::LINK)
+                .and_then(|value| value.to_str().ok()),
+            Some("<https://octocounts.com/github/octo/count>; rel=\"canonical\"")
+        );
+        assert!(canonical.get(&X_ROBOTS_TAG).is_none());
+
+        // Long tail: starless, low-star, or thin-code.
+        for (stars, code) in [
+            (None, CORE_SITEMAP_MIN_CODE_LINES as usize),
+            (
+                Some(CORE_SITEMAP_MIN_STARS - 1),
+                CORE_SITEMAP_MIN_CODE_LINES as usize,
+            ),
+            (
+                Some(CORE_SITEMAP_MIN_STARS),
+                CORE_SITEMAP_MIN_CODE_LINES as usize - 1,
+            ),
+        ] {
+            let tail = headers(stars, code);
+            assert_eq!(
+                tail.get(&X_ROBOTS_TAG)
+                    .and_then(|value| value.to_str().ok()),
+                Some("noindex, follow"),
+                "stars = {stars:?}, code = {code}"
+            );
+            assert!(tail.get(header::LINK).is_none());
+        }
+
+        // Below the file floor or ref-scoped: plain noindex.
+        for (files, ref_scoped) in [
+            (MIN_INDEXABLE_REPORT_FILES - 1, false),
+            (MIN_INDEXABLE_REPORT_FILES, true),
+        ] {
+            let thin = seo_report_response_headers(
+                "/github/octo/count",
+                files,
+                Some(CORE_SITEMAP_MIN_STARS),
+                CORE_SITEMAP_MIN_CODE_LINES as usize,
+                ref_scoped,
+            );
+            assert_eq!(
+                thin.get(&X_ROBOTS_TAG)
+                    .and_then(|value| value.to_str().ok()),
+                Some("noindex"),
+                "files = {files}, ref_scoped = {ref_scoped}"
+            );
+            assert!(thin.get(header::LINK).is_none());
+        }
+
+        // GitLab rows have no HTML page on the site, so they stay noindex
+        // whatever their tier.
+        let gitlab = seo_report_response_headers(
+            "/gitlab/octo/count",
+            MIN_INDEXABLE_REPORT_FILES,
+            Some(CORE_SITEMAP_MIN_STARS),
+            CORE_SITEMAP_MIN_CODE_LINES as usize,
+            false,
+        );
+        assert_eq!(
+            gitlab
+                .get(&X_ROBOTS_TAG)
+                .and_then(|value| value.to_str().ok()),
+            Some("noindex")
+        );
+        assert!(gitlab.get(header::LINK).is_none());
     }
 }

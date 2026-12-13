@@ -2,6 +2,19 @@
 import { primaryLanguage } from "./report-copy.js";
 import { languageLeaderboardPath } from "./language-pages.js";
 
+/// The Organization's logo, as the homepage graph defines it (frontend/
+/// index.html): an ImageObject with real dimensions, not a bare URL, so
+/// consumers can size it without fetching it. Every edge copy that inlines
+/// the Organization (the report and compare Dataset creators, the stats
+/// Dataset creator) reuses this exact node, keyed to the homepage's
+/// "https://octocounts.com/#organization" @id for entity merging.
+export const ORGANIZATION_LOGO = {
+  "@type": "ImageObject",
+  url: "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+  width: 512,
+  height: 512,
+};
+
 export function reportJsonLd(report) {
   const primary = primaryLanguage(report.languages, report.total?.code);
   const languagePath = primary?.programming ? languageLeaderboardPath(primary.name) : null;
@@ -18,7 +31,11 @@ export function reportJsonLd(report) {
         description: report.description,
         url: report.canonicalUrl,
         license: "https://creativecommons.org/licenses/by/4.0/",
+        // The report's own generation time: the analysis was both produced
+        // and last revised then, so datePublished and dateModified agree.
+        datePublished: typeof report.generatedAt === "string" ? report.generatedAt.replace(/(\.\d{3})\d+/, "$1") : report.generatedAt,
         dateModified: typeof report.generatedAt === "string" ? report.generatedAt.replace(/(\.\d{3})\d+/, "$1") : report.generatedAt,
+        isAccessibleForFree: true,
         ...(report.analysisKey ? { identifier: report.analysisKey } : {}),
         measurementTechnique: `Counted with ${report.tokeiVersion || "unknown tokei version"} via OctoCounts; effective policy ${report.countingPolicy?.version || "unknown"}. See the report's counting rules for exclusions.`,
         variableMeasured: ["files", "lines", "code", "comments", "blanks"].map((name) => ({
@@ -29,6 +46,7 @@ export function reportJsonLd(report) {
           "@id": "https://octocounts.com/#organization",
           name: "OctoCounts",
           url: "https://octocounts.com/",
+          logo: ORGANIZATION_LOGO,
         },
         isBasedOn: { "@id": `${report.canonicalUrl}#source` },
         distribution: {

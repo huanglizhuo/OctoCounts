@@ -4,6 +4,8 @@ import { CompareRepos, DiffRefs } from "../compare";
 import { BadgeBuilder, BadgeWall, EmbedBuilder } from "../badges";
 import { MarketingShell } from "../growth/MarketingShell";
 import { StoreLink } from "../StoreLink";
+import "../styles/badges.css";
+import "../styles/marketing.css";
 
 import { COMPARE_REGISTRY } from "../../functions/compare-registry.js";
 import { DIFF_GUIDE } from "../../functions/diff-copy.js";
@@ -446,6 +448,12 @@ export function BadgesPage() {
       </form>
       <div className="tool-workspace">
         <section aria-label={t("badgeBuilder.title")}>
+          {/* Heading hierarchy: the builder's inner SLOC-history card renders
+              an h3, so the section needs an h2 before it (the embed builder
+              section next to it already has one). */}
+          <div className="section-h">
+            <h2>{t("badgeBuilder.title")}</h2>
+          </div>
           <BadgeBuilder repoUrl={targetRepo} refName={targetRef} report={null} />
         </section>
         <section aria-label={t("embedBuilder.title")}>

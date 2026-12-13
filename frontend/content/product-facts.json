@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "verifiedAt": "2026-11-24",
+  "verifiedAt": "2026-12-13",
   "product": "OctoCounts",
   "facts": {
     "publicRepositoryProviders": {
@@ -209,6 +209,32 @@
       "sources": [
         "frontend/public/docs/api.html",
         "frontend/public/docs/methodology.html"
+      ]
+    },
+    "dataLicense": {
+      "value": "public statistics and research datasets under CC BY 4.0; source code under MIT",
+      "claim": "OctoCounts public statistics and research datasets — including /research, /stats, /docs/largest-codebases, and public report summaries — are released under CC BY 4.0. Source code remains licensed under MIT.",
+      "sources": [
+        "frontend/public/about.html — Data licensing",
+        "frontend/public/research.html — Dataset JSON-LD license",
+        "frontend/public/docs/largest-codebases.html — Dataset JSON-LD license"
+      ]
+    },
+    "slocHistoryChart": {
+      "value": "GET /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code",
+      "claim": "The API serves an embeddable SVG SLOC-history chart for any analyzed repository. theme defaults to light, metric to total lines, and the chart falls back to the latest cached report summary while history is sparse.",
+      "sources": [
+        "backend/src/chart.rs sloc_history_chart (route /chart/{owner}/{repo} in backend/src/main.rs)",
+        "frontend/public/docs/api.html — SLOC history chart endpoint",
+        "frontend/public/llms.txt — API Summary"
+      ]
+    },
+    "tokenEstimate": {
+      "value": "estimated LLM tokens = counted code lines × 10 (planning heuristic, not a tokenizer result)",
+      "claim": "A repository's LLM token estimate starts from its counted code lines multiplied by 10; actual tokenizer counts vary by language, comments, whitespace and tokenizer choice.",
+      "sources": [
+        "frontend/functions/report-copy.js reportTokenEstimateText (~10 tokens per counted code line)",
+        "frontend/public/docs/github-token-counter.html — rule of thumb"
       ]
     }
   }

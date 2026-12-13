@@ -96,6 +96,7 @@ const enLocale = JSON.parse(await readFile(path.join(root, "src", "locales", "en
 function zhHead(html) {
   const title = escapeAttr(zhLocale.app.title);
   const description = escapeAttr(zhLocale.app.description);
+  const ogImageAlt = escapeAttr(zhLocale.app.ogImageAlt);
   const replaceMeta = (prefix) => new RegExp(`${prefix} content="[^"]*" />`);
   return html
     .replace('<html lang="en">', '<html lang="zh-Hans">')
@@ -108,16 +109,36 @@ function zhHead(html) {
     .replace(replaceMeta('<meta property="og:title"'), `<meta property="og:title" content="${title}" />`)
     .replace(replaceMeta('<meta property="og:description"'), `<meta property="og:description" content="${description}" />`)
     .replace(replaceMeta('<meta property="og:locale"'), `<meta property="og:locale" content="zh_CN" />`)
+    .replace(replaceMeta('<meta property="og:image:alt"'), `<meta property="og:image:alt" content="${ogImageAlt}" />`)
+    .replace(replaceMeta('<meta name="twitter:image:alt"'), `<meta name="twitter:image:alt" content="${ogImageAlt}" />`)
     .replace(replaceMeta('<meta name="twitter:title"'), `<meta name="twitter:title" content="${title}" />`)
     .replace(replaceMeta('<meta name="twitter:description"'), `<meta name="twitter:description" content="${description}" />`)
+    // Localize the entity graph instead of stripping it: WebSite and
+    // WebApplication carry zh descriptions, a zh featureList, and
+    // inLanguage "zh-Hans"; nodes without a zh source (the extension
+    // listing, the Person bio) keep their shape minus the English-only
+    // description, exactly like the old blanket strip did for everything.
     .replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g, (match, source) => {
       try {
-        const withoutDescriptions = (value) => Array.isArray(value)
-          ? value.map(withoutDescriptions)
-          : value && typeof value === "object"
-            ? Object.fromEntries(Object.entries(value).filter(([key]) => key !== "description").map(([key, child]) => [key, withoutDescriptions(child)]))
-            : value;
-        return `<script type="application/ld+json">${JSON.stringify(withoutDescriptions(JSON.parse(source)))}</script>`;
+        const localizeGraph = (node) => {
+          if (Array.isArray(node)) return node.map(localizeGraph);
+          if (!node || typeof node !== "object") return node;
+          if (node["@id"] === "https://octocounts.com/#website") {
+            return { ...node, inLanguage: "zh-Hans", description: zhLocale.app.websiteDescription };
+          }
+          if (node["@id"] === "https://octocounts.com/#app") {
+            return {
+              ...node,
+              inLanguage: "zh-Hans",
+              description: zhLocale.app.description,
+              ...(Array.isArray(zhLocale.app.featureList) && zhLocale.app.featureList.length ? { featureList: zhLocale.app.featureList } : {}),
+            };
+          }
+          return Object.fromEntries(Object.entries(node)
+            .filter(([key]) => key !== "description")
+            .map(([key, child]) => [key, localizeGraph(child)]));
+        };
+        return `<script type="application/ld+json">${JSON.stringify(localizeGraph(JSON.parse(source)))}</script>`;
       } catch {
         return match;
       }

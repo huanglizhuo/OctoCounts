@@ -97,7 +97,7 @@ Saved reports remain subject to cache cleanup and replacement. Missing fixed rep
 - Language classification follows tokei's rules and supported file types.
 - GitHub repositories that are empty, private, unavailable, or too large may fail analysis.
 
-For measured examples of how these analysis options change reported counts across real repositories, see the [pilot study on how test, docs, and generated-file filtering changes SLOC counts](https://octocounts.com/research).
+For measured examples of how these analysis options change reported counts across real repositories, see the [ten-repository filtering study on how test, docs, and generated-file filtering changes SLOC counts](https://octocounts.com/research).
 
 ## Recommended Citation
 
@@ -126,6 +126,16 @@ Archive downloads fetch the source tree for one ref without transferring full gi
 ### Are OctoCounts reports exact?
 
 OctoCounts reports are exact for the downloaded source archive and selected analysis options. They are not a measure of git history, generated artifacts excluded by settings, private code, or files unavailable in the public archive.
+
+## Related OctoCounts pages
+
+- [How filtering changes SLOC counts: the 10-repository study](https://octocounts.com/research)
+- [SLOC glossary](https://octocounts.com/docs/glossary)
+- [The largest codebases, counted](https://octocounts.com/docs/largest-codebases)
+- [GitHub repository token counter](https://octocounts.com/docs/github-token-counter)
+- [Codebase cost estimator (COCOMO)](https://octocounts.com/docs/codebase-cost-estimator)
+- [OctoCounts API docs](https://octocounts.com/docs/api)
+- [OctoCounts FAQ](https://octocounts.com/docs/faq)
 
 ## Other languages
 

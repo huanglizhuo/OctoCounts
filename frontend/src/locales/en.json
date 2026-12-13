@@ -1,7 +1,8 @@
 {
   "app": {
     "title": "GitHub Lines of Code Counter – Free, No Cloning | OctoCounts",
-    "description": "OctoCounts is a free SLOC counter for public GitHub repositories. Count files, code lines, comments, blanks, and language totals without cloning."
+    "description": "OctoCounts is a free SLOC counter for public GitHub repositories. Count files, code lines, comments, blanks, and language totals without cloning.",
+    "ogImageAlt": "OctoCounts source line count report preview"
   },
   "topbar": {
     "brandName": "OctoCounts",
@@ -306,6 +307,8 @@
     "contact": "Contact",
     "apiDocs": "API docs",
     "slocGuide": "SLOC guide",
+    "tokenCounter": "GitHub token counter",
+    "costEstimator": "Codebase cost estimator",
     "faq": "FAQ",
     "countLines": "Count lines of code",
     "languageBar": "Language bar alternative",
@@ -540,6 +543,13 @@
     "netChange": "These figures are net changes in repository size, not Git diff additions and deletions."
   },
   "growth": {
+    "breadcrumbs": {
+      "stats": "Site stats",
+      "recent": "Recent reports",
+      "popular": "Popular reports",
+      "hall": "Hall of Monoliths",
+      "trending": "Trending repositories"
+    },
     "footerTagline": "Source line counts and language statistics for public GitHub repositories.",
     "loading": "Loading public report stats...",
     "error": "Data is temporarily unavailable. Please try again.",
