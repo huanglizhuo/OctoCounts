@@ -99,7 +99,7 @@ test.describe('OctoCounts visual QA', () => {
   test('4. language switcher to Chinese renders new strings', async ({ page }) => {
     await waitForReport(page);
     await page.getByRole('link', { name: '中文', exact: true }).first().click();
-    await expect(page.locator('html')).toHaveAttribute('lang', 'zh');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hans');
 
     await expect(page.getByRole('button', { name: '分析', exact: true })).toBeVisible();
     await expect(page.locator('.topbar')).toContainText('安装扩展');
