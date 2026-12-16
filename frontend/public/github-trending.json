@@ -1,279 +1,194 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-07T11:29:01.078Z",
-  "date": "2026-12-07",
+  "generatedAt": "2026-12-16T06:36:29.469Z",
+  "date": "2026-12-16",
   "repositories": [
     {
       "rank": 1,
-      "owner": "RinDig",
-      "name": "icm-architect",
-      "fullName": "RinDig/icm-architect",
-      "description": "Agent skill: design any process, idea, or problem into an ICM workspace (folder structure as agent architecture), or restructure an existing folder into one",
-      "language": "Python",
-      "starsToday": 1292,
-      "totalStars": 7860,
-      "htmlUrl": "https://github.com/RinDig/icm-architect",
-      "publicPath": "/github/RinDig/icm-architect",
-      "sloc": {
-        "code": 985,
-        "generatedAt": "2026-12-07T11:28:42.822Z",
-        "reportId": "d0ea04905389f9e5681240235223509356c234960e5705beecd1a10d59f8b9d9"
-      }
-    },
-    {
-      "rank": 2,
-      "owner": "Niko1221",
-      "name": "Strata",
-      "fullName": "Niko1221/Strata",
-      "description": "Big AI models on any consumer hardware: one-click install for Windows / Linux / Mac. Strata inference engine supports all Intel, AMD, Nvidia and Apple hardware.",
-      "language": "C++",
-      "starsToday": 2847,
-      "totalStars": 55366,
-      "htmlUrl": "https://github.com/Niko1221/Strata",
-      "publicPath": "/github/Niko1221/Strata",
-      "sloc": {
-        "code": 1281063,
-        "generatedAt": "2026-12-06T10:17:44.511Z",
-        "reportId": "40056a69d5af9e04f00c3046a140a6aaf7aa3c04d28dcd4a14b53b91d4ed9e3b"
-      }
-    },
-    {
-      "rank": 3,
-      "owner": "bitcoin",
-      "name": "bitcoin",
-      "fullName": "bitcoin/bitcoin",
-      "description": "Bitcoin Core integration/staging tree",
-      "language": "C++",
-      "starsToday": 573,
-      "totalStars": 91958,
-      "htmlUrl": "https://github.com/bitcoin/bitcoin",
-      "publicPath": "/github/bitcoin/bitcoin",
-      "sloc": {
-        "code": 574264,
-        "generatedAt": "2026-12-07T11:28:46.035Z",
-        "reportId": "a3bd56352baa18cedfd9012bad1b3a3ebfef6b73f825d4dfc34e7ff90187cbf6"
-      }
-    },
-    {
-      "rank": 4,
-      "owner": "thesysdev",
-      "name": "openui",
-      "fullName": "thesysdev/openui",
-      "description": "The Open Standard for Generative UI",
-      "language": "TypeScript",
-      "starsToday": 1306,
-      "totalStars": 19975,
-      "htmlUrl": "https://github.com/thesysdev/openui",
-      "publicPath": "/github/thesysdev/openui",
-      "sloc": {
-        "code": 806115,
-        "generatedAt": "2026-12-07T11:28:56.518Z",
-        "reportId": "daee6edccffda2b405b637861bb4f3c3b69b98b4ba78640525de4140c653a9c1"
-      }
-    },
-    {
-      "rank": 5,
-      "owner": "Infisical",
-      "name": "infisical",
-      "fullName": "Infisical/infisical",
-      "description": "Infisical is the open-source platform for securing secrets, certificates, access, and AI Agents.",
-      "language": "TypeScript",
-      "starsToday": 582,
-      "totalStars": 32829,
-      "htmlUrl": "https://github.com/Infisical/infisical",
-      "publicPath": "/github/Infisical/infisical",
-      "sloc": {
-        "code": 1838817,
-        "generatedAt": "2026-12-07T11:29:53.230Z",
-        "reportId": "d9027bdb6c491d11257d5e34748a6306e960fc6b724ada129e1306a5658610ed"
-      }
-    },
-    {
-      "rank": 6,
-      "owner": "jesdga95",
-      "name": "basalt",
-      "fullName": "jesdga95/basalt",
-      "description": "Local inference engine optimized for NVIDIA Blackwell",
-      "language": "C++",
-      "starsToday": 304,
-      "totalStars": 3745,
-      "htmlUrl": "https://github.com/jesdga95/basalt",
-      "publicPath": "/github/jesdga95/basalt",
-      "sloc": {
-        "code": 304594,
-        "generatedAt": "2026-12-07T11:29:55.825Z",
-        "reportId": "cac390fa32899f0d5e080660081e14cf97b2912bdd7ca48a1ded99fbb4d58a0c"
-      }
-    },
-    {
-      "rank": 7,
-      "owner": "magnitudedev",
-      "name": "magnitude",
-      "fullName": "magnitudedev/magnitude",
-      "description": "Open source inference engine that spreads models across your GPU, RAM, and SSD so they run on everyday Macs and PCs. Works on Apple Silicon, NVIDIA, AMD, Intel, or just a CPU.",
-      "language": "Rust",
-      "starsToday": 1026,
-      "totalStars": 10962,
-      "htmlUrl": "https://github.com/magnitudedev/magnitude",
-      "publicPath": "/github/magnitudedev/magnitude",
-      "sloc": {
-        "code": 1333739,
-        "generatedAt": "2026-12-07T11:30:01.752Z",
-        "reportId": "46521e86cea6fe9a26f539370ca4fb7cfe56ead30182d28b37451a085d334b98"
-      }
-    },
-    {
-      "rank": 8,
-      "owner": "unslothai",
-      "name": "unsloth",
-      "fullName": "unslothai/unsloth",
-      "description": "Local UI to run and train LLMs and diffusion models. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, MiniMax-H3, Gemma 4, FLUX and more.",
-      "language": "Python",
-      "starsToday": 483,
-      "totalStars": 81888,
-      "htmlUrl": "https://github.com/unslothai/unsloth",
-      "publicPath": "/github/unslothai/unsloth",
-      "sloc": {
-        "code": 2015762,
-        "generatedAt": "2026-12-07T11:30:11.215Z",
-        "reportId": "a07d561c0a8e2cdd107a07c77bfa551c32eb3b233838a77dc71cf3024fc204fd"
-      }
-    },
-    {
-      "rank": 9,
-      "owner": "jundot",
-      "name": "omlx",
-      "fullName": "jundot/omlx",
-      "description": "LLM inference server with continuous batching & SSD caching for Apple Silicon — managed from the macOS menu bar",
-      "language": "Python",
-      "starsToday": 305,
-      "totalStars": 24903,
-      "htmlUrl": "https://github.com/jundot/omlx",
-      "publicPath": "/github/jundot/omlx",
-      "sloc": {
-        "code": 450804,
-        "generatedAt": "2026-12-07T11:30:17.871Z",
-        "reportId": "46341d7ecc1532800aac32152c3284ec625bf9c91307c5465582124fdadab9e3"
-      }
-    },
-    {
-      "rank": 10,
-      "owner": "lukasz-madon",
-      "name": "awesome-remote-job",
-      "fullName": "lukasz-madon/awesome-remote-job",
-      "description": "A curated list of awesome remote jobs and resources. Inspired by https://github.com/vinta/awesome-python",
-      "language": null,
-      "starsToday": 1076,
-      "totalStars": 53412,
-      "htmlUrl": "https://github.com/lukasz-madon/awesome-remote-job",
-      "publicPath": "/github/lukasz-madon/awesome-remote-job",
-      "sloc": {
-        "code": 0,
-        "generatedAt": "2026-12-07T11:30:18.152Z",
-        "reportId": "4cccc93f1c499e0158efd5c1c42295926204f666f364bce12501e0ac79ce7669"
-      }
-    },
-    {
-      "rank": 11,
-      "owner": "flectar",
-      "name": "mail",
-      "fullName": "flectar/mail",
-      "description": "Built from the ground up for speed. Flectar Mail delivers native performance, instant startup, and about 20 MB of private memory at idle.",
-      "language": "Rust",
-      "starsToday": 268,
-      "totalStars": 2518,
-      "htmlUrl": "https://github.com/flectar/mail",
-      "publicPath": "/github/flectar/mail",
-      "sloc": {
-        "code": 633588,
-        "generatedAt": "2026-12-07T11:30:24.179Z",
-        "reportId": "4a7ad9afa89c0045d14bbcda65ea51d1af91d3ed783af297961c7391b509b77a"
-      }
-    },
-    {
-      "rank": 12,
-      "owner": "jackwener",
-      "name": "OpenCLI",
-      "fullName": "jackwener/OpenCLI",
-      "description": "Make Any Website into CLI & Use your logged-in browser by AI agent.",
-      "language": "JavaScript",
-      "starsToday": 138,
-      "totalStars": 31947,
-      "htmlUrl": "https://github.com/jackwener/OpenCLI",
-      "publicPath": "/github/jackwener/OpenCLI",
-      "sloc": {
-        "code": 318636,
-        "generatedAt": "2026-11-07T17:59:30.545Z",
-        "reportId": "6b4577d3d3633bd04538bf2813c5862a9b11a6d0342d5a718f22ad65c61c3743"
-      }
-    },
-    {
-      "rank": 13,
-      "owner": "ChromeDevTools",
-      "name": "chrome-devtools-mcp",
-      "fullName": "ChromeDevTools/chrome-devtools-mcp",
-      "description": "Chrome DevTools for coding agents",
-      "language": "TypeScript",
-      "starsToday": 432,
-      "totalStars": 61584,
-      "htmlUrl": "https://github.com/ChromeDevTools/chrome-devtools-mcp",
-      "publicPath": "/github/ChromeDevTools/chrome-devtools-mcp",
-      "sloc": {
-        "code": 96182,
-        "generatedAt": "2026-12-05T10:38:27.161Z",
-        "reportId": "a4f8310cc51594f831e5e7d0db80b3aef319015b6c60284564ac993c0000a96a"
-      }
-    },
-    {
-      "rank": 14,
-      "owner": "avelino",
-      "name": "awesome-go",
-      "fullName": "avelino/awesome-go",
-      "description": "A curated list of awesome Go frameworks, libraries and software",
-      "language": "Go",
-      "starsToday": 210,
-      "totalStars": 198004,
-      "htmlUrl": "https://github.com/avelino/awesome-go",
-      "publicPath": "/github/avelino/awesome-go",
-      "sloc": {
-        "code": 2995,
-        "generatedAt": "2026-11-23T15:11:51.561Z",
-        "reportId": "00dd58138cbf385450c222a4e100704aff6ab7c060294a52a1b74c223bbb934b"
-      }
-    },
-    {
-      "rank": 15,
-      "owner": "tt-a1i",
-      "name": "archify",
-      "fullName": "tt-a1i/archify",
-      "description": "Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10 diagram types, Architecture Diagnosis, Story video and PR walkthroughs. An Agent Skill for Claude Code, Codex, Cursor and more.",
-      "language": "JavaScript",
-      "starsToday": 713,
-      "totalStars": 104828,
-      "htmlUrl": "https://github.com/tt-a1i/archify",
-      "publicPath": "/github/tt-a1i/archify",
-      "sloc": {
-        "code": 270101,
-        "generatedAt": "2026-12-07T11:30:35.816Z",
-        "reportId": "280bdee76061319d7d02e17141e88ab8bc28ad7417fffdb78b6c342acda13b8c"
-      }
-    },
-    {
-      "rank": 16,
       "owner": "BitterSecurity",
       "name": "Decepticon",
       "fullName": "BitterSecurity/Decepticon",
       "description": "Autonomous Hacking Agent for Red Team",
       "language": "Python",
-      "starsToday": 73,
-      "totalStars": 8186,
+      "starsToday": 1685,
+      "totalStars": 16651,
       "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
       "publicPath": "/github/BitterSecurity/Decepticon",
       "sloc": {
-        "code": 149806,
-        "generatedAt": "2026-12-05T10:38:13.356Z",
-        "reportId": "159f1c03444df61a8a08773ed86c77b4aec1010ad5e65378322e66a2848b3eed"
+        "code": 211187,
+        "generatedAt": "2026-12-16T06:36:32.418Z",
+        "reportId": "ee2afbfd351ceca5143cb338a1829bef5417686c32326b3f4d44c72da1e89ab7"
+      }
+    },
+    {
+      "rank": 2,
+      "owner": "heygen-com",
+      "name": "hyperframes",
+      "fullName": "heygen-com/hyperframes",
+      "description": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen.",
+      "language": "TypeScript",
+      "starsToday": 3193,
+      "totalStars": 107272,
+      "htmlUrl": "https://github.com/heygen-com/hyperframes",
+      "publicPath": "/github/heygen-com/hyperframes",
+      "sloc": {
+        "code": 1538535,
+        "generatedAt": "2026-12-16T06:36:48.462Z",
+        "reportId": "2f55a46f6ebcab4a9c1688d63be5a391dc7e6d7673e00453e079c738a0cb7d90"
+      }
+    },
+    {
+      "rank": 3,
+      "owner": "NousResearch",
+      "name": "hermes-agent",
+      "fullName": "NousResearch/hermes-agent",
+      "description": "The agent that grows with you",
+      "language": "Python",
+      "starsToday": 672,
+      "totalStars": 273186,
+      "htmlUrl": "https://github.com/NousResearch/hermes-agent",
+      "publicPath": "/github/NousResearch/hermes-agent",
+      "sloc": {
+        "code": 2768322,
+        "generatedAt": "2026-12-16T06:37:07.340Z",
+        "reportId": "f970d9cc62160ac1b848cd5574750f51e2d737895dc03e579720355b3279c2df"
+      }
+    },
+    {
+      "rank": 4,
+      "owner": "horizon-rust",
+      "name": "horizon",
+      "fullName": "horizon-rust/horizon",
+      "description": "Minecraft 26.3 rewritten in Rust.",
+      "language": "Rust",
+      "starsToday": 1216,
+      "totalStars": 14225,
+      "htmlUrl": "https://github.com/horizon-rust/horizon",
+      "publicPath": "/github/horizon-rust/horizon",
+      "sloc": {
+        "code": 3407140,
+        "generatedAt": "2026-12-16T06:37:20.182Z",
+        "reportId": "8494ec5e48072bb2d21e526c1038247856ce47378763ab0be59b273a45c9ef85"
+      }
+    },
+    {
+      "rank": 5,
+      "owner": "twobirdsfly",
+      "name": "Hentai-Park",
+      "fullName": "twobirdsfly/Hentai-Park",
+      "description": "跨平台成人内容聚合客户端：图集、视频、音声、小说与游戏资源，支持聚合搜索、排行榜、阅读播放、订阅追更、离线下载与隐私保护 | Cross-platform adult content client for images, videos, asmr, novels and game resources; unified search, rankings, reading, playback, subscriptions, offline downloads and privacy controls",
+      "language": "TypeScript",
+      "starsToday": 2654,
+      "totalStars": 17784,
+      "htmlUrl": "https://github.com/twobirdsfly/Hentai-Park",
+      "publicPath": "/github/twobirdsfly/Hentai-Park",
+      "sloc": {
+        "code": 339660,
+        "generatedAt": "2026-12-15T21:36:17.537Z",
+        "reportId": "05bf7422ae85f3518bf97ddef352e800461873289a9f450b7e5593b491ce7ee9"
+      }
+    },
+    {
+      "rank": 6,
+      "owner": "obra",
+      "name": "superpowers",
+      "fullName": "obra/superpowers",
+      "description": "An agentic skills framework & software development methodology that works.",
+      "language": "Shell",
+      "starsToday": 588,
+      "totalStars": 338725,
+      "htmlUrl": "https://github.com/obra/superpowers",
+      "publicPath": "/github/obra/superpowers",
+      "sloc": {
+        "code": 3052,
+        "generatedAt": "2026-12-15T21:36:17.963Z",
+        "reportId": "4633d5aa83baed5b10aaf0004f862b4ca12dff14ab9bf0b2226939c2983951ff"
+      }
+    },
+    {
+      "rank": 7,
+      "owner": "mksglu",
+      "name": "context-mode",
+      "fullName": "mksglu/context-mode",
+      "description": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry.",
+      "language": "JavaScript",
+      "starsToday": 968,
+      "totalStars": 41380,
+      "htmlUrl": "https://github.com/mksglu/context-mode",
+      "publicPath": "/github/mksglu/context-mode",
+      "sloc": {
+        "code": 297859,
+        "generatedAt": "2026-12-16T06:37:22.985Z",
+        "reportId": "170f945e6c25cdfa31d11697dd03bc206e3afa96965d4a3c3e8b2edec6e5b114"
+      }
+    },
+    {
+      "rank": 8,
+      "owner": "shiyu-coder",
+      "name": "Kronos",
+      "fullName": "shiyu-coder/Kronos",
+      "description": "Kronos: A Foundation Model for the Language of Financial Markets",
+      "language": "Python",
+      "starsToday": 76,
+      "totalStars": 49547,
+      "htmlUrl": "https://github.com/shiyu-coder/Kronos",
+      "publicPath": "/github/shiyu-coder/Kronos",
+      "sloc": {
+        "code": 73688,
+        "generatedAt": "2026-11-01T16:22:22.608Z",
+        "reportId": "69e606b1fc1f4bba4f3c188fef8791bc58527978edc1002424c5439c3dc78ae7"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "mattpocock",
+      "name": "skills",
+      "fullName": "mattpocock/skills",
+      "description": "Skills for Real Engineers. Straight from my .agents directory.",
+      "language": "Shell",
+      "starsToday": 953,
+      "totalStars": 348629,
+      "htmlUrl": "https://github.com/mattpocock/skills",
+      "publicPath": "/github/mattpocock/skills",
+      "sloc": {
+        "code": 1952,
+        "generatedAt": "2026-12-15T21:36:23.085Z",
+        "reportId": "87535dc84cb81f1d31ea984086a81fdf788e482ef2154b2dff767b186c9fa8db"
+      }
+    },
+    {
+      "rank": 10,
+      "owner": "danieldaeschle",
+      "name": "rusty-teams",
+      "fullName": "danieldaeschle/rusty-teams",
+      "description": "A fast, native Microsoft Teams chat client.",
+      "language": "Rust",
+      "starsToday": 621,
+      "totalStars": 2037,
+      "htmlUrl": "https://github.com/danieldaeschle/rusty-teams",
+      "publicPath": "/github/danieldaeschle/rusty-teams",
+      "sloc": {
+        "code": 362739,
+        "generatedAt": "2026-12-16T06:37:29.286Z",
+        "reportId": "b6b4b529c5db81e404f6f4a626f39a849660338454fe10e7a803d80aa8eddcfd"
+      }
+    },
+    {
+      "rank": 11,
+      "owner": "openai",
+      "name": "plugins",
+      "fullName": "openai/plugins",
+      "description": "OpenAI Plugins",
+      "language": "JavaScript",
+      "starsToday": 106,
+      "totalStars": 9359,
+      "htmlUrl": "https://github.com/openai/plugins",
+      "publicPath": "/github/openai/plugins",
+      "sloc": {
+        "code": 436563,
+        "generatedAt": "2026-12-15T21:36:32.702Z",
+        "reportId": "2811575c4d5de6a7e5c97d22375c1c4576c1999b517d816a10e89f4cfa54aa34"
       }
     }
   ]

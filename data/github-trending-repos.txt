@@ -1,17 +1,12 @@
-# GitHub Trending daily snapshot generated 2026-12-07T11:29:01.078Z
-RinDig/icm-architect
-Niko1221/Strata
-bitcoin/bitcoin
-thesysdev/openui
-Infisical/infisical
-jesdga95/basalt
-magnitudedev/magnitude
-unslothai/unsloth
-jundot/omlx
-lukasz-madon/awesome-remote-job
-flectar/mail
-jackwener/OpenCLI
-ChromeDevTools/chrome-devtools-mcp
-avelino/awesome-go
-tt-a1i/archify
+# GitHub Trending daily snapshot generated 2026-12-16T06:36:29.469Z
 BitterSecurity/Decepticon
+heygen-com/hyperframes
+NousResearch/hermes-agent
+horizon-rust/horizon
+twobirdsfly/Hentai-Park
+obra/superpowers
+mksglu/context-mode
+shiyu-coder/Kronos
+mattpocock/skills
+danieldaeschle/rusty-teams
+openai/plugins
