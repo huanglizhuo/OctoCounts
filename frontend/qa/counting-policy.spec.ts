@@ -104,7 +104,7 @@ test("report schema follows home analysis, repository switches and recounts with
     await expect(page.locator('link[type="text/markdown"]')).toHaveAttribute("href", markdown.href);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", `${baseURL}/og-image.jpg`);
   }
-  const canonicalReport = savedReport("canonical", 123, {
+  const canonicalReport = savedReport("canonical", 1234, {
     ignoredDirs: [], ignoredLanguages: [], profile: "default", includeDocs: false, includeTests: false, includeGenerated: false, respectGitattributes: false,
   });
   canonicalReport.total.files = 5;
