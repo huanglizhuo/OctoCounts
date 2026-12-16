@@ -16,5 +16,6 @@ export type TrendingSnapshot = {
 };
 export function trendingSloc(value: unknown): NonNullable<TrendingRepository["sloc"]> | null;
 export function trendingReportPath(repo: TrendingRepository): string;
+export function trendingSavedReportPath(repo: TrendingRepository): string | null;
 export function trendingIsStale(snapshot: TrendingSnapshot, now?: number): boolean;
 export function validateTrendingSnapshot(value: unknown): TrendingSnapshot | null;

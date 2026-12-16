@@ -26,7 +26,7 @@ test("trending displays cached SLOC, zero and missing results without starting a
   await expect(rows.nth(2)).toHaveAttribute("href", "/github/octo/repo-2");
   await expect(rows.nth(0).locator("time")).toHaveText("2026-11-01");
   await expect(page.locator(".explore-trending-meta")).toContainText("2026-11-02");
-  await expect(rows.nth(0)).toHaveAttribute("href", `/github/octo/repo-0?reportId=${"a".repeat(64)}`);
+  await expect(rows.nth(0)).toHaveAttribute("href", "/github/octo/repo-0");
   await rows.nth(0).focus();
   await expect(rows.nth(0)).toBeFocused();
   expect(analyses).toEqual([]);
@@ -113,6 +113,7 @@ test("opening a count uses its saved report and missing counts analyze only afte
   await page.route("**/github-trending.json", (route) => route.fulfill({ json: snapshot }));
   await page.goto(`${BASE_URL}/trending`);
   await page.locator(".trending-row").first().click();
+  await expect(page).toHaveURL(new RegExp(`/github/octo/repo-0\\?reportId=${"a".repeat(64)}$`));
   await expect(page.locator(".summary .cell.accent .val")).toHaveAttribute("title", "248,000");
   expect(analyses).toBe(0);
   await page.goto(`${BASE_URL}/trending`);
