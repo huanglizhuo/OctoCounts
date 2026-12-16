@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { enrichTrending, parseTrendingHtml } from "./refresh-github-trending.mjs";
-import { trendingSloc, trendingIsStale, trendingReportPath, validateTrendingSnapshot } from "../frontend/functions/trending-sloc.js";
+import { trendingSloc, trendingIsStale, trendingReportPath, trendingSavedReportPath, validateTrendingSnapshot } from "../frontend/functions/trending-sloc.js";
 
 const reportId = "a".repeat(64);
 
@@ -84,11 +84,13 @@ test("SLOC validation handles old snapshots and rejects invalid counts or dates"
 test("snapshot SLOC requires a saved report ID and links to that result", () => {
   const sloc = { code: 42, generatedAt: "2026-11-02T00:00:00Z", reportId };
   const repo = { publicPath: "/github/octo/repo", sloc };
-  assert.equal(trendingReportPath(repo), `/github/octo/repo?reportId=${reportId}`);
+  assert.equal(trendingReportPath(repo), repo.publicPath);
+  assert.equal(trendingSavedReportPath(repo), `/github/octo/repo?reportId=${reportId}`);
   for (const invalid of [undefined, "", "javascript:alert(1)", "a&reportId=b"]) {
     const value = { ...sloc, reportId: invalid };
     assert.equal(trendingSloc(value), null);
     assert.equal(trendingReportPath({ ...repo, sloc: value }), repo.publicPath);
+    assert.equal(trendingSavedReportPath({ ...repo, sloc: value }), null);
   }
 });
 

@@ -9,6 +9,13 @@ export function trendingReportPath(repo) {
   return repo.publicPath;
 }
 
+// Indexed Trending output (HTML, markdown, RSS) links without a query; a plain
+// click follows this path to the saved report behind the shown count instead.
+export function trendingSavedReportPath(repo) {
+  const sloc = trendingSloc(repo.sloc);
+  return sloc ? `${repo.publicPath}?reportId=${sloc.reportId}` : null;
+}
+
 export function trendingIsStale(snapshot, now = Date.now()) {
   // Daily snapshots get a 12-hour grace period for upstream and workflow delays.
   return now - Date.parse(snapshot.generatedAt) > 36 * 60 * 60 * 1000;

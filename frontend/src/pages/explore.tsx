@@ -9,7 +9,7 @@ import { useScheme } from "../scheme";
 import { languageShares, readExploreSeed, validateExploreList, validateExploreStats } from "../growth/exploreData";
 import type { CollectionKind, ExploreRepository } from "../growth/exploreData";
 import { MIN_INDEXABLE_REPORT_FILES } from "../../functions/report-copy.js";
-import { trendingSloc, trendingReportPath, trendingIsStale, validateTrendingSnapshot } from "../../functions/trending-sloc.js";
+import { trendingSloc, trendingReportPath, trendingSavedReportPath, trendingIsStale, validateTrendingSnapshot } from "../../functions/trending-sloc.js";
 import type { TrendingRepository } from "../../functions/trending-sloc.js";
 import type { GrowthStats } from "../types";
 
@@ -58,6 +58,14 @@ function RepositoryList({ reports, kind, start = 1, compact = false }: { reports
   );
 }
 
+/// A plain click on a counted row opens its saved report. Modified clicks and
+/// new tabs keep the clean link, which is also the only one crawlers see.
+function openSavedReport(event: React.MouseEvent<HTMLAnchorElement>, path: string) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  window.location.assign(path);
+}
+
 function TrendingList({ repositories }: { repositories: TrendingRepository[] }) {
   const { t, i18n } = useTranslation();
   if (!repositories.length) return <p className="growth-empty">{t("growth.empty")}</p>;
@@ -65,9 +73,10 @@ function TrendingList({ repositories }: { repositories: TrendingRepository[] }) 
     <ol className="trending-list" role="list" aria-label={t("growth.pages.trending.title")}>
       {repositories.map((repo) => {
         const sloc = trendingSloc(repo.sloc);
+        const savedReport = trendingSavedReportPath(repo);
         return (
           <li key={repo.fullName} value={repo.rank}>
-            <a className="trending-row" href={trendingReportPath(repo)}>
+            <a className="trending-row" href={trendingReportPath(repo)} onClick={savedReport ? (event) => openSavedReport(event, savedReport) : undefined}>
               <span className="trending-rank" aria-hidden="true">{repo.rank}</span>
               <div className="trending-project">
                 <strong>{repo.fullName}</strong>
