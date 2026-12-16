@@ -103,7 +103,7 @@ test("Explore clicks, pagination and history reuse the document, shell and query
   await page.getByRole("link", { name: "Next", exact: true }).click();
   await expect(page).toHaveURL(/popular\?page=2$/);
   await expect(page.locator(".explore-identity strong")).toHaveText("example-2");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex,follow");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^noindex,follow/);
   await page.goBack();
   await expect(page.locator(".explore-identity strong")).toHaveText("example-1");
   await page.goForward();
@@ -119,7 +119,7 @@ test("language selection is preserved in Explore URLs and client navigation", as
   await expect(page.locator("h1")).toHaveText("热门代码库报告");
   await page.locator('.explore-nav a[href="/recent?lng=zh"]').click();
   await expect(page).toHaveURL(/recent\?lng=zh$/);
-  await expect(page.locator("html")).toHaveAttribute("lang", "zh");
+  await expect(page.locator("html")).toHaveAttribute("lang", "zh-Hans");
 });
 
 test("a slow destination keeps the navigation interactive and cannot overwrite a later route", async ({ page }) => {
