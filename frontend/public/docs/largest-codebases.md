@@ -57,7 +57,7 @@ There is no verified answer. "Largest" depends on what you count (code only, or 
 Four things to record when comparing counts:
 
 1. **The tool.** `wc -l` counts every line in every text file; cloc, tokei, and scc split code from comments and blanks, each with its own language database (the [tokei vs cloc vs scc comparison](https://octocounts.com/docs/tokei-vs-cloc-vs-scc) covers the differences).
-2. **The options.** In the two-repository pilot, excluding tests reduced code lines by 26–48%; this does not establish a general range for other repositories or filters — OctoCounts' [pilot study](https://octocounts.com/research) measured exactly how much on react and vite.
+2. **The options.** OctoCounts' two-repository [pilot study](https://octocounts.com/research) measured 26–48% fewer code lines when excluding tests on React and Vite. This sample does not establish a general range for other repositories or filters.
 3. **The commit.** A default branch moves daily; a count without a commit SHA describes a moving target.
 4. **The date.** The measurement date records when the count was made; a fixed commit identifies the same tree regardless of measurement date.
 

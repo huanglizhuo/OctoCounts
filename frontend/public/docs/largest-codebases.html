@@ -205,7 +205,7 @@
           "name": "How many lines of code is the Linux kernel?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "The Linux kernel contained 32,874,442 code lines out of 43,225,049 total lines across 90,082 files at commit 4405c18c95d2. OctoCounts measured that commit on November 18, 2026 with tokei 15.0.0, excluding test, documentation and generated directories under its canonical rules."
+            "text": "The Linux kernel contained 32,874,442 code lines out of 43,225,049 total lines across 90,082 files at commit 4405c18c95d2. OctoCounts measured that commit on November 18, 2026 with tokei 15.0.0, excluding test, documentation and generated directories under its canonical rules. Archived Linux kernel report (JSON)."
           }
         },
         {
@@ -213,7 +213,7 @@
           "name": "How many lines of code is Firefox?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Firefox contained 24,785,548 code lines out of 35,510,054 total lines across 141,084 files at commit 615217b20e60. OctoCounts measured that commit on November 19, 2026 with tokei 15.0.0, excluding test, documentation and generated directories under its canonical rules."
+            "text": "Firefox contained 24,785,548 code lines out of 35,510,054 total lines across 141,084 files at commit 615217b20e60. OctoCounts measured that commit on November 19, 2026 with tokei 15.0.0, excluding test, documentation and generated directories under its canonical rules. Archived Firefox report (JSON)."
           }
         },
         {
@@ -221,7 +221,7 @@
           "name": "Which is the largest codebase ever?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "There is no verified answer, because 'largest' depends on what you count and systems like automotive or telecom codebases are not public. Among public GitHub repositories, the Linux kernel is the most-cited giant at roughly 32 million code lines (with test, docs, and generated-file exclusion rules enabled), and OctoCounts' live Hall of Monoliths ranks the largest repositories it has actually measured. Claims of hundreds of millions of lines for closed systems circulate without reproducible methodology."
+            "text": "There is no verified answer. \"Largest\" depends on what you count (code only, or comments and blanks? generated code? vendored dependencies?), and the biggest systems — automotive platforms, telecom switches, large SaaS monorepos — are not public. Among public GitHub repositories, the Linux kernel is the most-cited giant, and claims of \"hundreds of millions of lines\" for closed systems circulate without a reproducible methodology. For the largest repositories OctoCounts has actually measured, ranked and updated continuously, see the Hall of Monoliths."
           }
         },
         {
@@ -229,7 +229,7 @@
           "name": "Why do line counts for the same codebase differ between websites?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Four things to record when comparing counts: the tool (wc counts every line; cloc, tokei, and scc split code from comments and blanks, each with its own language rules), the options (the two-repository pilot measured 26–48% fewer code lines when excluding tests; that sample does not establish a general range for all repositories or filters), the commit (a default branch moves every day), and the date the count was taken. A count without a tool, version, commit, and options is not comparable to any other count."
+            "text": "Four things to record when comparing counts: The tool. wc -l counts every line in every text file; cloc, tokei, and scc split code from comments and blanks, each with its own language database (the tokei vs cloc vs scc comparison covers the differences). The options. OctoCounts' two-repository pilot study measured 26–48% fewer code lines when excluding tests on React and Vite. This sample does not establish a general range for other repositories or filters. The commit. A default branch moves daily; a count without a commit SHA describes a moving target. The date. The measurement date records when the count was made; a fixed commit identifies the same tree regardless of measurement date. So the citable form is: tool + version + options + commit + date. \"32,874,442 code lines of torvalds/linux at 4405c18c95d2, tokei 15.0.0, tests/docs/generated excluded, counted 2026-11-18\" states the known measurement context, although a full reproduction also requires the original effective rules; \"Linux has 32 million lines\" cannot."
           }
         },
         {
@@ -237,7 +237,15 @@
           "name": "Does more code mean a worse codebase?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. In the November 2026 measurements, PostgreSQL averages 395 code lines per file with 30.4% of lines being comments, while Kubernetes averages 265 code lines per file at 80.5% code. Size is an input to planning and estimation, and a useful sanity check on folklore ('is this repo really too big to read?'), not a verdict on engineering."
+            "text": "No — and this dated dataset is the argument. In the November 2026 measurements, PostgreSQL averages 395 code lines per file with 30.4% of all lines being comments: dense, heavily documented code. Kubernetes averages 265 code lines per file at 80.5% code. The Linux kernel averages 365 code lines per file in its November 18 measurement. Size is an input to planning, budgeting, and the honest sanity check (“is this really too big to audit before we depend on it?”) — not a verdict on engineering quality. For a November figure, cite the archived JSON report in its table row. For an October figure, cite the historical JSON table and record the commit prefix. Only the November archive includes full SHAs and effective rules. The methodology page includes the recommended citation format."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How should I compare sizes under different filters?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the same engine and effective counting rules, then preserve the exported reports. The new ten-repository study compares test, documentation, generated-directory and repository-declaration filters at a fixed commit per project. It provides full raw evidence for those projects; it does not repair missing provenance in this page’s older eight-repository table or establish a universal test-code percentage. Read the October 27, 2026 study and download its raw reports."
           }
         }
       ]

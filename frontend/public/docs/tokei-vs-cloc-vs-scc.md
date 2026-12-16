@@ -16,7 +16,7 @@ Updated November 5, 2026 · Maintained by [huanglizhuo](https://github.com/huang
 | **Private repos** | Yes (local checkout) | Yes (local checkout) | Yes (local checkout) |
 | **Shareable web reports** | No | No | No |
 
-All three run on Linux, macOS, and Windows and count local source files. A clone is optional: tokei and scc can scan an extracted archive, and cloc also accepts supported archive files directly.
+All three run on Linux, macOS, and Windows, and all three read a local checkout — none of them talks to a hosted repository by URL.
 
 ## tokei
 

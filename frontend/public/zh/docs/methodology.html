@@ -108,38 +108,46 @@
 }
     </script>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "@id": "https://octocounts.com/zh/docs/methodology#faq",
-  "inLanguage": "zh-Hans",
-  "mainEntity": [
     {
-      "@type": "Question",
-      "name": "OctoCounts 如何统计代码行数？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "它把公开 GitHub 仓库的 ref 解析为提交 SHA，下载该提交的源码归档，解压并应用过滤规则后运行 tokei，再按仓库、提交、引擎版本及选项保存统计结果。"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "为什么使用源码归档而不是 git clone？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "归档包含单个提交的源码树，不必传输完整 Git 历史。这样计数输入可以固定到一个提交，但仍需要下载和解析该源码树。"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "OctoCounts 的结果是否准确？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "报告表示下载到的源码归档在指定引擎和有效规则下的计数，不包含被过滤文件、不可用源码或完整 Git 历史。不同提交、引擎版本或过滤规则的结果可能不同，比较和引用时必须说明这些条件。"
-      }
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "@id": "https://octocounts.com/zh/docs/methodology#faq",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "OctoCounts 如何统计代码行数？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "它把公开 GitHub 仓库的 ref 解析为提交 SHA，下载该提交的源码归档，解压并应用过滤规则后运行 tokei，再按仓库、提交、引擎版本及选项保存统计结果。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么使用源码归档而不是 git clone？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "归档包含单个提交的源码树，不必传输完整 Git 历史。这样计数输入可以固定到一个提交，但仍需要下载和解析该源码树。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "OctoCounts 的结果是否准确？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "报告表示下载到的源码归档在指定引擎和有效规则下的计数，不包含被过滤文件、不可用源码或完整 Git 历史。不同提交、引擎版本或过滤规则的结果可能不同，比较和引用时必须说明这些条件。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何比较报告和版本差异？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "比较和差异工具会检查策略版本、tokei 版本以及实际生效的规则。相同的声明模式仍会应用各仓库自己的声明，因此跨仓库比较也需要理解各自的内容范围。 版本差异表示两个已统计源码树的净变化：head 减去 base。这不是 Git diff 的新增行或删除行。百分比以 base 为基数；base 为零且 head 为正数时显示新增。不要用净行数变化直接推断开发者工作量。"
+          }
+        }
+      ]
     }
-  ]
-}
     </script>
     <script type="module" src="/analytics.js"></script>
   </head>

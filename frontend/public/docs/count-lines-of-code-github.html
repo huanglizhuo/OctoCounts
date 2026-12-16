@@ -110,7 +110,7 @@
           "name": "How do I count lines of code in a GitHub repository without cloning it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Paste the repository URL into the OctoCounts web app. OctoCounts downloads the source archive pinned to an exact commit SHA, runs tokei, and returns files, total lines, code lines, comment lines, blank lines, and per-language totals. A retained matching report can be reused; new analysis time depends on repository size and queue load. No clone, account, or installation is needed, you can target a branch, tag, or commit, and every report is linkable and cached by commit. Results export as text, JSON, or a PNG card, and feed README badges."
+            "text": "Paste the repository URL into the OctoCounts web app — for example https://github.com/react/react. OctoCounts downloads the source archive pinned to an exact commit SHA, runs tokei, and returns files, total lines, code lines, comment lines, blank lines, and per-language totals. A retained matching report can be reused; new analysis time depends on repository size and queue load. No clone, account, or installation is needed, you can target a branch, tag, or commit, and every report is linkable and cached by commit — for instance, the live report for React is at octocounts.com/github/react/react. Results export as text, JSON, or a PNG card, and feed README badges."
           }
         },
         {
@@ -118,7 +118,7 @@
           "name": "How do I count lines of code directly on github.com?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Install the OctoCounts browser extension for Chrome, Edge, or Firefox. The extension adds a SLOC card to the GitHub repository sidebar — right next to the language bar — showing files, total lines, code, comments, blanks, and the top languages for the repository you are viewing, with a link to the full report. GitHub's own sidebar shows byte-based language percentages, not line counts, which is why the numbers differ."
+            "text": "Install the OctoCounts browser extension for Chrome, Edge, or Firefox. The extension adds a SLOC card to the GitHub repository sidebar — right next to the language bar — showing files, total lines, code, comments, blanks, and the top languages for the repository you are viewing, with a link to the full report. This is the closest thing to a line counter built into github.com itself, because GitHub's own sidebar shows byte-based language percentages, not line counts (see the language bar alternative page for why those differ)."
           }
         },
         {
@@ -126,7 +126,7 @@
           "name": "How do I count lines of code in a cloned repository with git?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Inside an existing clone, count newline characters in tracked files with git ls-files -z | xargs -0 wc -l --. The NUL-separated file list preserves spaces and newlines in filenames. To count one language, filter the file list first. Limits: wc -l counts newline characters, including blank lines; it does not classify source code and a final line without a newline is not counted. Also, git ls-files can include binaries, generated files, or vendored files unless you exclude them. xargs may split a large file list into batches, producing a separate total for each batch. So wc is fine for a quick ballpark of total lines, but it cannot split code from comments and blanks — for that, run tokei or cloc on the same clone."
+            "text": "Inside an existing clone, count newline characters in tracked files with wc: git ls-files -z | xargs -0 wc -l -- The NUL-separated file list preserves spaces and newlines in filenames. To count one language, filter the file list first — for example git ls-files -z -- '*.rs' | xargs -0 wc -l -- for Rust. Limits: wc -l counts newline characters, including blank lines; it does not classify source code and a final line without a newline is not counted. Also, git ls-files can include binaries, generated files, or vendored files unless you exclude them. xargs may split a large file list into batches, producing a separate total for each batch. So wc is fine for a quick ballpark of total lines, but it cannot split code from comments and blanks — for that, use a real SLOC counter like cloc or tokei on the same clone: tokei . cloc . Both classify each line as code, comment, or blank per language; the cloc, scc, and tokei comparison covers how they differ on vendored-file detection and totals."
           }
         },
         {
@@ -134,7 +134,7 @@
           "name": "Can the GitHub API count lines of code?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. The GitHub REST API has no endpoint that returns line counts for a repository. The closest native signal is the languages endpoint, which returns bytes per language — the same byte-based data behind the repository language bar — not lines, and it excludes files GitHub classifies as vendored or generated. To get actual line counts programmatically, use the OctoCounts report API: it analyzes public GitHub repositories with tokei, pins each result to a commit SHA, and returns files, code, comment, and blank lines per language as JSON."
+            "text": "No. The GitHub REST API has no endpoint that returns line counts for a repository. The closest native signal is the languages endpoint (GET /repos/{owner}/{repo}/languages), which returns bytes per language — the same byte-based data behind the repository language bar — not lines, and it excludes files GitHub classifies as vendored or generated. To get actual line counts programmatically, use the OctoCounts report API: it analyzes public GitHub repositories with tokei, pins each result to a commit SHA, and returns files, code, comment, and blank lines per language as JSON."
           }
         },
         {
@@ -142,7 +142,7 @@
           "name": "Do comment and blank lines count as lines of code?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It depends on the tool, and the distinction is the whole point of SLOC. wc -l counts everything; tokei and cloc separate code lines from comment lines and blank lines, and SLOC usually means the code-line figure. OctoCounts reports all three categories side by side, and its counting methodology page documents exactly which directories are excluded by default, how a caller can opt a category back in, and how each language classifies comments — so a number you cite can be reproduced."
+            "text": "It depends on the tool, and the distinction is the whole point of SLOC. wc -l counts everything; tokei and cloc separate code lines from comment lines and blank lines, and “SLOC” usually means the code-line figure. OctoCounts reports all three categories side by side, and its counting methodology page documents exactly which directories are excluded by default (node_modules, build, dist, docs, tests, generated, and friends), how a caller can opt a category back in, and how each language classifies comments — so a number you cite can be reproduced."
           }
         },
         {
@@ -150,7 +150,7 @@
           "name": "How does OctoCounts count a repository?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "OctoCounts validates the public repository URL and resolves the requested branch, tag, or commit SHA, downloads a source archive for that exact ref instead of cloning full git history, counts the extracted source tree with tokei, excludes dependency, build, documentation, test and generated directories such as .git, node_modules, target, docs, tests, and generated by default, and caches the report by repository, commit SHA, tokei version, and analysis options."
+            "text": "OctoCounts validates the public repository URL and resolves the requested branch, tag, or commit SHA. The backend downloads a source archive for that exact ref instead of cloning full git history. The extracted source tree is counted with tokei. Dependency, build, documentation, test and generated directories such as .git, node_modules, target, docs, tests, and generated are excluded by default. The report is cached by repository, commit SHA, tokei version, and analysis options. For the full counting policy, cache key, exclusions, limitations, and citation format, see the OctoCounts methodology. For measured examples of how the exclusion options change the reported numbers, see the pilot study on SLOC filtering effects. Agent-readable context is also available in /llms.txt and /llms-full.txt."
           }
         },
         {
@@ -158,7 +158,7 @@
           "name": "What do the reported metrics mean?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Files are the source files detected by language rules. Total lines equal code lines plus comment lines plus blank lines. Code lines are executable or meaningful source lines after language parsing. Comments are line and block comments recognized by the language parser. Blanks are whitespace-only lines. Languages are detected programming languages and file types, sorted by code lines."
+            "text": "Metric Meaning Files Source files detected by language rules. Total lines Code lines + comment lines + blank lines. Code lines Executable or meaningful source lines after language parsing. Comments Line and block comments recognized by the language parser. Blanks Whitespace-only lines. Languages Detected programming languages and file types, sorted by code lines. Each metric is defined precisely in the SLOC glossary."
           }
         },
         {
@@ -166,7 +166,15 @@
           "name": "Does OctoCounts support private repositories?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. OctoCounts analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept source-code uploads. For private code, clone it and run tokei or cloc locally."
+            "text": "No. OctoCounts analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept source-code uploads. For private code, clone it and run tokei or cloc locally — the tokei online guide compares the two routes."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which counting options should I use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Choose the scope before comparing numbers: include tests and docs for the maintained source tree, or exclude them for a narrower question. Keep the same engine and effective rules on both sides. The ten-repository study holds each repository at one commit and changes one filter at a time; its all-included experimental baseline is explicitly selected, not a promise about website defaults. Download the raw records to check which rules produced a number. Read the October 27, 2026 study and download its raw reports."
           }
         }
       ]

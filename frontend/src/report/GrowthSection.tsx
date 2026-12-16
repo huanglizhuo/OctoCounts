@@ -244,9 +244,11 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
 
 export function GrowthSection({
   report,
+  canonicalReport,
   onScene,
 }: {
   report: Report;
+  canonicalReport?: Report;
   /** Reports the built scene up (Runner's sticky-bar PNG export reuses it). */
   onScene?: (scene: GrowthScene) => void;
 }) {
@@ -275,6 +277,7 @@ export function GrowthSection({
   const canonical = useQuery({
     queryKey: ["canonical-report", provider, owner, repo],
     queryFn: ({ signal }) => fetchCanonicalReport(provider, owner, repo, signal),
+    initialData: canonicalReport,
     staleTime: 60 * 1000,
     retry: false,
   });

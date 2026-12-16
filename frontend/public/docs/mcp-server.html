@@ -147,6 +147,14 @@
             "@type": "Answer",
             "text": "No. The server sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with tokei. Only the resulting numbers travel back to the client."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I add the OctoCounts MCP server to a client?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Register the server in the MCP client configuration of Claude, Cursor, or any other MCP client: { \"mcpServers\": { \"octocounts\": { \"command\": \"npx\", \"args\": [\"-y\", \"octocounts-mcp\"] } } } To run it from a local checkout of the OctoCounts repository instead of the npm package, point command at node and args at mcp/src/index.js in that checkout, and set OCTOCOUNTS_API_BASE if the API does not live at its default address."
+          }
         }
       ]
     }

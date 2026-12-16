@@ -123,27 +123,30 @@ function useNearViewport<T extends HTMLElement>(rootMargin = "600px") {
   // already-painted content after hydration would collapse the page.
   const prerendered = usePrerenderedHome();
   const [isNear, setIsNear] = useState(prerendered);
+  const [isFetchNear, setIsFetchNear] = useState(false);
 
   useEffect(() => {
-    if (isNear) return;
+    if (isFetchNear) return;
     const element = ref.current;
     if (!element || typeof IntersectionObserver === "undefined") {
       setIsNear(true);
+      setIsFetchNear(true);
       return;
     }
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         setIsNear(true);
+        setIsFetchNear(true);
         observer.disconnect();
       },
       { rootMargin },
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [rootMargin, isNear]);
+  }, [rootMargin, isFetchNear]);
 
-  return { ref, isNear };
+  return { ref, isNear, isFetchNear };
 }
 
 // Wraps below-fold sections for IntersectionObserver-deferred mounting.
@@ -699,6 +702,7 @@ export function App() {
             onReset={reset}
             onEditOptions={editAnalysisOptions}
             onRerun={() => void runAnalysis(true)}
+            canonicalReport={ssrSeed && reportRoute && !reportRoute.refName && !initialRequest.analysisOptions && !initialRequest.reportId ? seedReport ?? undefined : undefined}
             variant={isReportRoute ? "full" : "demo"}
           />
         </section>
@@ -863,8 +867,8 @@ function HomeFaqSection() {
 
 function PublicReportIndex() {
   const { t } = useTranslation();
-  const { ref, isNear } = useNearViewport<HTMLElement>();
-  const query = useQuery({ queryKey: ["growth-stats"], queryFn: ({ signal }) => fetchGrowthStats(signal), staleTime: 5 * 60 * 1000, enabled: isNear });
+  const { ref, isFetchNear } = useNearViewport<HTMLElement>();
+  const query = useQuery({ queryKey: ["growth-stats"], queryFn: ({ signal }) => fetchGrowthStats(signal), staleTime: 5 * 60 * 1000, enabled: isFetchNear });
   const totals = query.data?.totals;
   const statsCopy = totals
     ? t("growth.index.stats", {

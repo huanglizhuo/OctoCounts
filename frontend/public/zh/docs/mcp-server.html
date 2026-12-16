@@ -93,19 +93,62 @@
 }
     </script>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "@id": "https://octocounts.com/zh/docs/mcp-server#faq",
-  "inLanguage": "zh-Hans",
-  "mainEntity": [
-    { "@type": "Question", "name": "哪些 AI 工具可以使用 OctoCounts MCP server？", "acceptedAnswer": { "@type": "Answer", "text": "任何支持通过 stdio 使用 Model Context Protocol 的客户端，包括 Claude 和 Cursor。注册方式与其他本地 MCP server 相同：命令为 npx，包名为 octocounts-mcp。" } },
-    { "@type": "Question", "name": "OctoCounts MCP server 免费吗？", "acceptedAnswer": { "@type": "Answer", "text": "免费。它调用公开 OctoCounts API，统计公开 GitHub 仓库无需账户或令牌。API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。" } },
-    { "@type": "Question", "name": "MCP server 能统计私有仓库吗？", "acceptedAnswer": { "@type": "Answer", "text": "不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请直接在本地检出中运行 tokei。" } },
-    { "@type": "Question", "name": "analyze_repo 和 compare_repos 有什么区别？", "acceptedAnswer": { "@type": "Answer", "text": "analyze_repo 返回一个仓库或 ref 的行数。compare_repos 分析两个仓库或 ref，并排返回两份结果及其统计策略兼容性，让助手能够判断两次计数是否可比较。" } },
-    { "@type": "Question", "name": "MCP server 会把仓库代码复制到我的机器吗？", "acceptedAnswer": { "@type": "Answer", "text": "不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计，只有统计数值会返回客户端。" } }
-  ]
-}
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "@id": "https://octocounts.com/zh/docs/mcp-server#faq",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "哪些 AI 工具可以使用 OctoCounts MCP server？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "任何支持通过 stdio 使用 Model Context Protocol 的客户端，包括 Claude 和 Cursor。注册方式与其他本地 MCP server 相同：命令为 npx，包名为 octocounts-mcp。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "OctoCounts MCP server 免费吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "免费。它调用公开 OctoCounts API，统计公开 GitHub 仓库无需账户或令牌。API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "MCP server 能统计私有仓库吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请直接在本地检出中运行 tokei。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "analyze_repo 和 compare_repos 有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "analyze_repo 返回一个仓库或 ref 的行数。compare_repos 分析两个仓库或 ref，并排返回两份结果及其统计策略兼容性，让助手能够判断两次计数是否可比较。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "MCP server 会把仓库代码复制到我的机器吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计，只有统计数值会返回客户端。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何向客户端添加 OctoCounts MCP server？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在 Claude、Cursor 或其他 MCP 客户端的配置中注册 server： { \"mcpServers\": { \"octocounts\": { \"command\": \"npx\", \"args\": [\"-y\", \"octocounts-mcp\"] } } } 如果不使用 npm 包，而是从 OctoCounts 仓库的本地检出运行，请将 command 设为 node，将 args 指向该检出中的 mcp/src/index.js；API 不在默认地址时，还需设置 OCTOCOUNTS_API_BASE。"
+          }
+        }
+      ]
+    }
     </script>
     <script type="module" src="/analytics.js"></script>
   </head>

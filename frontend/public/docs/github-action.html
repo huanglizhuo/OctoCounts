@@ -147,6 +147,14 @@
             "@type": "Answer",
             "text": "No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. To measure a private repository inside CI, run tokei or cloc on the checked-out code instead."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I add an SLOC diff comment to pull requests?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Add the action to a workflow that runs on pull requests. It needs permission to write pull-request comments: name: SLOC diff on: pull_request: permissions: contents: read pull-requests: write jobs: sloc: runs-on: ubuntu-latest steps: - uses: huanglizhuo/octocounts-sloc-diff-action@v1 with: github-token: ${{ github.token }} The action is listed on GitHub Marketplace as OctoCounts SLOC Diff. The OctoCounts repository keeps the development copy under action/."
+          }
         }
       ]
     }

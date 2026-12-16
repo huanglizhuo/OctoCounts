@@ -20,6 +20,13 @@
   text-wrap: pretty;
 }
 
+/* Match the SSR summary's content width so React's client takeover does not
+   create a larger, later LCP candidate for the same answer. */
+#octocounts-compare-summary {
+  width: calc(100% - 4px);
+  max-width: 1120px;
+}
+
 .extension-guide {
   max-width: 70ch;
   line-height: 1.7;

@@ -99,19 +99,70 @@
 }
     </script>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "@id": "https://octocounts.com/zh/docs/cli#faq",
-  "inLanguage": "zh-Hans",
-  "mainEntity": [
-    { "@type": "Question", "name": "OctoCounts CLI 免费吗？", "acceptedAnswer": { "@type": "Answer", "text": "免费。统计公开 GitHub 仓库无需账户或 API 令牌。公开 API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。" } },
-    { "@type": "Question", "name": "CLI 会克隆仓库吗？", "acceptedAnswer": { "@type": "Answer", "text": "不会。CLI 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计。Git 历史不会传输到你的机器，源码也不会写入本地磁盘。" } },
-    { "@type": "Question", "name": "CLI 能统计私有仓库吗？", "acceptedAnswer": { "@type": "Answer", "text": "不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请在本地检出后安装并运行 tokei 或 cloc；OctoCounts 与 cloc 对比指南列出了对应命令。" } },
-    { "@type": "Question", "name": "如何让 OctoCounts CLI 输出 JSON？", "acceptedAnswer": { "@type": "Answer", "text": "添加 --json。CLI 随即输出原始 OctoCounts JSON 报告，其中包含各语言数据、总计、提交 SHA、tokei 版本，以及产生这些数值的分析选项和统计策略。" } },
-    { "@type": "Question", "name": "没有网络时能试用 CLI 吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。npx octocounts --sample 会输出内置示例报告，不调用 API。其他命令都需要访问 OctoCounts API。" } }
-  ]
-}
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "@id": "https://octocounts.com/zh/docs/cli#faq",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "OctoCounts CLI 免费吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "免费。统计公开 GitHub 仓库无需账户或 API 令牌。公开 API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CLI 会克隆仓库吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。CLI 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计。Git 历史不会传输到你的机器，源码也不会写入本地磁盘。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CLI 能统计私有仓库吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请在本地检出后安装并运行 tokei 或 cloc；OctoCounts 与 cloc 对比指南列出了对应命令。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何让 OctoCounts CLI 输出 JSON？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "添加 --json。CLI 随即输出原始 OctoCounts JSON 报告，其中包含各语言数据、总计、提交 SHA、tokei 版本，以及产生这些数值的分析选项和统计策略。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "没有网络时能试用 CLI 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。npx octocounts --sample 会输出内置示例报告，不调用 API。其他命令都需要访问 OctoCounts API。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何从命令行统计仓库的代码行数？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "使用 owner/repo 或完整 URL 指定公开 GitHub 仓库： npx octocounts vitejs/vite npx octocounts https://github.com/tokio-rs/axum --ref main npx octocounts rust-lang/rust --json --ref 用于选择分支、标签或提交 SHA；省略时统计仓库默认分支。CLI 需要 Node.js 和 npm，首次运行时 npx 会从 npm 下载 octocounts 包。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "应该选择 CLI、网页、API、Action 还是 MCP server？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "当脚本、终端或 CI 任务需要通过标准输出获取行数时，使用 CLI。 需要可分享报告、README 徽章和并排比较时，使用网页应用。 编写自己的客户端时，使用 API。 需要在拉取请求中评论行数变化时，使用 GitHub Action。 需要让 AI 编程助手自行查询计数时，使用 MCP server。"
+          }
+        }
+      ]
+    }
     </script>
     <script type="module" src="/analytics.js"></script>
   </head>

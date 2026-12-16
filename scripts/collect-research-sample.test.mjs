@@ -97,7 +97,9 @@ test("November dataset downloads and featured answers agree with the archived re
     assert.equal(file.name, `${report.repository.owner}/${report.repository.name}`);
     if (!questions.has(file.name)) continue;
     const answer = faq.mainEntity.find(item => item.name === questions.get(file.name)).acceptedAnswer.text;
-    assert.ok(html.includes(`<p>${answer}`) && md.includes(answer));
+    const visible = html.replace(/<[^>]*>/g, "");
+    const markdownText = md.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+    assert.ok(visible.includes(answer) && markdownText.includes(answer));
     for (const value of [report.total.code, report.total.lines, report.total.files]) assert.ok(answer.includes(value.toLocaleString("en-US")));
     assert.ok(answer.includes(report.commitSha.slice(0, 12)));
     questions.delete(file.name);

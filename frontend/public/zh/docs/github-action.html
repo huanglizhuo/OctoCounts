@@ -93,19 +93,62 @@
 }
     </script>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "@id": "https://octocounts.com/zh/docs/github-action#faq",
-  "inLanguage": "zh-Hans",
-  "mainEntity": [
-    { "@type": "Question", "name": "OctoCounts GitHub Action 免费吗？", "acceptedAnswer": { "@type": "Answer", "text": "免费。它调用公开 OctoCounts API，统计公开 GitHub 仓库无需账户或令牌。API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。" } },
-    { "@type": "Question", "name": "Action 会上传我的代码吗？", "acceptedAnswer": { "@type": "Answer", "text": "不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 tokei 统计。工作流不会为计数检出或上传代码。" } },
-    { "@type": "Question", "name": "Action 比较哪些 ref？", "acceptedAnswer": { "@type": "Answer", "text": "默认比较拉取请求的 base SHA 和 head SHA。需要使用其他 ref 时，base-ref 和 head-ref 接受该仓库的任意分支、标签或 SHA。" } },
-    { "@type": "Question", "name": "可以不发布评论，只查看内容吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。设置 comment: false 后，Action 会打印原本要发布的 Markdown，而不写入拉取请求。" } },
-    { "@type": "Question", "name": "Action 支持私有仓库吗？", "acceptedAnswer": { "@type": "Answer", "text": "不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 tokei 或 cloc。" } }
-  ]
-}
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "@id": "https://octocounts.com/zh/docs/github-action#faq",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "OctoCounts GitHub Action 免费吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "免费。它调用公开 OctoCounts API，统计公开 GitHub 仓库无需账户或令牌。API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Action 会上传我的代码吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 tokei 统计。工作流不会为计数检出或上传代码。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Action 比较哪些 ref？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "默认比较拉取请求的 base SHA 和 head SHA。需要使用其他 ref 时，base-ref 和 head-ref 接受该仓库的任意分支、标签或 SHA。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以不发布评论，只查看内容吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。设置 comment: false 后，Action 会打印原本要发布的 Markdown，而不写入拉取请求。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Action 支持私有仓库吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 tokei 或 cloc。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何为拉取请求添加 SLOC 差异评论？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "把 Action 添加到在拉取请求上运行的工作流，并授予写入拉取请求评论的权限： name: SLOC diff on: pull_request: permissions: contents: read pull-requests: write jobs: sloc: runs-on: ubuntu-latest steps: - uses: huanglizhuo/octocounts-sloc-diff-action@v1 with: github-token: ${{ github.token }} 该 Action 在 GitHub Marketplace 中名为 OctoCounts SLOC Diff，开发副本保存在 OctoCounts 仓库的 action/ 目录。"
+          }
+        }
+      ]
+    }
     </script>
     <script type="module" src="/analytics.js"></script>
   </head>

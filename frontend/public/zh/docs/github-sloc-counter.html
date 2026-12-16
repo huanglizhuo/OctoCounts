@@ -108,54 +108,86 @@
 }
     </script>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "@id": "https://octocounts.com/zh/docs/github-sloc-counter#faq",
-  "inLanguage": "zh-Hans",
-  "mainEntity": [
     {
-      "@type": "Question",
-      "name": "OctoCounts 可以免费使用吗？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "可以。公开 GitHub 仓库的网页分析无需注册或 API 密钥。服务仍受仓库可用性、大小限制和请求限流影响；免费不代表所有仓库都能成功分析。"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "可以统计私有 GitHub 仓库吗？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "在线服务只支持公开 GitHub 仓库，不请求私有仓库访问权限，也不接受源码上传。私有项目应在自己的环境中运行 tokei。"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "是否需要先 git clone？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "不需要在本地克隆。OctoCounts 服务端下载指定提交的源码归档，不下载完整 Git 历史，然后应用过滤规则并运行 tokei。"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "为什么与其他代码行统计工具的结果不同？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "不同工具可能使用不同的语言解析器、忽略规则和文件范围。比较之前需要统一提交、引擎版本、目录排除、忽略语言和生成文件处理方式；仅有相同仓库名称不足以保证可比。"
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "报告链接能永久保持同一个数值吗？",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "带 reportId 的固定链接读取已保存的结果，但该结果仍可能因缓存清理或替换而失效，失效时不会静默重算。长期引用请同时保留导出的 JSON 或文本。实时链接会随 ref 和公开缓存更新而变化。"
-      }
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "@id": "https://octocounts.com/zh/docs/github-sloc-counter#faq",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "OctoCounts 可以免费使用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。公开 GitHub 仓库的网页分析无需注册或 API 密钥。服务仍受仓库可用性、大小限制和请求限流影响；免费不代表所有仓库都能成功分析。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以统计私有 GitHub 仓库吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在线服务只支持公开 GitHub 仓库，不请求私有仓库访问权限，也不接受源码上传。私有项目应在自己的环境中运行 tokei。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "是否需要先 git clone？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不需要在本地克隆。OctoCounts 服务端下载指定提交的源码归档，不下载完整 Git 历史，然后应用过滤规则并运行 tokei。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么与其他代码行统计工具的结果不同？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不同工具可能使用不同的语言解析器、忽略规则和文件范围。比较之前需要统一提交、引擎版本、目录排除、忽略语言和生成文件处理方式；仅有相同仓库名称不足以保证可比。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "报告链接能永久保持同一个数值吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "带 reportId 的固定链接读取已保存的结果，但该结果仍可能因缓存清理或替换而失效，失效时不会静默重算。长期引用请同时保留导出的 JSON 或文本。实时链接会随 ref 和公开缓存更新而变化。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SLOC 是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SLOC 是 Source Lines of Code，即源代码行数。OctoCounts 将代码行、注释行和空白行分开显示；总行数是这三项之和。SLOC 可以帮助了解项目规模和语言构成，但不能单独衡量代码质量、开发效率或工作量。比较两个数字前，应先检查提交 SHA、统计引擎版本及实际生效的过滤规则。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何统计 GitHub 仓库代码行数？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "打开 OctoCounts 中文首页，输入公开 GitHub 仓库地址，例如 https://github.com/facebook/react。 选择分支、标签或提交 SHA；留空时使用仓库默认分支。需要精确引用某个版本时，优先使用提交 SHA。 根据目的设置文档、测试、生成目录、排除目录和忽略语言等选项。仅源码模式会强制排除文档、测试和生成目录。 发起分析，查看按语言排列的代码行数及报告中的实际统计规则。 使用固定分享链接引用已保存的结果，并导出 JSON 或文本留档；也可以导出 PNG 图片展示结果。 在线服务只支持公开 GitHub 仓库，不支持私有仓库，也不接受源码上传。私有项目可在本地运行 tokei。服务端仍需下载源码归档，因此“无需克隆”不表示分析不需要网络传输。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "结果应该怎么看？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "例如，一份示意报告显示 1,000 行代码、200 行注释和 100 行空白，总行数就是 1,300 行。这里的数字仅用于解释指标，不是某个真实仓库的测量值。比较项目规模时，应说明引用的是代码行还是总行数，以及测试、文档和生成目录是否被排除。 GitHub 语言条主要体现语言的字节占比，不能直接当作代码行数。OctoCounts 使用 tokei 的语言识别和行分类规则；同一语言的字节占比与代码行占比可能不同。详见 GitHub 语言条与代码行统计的区别（英文）。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何引用一份报告？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "引用时写清“截至某日期，某仓库在某提交和某规则下有多少代码行、注释行、空白行及文件”。优先附上带 reportId 的固定报告链接，并保留导出副本。普通仓库地址跟随公开缓存报告；分支、标签和实时结果可能变化。已保存报告也受缓存清理或替换影响，固定链接不等于永久存档。"
+          }
+        }
+      ]
     }
-  ]
-}
     </script>
     <script type="module" src="/analytics.js"></script>
   </head>

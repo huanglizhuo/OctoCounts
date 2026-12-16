@@ -16,7 +16,7 @@ OctoCounts is a free, open-source source lines of code (SLOC) counter for public
 
 SLOC stands for Source Lines of Code. It is a software metric used to measure the size of a program by counting the lines in its source code. Unlike raw line count, SLOC distinguishes between code lines (actual instructions the compiler or interpreter processes), comment lines (documentation and explanations), and blank lines (whitespace). This breakdown matters because a 10,000-line file that is 40% comments tells a different story than one that is 95% code.
 
-Developers use SLOC to describe source-tree size, compare dependency footprints under matching rules, and track changes between revisions. It does not measure complexity, code quality, productivity, or developer effort. OctoCounts reports SLOC at two levels: per programming language and as aggregate totals across the entire repository. The underlying counter is tokei, an open-source line counter written in Rust that processes files in parallel.
+Developers use SLOC to describe source-tree size, compare dependency footprints under matching rules, and track changes between revisions. It does not measure complexity, code quality, productivity, or developer effort. OctoCounts reports SLOC at two levels: per programming language and as aggregate totals across the entire repository. The underlying counter is tokei, an open-source line counter written in Rust that processes files in parallel. See the [methodology](https://octocounts.com/docs/methodology) for details.
 
 ### How do I count lines of code in a GitHub repository?
 
@@ -24,7 +24,7 @@ Open octocounts.com, paste a public GitHub repository URL (for example `github.c
 
 ### Is OctoCounts free?
 
-Yes. OctoCounts is completely free to use for public GitHub repositories. There is no account required, no API key, no sign-up, and default analyze limits of 5 requests/minute per IP (burst 10). Both the web app and the browser extensions are free with no premium tier. The backend is open source, written in Rust using the Axum framework, and the frontend is written in React with TypeScript. If you prefer, you can self-host the entire stack; the source code is available on GitHub at github.com/huanglizhuo/OctoCounts.
+Yes. OctoCounts is completely free to use for public GitHub repositories. There is no account required, no API key, no sign-up, and default analyze limits of 5 requests/minute per IP (burst 10). Both the web app and the browser extensions are free with no premium tier. The backend is open source, written in Rust using the Axum framework, and the frontend is written in React with TypeScript. If you prefer, you can self-host the entire stack; the source code is available on [GitHub](https://github.com/huanglizhuo/OctoCounts).
 
 OctoCounts intentionally analyzes public repositories only and has no advertising. The website uses aggregate analytics, and the Chrome extension offers optional GitHub login; see the privacy policy for data handling.
 
@@ -50,7 +50,7 @@ PNG downloads a 1200x630 image card showing the language breakdown, suitable for
 
 ### How do I add a SLOC badge to my README?
 
-Use the badge builder on /badges to pick a badge type, copy the generated Markdown snippet, and paste it into your README.md. Badges are available for total SLOC, code lines, file count, comment lines, language count, top language, code share, and single-language counts. Each badge renders from the latest cached report for that repository and links back to the live OctoCounts report page, so readers can click through and verify the underlying numbers themselves.
+Use the [badge builder](https://octocounts.com/badges) to pick a badge type, copy the generated Markdown snippet, and paste it into your README.md. Badges are available for total SLOC, code lines, file count, comment lines, language count, top language, code share, and single-language counts. Each badge renders from the latest cached report for that repository and links back to the live OctoCounts report page, so readers can click through and verify the underlying numbers themselves.
 
 ### Can I compare two repositories?
 
@@ -68,11 +68,11 @@ OctoCounts differs from GitHub's language bar by reporting absolute counts inste
 
 ### How is OctoCounts different from running tokei or cloc locally?
 
-OctoCounts downloads a compressed archive instead of doing a full git clone, requires no local installation, caches reports by commit SHA, and provides shareable report URLs, README badges, an API, a CLI, and a GitHub Action.
+OctoCounts downloads a compressed archive instead of doing a full git clone, requires no local installation, caches reports by commit SHA, and provides shareable report URLs, README badges, an API, a CLI, and a GitHub Action. For private repositories or custom analysis, running tokei or cloc locally is still the best option. See [OctoCounts vs cloc and tokei](https://octocounts.com/docs/octocounts-vs-cloc).
 
 ### What is a cached report?
 
-A cached report is a stored SLOC result keyed by repository, commit SHA, tokei version, and analysis options. A matching commit, engine version, and effective rules can reuse a saved result while it remains cached.
+A cached report is a stored SLOC result keyed by repository provider, owner, name, commit SHA, tokei version, and analysis options. A matching commit, engine version, and effective rules can reuse a saved result without re-downloading or recounting while that result remains cached.
 
 ### How accurate are OctoCounts reports?
 

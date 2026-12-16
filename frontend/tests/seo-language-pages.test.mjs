@@ -113,7 +113,7 @@ test("report sitemaps split by tier and the language sitemap lists every leaderb
     // children carry no lastmod rather than an invented one.
     ["sitemap-static.xml", null],
     ["sitemap-compare.xml", null],
-    ["sitemap-languages.xml", "2026-12-09"],
+    ["sitemap-languages.xml", null],
     // No shard is older than the report template, whatever its newest report.
     ["sitemap-reports-core-1.xml", "2026-12-09"],
     ["sitemap-reports-core-2.xml", "2026-12-09"],
@@ -147,7 +147,7 @@ test("report sitemaps split by tier and the language sitemap lists every leaderb
     "https://octocounts.com/languages/cpp",
   ]);
   const lastmods = [...languages.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(match => match[1]);
-  assert.deepEqual(lastmods, Array(locs.length).fill("2026-12-09"));
+  assert.deepEqual(lastmods, [], "unrelated reports must not invent per-language modification dates");
 });
 
 test("the sitemap index and language sitemap stay retryable while the API is down", async (t) => {

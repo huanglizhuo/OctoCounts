@@ -118,7 +118,7 @@
           "name": "Do OctoCounts and local tokei produce the same numbers?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity."
+            "text": "Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See Git archive attribute semantics."
           }
         },
         {
@@ -143,6 +143,22 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "No — it wraps tokei for one workflow. OctoCounts downloads a public GitHub repository's archive, runs tokei, and adds commit pinning, caching, shareable URLs, badges, JSON/text/PNG export, an API, and browser extensions. tokei itself is unchanged: install it with cargo install tokei or a package manager and count anything on your machine, private code included."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do the numbers match?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See Git archive attribute semantics."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which one should I use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Scenario Reach for Check a public repo's size from someone else's machine or a locked-down laptop OctoCounts Link a count in a PR or issue so others can verify it later OctoCounts (commit-pinned URL) Cite a codebase size in a paper or report with engine and version named OctoCounts (report carries tokei version + SHA) Live badge in a README that follows the cached report OctoCounts badges Count private or closed-source code tokei CLI Count a working tree mid-edit, before any commit exists tokei CLI Air-gapped or offline environment tokei CLI Step in a pipeline on your own CI runners tokei CLI (or the OctoCounts API/GitHub Action for public repos) Code hosted outside github.com tokei CLI Bottom line: the code's location decides. On GitHub and public → OctoCounts gives you the same tokei numbers with sharing, pinning, and badges for free; on your machine, private, or mid-edit → install the CLI. You can count locally during development and use an OctoCounts report when you need a public link."
           }
         }
       ]

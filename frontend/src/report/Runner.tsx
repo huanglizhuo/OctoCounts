@@ -51,6 +51,30 @@ const SimilarRepos = React.lazy(() => import("./SimilarRepos").then((m) => ({ de
 const ReportAbout = React.lazy(() => import("./ReportAbout").then((m) => ({ default: m.ReportAbout })));
 const Insights = React.lazy(() => import("./Insights").then((m) => ({ default: m.Insights })));
 
+function DeferredGrowth({ report, canonicalReport }: { report: Report; canonicalReport?: Report }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [isNear, setIsNear] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || typeof IntersectionObserver === "undefined") {
+      setIsNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setIsNear(true);
+      observer.disconnect();
+    }, { rootMargin: "500px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div className="deferred-slot" data-report-deferred="growth" ref={ref} style={{ "--deferred-estimate": "620px" } as React.CSSProperties}>
+      {isNear ? <Suspense fallback={null}><GrowthSection report={report} canonicalReport={canonicalReport} /></Suspense> : null}
+    </div>
+  );
+}
+
 // The share-card chunk is lazy, so "mounted" is no longer two frames after
 // setState — the chunk may still be downloading when the export click lands.
 // Poll animation frames until the offscreen card commits (or the budget
@@ -67,7 +91,7 @@ function waitForMountedCard(ref: React.RefObject<HTMLDivElement | null>, budgetM
   });
 }
 
-export function Runner({ command, status, report, error, errorCode, waitingMessage, onReset, onRerun, onEditOptions, variant = "full" }: { command: string; status: AppStatus; report: Report | null; error: string | null; errorCode?: string; waitingMessage?: string | null; onReset: () => void; onRerun: () => void; onEditOptions?: () => void; variant?: "demo" | "full" }) {
+export function Runner({ command, status, report, error, errorCode, waitingMessage, onReset, onRerun, onEditOptions, canonicalReport, variant = "full" }: { command: string; status: AppStatus; report: Report | null; error: string | null; errorCode?: string; waitingMessage?: string | null; onReset: () => void; onRerun: () => void; onEditOptions?: () => void; canonicalReport?: Report; variant?: "demo" | "full" }) {
   const { t, i18n } = useTranslation();
   // Offscreen-but-laid-out mount of the share card, created only while a PNG
   // export is in flight. html-to-image needs a real layout; the visible
@@ -286,13 +310,9 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
             <Suspense fallback={null}>
               <ShareSection key={report.id} report={report} />
             </Suspense>
-            {/* Growth animation after the report sharing tools: lazy so the growth
-                chunk (renderer + player + GIF exporter) splits out of the
-                entry bundle; null fallback — a shared boundary would flash
-                siblings back to a fallback when this chunk resolves. */}
-            <Suspense fallback={null}>
-              <GrowthSection report={report} />
-            </Suspense>
+            {/* The animation downloads, queries and plays only when its
+                below-fold section approaches the viewport. */}
+            <DeferredGrowth report={report} canonicalReport={canonicalReport} />
             {/* Summary, Charts and the action bar stay eager: they are the
                 content the visitor is waiting for. Everything below is a
                 below-fold extra in its own Suspense boundary (null fallback —

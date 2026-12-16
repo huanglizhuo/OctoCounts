@@ -98,18 +98,46 @@
 }
     </script>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "@id": "https://octocounts.com/zh/docs/best-sloc-counter-tools#faq",
-  "inLanguage": "zh-Hans",
-  "mainEntity": [
-    { "@type": "Question", "name": "最好的免费代码行数统计工具是什么？", "acceptedAnswer": { "@type": "Answer", "text": "取决于代码位置和具体需求。无需安装、统计公开 GitHub 仓库的源代码行数时，使用 OctoCounts；GitHub 语言条显示的是按字节计算的语言构成。本地或私有代码库可以使用 tokei、scc 和 cloc 的命令行工作流。遇到特殊或旧式语言时，请核对各工具当前的语言列表。不存在适合所有场景的单一最佳工具，选择取决于仓库公开还是私有、需要 CLI 还是网页报告，以及需要识别多少种语言。" } },
-    { "@type": "Question", "name": "tokei、cloc 和 scc 有什么区别？", "acceptedAnswer": { "@type": "Answer", "text": "三者都是按语言统计文件数、代码行、注释行和空白行的命令行工具。tokei 和 scc 使用编译型语言 Rust 和 Go 编写，cloc 使用 Perl。cloc 有长期使用记录和 diff 模式，tokei 与 scc 则各有解析器和输出格式。请核对计划使用的具体版本所对应的语言列表。" } },
-    { "@type": "Question", "name": "可以不克隆 GitHub 仓库就统计代码行数吗？", "acceptedAnswer": { "@type": "Answer", "text": "可以。OctoCounts 下载指定提交的源码归档，而不是完整 git clone，因此只传输当前源码树，也不需要本地安装。GitHub 语言条同样不需要克隆，但只报告按字节计算的百分比。tokei、cloc 和 scc 等本地工具则需要先克隆仓库，或已有可供扫描的本地副本。" } },
-    { "@type": "Question", "name": "SLOC 是衡量代码质量的好指标吗？", "acceptedAnswer": { "@type": "Answer", "text": "不是。SLOC 衡量规模，不衡量质量、复杂度或可维护性，部分工具另行提供复杂度或成本估算。SLOC 较大可能意味着功能更多、generated 或 vendored 代码更多、语言表达更冗长，也可能只是测试更多。应使用 SLOC 判断代码库规模，而不是判断代码写得好不好。" } }
-  ]
-}
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "@id": "https://octocounts.com/zh/docs/best-sloc-counter-tools#faq",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "最好的免费代码行数统计工具是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "取决于代码位置和具体需求。无需安装、统计公开 GitHub 仓库的源代码行数时，使用 OctoCounts；GitHub 语言条显示的是按字节计算的语言构成。本地或私有代码库可以使用 tokei、scc 和 cloc 的命令行工作流。遇到特殊或旧式语言时，请核对各工具当前的语言列表。不存在适合所有场景的单一最佳工具，选择取决于仓库公开还是私有、需要 CLI 还是网页报告，以及需要识别多少种语言。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "tokei、cloc 和 scc 有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "三者都是按语言统计文件数、代码行、注释行和空白行的命令行工具。tokei 和 scc 使用编译型语言 Rust 和 Go 编写，cloc 使用 Perl。cloc 有长期使用记录和 diff 模式，tokei 与 scc 则各有解析器和输出格式。请核对计划使用的具体版本所对应的语言列表。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以不克隆 GitHub 仓库就统计代码行数吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。OctoCounts 下载指定提交的源码归档，而不是完整 git clone，因此只传输当前源码树，也不需要本地安装。GitHub 语言条同样不需要克隆，但只报告按字节计算的百分比。tokei、cloc 和 scc 等本地工具则需要先克隆仓库，或已有可供扫描的本地副本。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "SLOC 是衡量代码质量的好指标吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是。SLOC 衡量规模，不衡量质量、复杂度或可维护性，部分工具另行提供复杂度或成本估算。SLOC 较大可能意味着功能更多、generated 或 vendored 代码更多、语言表达更冗长，也可能只是测试更多。应使用 SLOC 判断代码库规模，而不是判断代码写得好不好。OctoCounts 对代码、注释和空白行的具体定义见统计方法。"
+          }
+        }
+      ]
+    }
     </script>
     <script type="module" src="/analytics.js"></script>
   </head>

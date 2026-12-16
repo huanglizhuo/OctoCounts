@@ -318,7 +318,9 @@ test.describe("analysis behavior regressions", () => {
     // The history's last point remains distinct from the report's metrics.
     await page.locator("#repo-url").fill("https://github.com/huanglizhuo/OctoCounts");
     await page.getByRole("button", { name: "Analyze", exact: true }).click();
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
     await expect(page.locator(".growth-section")).toBeVisible();
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
     await expect(page.locator(".growth-stage")).toHaveCSS("width", "1280px");
     await expect(page.locator(".growth-wrap .visually-hidden")).toContainText("100 code lines");
     await expect(page.locator(".growth-wrap .visually-hidden")).toContainText("200 code lines");
@@ -495,13 +497,31 @@ test.describe("report page structure and growth history", () => {
     await expect(page.locator(".report-route-sub")).toContainText(/SLOC report/);
   });
 
+  test("growth downloads and queries only when it approaches the viewport", async ({ page }) => {
+    let historyRequests = 0;
+    await page.route("**/api/seo/repo-history?*", (route) => {
+      historyRequests += 1;
+      return route.fulfill({ json: historyFixture(SAMPLES) });
+    });
+    await page.route(url => url.pathname === "/api/analyze" && url.searchParams.get("cacheOnly") === "true", (route) => route.fulfill({ json: { kind: "cached", reportId: "deferred", report: reportFor("https://github.com/example/widgets", 1500) } }));
+    await page.goto(`${BASE_URL}/github/example/widgets`);
+    await expect(page.locator(".summary")).toBeVisible();
+    await expect(page.locator(".growth-section")).toHaveCount(0);
+    expect(historyRequests).toBe(0);
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
+    await expect(page.locator(".growth-section")).toBeVisible();
+    expect(historyRequests).toBe(1);
+  });
+
   test("growth exposes a textual history summary and discloses different report metrics", async ({ page }) => {
     await page.route("**/api/seo/repo-history?*", (route) => route.fulfill({ json: historyFixture(SAMPLES) }));
     await page.route(url => url.pathname === "/api/analyze" && url.searchParams.get("cacheOnly") === "true", (route) => route.fulfill({ json: { kind: "cached", reportId: "axis", report: reportFor("https://github.com/example/widgets", 1500) } }));
     await page.goto(`${BASE_URL}/github/example/widgets`);
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
     await expect(page.locator(".growth-stage")).toHaveAttribute("aria-label", /1,000→1,400/);
     await expect(page.locator(".growth-wrap .visually-hidden")).toContainText("2026-01-01");
     await expect(page.locator(".growth-wrap .visually-hidden")).toContainText("2026-09-07");
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
     await expect(page.locator(".growth-this-report")).toContainText("1,500");
     await expect(page.locator(".growth-note").filter({ hasText: "differ from the history series" })).toBeVisible();
   });
@@ -511,7 +531,9 @@ test.describe("report page structure and growth history", () => {
     await page.route(url => url.pathname === "/api/analyze" && url.searchParams.get("cacheOnly") === "true", (route) => route.fulfill({ json: { kind: "cached", reportId: "pinned", report: { ...reportFor("https://github.com/example/widgets", 2500), refName: "v1.0.0" } } }));
     await page.goto(`${BASE_URL}/github/example/widgets/tree/v1.0.0`);
     await expect(page.locator(".report-route-sub")).toContainText("SLOC report · v1.0.0");
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
     await expect(page.locator(".growth-this-report")).toContainText("2,500");
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
     await expect(page.locator(".growth-stage")).toHaveAttribute("aria-label", /1,000→1,400/);
     await expect(page.locator(".growth-wrap .visually-hidden")).not.toContainText("2,500");
   });
@@ -520,7 +542,9 @@ test.describe("report page structure and growth history", () => {
     await page.route("**/api/seo/repo-history?*", (route) => route.fulfill({ json: historyFixture(SAMPLES) }));
     await page.route(url => url.pathname === "/api/analyze" && url.searchParams.get("cacheOnly") === "true", (route) => route.fulfill({ json: { kind: "cached", reportId: "merged", report: reportFor("https://github.com/example/widgets", 2500) } }));
     await page.goto(`${BASE_URL}/github/example/widgets`);
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
     await expect(page.locator(".growth-stage")).toHaveAttribute("aria-label", /1,000→1,400/);
+    await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
     await expect(page.locator(".growth-this-report")).toContainText("2,500");
     await expect(page.locator(".summary .cell.accent .val")).toContainText("2,500");
   });

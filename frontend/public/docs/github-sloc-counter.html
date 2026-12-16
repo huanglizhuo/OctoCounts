@@ -161,7 +161,23 @@
           "name": "What is the difference between code lines and total lines?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Total lines are code lines plus comment lines plus blank lines. 'SLOC' usually means the code-line figure — executable or meaningful source lines after language parsing. OctoCounts reports all three categories side by side, per language and in the totals row, so any of the three definitions can be quoted from the same report."
+            "text": "Total lines are code lines plus comment lines plus blank lines. “SLOC” usually means the code-line figure — executable or meaningful source lines after language parsing. OctoCounts reports all three categories side by side, per language and in the totals row, so any of the three definitions can be quoted from the same report."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does an OctoCounts report show?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "A worked example: the live report for React, counted October 15, 2026 at commit 99c106c43439 with the default public configuration (tests, docs, and generated files excluded), reads: 2,132 files, 460,757 total lines — 364,991 code, 59,409 comments, 36,357 blanks — across 11 languages, JavaScript leading at 63.5% of code, with TypeScript, Rust, CSS, and the rest broken out per language in a table below the summary. Every report shows the same shape: Summary card: files, total lines, code, comments, blanks, and language count, with the commit SHA and tokei version it was counted at. Per-language table: files, total lines, code, comments, and blanks per language, sorted by code lines. Reproducibility block: the analysis options that produced the numbers, so a reader can rerun them (see methodology). Exports and next steps: text/JSON/PNG export, README badges, per-repo compare and diff links."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How accurate is an OctoCounts count?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See Git archive attribute semantics."
           }
         }
       ]

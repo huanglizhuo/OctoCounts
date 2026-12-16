@@ -168,8 +168,8 @@ test("404 uses only self-hosted fonts and all llms URL list items use Markdown l
 
   for (const file of ["public/llms.txt", "public/llms-full.txt", "public/zh/llms.txt"]) {
     const text = await readFile(new URL(file, ROOT), "utf8");
-    for (const line of text.split("\n").filter((line) => line.startsWith("- ") && line.includes("http"))) {
-      assert.match(line, /^- \[[^\]]+\]\(https:\/\/[^)]+\): .+/, `${file}: ${line}`);
+    for (const line of text.split("\n").filter((line) => line.startsWith("- ") && line.includes("http") && !line.includes("`https://"))) {
+      assert.match(line, /^- \[[^\]]+\]\(https:\/\/[^)]+\)[:：]\s*.+/, `${file}: ${line}`);
     }
   }
   const llms = await readFile(new URL("public/llms.txt", ROOT), "utf8");
@@ -271,6 +271,14 @@ test("edge boundaries canonicalize page one and noindex invalid or mixed-languag
   const pageOne = await onRequest(context("/recent?page=1&source=test"));
   assert.equal(pageOne.status, 308);
   assert.equal(pageOne.headers.get("location"), "https://octocounts.com/recent?source=test");
+  const combined = await onRequest(context("/recent//?page=1&utm_source=test"));
+  assert.equal(combined.status, 308);
+  assert.equal(combined.headers.get("location"), "https://octocounts.com/recent?utm_source=test");
+  const wwwContext = context("/about/?page=1");
+  wwwContext.request = new Request("https://www.octocounts.com/about/?page=1");
+  const wwwCombined = await onRequest(wwwContext);
+  assert.equal(wwwCombined.status, 308);
+  assert.equal(wwwCombined.headers.get("location"), "https://octocounts.com/about");
 
   for (const path of ["/growth/bad%20owner/repo", "/embed/github/bad%20owner/repo", "/github/bad%20owner/repo"]) {
     const response = await onRequest(context(path));

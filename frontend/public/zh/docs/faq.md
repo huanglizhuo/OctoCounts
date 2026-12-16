@@ -1,6 +1,6 @@
 # OctoCounts 常见问题
 
-更新于 2026-11-25 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-16 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts 是免费的公开 GitHub 仓库代码行数统计工具。它不克隆仓库，而是将所选分支、标签或提交 SHA 解析为确定的提交，下载对应源码归档，使用 [tokei](https://github.com/XAMPPRocky/tokei) 统计文件数量、总行数、代码行、注释行、空白行及按语言汇总，并可导出纯文本、JSON 或 PNG 卡片。
 
@@ -34,7 +34,7 @@ SLOC 是 Source Lines of Code（源代码行数）。它用于衡量程序规模
 
 ### 支持哪些编程语言？
 
-OctoCounts 使用 tokei 进行语言识别，支持 200 多种编程语言和文件类型，包括 Rust、Python、JavaScript、TypeScript、Go、Java、C、C++、C#、Ruby、Swift、Kotlin、PHP、Scala、Haskell、Elixir、Erlang、Clojure、F#、Lua、R、Julia、Dart、Perl、Shell、Bash、PowerShell、HTML、CSS、SCSS、SQL、GraphQL、Dockerfile、YAML、JSON、TOML、XML、Markdown 等。语言识别主要基于文件扩展名，对模糊文件回退到 shebang 行和内容检测；默认跳过生成目录，因此统计反映的是人工编写的源码。
+OctoCounts 使用 tokei 进行语言识别，支持 200 多种编程语言和文件类型，包括 Rust、Python、JavaScript、TypeScript、Go、Java、C、C++、C#、Ruby、Swift、Kotlin、PHP、Scala、Haskell、Elixir、Erlang、Clojure、F#、Lua、R、Julia、Dart、Perl、Shell、Bash、PowerShell、HTML、CSS、SCSS、SQL、GraphQL、Dockerfile、YAML、JSON、TOML、XML、Markdown 等。语言识别主要基于文件扩展名，对模糊文件回退到 shebang 行和内容检测。OctoCounts 默认排除依赖、构建、文档、测试和生成目录；这些是基于规则的排除，不能证明剩余内容全部由人编写。
 
 ### 可以导出 SLOC 结果吗？
 

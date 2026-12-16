@@ -3,7 +3,9 @@
 Canonical URL: https://octocounts.com/
 Short context: https://octocounts.com/llms.txt
 Source code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-13
+Source Code License: MIT
+Public Data License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Last-Updated: 2026-12-16
 
 ## What OctoCounts Does
 

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { onRequest } from "../functions/[[path]].js";
+import { visibleFaqs } from "../scripts/sync-static-faq.mjs";
 
 const shell = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
@@ -73,19 +74,20 @@ test("each tool has a guide page with a canonical URL, one H1, schema and a Mark
     // FAQ schema states questions a reader can see, and answers that appear verbatim.
     const faq = nodes.find(node => node["@type"] === "FAQPage").mainEntity;
     assert.ok(faq.length >= 5, `${slug} has a FAQ`);
-    const visible = html.replace(/<[^>]*>/g, "");
+    const visible = new Map(visibleFaqs(html).map((item) => [item.name, item.answer]));
     for (const item of faq) {
-      assert.ok(visible.includes(item.name), `${slug} shows question ${item.name}`);
-      assert.ok(visible.includes(item.acceptedAnswer.text), `${slug} shows answer for ${item.name}`);
+      assert.ok(visible.has(item.name), `${slug} shows question ${item.name}`);
+      assert.equal(item.acceptedAnswer.text, visible.get(item.name), `${slug} shows answer for ${item.name}`);
     }
     const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
     assert.ok(description.length <= 160 && description.length >= 70, `${slug} description length ${description.length}`);
 
-    // Markdown twin: same heading, canonical page link, and every FAQ answer.
+    // Markdown twin: same heading, canonical page link, and every FAQ entry.
+    // seo-content-regressions checks the complete normalized answers across all formats.
     const markdown = await readFile(new URL(`../public/docs/${slug}.md`, import.meta.url), "utf8");
     assert.ok(markdown.startsWith(`# ${article.headline}\n`), `${slug} markdown heading`);
     assert.ok(markdown.includes(`Canonical page: ${url}`));
-    for (const item of faq) assert.ok(markdown.includes(item.acceptedAnswer.text), `${slug} markdown answer ${item.name}`);
+    for (const item of faq) assert.ok(markdown.includes(item.name), `${slug} markdown question ${item.name}`);
 
     // Served extensionless, and the twin on both explicit Markdown routes.
     const page = await onRequest(assetContext(`/docs/${slug}`));

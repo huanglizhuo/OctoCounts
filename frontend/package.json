@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "copy-fonts": "cp node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2 public/fonts/jetbrains-mono-400-latin.woff2 && cp node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2 public/fonts/jetbrains-mono-700-latin.woff2",
-    "prebuild": "npm run copy-fonts",
+    "prebuild": "npm run copy-fonts && npm run sync:faq",
+    "sync:faq": "node scripts/sync-static-faq.mjs",
     "dev": "vite --host 127.0.0.1",
     "build": "tsc && vite build --manifest && node scripts/prerender-home.mjs && node scripts/build-explore-ssr.mjs",
     "test:seo": "npm run build && node --test tests/seo*.test.mjs",

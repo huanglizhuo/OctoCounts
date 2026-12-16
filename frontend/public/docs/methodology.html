@@ -127,6 +127,14 @@
             "@type": "Answer",
             "text": "OctoCounts reports are exact for the downloaded source archive and selected analysis options. They are not a measure of git history, generated artifacts excluded by settings, private code, or files unavailable in the public archive."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is SLOC?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SLOC, or source lines of code, is a measure of software size counted as the number of lines in a project's source files. A SLOC count normally separates three kinds of line: code lines carrying executable statements or declarations, comment lines carrying documentation, and blank lines. \"Lines of code\" without qualification usually means the code figure alone, while \"total lines\" means all three added together. Because the ratio between them varies widely by language and project, a SLOC report is only comparable when the counting rules are stated. OctoCounts reports all three figures separately for every language, counted with tokei at a pinned commit, so reports with matching effective rules can be compared."
+          }
         }
       ]
     }

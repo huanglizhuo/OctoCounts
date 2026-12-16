@@ -30,10 +30,10 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/zh/docs/best-sloc-counter-tools", lastmod: "2026-12-08" },
   { loc: "https://octocounts.com/zh/docs/methodology", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/zh/docs/github-sloc-counter", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/zh/docs/faq", lastmod: "2026-11-25" },
+  { loc: "https://octocounts.com/zh/docs/faq", lastmod: "2026-12-16" },
   { loc: "https://octocounts.com/zh", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/", lastmod: "2026-12-09" },
-  { loc: "https://octocounts.com/compare", lastmod: "2026-11-01" },
+  { loc: "https://octocounts.com/compare", lastmod: "2026-12-16" },
   { loc: "https://octocounts.com/diff", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/stats", lastmod: "2026-11-03" },
   { loc: "https://octocounts.com/recent", lastmod: "2026-11-03" },
@@ -160,11 +160,15 @@ async function routeRequest(context) {
         target.searchParams.delete("lng");
       } else target.pathname = stripped === "/index" ? "/" : stripped;
     }
+    if (url.searchParams.get("page") === "1") target.searchParams.delete("page");
     return Response.redirect(target, 308);
   }
   if (url.searchParams.get("page") === "1") {
     const target = new URL(url);
     target.searchParams.delete("page");
+    if (target.pathname !== "/" && (target.pathname.endsWith("/") || target.pathname.includes("//"))) {
+      target.pathname = target.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
+    }
     return Response.redirect(target, 308);
   }
   // The launch kit is an internal repository resource. Preserve a legacy
@@ -1313,7 +1317,7 @@ async function comparePageResponse(context, pathname, options = {}) {
   const isCompare = pathname === "/compare";
   const title = isCompare ? "Compare repository SLOC | OctoCounts" : "Compare branch SLOC diff | OctoCounts";
   const description = isCompare
-    ? "Compare two public GitHub repositories or refs side by side (files, code, comments, blanks, language mix), or browse curated line-count comparisons of popular tools."
+    ? "Compare public GitHub repositories or refs side by side: files, code, comments, blanks, and language mix. Browse curated comparisons of popular tools."
     : DIFF_GUIDE.description;
   if (options.markdown) {
     return markdownResponse(compareToolMarkdown(isCompare), "public, s-maxage=300, stale-while-revalidate=600", options);
@@ -2470,7 +2474,7 @@ function injectCuratedCompare(index, model) {
     ${[model.left, model.right].filter((side) => side.snapshotUrl).map((side) => `<li><a href="${escapeAttr(side.snapshotUrl)}">${escapeHtml(side.repoFullName)} saved report</a></li>`).join("")}
   </ul><p>${escapeHtml(model.capsuleText)}</p><p>${escapeHtml(model.definitionText)}</p><p>${escapeHtml(model.policyText)}</p><p>${escapeHtml(model.retentionText)}</p><p>${escapeHtml(model.disclaimerText)}</p>${compareFaqHtml(model.faq)}${relatedComparisonsHtml(model.relatedComparisons)}${internalLinks}</section>`;
 
-  return injectHeadAndNoscript(index, {
+  const html = injectHeadAndNoscript(index, {
     title: model.title,
     description: model.description,
     canonical: model.canonical,
@@ -2487,6 +2491,11 @@ function injectCuratedCompare(index, model) {
 <script type="application/json" id="octocounts-compare-prefill">${escapeScriptJson(model.prefill)}</script>`,
     bodyContent,
   });
+  // The answer is complete in the SSR document and needs no API connection,
+  // font or JavaScript modules for its first paint.
+  return html
+    .replace(/<link rel="(?:modulepreload|preload" as="font)"[^>]*>\s*/g, "")
+    .replace(/<link rel="preconnect"[^>]*>\s*/g, "");
 }
 
 /// Comparisons related to this page by shared repository or language.
@@ -3075,11 +3084,10 @@ async function sitemapIndexResponse(context) {
   // Include a child's freshest lastmod only when its underlying dates are known.
   const staticLastmod = maxLastmod(staticSitemapEntries(snapshot));
   const coreShards = view.shards.filter((shard) => shard.tier !== "tail" && !String(shard.file || "").startsWith("sitemap-reports-tail-"));
-  const languagesLastmod = languageSitemapLastmod(coreShards);
   const children = [
     { loc: "https://octocounts.com/sitemap-static.xml", lastmod: snapshot ? staticLastmod : undefined },
     { loc: "https://octocounts.com/sitemap-compare.xml", lastmod: maxLastmod([...compareLastmods(view.entries).values()].map((lastmod) => ({ lastmod }))) },
-    ...(languages && languages.languages.length ? [{ loc: "https://octocounts.com/sitemap-languages.xml", lastmod: languagesLastmod }] : []),
+    ...(languages && languages.languages.length ? [{ loc: "https://octocounts.com/sitemap-languages.xml" }] : []),
     ...coreShards.map((shard) => ({
       loc: `https://octocounts.com/${shard.file}.xml`,
       lastmod: shard.lastmod > REPORT_CONTENT_LASTMOD ? shard.lastmod : REPORT_CONTENT_LASTMOD,
@@ -3138,23 +3146,17 @@ async function reportsSitemapResponse(context, { tier = null, page }) {
   return view.entries.length ? urlsetResponse(view.entries) : sitemapNotFoundResponse();
 }
 
-function languageSitemapLastmod(shards) {
-  return maxLastmod(shards.map((shard) => ({ lastmod: shard.lastmod > REPORT_CONTENT_LASTMOD ? shard.lastmod : REPORT_CONTENT_LASTMOD }))) || REPORT_CONTENT_LASTMOD;
-}
-
 /// `/sitemap-languages.xml`: the language hub and one URL per leaderboard.
 async function languagesSitemapResponse(context) {
-  const [index, view] = await Promise.all([
-    fetchLanguageIndex(context),
-    fetchSitemapView(context, { view: "index" }),
-  ]);
-  if (!index || !view) return sitemapUnavailableResponse();
+  const index = await fetchLanguageIndex(context);
+  if (!index) return sitemapUnavailableResponse();
   // Without a leaderboard there is no hub page either (it answers 404).
   if (!index.languages.length) return sitemapNotFoundResponse();
-  const lastmod = languageSitemapLastmod(view.shards.filter((shard) => shard.tier !== "tail" && !String(shard.file || "").startsWith("sitemap-reports-tail-")));
+  // Per-language modification dates are unavailable; omit lastmod instead of
+  // stamping every language with the newest report anywhere on the site.
   return urlsetResponse([
-    { loc: "https://octocounts.com/languages", lastmod },
-    ...index.languages.map((entry) => ({ loc: `https://octocounts.com/languages/${entry.slug}`, lastmod })),
+    { loc: "https://octocounts.com/languages" },
+    ...index.languages.map((entry) => ({ loc: `https://octocounts.com/languages/${entry.slug}` })),
   ]);
 }
 

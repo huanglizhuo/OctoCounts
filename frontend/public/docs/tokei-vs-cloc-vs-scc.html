@@ -110,7 +110,7 @@
           "name": "What is the difference between tokei, cloc, and scc?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "All three are open-source command-line counters that split a local source tree into code, comment, and blank lines. tokei is written in Rust and is built for fast counting with compact output; cloc is written in Perl, with broad language support and a diff mode for comparing two states of a tree; scc is written in Go and adds cyclomatic complexity estimates, COCOMO effort projections, and duplicate-file filtering on top of the counts. They differ most in extras and output formats, not in the basic job."
+            "text": "tokei cloc scc Written in Rust Perl Go Counts code, comments, blanks per language code, comments, blanks per language code, comments, blanks per language Extras compact terminal output, JSON via serde, configuration file broad language coverage, --diff between two trees, many export formats (CSV, JSON, markdown, …) cyclomatic complexity, COCOMO effort/cost estimates, duplicate-file filtering, byte estimates Speed profile measure on your tree (Rust) measure on your tree (Perl) measure on your tree (Go) Typical install cargo install tokei, brew, package managers cpan/brew/apt packaging of the Perl script go install, brew, release binaries Private repos Yes (local checkout) Yes (local checkout) Yes (local checkout) Shareable web reports No No No All three run on Linux, macOS, and Windows, and all three read a local checkout — none of them talks to a hosted repository by URL."
           }
         },
         {
@@ -118,7 +118,7 @@
           "name": "Which is faster: tokei, cloc, or scc?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "This page does not publish a controlled speed benchmark. Measure each tool on the same checkout with pinned versions, equivalent exclusions, the same machine, and a stated cache state; retain the commands and results."
+            "text": "This page does not publish a controlled speed benchmark. If execution time matters, measure each tool on the same checkout, with pinned versions, equivalent exclusions, the same machine, and a stated cache state; keep the commands and results with your comparison. (For reference points measured over a network, OctoCounts' pilot study published per-request timings of archive-based tokei analysis on react and vite.)"
           }
         },
         {
@@ -134,7 +134,7 @@
           "name": "Can I run tokei without installing it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes — OctoCounts runs tokei server-side on public GitHub repositories: paste a URL and get counts reproducible with the same source tree, tokei version, and effective filtering rules, pinned to an exact commit, with shareable report pages, README badges, and a JSON API. For private repositories, install the CLI; the tokei-online guide explains when each route fits."
+            "text": "Yes — OctoCounts runs tokei server-side on public GitHub repositories: paste a URL and get counts reproducible with the same source tree, tokei version, and effective filtering rules, pinned to an exact commit, with shareable report pages, README badges, and a JSON API. For private repositories, install the CLI; the tokei online guide explains when each route fits."
           }
         },
         {
@@ -142,7 +142,15 @@
           "name": "Which line counter should you use?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Pick tokei for fast, clean counting of local checkouts and CI; pick cloc when you need its broad language coverage or to diff line counts between two releases with --diff; pick scc when you also want complexity estimates, COCOMO effort projections, or duplicate-file filtering; and use a no-install web counter like OctoCounts when the repository is public and you want a shareable, commit-pinned report instead of a local run."
+            "text": "Scenario Pick Fast, clean counting of a local checkout or CI step tokei Rare languages, or diffing two trees with --diff cloc Counts plus complexity, COCOMO, or duplicate-file filtering scc Public GitHub repo, no install, shareable commit-pinned report OctoCounts (runs tokei server-side) Private or sensitive code tokei, cloc, or scc locally Bottom line: for local counting the three tools overlap far more than they differ — pick by extras (scc), language coverage and diffing (cloc), or output formats and configuration (tokei). When the tree is a public GitHub repository and the goal is a number you can share and cite, running tokei online through OctoCounts skips the install and pins the result to a commit."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "tokei vs cloc vs scc: which line counter?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "tokei, cloc, and scc are three open-source line counters, and all three split a local source tree into code, comment, and blank lines. The differences: tokei (Rust) is built for fast counting with compact output; cloc (Perl) has a long history and a diff mode; scc (Go) adds cyclomatic complexity estimates, COCOMO effort projections, and duplicate-file filtering on top of the counts."
           }
         }
       ]

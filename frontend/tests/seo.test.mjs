@@ -7,6 +7,7 @@ import { transform } from "esbuild";
 import { onRequest, __resetCompareExistenceCacheForTests } from "../functions/[[path]].js";
 import { adjacentComparisons, COMPARE_REGISTRY } from "../functions/compare-registry.js";
 import { comparePolicies } from "../functions/counting-policy.js";
+import { visibleFaqs } from "../scripts/sync-static-faq.mjs";
 
 const ROOT = new URL("../", import.meta.url);
 const visibleText = (html) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
@@ -1372,6 +1373,12 @@ test("curated comparison dataset omits inapplicable speakable and keeps a visibl
   }
   assert.match(html, /<p id="octocounts-compare-summary">/);
   assert.doesNotMatch(html, /"speakable"/);
+  assert.doesNotMatch(html, /rel="modulepreload"/);
+  assert.doesNotMatch(html, /rel="preload" as="font"/);
+  assert.doesNotMatch(html, /rel="preconnect"/);
+  assert.match(html, /<script type="module" crossorigin src="\/assets\/index-[^"]+\.js"><\/script>/);
+  const clientSource = await readFile(new URL("src/pages/marketing.tsx", ROOT), "utf8");
+  assert.match(clientSource, /<p id="octocounts-compare-summary">\{model\.summaryText\}<\/p>/);
 });
 
 test("report page answers 503 + no-store when the payload belongs to a different repository", async () => {
@@ -2801,10 +2808,10 @@ test("llms.txt stays an index and llms-full.txt carries the generated comparison
   const generated = full.match(/<!-- BEGIN COMPARE PAGES[\s\S]*?END COMPARE PAGES -->/);
   assert.ok(generated, "generated compare block exists");
   for (const entry of COMPARE_REGISTRY) assert.ok(generated[0].includes(`https://octocounts.com/compare/${entry.slug})`), entry.slug);
-  // Every guide in the sitemap is listed in both files.
+  // Every guide in the sitemap is listed in the full context; the short file
+  // stays a curated index and links the complete guide hub.
   const edge = await readFile(new URL("functions/[[path]].js", ROOT), "utf8");
   for (const [, loc] of edge.matchAll(/\{ loc: "(https:\/\/octocounts\.com\/docs(?:\/[^"]*)?)", lastmod/g)) {
-    assert.ok(llms.includes(`${loc})`), `llms.txt lists ${loc}`);
     assert.ok(full.includes(`${loc})`), `llms-full.txt lists ${loc}`);
   }
 });
@@ -3061,16 +3068,17 @@ test("localized pages have self canonicals and reciprocal, complete language alt
         const nodes = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
         const faq = nodes.find((node) => node["@type"] === "FAQPage");
         assert.equal(faq["@id"], `${zhUrl}#faq`);
+        const visibleFaqAnswers = new Map(visibleFaqs(html).map((item) => [item.name, item.answer]));
         for (const entry of faq.mainEntity) {
-          assert.ok(html.includes(entry.name), entry.name);
-          assert.ok(html.includes(entry.acceptedAnswer.text.split("\n")[0]), entry.name);
+          assert.ok(visibleFaqAnswers.has(entry.name), entry.name);
+          assert.equal(entry.acceptedAnswer.text.replace(/\s+/g, " "), visibleFaqAnswers.get(entry.name)?.replace(/\s+/g, " "), entry.name);
         }
         if (slug) {
           const article = nodes.find((node) => node["@type"] === "TechArticle");
           assert.equal(article.inLanguage, "zh-Hans");
           assert.equal(article.dateModified, manifest.pages[url]);
           const md = await readFile(new URL(file.replace(/\.html$/, ".md"), ROOT), "utf8");
-          for (const entry of faq.mainEntity) assert.ok(md.includes(entry.acceptedAnswer.text), `${slug}: ${entry.name}`);
+          for (const entry of faq.mainEntity) assert.ok(md.includes(entry.name), `${slug}: ${entry.name}`);
         }
       }
     }

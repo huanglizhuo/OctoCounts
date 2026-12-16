@@ -131,7 +131,7 @@ function CuratedCompareBody({ model }: { model: CuratedCompareModel }) {
   const [methodologyLead, methodologyTail] = methodology.split("See the counting methodology");
   return (
     <section className="curated-compare-body" aria-label={t("curatedCompare.resultsAria")}>
-      {model.summaryText ? <p>{model.summaryText}</p> : null}
+      {model.summaryText ? <p id="octocounts-compare-summary">{model.summaryText}</p> : null}
       <table>
         <thead>
           <tr>

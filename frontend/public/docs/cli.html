@@ -147,6 +147,22 @@
             "@type": "Answer",
             "text": "Yes. npx octocounts --sample prints a bundled sample report without calling the API. Every other command needs network access to the OctoCounts API."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I count a repository's lines of code from the command line?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pass a public GitHub repository as owner/repo or as its full URL: npx octocounts vitejs/vite npx octocounts https://github.com/tokio-rs/axum --ref main npx octocounts rust-lang/rust --json --ref selects a branch, tag, or commit SHA. Without it OctoCounts counts the repository's default branch. The CLI needs Node.js and npm: npx downloads the octocounts package from npm the first time it runs."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "CLI, web app, API, Action, or MCP server?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Use the CLI when a script, terminal, or CI job needs a line count on standard output. Use the web app for shareable reports, README badges, and side-by-side comparisons. Use the API when you are writing your own client. Use the GitHub Action to comment a pull request's line-count change. Use the MCP server when an AI coding assistant should look a count up itself."
+          }
         }
       ]
     }

@@ -118,7 +118,7 @@
           "name": "How do I run tokei online without installing it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Paste a public GitHub repository URL into the OctoCounts web app. OctoCounts downloads the repository's source archive — pinned to an exact commit SHA; reproduction also requires the same source tree, engine version, and effective rules — runs tokei on it, and returns the full breakdown: files, total lines, code, comments, blanks, and per-language totals. You can also point the analysis at a specific branch, tag, or commit. No account, token, or installation is required, and results are cached by repository, commit, engine version, and effective rules, so matching retained entries can be reused."
+            "text": "Paste a public GitHub repository URL (for example https://github.com/react/react) into the OctoCounts web app. OctoCounts downloads the repository's source archive — pinned to an exact commit SHA; reproduction also requires the same source tree, engine version, and effective rules — runs tokei on it, and returns the full breakdown: files, total lines, code, comments, blanks, and per-language totals. You can also point the analysis at a specific branch, tag, or commit. No account, token, or installation is required, and results are cached by repository, commit, engine version, and effective rules, so matching retained entries can be reused. Try it with react/react or torvalds/linux."
           }
         },
         {
@@ -134,7 +134,7 @@
           "name": "When should I use the tokei CLI instead?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Use the tokei CLI when your code is private or not hosted on GitHub: OctoCounts only analyzes public GitHub repositories, so private repositories, local-only projects, and other forges are CLI territory. Use OctoCounts when the repository is public on GitHub and you want a shareable, commit-pinned report, a README badge, or API access without setting up a toolchain."
+            "text": "Use the tokei CLI when your code is private or not hosted on GitHub: OctoCounts only analyzes public GitHub repositories, so private repositories, local-only projects, and other forges are CLI territory — clone or point tokei at the code on your machine. Use OctoCounts when the repository is public on GitHub and you want a shareable, commit-pinned report, a README badge, or API access without setting up a toolchain. tokei CLI OctoCounts (tokei online) Installation cargo install tokei, brew, or a release binary None — paste a URL Repository access Any code on your machine, including private Public GitHub repositories only Commit pinning Whatever checkout you run it on Pinned to an exact commit SHA, cached by commit Shareable report Terminal output Linkable page, PNG/JSON/text export README badge Build it yourself Live SLOC badges API — Public report API"
           }
         },
         {

@@ -144,6 +144,14 @@
             "@type": "Answer",
             "text": "Yes, if you download and extract a source archive instead of cloning. scc still needs the source files on local disk. OctoCounts is the option that skips that step for public GitHub repositories: it fetches the source archive server-side and publishes the counts, so nothing lands on your disk. For private or local code, run scc or tokei on a source directory you control."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Which one should I use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Scenario Reach for Quick public-repo count with nothing installed OctoCounts Shareable, commit-pinned citation for a PR or report OctoCounts README badge that tracks the cached report OctoCounts badges Side-by-side comparison of two public repos OctoCounts /compare Complexity or COCOMO estimates alongside counts scc Duplicate-file filtering scc CSV/JSON/SQL output piped into local reporting scc Private repositories or non-GitHub code scc (or tokei, or cloc) Air-gapped machine scc Bottom line: the tools overlap only on \"count lines in code.\" If the metric you want is complexity, duplication, or local pipeline output, scc has no web equivalent here. If the metric is a defensible line count for a public GitHub repository that you can link instead of paste, OctoCounts gets there with no install and no clone."
+          }
         }
       ]
     }

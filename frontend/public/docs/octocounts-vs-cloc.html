@@ -136,6 +136,22 @@
             "@type": "Answer",
             "text": "Use OctoCounts when you want a quick, shareable report without installing anything, when you need a README badge, or when you want to compare repositories in a browser. Use cloc, tokei, or scc locally for private repositories or custom analysis."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there a cloc alternative that needs no install and no clone?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "For public GitHub repositories, OctoCounts is that alternative — it produces cloc-style code/comment/blank breakdowns from a URL. If you already think in cloc commands, the habits map directly: cloc habit OctoCounts equivalent cloc . in a checkout Paste the repository URL into the web app — no checkout step at all cloc --exclude-dir=node_modules Dependency, build, documentation, test and generated folders (node_modules, target, dist, docs, tests, generated, …) are excluded by default; custom ignores are part of the analysis options cloc --include-lang=Rust The per-language table is always shown; badges take ?lang=Rust for a single-language count cloc --json Export a report as JSON, or fetch it via the API cloc --vcs=git Counts the source archive after filtering; this is not a Git-tracked-files mode Pasting cloc output into a PR or issue Every report has a stable URL, a PNG card, and a copyable citation — the methodology page shows the citation format What cloc still does better: private repositories, offline environments, --diff between two local trees, and its language database. For other tool-to-tool trade-offs, see the dedicated tokei vs cloc vs scc comparison."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which one should I use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Scenario Recommended tool Quick public-repo size check in a browser OctoCounts README badge that updates from a live report OctoCounts Comparing two public repositories side by side OctoCounts /compare Private repository or sensitive code tokei, cloc, or scc locally CI pipeline with custom rules tokei, cloc, or scc Need complexity estimates or duplicate-file filtering scc Coverage for unusual languages cloc Local counting on large codebases tokei or scc Bottom line: OctoCounts is the right choice when you want a fast, shareable, no-install SLOC report for a public GitHub repository. For private code, offline environments, or highly customized analysis, run tokei, cloc, or scc locally."
+          }
         }
       ]
     }
