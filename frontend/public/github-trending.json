@@ -1,194 +1,211 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-16T06:36:29.469Z",
+  "generatedAt": "2026-12-16T13:26:25.209Z",
   "date": "2026-12-16",
   "repositories": [
     {
       "rank": 1,
-      "owner": "BitterSecurity",
-      "name": "Decepticon",
-      "fullName": "BitterSecurity/Decepticon",
-      "description": "Autonomous Hacking Agent for Red Team",
-      "language": "Python",
-      "starsToday": 1685,
-      "totalStars": 16651,
-      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
-      "publicPath": "/github/BitterSecurity/Decepticon",
-      "sloc": {
-        "code": 211187,
-        "generatedAt": "2026-12-16T06:36:32.418Z",
-        "reportId": "ee2afbfd351ceca5143cb338a1829bef5417686c32326b3f4d44c72da1e89ab7"
-      }
-    },
-    {
-      "rank": 2,
-      "owner": "heygen-com",
-      "name": "hyperframes",
-      "fullName": "heygen-com/hyperframes",
-      "description": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen.",
-      "language": "TypeScript",
-      "starsToday": 3193,
-      "totalStars": 107272,
-      "htmlUrl": "https://github.com/heygen-com/hyperframes",
-      "publicPath": "/github/heygen-com/hyperframes",
-      "sloc": {
-        "code": 1538535,
-        "generatedAt": "2026-12-16T06:36:48.462Z",
-        "reportId": "2f55a46f6ebcab4a9c1688d63be5a391dc7e6d7673e00453e079c738a0cb7d90"
-      }
-    },
-    {
-      "rank": 3,
-      "owner": "NousResearch",
-      "name": "hermes-agent",
-      "fullName": "NousResearch/hermes-agent",
-      "description": "The agent that grows with you",
-      "language": "Python",
-      "starsToday": 672,
-      "totalStars": 273186,
-      "htmlUrl": "https://github.com/NousResearch/hermes-agent",
-      "publicPath": "/github/NousResearch/hermes-agent",
-      "sloc": {
-        "code": 2768322,
-        "generatedAt": "2026-12-16T06:37:07.340Z",
-        "reportId": "f970d9cc62160ac1b848cd5574750f51e2d737895dc03e579720355b3279c2df"
-      }
-    },
-    {
-      "rank": 4,
-      "owner": "horizon-rust",
-      "name": "horizon",
-      "fullName": "horizon-rust/horizon",
-      "description": "Minecraft 26.3 rewritten in Rust.",
-      "language": "Rust",
-      "starsToday": 1216,
-      "totalStars": 14225,
-      "htmlUrl": "https://github.com/horizon-rust/horizon",
-      "publicPath": "/github/horizon-rust/horizon",
-      "sloc": {
-        "code": 3407140,
-        "generatedAt": "2026-12-16T06:37:20.182Z",
-        "reportId": "8494ec5e48072bb2d21e526c1038247856ce47378763ab0be59b273a45c9ef85"
-      }
-    },
-    {
-      "rank": 5,
-      "owner": "twobirdsfly",
-      "name": "Hentai-Park",
-      "fullName": "twobirdsfly/Hentai-Park",
-      "description": "跨平台成人内容聚合客户端：图集、视频、音声、小说与游戏资源，支持聚合搜索、排行榜、阅读播放、订阅追更、离线下载与隐私保护 | Cross-platform adult content client for images, videos, asmr, novels and game resources; unified search, rankings, reading, playback, subscriptions, offline downloads and privacy controls",
-      "language": "TypeScript",
-      "starsToday": 2654,
-      "totalStars": 17784,
-      "htmlUrl": "https://github.com/twobirdsfly/Hentai-Park",
-      "publicPath": "/github/twobirdsfly/Hentai-Park",
-      "sloc": {
-        "code": 339660,
-        "generatedAt": "2026-12-15T21:36:17.537Z",
-        "reportId": "05bf7422ae85f3518bf97ddef352e800461873289a9f450b7e5593b491ce7ee9"
-      }
-    },
-    {
-      "rank": 6,
-      "owner": "obra",
-      "name": "superpowers",
-      "fullName": "obra/superpowers",
-      "description": "An agentic skills framework & software development methodology that works.",
-      "language": "Shell",
-      "starsToday": 588,
-      "totalStars": 338725,
-      "htmlUrl": "https://github.com/obra/superpowers",
-      "publicPath": "/github/obra/superpowers",
-      "sloc": {
-        "code": 3052,
-        "generatedAt": "2026-12-15T21:36:17.963Z",
-        "reportId": "4633d5aa83baed5b10aaf0004f862b4ca12dff14ab9bf0b2226939c2983951ff"
-      }
-    },
-    {
-      "rank": 7,
-      "owner": "mksglu",
-      "name": "context-mode",
-      "fullName": "mksglu/context-mode",
-      "description": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry.",
-      "language": "JavaScript",
-      "starsToday": 968,
-      "totalStars": 41380,
-      "htmlUrl": "https://github.com/mksglu/context-mode",
-      "publicPath": "/github/mksglu/context-mode",
-      "sloc": {
-        "code": 297859,
-        "generatedAt": "2026-12-16T06:37:22.985Z",
-        "reportId": "170f945e6c25cdfa31d11697dd03bc206e3afa96965d4a3c3e8b2edec6e5b114"
-      }
-    },
-    {
-      "rank": 8,
-      "owner": "shiyu-coder",
-      "name": "Kronos",
-      "fullName": "shiyu-coder/Kronos",
-      "description": "Kronos: A Foundation Model for the Language of Financial Markets",
-      "language": "Python",
-      "starsToday": 76,
-      "totalStars": 49547,
-      "htmlUrl": "https://github.com/shiyu-coder/Kronos",
-      "publicPath": "/github/shiyu-coder/Kronos",
-      "sloc": {
-        "code": 73688,
-        "generatedAt": "2026-11-01T16:22:22.608Z",
-        "reportId": "69e606b1fc1f4bba4f3c188fef8791bc58527978edc1002424c5439c3dc78ae7"
-      }
-    },
-    {
-      "rank": 9,
-      "owner": "mattpocock",
-      "name": "skills",
-      "fullName": "mattpocock/skills",
-      "description": "Skills for Real Engineers. Straight from my .agents directory.",
-      "language": "Shell",
-      "starsToday": 953,
-      "totalStars": 348629,
-      "htmlUrl": "https://github.com/mattpocock/skills",
-      "publicPath": "/github/mattpocock/skills",
-      "sloc": {
-        "code": 1952,
-        "generatedAt": "2026-12-15T21:36:23.085Z",
-        "reportId": "87535dc84cb81f1d31ea984086a81fdf788e482ef2154b2dff767b186c9fa8db"
-      }
-    },
-    {
-      "rank": 10,
-      "owner": "danieldaeschle",
-      "name": "rusty-teams",
-      "fullName": "danieldaeschle/rusty-teams",
-      "description": "A fast, native Microsoft Teams chat client.",
-      "language": "Rust",
-      "starsToday": 621,
-      "totalStars": 2037,
-      "htmlUrl": "https://github.com/danieldaeschle/rusty-teams",
-      "publicPath": "/github/danieldaeschle/rusty-teams",
-      "sloc": {
-        "code": 362739,
-        "generatedAt": "2026-12-16T06:37:29.286Z",
-        "reportId": "b6b4b529c5db81e404f6f4a626f39a849660338454fe10e7a803d80aa8eddcfd"
-      }
-    },
-    {
-      "rank": 11,
       "owner": "openai",
       "name": "plugins",
       "fullName": "openai/plugins",
       "description": "OpenAI Plugins",
       "language": "JavaScript",
-      "starsToday": 106,
-      "totalStars": 9359,
+      "starsToday": 621,
+      "totalStars": 9563,
       "htmlUrl": "https://github.com/openai/plugins",
       "publicPath": "/github/openai/plugins",
       "sloc": {
         "code": 436563,
         "generatedAt": "2026-12-15T21:36:32.702Z",
         "reportId": "2811575c4d5de6a7e5c97d22375c1c4576c1999b517d816a10e89f4cfa54aa34"
+      }
+    },
+    {
+      "rank": 2,
+      "owner": "danieldaeschle",
+      "name": "rusty-teams",
+      "fullName": "danieldaeschle/rusty-teams",
+      "description": "A fast, native Microsoft Teams chat client.",
+      "language": "Rust",
+      "starsToday": 830,
+      "totalStars": 2288,
+      "htmlUrl": "https://github.com/danieldaeschle/rusty-teams",
+      "publicPath": "/github/danieldaeschle/rusty-teams",
+      "sloc": {
+        "code": 366220,
+        "generatedAt": "2026-12-16T13:25:56.269Z",
+        "reportId": "7967b5909cd605bc082dae921c6c6c3041c57b068baa40102a7c1ffe0ceb7dc9"
+      }
+    },
+    {
+      "rank": 3,
+      "owner": "heygen-com",
+      "name": "hyperframes",
+      "fullName": "heygen-com/hyperframes",
+      "description": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen.",
+      "language": "TypeScript",
+      "starsToday": 2126,
+      "totalStars": 107888,
+      "htmlUrl": "https://github.com/heygen-com/hyperframes",
+      "publicPath": "/github/heygen-com/hyperframes",
+      "sloc": {
+        "code": 1540229,
+        "generatedAt": "2026-12-16T13:26:16.496Z",
+        "reportId": "7cd2c65a23656cdac708606cac7f3fdf630aca72082ad3ef3d131857472ee7f9"
+      }
+    },
+    {
+      "rank": 4,
+      "owner": "shanraisshan",
+      "name": "claude-code-best-practice",
+      "fullName": "shanraisshan/claude-code-best-practice",
+      "description": "from vibe coding to agentic engineering - practice makes claude perfect",
+      "language": "HTML",
+      "starsToday": 160,
+      "totalStars": 70763,
+      "htmlUrl": "https://github.com/shanraisshan/claude-code-best-practice",
+      "publicPath": "/github/shanraisshan/claude-code-best-practice",
+      "sloc": {
+        "code": 10789,
+        "generatedAt": "2026-12-16T13:26:21.643Z",
+        "reportId": "a5984279f3798e2db34f33812862b010064583dd361ef0af167014ece53b0e4e"
+      }
+    },
+    {
+      "rank": 5,
+      "owner": "mattpocock",
+      "name": "skills",
+      "fullName": "mattpocock/skills",
+      "description": "Skills for Real Engineers. Straight from my .agents directory.",
+      "language": "Shell",
+      "starsToday": 1313,
+      "totalStars": 349074,
+      "htmlUrl": "https://github.com/mattpocock/skills",
+      "publicPath": "/github/mattpocock/skills",
+      "sloc": {
+        "code": 1952,
+        "generatedAt": "2026-12-16T13:26:21.928Z",
+        "reportId": "2d79c00132d324fe748a87222e1bd3dd2e4ddfd640424b6183503d45f50d54bb"
+      }
+    },
+    {
+      "rank": 6,
+      "owner": "BitterSecurity",
+      "name": "Decepticon",
+      "fullName": "BitterSecurity/Decepticon",
+      "description": "Autonomous Hacking Agent for Red Team",
+      "language": "Python",
+      "starsToday": 2615,
+      "totalStars": 17268,
+      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
+      "publicPath": "/github/BitterSecurity/Decepticon",
+      "sloc": {
+        "code": 211968,
+        "generatedAt": "2026-12-16T13:26:26.292Z",
+        "reportId": "454dd5bbec24287055cffa561948c2569653d102cf65fdc9d153dbb3d72ae8ef"
+      }
+    },
+    {
+      "rank": 7,
+      "owner": "Zaneris",
+      "name": "passenger",
+      "fullName": "Zaneris/passenger",
+      "description": "An open-source IDE for C# and .NET, built with Avalonia, for Windows, macOS and Linux: a Roslyn-powered editor, its own debugger with Hot Reload, a CPU and memory profiler, XAML tooling for Avalonia and WPF, and an MCP server for coding agents.",
+      "language": "C#",
+      "starsToday": 521,
+      "totalStars": 1700,
+      "htmlUrl": "https://github.com/Zaneris/passenger",
+      "publicPath": "/github/Zaneris/passenger",
+      "sloc": {
+        "code": 804169,
+        "generatedAt": "2026-12-16T13:26:33.050Z",
+        "reportId": "d620ee717b59427509ec206d514f523cf9f43178bc22774023588394f4c30ac0"
+      }
+    },
+    {
+      "rank": 8,
+      "owner": "horizon-rust",
+      "name": "horizon",
+      "fullName": "horizon-rust/horizon",
+      "description": "Minecraft 26.3 rewritten in Rust.",
+      "language": "Rust",
+      "starsToday": 1040,
+      "totalStars": 14527,
+      "htmlUrl": "https://github.com/horizon-rust/horizon",
+      "publicPath": "/github/horizon-rust/horizon",
+      "sloc": {
+        "code": 3420710,
+        "generatedAt": "2026-12-16T13:26:45.504Z",
+        "reportId": "a5368abbd1932932168b391db08c3b836e351cc2c16fdd3e0c41c0c85c1c27fe"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "jamwithai",
+      "name": "production-agentic-rag-course",
+      "fullName": "jamwithai/production-agentic-rag-course",
+      "description": "",
+      "language": "Python",
+      "starsToday": 170,
+      "totalStars": 10715,
+      "htmlUrl": "https://github.com/jamwithai/production-agentic-rag-course",
+      "publicPath": "/github/jamwithai/production-agentic-rag-course",
+      "sloc": {
+        "code": 9976,
+        "generatedAt": "2026-11-03T10:33:57.128Z",
+        "reportId": "ab451e77c58c027d8e76b5ed9a80592b94b84de5b14bb3b3a9c76f26a976c57d"
+      }
+    },
+    {
+      "rank": 10,
+      "owner": "vllm-project",
+      "name": "vllm-ascend",
+      "fullName": "vllm-project/vllm-ascend",
+      "description": "Community maintained hardware plugin for vLLM on Huawei Ascend",
+      "language": "Python",
+      "starsToday": 6,
+      "totalStars": 3305,
+      "htmlUrl": "https://github.com/vllm-project/vllm-ascend",
+      "publicPath": "/github/vllm-project/vllm-ascend",
+      "sloc": {
+        "code": 644030,
+        "generatedAt": "2026-12-16T13:26:49.964Z",
+        "reportId": "a0f907a95584f01ed07dfa10390aada8e0d581a78fdef7ebb5504a353cee09f1"
+      }
+    },
+    {
+      "rank": 11,
+      "owner": "aquasecurity",
+      "name": "trivy",
+      "fullName": "aquasecurity/trivy",
+      "description": "Find vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more",
+      "language": "Go",
+      "starsToday": 48,
+      "totalStars": 40323,
+      "htmlUrl": "https://github.com/aquasecurity/trivy",
+      "publicPath": "/github/aquasecurity/trivy",
+      "sloc": {
+        "code": 448006,
+        "generatedAt": "2026-12-16T13:26:55.757Z",
+        "reportId": "baf6d89a57d3fe848245165d88df79ff7aec49d09f481af0ac9e9d42be9daad1"
+      }
+    },
+    {
+      "rank": 12,
+      "owner": "gofiber",
+      "name": "fiber",
+      "fullName": "gofiber/fiber",
+      "description": "⚡️ Express inspired web framework written in Go",
+      "language": "Go",
+      "starsToday": 27,
+      "totalStars": 40504,
+      "htmlUrl": "https://github.com/gofiber/fiber",
+      "publicPath": "/github/gofiber/fiber",
+      "sloc": {
+        "code": 195126,
+        "generatedAt": "2026-12-16T13:26:56.909Z",
+        "reportId": "67a73633c3a3d112fbda21bb16534179c6c666d6e2aedb67c54c605d3033f106"
       }
     }
   ]

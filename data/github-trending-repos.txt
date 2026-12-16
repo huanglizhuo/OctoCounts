@@ -1,12 +1,13 @@
-# GitHub Trending daily snapshot generated 2026-12-16T06:36:29.469Z
-BitterSecurity/Decepticon
-heygen-com/hyperframes
-NousResearch/hermes-agent
-horizon-rust/horizon
-twobirdsfly/Hentai-Park
-obra/superpowers
-mksglu/context-mode
-shiyu-coder/Kronos
-mattpocock/skills
-danieldaeschle/rusty-teams
+# GitHub Trending daily snapshot generated 2026-12-16T13:26:25.209Z
 openai/plugins
+danieldaeschle/rusty-teams
+heygen-com/hyperframes
+shanraisshan/claude-code-best-practice
+mattpocock/skills
+BitterSecurity/Decepticon
+Zaneris/passenger
+horizon-rust/horizon
+jamwithai/production-agentic-rag-course
+vllm-project/vllm-ascend
+aquasecurity/trivy
+gofiber/fiber
