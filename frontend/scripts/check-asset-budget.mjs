@@ -36,11 +36,13 @@ assert.deepEqual([...assetsFor(["entry"], {
 
 // October 2026 build baseline: EN home ~142 KiB JS / 15 KiB CSS gzip.
 // These transfer budgets catch regressions; they do not measure real-user CWV.
+// i18next 27 and react-i18next 18 add about 2.5 KiB to the shared chunk on
+// every page, so the home, home zh and tools budgets moved up with them.
 const pages = [
-  ["home", ["index.html", "src/BrowserExtensionSection.tsx"], 165],
-  ["home zh", ["index.html", "src/BrowserExtensionSection.tsx", "src/locales/zh.json"], 180],
+  ["home", ["index.html", "src/BrowserExtensionSection.tsx"], 169],
+  ["home zh", ["index.html", "src/BrowserExtensionSection.tsx", "src/locales/zh.json"], 182],
   ["report", ["index.html", "src/report/Share.tsx", "src/report/Insights.tsx", "src/report/SimilarRepos.tsx", "src/report/GrowthSection.tsx"], 200],
-  ["tools", ["index.html", "src/pages/marketing.tsx"], 175],
+  ["tools", ["index.html", "src/pages/marketing.tsx"], 177],
 ];
 for (const [name, entries, jsKiB] of pages) {
   let js = 0, css = 0;
