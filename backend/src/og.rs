@@ -489,12 +489,31 @@ fn png_response(png: Bytes) -> Response {
 }
 
 fn render_png(svg: &str) -> anyhow::Result<Vec<u8>> {
-    let mut options = resvg::usvg::Options {
+    rasterize(svg, &embedded_fonts())?
+        .encode_png()
+        .map_err(|error| anyhow::anyhow!("failed to encode png: {error}"))
+}
+
+/// usvg 0.51 resolves fonts through `Resolvers`, and its default carries none:
+/// text is dropped without an error, so every parse must pass the embedded faces.
+fn embedded_fonts() -> resvg::usvg::FontdbResolver {
+    let fontdb = fontdb();
+    resvg::usvg::FontdbResolver::new(move || fontdb)
+}
+
+fn rasterize(
+    svg: &str,
+    font: &dyn resvg::usvg::FontResolver,
+) -> anyhow::Result<resvg::tiny_skia::Pixmap> {
+    let options = resvg::usvg::Options {
         font_family: OG_FONT_FAMILY.to_string(),
         ..Default::default()
     };
-    options.fontdb = fontdb();
-    let tree = resvg::usvg::Tree::from_str(svg, &options)?;
+    let resolvers = resvg::usvg::Resolvers {
+        font,
+        ..Default::default()
+    };
+    let tree = resvg::usvg::Tree::from_str(svg, &options, &resolvers)?;
     let mut pixmap = resvg::tiny_skia::Pixmap::new(1200, 630)
         .ok_or_else(|| anyhow::anyhow!("failed to allocate pixmap"))?;
     resvg::render(
@@ -502,9 +521,7 @@ fn render_png(svg: &str) -> anyhow::Result<Vec<u8>> {
         resvg::tiny_skia::Transform::identity(),
         &mut pixmap.as_mut(),
     );
-    pixmap
-        .encode_png()
-        .map_err(|error| anyhow::anyhow!("failed to encode png: {error}"))
+    Ok(pixmap)
 }
 
 fn render_svg(report: Option<&OgReportSummary>) -> String {
@@ -1040,5 +1057,28 @@ mod tests {
         assert!(db
             .faces()
             .all(|face| face.families.iter().any(|(name, _)| name == OG_FONT_FAMILY)));
+    }
+
+    /// usvg drops text without an error when a resolver has no fonts, so a
+    /// resolver wiring mistake would ship silent cards. The embedded fonts
+    /// must add ink to the default card.
+    #[test]
+    fn embedded_fonts_render_text() {
+        let svg = render_svg(None);
+        let with_fonts = rasterize(&svg, &embedded_fonts()).expect("card renders");
+        let without_fonts = rasterize(&svg, &resvg::usvg::FontdbResolver::default())
+            .expect("card renders without fonts");
+        let text_pixels = with_fonts
+            .data()
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(without_fonts.data().as_chunks::<4>().0)
+            .filter(|&(a, b)| a != b)
+            .count();
+        assert!(
+            text_pixels > 10_000,
+            "expected text in the card, found {text_pixels} differing pixels"
+        );
     }
 }
