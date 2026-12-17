@@ -1,8 +1,8 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-16T13:26:25.209Z",
-  "date": "2026-12-16",
+  "generatedAt": "2026-12-17T08:22:56.197Z",
+  "date": "2026-12-17",
   "repositories": [
     {
       "rank": 1,
@@ -11,8 +11,8 @@
       "fullName": "openai/plugins",
       "description": "OpenAI Plugins",
       "language": "JavaScript",
-      "starsToday": 621,
-      "totalStars": 9563,
+      "starsToday": 620,
+      "totalStars": 10524,
       "htmlUrl": "https://github.com/openai/plugins",
       "publicPath": "/github/openai/plugins",
       "sloc": {
@@ -28,14 +28,14 @@
       "fullName": "danieldaeschle/rusty-teams",
       "description": "A fast, native Microsoft Teams chat client.",
       "language": "Rust",
-      "starsToday": 830,
-      "totalStars": 2288,
+      "starsToday": 825,
+      "totalStars": 2791,
       "htmlUrl": "https://github.com/danieldaeschle/rusty-teams",
       "publicPath": "/github/danieldaeschle/rusty-teams",
       "sloc": {
-        "code": 366220,
-        "generatedAt": "2026-12-16T13:25:56.269Z",
-        "reportId": "7967b5909cd605bc082dae921c6c6c3041c57b068baa40102a7c1ffe0ceb7dc9"
+        "code": 384279,
+        "generatedAt": "2026-12-17T08:22:12.054Z",
+        "reportId": "211ffe3d79f3c52bf98154074a206683c3bccc879a884aaf87122d3a79a11e01"
       }
     },
     {
@@ -45,14 +45,14 @@
       "fullName": "heygen-com/hyperframes",
       "description": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen.",
       "language": "TypeScript",
-      "starsToday": 2126,
-      "totalStars": 107888,
+      "starsToday": 2118,
+      "totalStars": 109169,
       "htmlUrl": "https://github.com/heygen-com/hyperframes",
       "publicPath": "/github/heygen-com/hyperframes",
       "sloc": {
-        "code": 1540229,
-        "generatedAt": "2026-12-16T13:26:16.496Z",
-        "reportId": "7cd2c65a23656cdac708606cac7f3fdf630aca72082ad3ef3d131857472ee7f9"
+        "code": 1544994,
+        "generatedAt": "2026-12-17T08:22:34.408Z",
+        "reportId": "0d309ce2f46e85dbf778c098f64b062362a6610e19048b2d213ca5a4a327ce99"
       }
     },
     {
@@ -62,8 +62,8 @@
       "fullName": "shanraisshan/claude-code-best-practice",
       "description": "from vibe coding to agentic engineering - practice makes claude perfect",
       "language": "HTML",
-      "starsToday": 160,
-      "totalStars": 70763,
+      "starsToday": 753,
+      "totalStars": 71726,
       "htmlUrl": "https://github.com/shanraisshan/claude-code-best-practice",
       "publicPath": "/github/shanraisshan/claude-code-best-practice",
       "sloc": {
@@ -80,7 +80,7 @@
       "description": "Skills for Real Engineers. Straight from my .agents directory.",
       "language": "Shell",
       "starsToday": 1313,
-      "totalStars": 349074,
+      "totalStars": 350065,
       "htmlUrl": "https://github.com/mattpocock/skills",
       "publicPath": "/github/mattpocock/skills",
       "sloc": {
@@ -96,14 +96,14 @@
       "fullName": "BitterSecurity/Decepticon",
       "description": "Autonomous Hacking Agent for Red Team",
       "language": "Python",
-      "starsToday": 2615,
-      "totalStars": 17268,
+      "starsToday": 2614,
+      "totalStars": 18384,
       "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
       "publicPath": "/github/BitterSecurity/Decepticon",
       "sloc": {
-        "code": 211968,
-        "generatedAt": "2026-12-16T13:26:26.292Z",
-        "reportId": "454dd5bbec24287055cffa561948c2569653d102cf65fdc9d153dbb3d72ae8ef"
+        "code": 216700,
+        "generatedAt": "2026-12-17T08:22:37.905Z",
+        "reportId": "aa265a038b102ad69d1916a07a7769f5bf39e0010e19fe4596b0648837e435cf"
       }
     },
     {
@@ -113,14 +113,14 @@
       "fullName": "Zaneris/passenger",
       "description": "An open-source IDE for C# and .NET, built with Avalonia, for Windows, macOS and Linux: a Roslyn-powered editor, its own debugger with Hot Reload, a CPU and memory profiler, XAML tooling for Avalonia and WPF, and an MCP server for coding agents.",
       "language": "C#",
-      "starsToday": 521,
-      "totalStars": 1700,
+      "starsToday": 523,
+      "totalStars": 2000,
       "htmlUrl": "https://github.com/Zaneris/passenger",
       "publicPath": "/github/Zaneris/passenger",
       "sloc": {
-        "code": 804169,
-        "generatedAt": "2026-12-16T13:26:33.050Z",
-        "reportId": "d620ee717b59427509ec206d514f523cf9f43178bc22774023588394f4c30ac0"
+        "code": 804700,
+        "generatedAt": "2026-12-17T08:22:46.110Z",
+        "reportId": "0f548c2019402f9d970ce5d795b2c950f1ca6d6ca4b29e23cb058f20a65ad838"
       }
     },
     {
@@ -131,13 +131,13 @@
       "description": "Minecraft 26.3 rewritten in Rust.",
       "language": "Rust",
       "starsToday": 1040,
-      "totalStars": 14527,
+      "totalStars": 14999,
       "htmlUrl": "https://github.com/horizon-rust/horizon",
       "publicPath": "/github/horizon-rust/horizon",
       "sloc": {
-        "code": 3420710,
-        "generatedAt": "2026-12-16T13:26:45.504Z",
-        "reportId": "a5368abbd1932932168b391db08c3b836e351cc2c16fdd3e0c41c0c85c1c27fe"
+        "code": 3470862,
+        "generatedAt": "2026-12-17T08:23:00.992Z",
+        "reportId": "f579f9136a24a233dd5547a043b7dda1de5b2c7ffa80c48481355b6ffdd1152d"
       }
     },
     {
@@ -147,8 +147,8 @@
       "fullName": "jamwithai/production-agentic-rag-course",
       "description": "",
       "language": "Python",
-      "starsToday": 170,
-      "totalStars": 10715,
+      "starsToday": 173,
+      "totalStars": 11064,
       "htmlUrl": "https://github.com/jamwithai/production-agentic-rag-course",
       "publicPath": "/github/jamwithai/production-agentic-rag-course",
       "sloc": {
@@ -165,13 +165,13 @@
       "description": "Community maintained hardware plugin for vLLM on Huawei Ascend",
       "language": "Python",
       "starsToday": 6,
-      "totalStars": 3305,
+      "totalStars": 3423,
       "htmlUrl": "https://github.com/vllm-project/vllm-ascend",
       "publicPath": "/github/vllm-project/vllm-ascend",
       "sloc": {
-        "code": 644030,
-        "generatedAt": "2026-12-16T13:26:49.964Z",
-        "reportId": "a0f907a95584f01ed07dfa10390aada8e0d581a78fdef7ebb5504a353cee09f1"
+        "code": 648845,
+        "generatedAt": "2026-12-17T08:23:07.319Z",
+        "reportId": "62e9c821e26cf7874174417cec0b2a2f04a47b5ad71181668a7f105e595a070d"
       }
     },
     {
@@ -182,7 +182,7 @@
       "description": "Find vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more",
       "language": "Go",
       "starsToday": 48,
-      "totalStars": 40323,
+      "totalStars": 40616,
       "htmlUrl": "https://github.com/aquasecurity/trivy",
       "publicPath": "/github/aquasecurity/trivy",
       "sloc": {
@@ -198,14 +198,14 @@
       "fullName": "gofiber/fiber",
       "description": "⚡️ Express inspired web framework written in Go",
       "language": "Go",
-      "starsToday": 27,
-      "totalStars": 40504,
+      "starsToday": 33,
+      "totalStars": 40795,
       "htmlUrl": "https://github.com/gofiber/fiber",
       "publicPath": "/github/gofiber/fiber",
       "sloc": {
-        "code": 195126,
-        "generatedAt": "2026-12-16T13:26:56.909Z",
-        "reportId": "67a73633c3a3d112fbda21bb16534179c6c666d6e2aedb67c54c605d3033f106"
+        "code": 195016,
+        "generatedAt": "2026-12-17T08:23:08.469Z",
+        "reportId": "62ce313432e1d7916dc2a839417a416e894c5d53d35b67ffa93bccc3028a3f45"
       }
     }
   ]
