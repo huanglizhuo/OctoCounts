@@ -14,6 +14,23 @@
     "comments": "comments",
     "moreLanguages": "+ {{count}} more →",
     "openPanel": "Open detailed report",
+    "profilesAria": "Analysis profile",
+    "profiles": {
+      "standard": {
+        "label": "Standard",
+        "title": "Default scope: excludes docs, tests, and generated directories"
+      },
+      "full-repo": {
+        "label": "Full",
+        "title": "Full repository including docs, tests, and generated code"
+      },
+      "production": {
+        "label": "Prod",
+        "title": "Production code only: excludes docs, tests, generated, and data/doc formats"
+      }
+    },
+    "topDirs": "Top directories",
+    "openTreemap": "Treemap ↗",
     "error": {
       "title": "Analysis failed",
       "timedOut": "Analysis timed out",
@@ -26,6 +43,7 @@
     "title": "OctoCounts",
     "starHistory": "Star History",
     "open": "↗ open",
+    "treemap": "⊞ treemap",
     "compare": "⇄ compare",
     "closeTitle": "Close panel",
     "txt": "Copy as text",
@@ -79,6 +97,7 @@
     "forkSkipped": "This is a forked repository, so no card is shown while “Skip forked repositories” is on.",
     "forkSkippedEnable": "Count this fork",
     "treeViewHidden": "Subfolder pages don't show the OctoCounts card — GitHub has no sidebar here.",
+    "treeViewFolderStats": "{{path}}: {{code}} code lines ({{pct}} of repo). GitHub hides the sidebar on subfolder pages.",
     "treeViewOpenRoot": "Open repository root",
     "hintReplaceGhLanguages": "Hide GitHub's language percentage bar",
     "cacheTtl": "Cache TTL",

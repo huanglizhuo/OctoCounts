@@ -150,7 +150,9 @@
     "comments": "注释",
     "blanks": "空行",
     "scopeCanonical": "默认口径：文档、测试与生成文件目录不计入代码行",
+    "scopeProduction": "纯生产代码口径：排除文档、测试、生成代码、.gitattributes 声明项及 Markdown/JSON/YAML 等非代码格式",
     "scopeSourceOnly": "source-only 口径：仅统计源代码目录",
+    "vsStandard": "较标准口径 {{delta}}",
     "scopeCustom": "自定义口径：{{includes}} 已计入（默认口径不计入）",
     "scopeIncludes": {
       "docs": "文档",
@@ -181,9 +183,28 @@
     "summary": "高级分析选项",
     "summaryModified_other": "高级分析选项 · 已修改 {{count}} 项",
     "reset": "恢复默认",
-    "profile": "配置",
+    "profile": "配置预设",
+    "presetsAria": "分析口径预设",
     "defaultProfile": "默认",
     "sourceOnlyProfile": "仅源码",
+    "productionProfile": "生产代码",
+    "presets": {
+      "standard": {
+        "label": "标准 (默认)",
+        "desc": "公开默认口径：排除 docs、tests 与 generated 目录"
+      },
+      "full-repo": {
+        "label": "全仓统计",
+        "desc": "计入仓库全部文件，包含文档、测试与生成代码"
+      },
+      "production": {
+        "label": "纯生产代码",
+        "desc": "仅统计生产源码：排除文档/测试/生成目录、应用 .gitattributes，并排除 Markdown/JSON/YAML 等非代码格式"
+      },
+      "custom": {
+        "label": "自定义"
+      }
+    },
     "ignoredDirs": "忽略目录",
     "ignoredLanguages": "忽略语言",
     "includeDocs": "包含文档",
@@ -191,7 +212,8 @@
     "includeGenerated": "包含生成代码",
     "profiles": {
       "default": "默认",
-      "source-only": "仅源码"
+      "source-only": "仅源码",
+      "production": "生产代码"
     },
     "respectGitattributes": "使用仓库声明过滤（.gitattributes）",
     "attributesHelp": "应用 linguist-generated 和 linguist-vendored。开启时会关闭“包含生成代码”，你仍可重新开启。"
@@ -205,6 +227,25 @@
     "totalCodeTooltip": "共 {{count}} 行代码",
     "topOf": "前 {{shown}} / 共 {{total}} 种语言",
     "otherRow": "其他（另 {{count}} 种）"
+  },
+  "structure": {
+    "title": "仓库目录结构",
+    "subtitle": "共 {{dirs}} 个目录节点 · 最多展开 {{depth}} 层",
+    "truncated": "按代码量保留主要目录",
+    "breadcrumbs": "目录路径",
+    "treemapAria": "按目录分布的仓库代码 Treemap",
+    "directory": "目录",
+    "share": "占比",
+    "ofRepo": "占全仓",
+    "openOnGithub": "在 GitHub 打开",
+    "openDirOnGithub": "在 GitHub 打开 {{path}}",
+    "unavailable": "该缓存报告尚未生成目录结构数据。",
+    "reanalyze": "重新分析以生成",
+    "loading": "正在加载目录结构…",
+    "loadError": "目录结构加载失败。",
+    "metricAria": "Treemap 面积指标",
+    "up": "返回上级",
+    "upOneLevel": "返回上一级目录"
   },
   "table": {
     "caption": "{{repo}} 的分语言代码行数统计",
@@ -748,6 +789,8 @@
   "stickyBar": {
     "ariaLabel": "报告摘要",
     "code": "{{code}} 行代码",
+    "languages": "语言",
+    "structure": "目录",
     "top": "顶部",
     "share": "分享"
   },

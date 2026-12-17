@@ -12,6 +12,7 @@ import { MIN_INDEXABLE_REPORT_FILES } from "../../functions/report-copy.js";
 import { trendingSloc, trendingReportPath, trendingSavedReportPath, trendingIsStale, validateTrendingSnapshot } from "../../functions/trending-sloc.js";
 import type { TrendingRepository } from "../../functions/trending-sloc.js";
 import type { GrowthStats } from "../types";
+import "../styles/explore.css";
 
 function RepositoryList({ reports, kind, start = 1, compact = false }: { reports: ExploreRepository[]; kind: CollectionKind; start?: number; compact?: boolean }) {
   const { t, i18n } = useTranslation();

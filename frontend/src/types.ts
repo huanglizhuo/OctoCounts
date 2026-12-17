@@ -4,7 +4,7 @@ export type Scheme = "matrix" | "paper";
 export type SortKey = "name" | keyof Stats;
 export type PieItem = { label: string; value: number; color: string };
 export type TickerRow = { label: string; value: number; color: string; percent: number };
-export type AnalysisProfile = "default" | "source-only";
+export type AnalysisProfile = "default" | "source-only" | "production";
 
 export type AnalysisOptions = {
   ignoredDirs: string[];
@@ -43,6 +43,32 @@ export type LanguageReport = {
   name: string;
   stats: Stats;
   children: LanguageReport[];
+};
+
+export type DirectoryLanguageStat = {
+  name: string;
+  code: number;
+  lines: number;
+  files: number;
+};
+
+export type DirectoryNode = {
+  path: string;
+  name: string;
+  stats: Stats;
+  primaryLanguage?: string | null;
+  languages?: DirectoryLanguageStat[];
+  isOther?: boolean;
+  children?: DirectoryNode[];
+};
+
+export type DirectoryTree = {
+  reportId: string;
+  maxDepth: number;
+  maxChildrenPerDir: number;
+  totalDirs: number;
+  truncated: boolean;
+  root: DirectoryNode;
 };
 
 export type RepositoryProvider = "github" | "gitHub";

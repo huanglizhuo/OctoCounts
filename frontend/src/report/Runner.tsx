@@ -9,10 +9,10 @@ import { useTranslation } from "react-i18next";
 import i18n from "../i18n";
 import { fetchJson } from "../api";
 import { AnalyticsEvents, trackEvent } from "../analytics";
-import { downloadDataUrl, formatNumber, formatRelativeTime, logLines, normalizedProvider, progressValue } from "../reportUtils";
+import { downloadDataUrl, formatNumber, formatRelativeTime, isCanonicalAnalysisOptions, logLines, normalizedProvider, progressValue } from "../reportUtils";
 import { isHostDegraded, useGithubStatus } from "../githubStatus";
 import { usePrerenderedHome } from "../prerenderContext";
-import type { AppStatus, Report } from "../types";
+import type { AnalysisOptions, AppStatus, Report } from "../types";
 import { Charts } from "./Charts";
 import { ReportActions } from "./ReportActions";
 import { StarBadge } from "./shared";
@@ -50,6 +50,7 @@ const ShareTickerCard = React.lazy(() => import("./Share").then((m) => ({ defaul
 const SimilarRepos = React.lazy(() => import("./SimilarRepos").then((m) => ({ default: m.SimilarRepos })));
 const ReportAbout = React.lazy(() => import("./ReportAbout").then((m) => ({ default: m.ReportAbout })));
 const Insights = React.lazy(() => import("./Insights").then((m) => ({ default: m.Insights })));
+const DirectoryStructure = React.lazy(() => import("./DirectoryStructure").then((m) => ({ default: m.DirectoryStructure })));
 
 function DeferredGrowth({ report, canonicalReport }: { report: Report; canonicalReport?: Report }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -91,7 +92,7 @@ function waitForMountedCard(ref: React.RefObject<HTMLDivElement | null>, budgetM
   });
 }
 
-export function Runner({ command, status, report, error, errorCode, waitingMessage, onReset, onRerun, onEditOptions, canonicalReport, variant = "full" }: { command: string; status: AppStatus; report: Report | null; error: string | null; errorCode?: string; waitingMessage?: string | null; onReset: () => void; onRerun: () => void; onEditOptions?: () => void; canonicalReport?: Report; variant?: "demo" | "full" }) {
+export function Runner({ command, status, report, error, errorCode, waitingMessage, onReset, onRerun, onEditOptions, onSelectProfile, canonicalReport, variant = "full" }: { command: string; status: AppStatus; report: Report | null; error: string | null; errorCode?: string; waitingMessage?: string | null; onReset: () => void; onRerun: () => void; onEditOptions?: () => void; onSelectProfile?: (options: AnalysisOptions) => void; canonicalReport?: Report; variant?: "demo" | "full" }) {
   const { t, i18n } = useTranslation();
   // Offscreen-but-laid-out mount of the share card, created only while a PNG
   // export is in flight. html-to-image needs a real layout; the visible
@@ -116,6 +117,22 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
   const isDemo = variant === "demo" && !demoDismissed;
 
   const isWorking = status === "queued" || status === "running";
+  // Remember the Standard (canonical) code total for the current repository so
+  // switching to Full Repo or Production can display an exact delta vs Standard.
+  const [standardBaseline, setStandardBaseline] = useState<{ repo: string; code: number } | null>(null);
+  useEffect(() => {
+    if (!report) return;
+    const repoKey = `${report.repository.owner}/${report.repository.name}`.toLowerCase();
+    if (isCanonicalAnalysisOptions(report.analysisOptions)) {
+      setStandardBaseline({ repo: repoKey, code: report.total.code });
+    } else if (standardBaseline && standardBaseline.repo !== repoKey) {
+      setStandardBaseline(null);
+    }
+  }, [report, standardBaseline]);
+  const repoKey = report ? `${report.repository.owner}/${report.repository.name}`.toLowerCase() : "";
+  const baselineCode =
+    canonicalReport?.total.code ??
+    (standardBaseline?.repo === repoKey ? standardBaseline.code : null);
   // The report body carries the star snapshot from analysis time; a cached
   // report can be months old, so the share card refreshes through the server
   // (which holds the GitHub token and a short cache) before rendering. On any
@@ -238,6 +255,20 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
                 compact form keeps the fixed strip slim (core actions only). */}
             <ReportActions compact report={report} onRerun={onRerun} onReset={onReset} onExportPng={() => void exportPng()} isExporting={isExporting} exportError={exportError} placement="sticky" />
             <button
+              type="button"
+              className="copybtn sticky-jump-btn"
+              onClick={() => document.getElementById("language-breakdown")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
+            >
+              {t("stickyBar.languages")}
+            </button>
+            <button
+              type="button"
+              className="copybtn sticky-jump-btn"
+              onClick={() => document.getElementById("directory-structure")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
+            >
+              {t("stickyBar.structure")}
+            </button>
+            <button
               className="copybtn share-cta"
               onClick={() => {
                 trackEvent(AnalyticsEvents.shareClicked, { share_type: "sticky_jump", placement: "sticky" });
@@ -295,7 +326,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
           </>
         ) : (
           <>
-            <Summary stats={report.total} report={report} />
+            <Summary stats={report.total} report={report} baselineCode={baselineCode} />
             <ReportActions
               report={report}
               onRerun={onRerun}
@@ -305,8 +336,13 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
               exportError={exportError}
               placement="report_actions"
             />
-            <CountingPolicyCard report={report} onEditOptions={onEditOptions} />
-            <Charts report={report} variant="full" />
+            <CountingPolicyCard report={report} onEditOptions={onEditOptions} onSelectProfile={onSelectProfile} disabled={isWorking} />
+            <div id="language-breakdown" className="report-anchor">
+              <Charts report={report} variant="full" />
+            </div>
+            <Suspense fallback={null}>
+              <DirectoryStructure report={report} onRerun={onRerun} />
+            </Suspense>
             <Suspense fallback={null}>
               <ShareSection key={report.id} report={report} />
             </Suspense>

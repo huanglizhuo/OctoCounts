@@ -611,7 +611,7 @@ impl AnalysisCoordinator {
             }) as Box<dyn std::io::Read + Send>,
             None => archive,
         };
-        match analyzer::analyze(AnalysisInput {
+        match analyzer::analyze_with_tree(AnalysisInput {
             repo_ref,
             archive,
             options,
@@ -619,8 +619,9 @@ impl AnalysisCoordinator {
         })
         .await
         {
-            Ok(report) => {
-                complete_job(self, job_id, report, source, observed).await;
+            Ok(output) => {
+                complete_job(self, job_id, output.report, Some(output.tree), source, observed)
+                    .await;
             }
             Err(_) if denied.load(std::sync::atomic::Ordering::Relaxed) => {
                 self.set_job_failed(
@@ -672,6 +673,7 @@ async fn complete_job(
     coordinator: &AnalysisCoordinator,
     job_id: Uuid,
     report: crate::models::Report,
+    tree: Option<crate::models::DirectoryTree>,
     source: AnalysisSource,
     observed: bool,
 ) {
@@ -682,6 +684,11 @@ async fn complete_job(
             .set_job_failed(job_id, "internal", "failed to save report")
             .await;
         return;
+    }
+    if let Some(tree) = tree {
+        if let Err(error) = coordinator.store.save_report_tree(&tree).await {
+            tracing::warn!(%error, %report_id, "failed to save report directory tree");
+        }
     }
     if observed {
         coordinator

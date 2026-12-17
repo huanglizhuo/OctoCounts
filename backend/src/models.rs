@@ -232,6 +232,21 @@ pub enum AnalysisProfile {
     #[default]
     Default,
     SourceOnly,
+    Production,
+}
+
+impl AnalysisProfile {
+    /// Profiles that always exclude docs, tests and generated directories
+    /// regardless of the individual `include_*` toggles.
+    pub fn excludes_non_source_dirs(&self) -> bool {
+        matches!(self, Self::SourceOnly | Self::Production)
+    }
+
+    /// Profiles that also exclude non-code documentation and data formats
+    /// (Markdown, JSON, YAML, TOML, etc.) to isolate production source code.
+    pub fn excludes_non_code_languages(&self) -> bool {
+        matches!(self, Self::Production)
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -242,7 +257,7 @@ pub struct LanguageReport {
     pub children: Vec<LanguageReport>,
 }
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LanguageStats {
     pub files: usize,
@@ -250,6 +265,42 @@ pub struct LanguageStats {
     pub code: usize,
     pub comments: usize,
     pub blanks: usize,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DirectoryTree {
+    pub report_id: String,
+    pub max_depth: usize,
+    pub max_children_per_dir: usize,
+    pub total_dirs: usize,
+    pub truncated: bool,
+    pub root: DirectoryNode,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DirectoryNode {
+    pub path: String,
+    pub name: String,
+    pub stats: LanguageStats,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub primary_language: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub languages: Vec<DirectoryLanguageStat>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub is_other: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<DirectoryNode>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct DirectoryLanguageStat {
+    pub name: String,
+    pub code: usize,
+    pub lines: usize,
+    pub files: usize,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]

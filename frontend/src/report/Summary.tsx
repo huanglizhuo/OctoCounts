@@ -1,14 +1,23 @@
 // Pure move from main.tsx — behavior unchanged.
 import { useTranslation } from "react-i18next";
-import { formatCompactNumber, formatNumber, summaryScopeLabel } from "../reportUtils";
+import { formatCompactNumber, formatNumber, isCanonicalAnalysisOptions, summaryScopeLabel } from "../reportUtils";
 import type { Report, Stats } from "../types";
 
-export function Summary({ stats, report }: { stats: Stats; report?: Report }) {
+export function Summary({ stats, report, baselineCode }: { stats: Stats; report?: Report; baselineCode?: number | null }) {
   const { t } = useTranslation();
   // The counting-scope chip rides in the same grid (full row): the headline
   // numbers and the rules that produced them must be readable together, or
   // visitors compare this page's totals against a differently-scoped count.
   const scope = report ? summaryScopeLabel(report) : null;
+  const showDelta =
+    report &&
+    typeof baselineCode === "number" &&
+    baselineCode > 0 &&
+    !isCanonicalAnalysisOptions(report.analysisOptions);
+  const deltaPct = showDelta ? ((stats.code - baselineCode) / baselineCode) * 100 : 0;
+  const deltaText = showDelta
+    ? `${deltaPct >= 0 ? "+" : "−"}${Math.abs(deltaPct).toFixed(1)}%`
+    : null;
   return (
     <div className="summary">
       <Metric label={t("summary.code")} value={stats.code} accent />
@@ -16,7 +25,16 @@ export function Summary({ stats, report }: { stats: Stats; report?: Report }) {
       <Metric label={t("summary.lines")} value={stats.lines} />
       <Metric label={t("summary.comments")} value={stats.comments} />
       <Metric label={t("summary.blanks")} value={stats.blanks} />
-      {scope ? <p className="summary-scope">{scope}</p> : null}
+      {scope ? (
+        <p className="summary-scope">
+          <span>{scope}</span>
+          {deltaText ? (
+            <span className={`scope-delta ${deltaPct > 0 ? "up" : deltaPct < 0 ? "down" : ""}`}>
+              {t("summary.vsStandard", { delta: deltaText })}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -8,7 +8,7 @@ use std::{
 
 use anyhow::{anyhow, Context};
 
-use crate::models::{AnalysisOptions, AnalysisProfile, AttributeStatus, RepositoryAttributes};
+use crate::models::{AnalysisOptions, AttributeStatus, RepositoryAttributes};
 
 const MAX_ATTRIBUTE_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_OUTPUT_BYTES: u64 = 16 * 1024 * 1024;
@@ -58,7 +58,7 @@ pub fn filter(root: &Path, options: &AnalysisOptions) -> anyhow::Result<Reposito
         .arg(git_dir.path());
     run_git(init, Vec::new(), deadline)?;
     let exclude_generated =
-        !options.include_generated || matches!(options.profile, AnalysisProfile::SourceOnly);
+        !options.include_generated || options.profile.excludes_non_source_dirs();
     let mut result = RepositoryAttributes {
         status: AttributeStatus::Applied,
         ..Default::default()

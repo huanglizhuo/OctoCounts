@@ -14,6 +14,23 @@
     "comments": "注释",
     "moreLanguages": "+ {{count}} 更多 →",
     "openPanel": "打开详细报告",
+    "profilesAria": "分析口径",
+    "profiles": {
+      "standard": {
+        "label": "标准",
+        "title": "默认口径：排除文档、测试与生成目录"
+      },
+      "full-repo": {
+        "label": "全仓",
+        "title": "全仓统计：包含文档、测试与生成代码"
+      },
+      "production": {
+        "label": "生产",
+        "title": "纯生产代码：排除文档、测试、生成代码及非代码格式"
+      }
+    },
+    "topDirs": "主要目录",
+    "openTreemap": "Treemap ↗",
     "error": {
       "title": "分析失败",
       "timedOut": "分析超时",
@@ -26,6 +43,7 @@
     "title": "OctoCounts",
     "starHistory": "Star 历史",
     "open": "↗ 打开",
+    "treemap": "⊞ 目录图",
     "compare": "⇄ 对比",
     "closeTitle": "关闭面板",
     "txt": "复制为文本",
@@ -79,6 +97,7 @@
     "forkSkipped": "这是一个 fork 仓库，“跳过 fork 仓库”开启时不会显示统计卡片。",
     "forkSkippedEnable": "统计此 fork",
     "treeViewHidden": "子目录页面不显示 OctoCounts 卡片——GitHub 在这里没有侧栏。",
+    "treeViewFolderStats": "{{path}}：{{code}} 行代码（占全仓 {{pct}}）。GitHub 在子目录页面没有侧栏。",
     "treeViewOpenRoot": "打开仓库根目录",
     "hintReplaceGhLanguages": "隐藏 GitHub 的语言百分比栏",
     "cacheTtl": "缓存有效期",

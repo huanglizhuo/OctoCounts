@@ -1574,8 +1574,10 @@ fn configuration_summary(options: Option<&AnalysisOptions>) -> String {
     if !options.include_generated {
         parts.push("generated excluded".to_string());
     }
-    if matches!(options.profile, AnalysisProfile::SourceOnly) {
-        parts.push("profile: source-only".to_string());
+    match options.profile {
+        AnalysisProfile::Default => {}
+        AnalysisProfile::SourceOnly => parts.push("profile: source-only".to_string()),
+        AnalysisProfile::Production => parts.push("profile: production".to_string()),
     }
     parts.extend(
         options

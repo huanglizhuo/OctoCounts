@@ -34,6 +34,51 @@ export const legacyAnalysisOptions: AnalysisOptions = {
   includeGenerated: true,
 };
 
+export type AnalysisPresetId = "standard" | "full-repo" | "production" | "custom";
+export type NamedAnalysisPresetId = Exclude<AnalysisPresetId, "custom">;
+
+export const ANALYSIS_PRESETS: Record<NamedAnalysisPresetId, AnalysisOptions> = {
+  standard: { ...defaultAnalysisOptions },
+  "full-repo": {
+    ignoredDirs: [],
+    ignoredLanguages: [],
+    profile: "default",
+    includeDocs: true,
+    includeTests: true,
+    includeGenerated: true,
+  },
+  production: {
+    ignoredDirs: [],
+    ignoredLanguages: [],
+    profile: "production",
+    includeDocs: false,
+    includeTests: false,
+    includeGenerated: false,
+    respectGitattributes: true,
+  },
+};
+
+export const NAMED_ANALYSIS_PRESETS: NamedAnalysisPresetId[] = ["standard", "full-repo", "production"];
+
+function optionsEqual(a: AnalysisOptions, b: AnalysisOptions): boolean {
+  return (
+    a.profile === b.profile &&
+    a.includeDocs === b.includeDocs &&
+    a.includeTests === b.includeTests &&
+    a.includeGenerated === b.includeGenerated &&
+    Boolean(a.respectGitattributes) === Boolean(b.respectGitattributes) &&
+    a.ignoredDirs.join("\u0000") === b.ignoredDirs.join("\u0000") &&
+    a.ignoredLanguages.join("\u0000") === b.ignoredLanguages.join("\u0000")
+  );
+}
+
+export function detectAnalysisPreset(options: AnalysisOptions): AnalysisPresetId {
+  for (const id of NAMED_ANALYSIS_PRESETS) {
+    if (optionsEqual(options, ANALYSIS_PRESETS[id])) return id;
+  }
+  return "custom";
+}
+
 // How many configured fields differ from the defaults — one point per field,
 // array-valued fields (ignored dirs/languages) counting as a single field.
 // Drives the "N modified" summary so a non-default configuration is visible
@@ -50,7 +95,7 @@ function countModifiedAnalysisOptions(options: AnalysisOptions, defaults: Analys
   return count;
 }
 
-export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAnalysisOptions }: { options: AnalysisOptions; setOptions: (options: AnalysisOptions) => void; defaults?: AnalysisOptions }) {
+export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAnalysisOptions, hidePresets = false }: { options: AnalysisOptions; setOptions: (options: AnalysisOptions) => void; defaults?: AnalysisOptions; hidePresets?: boolean }) {
   const { t } = useTranslation();
   // Keep what the person is typing separate from its parsed value. Rebuilding
   // the field from `split(',')` on each keystroke used to eat commas/spaces and
@@ -66,42 +111,74 @@ export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAn
     setIgnoredLanguagesDraft(defaults.ignoredLanguages.join(", "));
     setOptions(defaults);
   };
+  const activePreset = detectAnalysisPreset(options);
+  const selectPreset = (presetId: NamedAnalysisPresetId) => {
+    const next = { ...ANALYSIS_PRESETS[presetId] };
+    setIgnoredDirsDraft("");
+    setIgnoredLanguagesDraft("");
+    setOptions(next);
+  };
   return (
-    <details className="analysis-options">
-      <summary>
-        {modifiedCount > 0
-          ? t("analysisOptions.summaryModified", { count: modifiedCount })
-          : t("analysisOptions.summary")}
-      </summary>
-      <div className="analysis-options-grid">
-        <label>
-          <span>{t("analysisOptions.profile")}</span>
-          <select name="analysisProfile" value={options.profile} onChange={(event) => update({ profile: event.target.value as AnalysisOptions["profile"] })}>
-            <option value="default">{t("analysisOptions.defaultProfile")}</option>
-            <option value="source-only">{t("analysisOptions.sourceOnlyProfile")}</option>
-          </select>
-        </label>
-        <label>
-          <span>{t("analysisOptions.ignoredDirs")}</span>
-          <input name="ignoredDirs" value={ignoredDirsDraft} onChange={(event) => { setIgnoredDirsDraft(event.target.value); update({ ignoredDirs: csvList(event.target.value) }); }} onBlur={() => update({ ignoredDirs: csvList(ignoredDirsDraft) })} placeholder="examples, fixtures" />
-        </label>
-        <label>
-          <span>{t("analysisOptions.ignoredLanguages")}</span>
-          <input name="ignoredLanguages" value={ignoredLanguagesDraft} onChange={(event) => { setIgnoredLanguagesDraft(event.target.value); update({ ignoredLanguages: csvList(event.target.value) }); }} onBlur={() => update({ ignoredLanguages: csvList(ignoredLanguagesDraft) })} placeholder="Markdown, JSON" />
-        </label>
-        <div className="analysis-toggles">
-          <label><input type="checkbox" name="includeDocs" checked={options.includeDocs} onChange={(event) => update({ includeDocs: event.target.checked })} />{t("analysisOptions.includeDocs")}</label>
-          <label><input type="checkbox" name="includeTests" checked={options.includeTests} onChange={(event) => update({ includeTests: event.target.checked })} />{t("analysisOptions.includeTests")}</label>
-          <label><input type="checkbox" name="includeGenerated" checked={options.includeGenerated} onChange={(event) => update({ includeGenerated: event.target.checked })} />{t("analysisOptions.includeGenerated")}</label>
+    <div className="analysis-options-wrap">
+      {hidePresets ? null : (
+        <div className="profile-switcher" role="group" aria-label={t("analysisOptions.presetsAria")}>
+          <span className="profile-switcher-label">{t("analysisOptions.profile")}</span>
+          <div className="profile-pills">
+            {NAMED_ANALYSIS_PRESETS.map((presetId) => (
+              <button
+                key={presetId}
+                type="button"
+                className={`profile-pill ${activePreset === presetId ? "active" : ""}`}
+                aria-pressed={activePreset === presetId}
+                title={t(`analysisOptions.presets.${presetId}.desc`)}
+                onClick={() => selectPreset(presetId)}
+              >
+                {t(`analysisOptions.presets.${presetId}.label`)}
+              </button>
+            ))}
+            {activePreset === "custom" ? (
+              <span className="profile-pill active custom-badge">{t("analysisOptions.presets.custom.label")}</span>
+            ) : null}
+          </div>
         </div>
-        <label className="repository-attributes-toggle"><input type="checkbox" name="respectGitattributes" checked={Boolean(options.respectGitattributes)} onChange={(event) => update({ respectGitattributes: event.target.checked, ...(event.target.checked ? { includeGenerated: false } : {}) })} />{t("analysisOptions.respectGitattributes")}<small>{t("analysisOptions.attributesHelp")}</small></label>
-        {modifiedCount > 0 ? (
-          <button type="button" className="copybtn options-reset" onClick={resetDefaults}>
-            {t("analysisOptions.reset")}
-          </button>
-        ) : null}
-      </div>
-    </details>
+      )}
+      <details className="analysis-options">
+        <summary>
+          {modifiedCount > 0
+            ? t("analysisOptions.summaryModified", { count: modifiedCount })
+            : t("analysisOptions.summary")}
+        </summary>
+        <div className="analysis-options-grid">
+          <label>
+            <span>{t("analysisOptions.profile")}</span>
+            <select name="analysisProfile" value={options.profile} onChange={(event) => update({ profile: event.target.value as AnalysisOptions["profile"] })}>
+              <option value="default">{t("analysisOptions.defaultProfile")}</option>
+              <option value="source-only">{t("analysisOptions.sourceOnlyProfile")}</option>
+              <option value="production">{t("analysisOptions.productionProfile")}</option>
+            </select>
+          </label>
+          <label>
+            <span>{t("analysisOptions.ignoredDirs")}</span>
+            <input name="ignoredDirs" value={ignoredDirsDraft} onChange={(event) => { setIgnoredDirsDraft(event.target.value); update({ ignoredDirs: csvList(event.target.value) }); }} onBlur={() => update({ ignoredDirs: csvList(ignoredDirsDraft) })} placeholder="examples, fixtures" />
+          </label>
+          <label>
+            <span>{t("analysisOptions.ignoredLanguages")}</span>
+            <input name="ignoredLanguages" value={ignoredLanguagesDraft} onChange={(event) => { setIgnoredLanguagesDraft(event.target.value); update({ ignoredLanguages: csvList(event.target.value) }); }} onBlur={() => update({ ignoredLanguages: csvList(ignoredLanguagesDraft) })} placeholder="Markdown, JSON" />
+          </label>
+          <div className="analysis-toggles">
+            <label><input type="checkbox" name="includeDocs" checked={options.includeDocs} onChange={(event) => update({ includeDocs: event.target.checked })} />{t("analysisOptions.includeDocs")}</label>
+            <label><input type="checkbox" name="includeTests" checked={options.includeTests} onChange={(event) => update({ includeTests: event.target.checked })} />{t("analysisOptions.includeTests")}</label>
+            <label><input type="checkbox" name="includeGenerated" checked={options.includeGenerated} onChange={(event) => update({ includeGenerated: event.target.checked })} />{t("analysisOptions.includeGenerated")}</label>
+          </div>
+          <label className="repository-attributes-toggle"><input type="checkbox" name="respectGitattributes" checked={Boolean(options.respectGitattributes)} onChange={(event) => update({ respectGitattributes: event.target.checked, ...(event.target.checked ? { includeGenerated: false } : {}) })} />{t("analysisOptions.respectGitattributes")}<small>{t("analysisOptions.attributesHelp")}</small></label>
+          {modifiedCount > 0 ? (
+            <button type="button" className="copybtn options-reset" onClick={resetDefaults}>
+              {t("analysisOptions.reset")}
+            </button>
+          ) : null}
+        </div>
+      </details>
+    </div>
   );
 }
 
@@ -113,7 +190,7 @@ export function parseAnalysisOptions(value: string | null): AnalysisOptions | nu
   if (!value) return null;
   try {
     const parsed = JSON.parse(value) as Partial<AnalysisOptions>;
-    if (parsed.profile !== "default" && parsed.profile !== "source-only") return null;
+    if (parsed.profile !== "default" && parsed.profile !== "source-only" && parsed.profile !== "production") return null;
     if (!Array.isArray(parsed.ignoredDirs) || !Array.isArray(parsed.ignoredLanguages)) return null;
     return {
       profile: parsed.profile,

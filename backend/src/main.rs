@@ -283,6 +283,7 @@ fn build_router(state: AppState) -> Router {
         .route("/api/analyze", post(api::analyze))
         .route("/api/jobs/{job_id}", get(api::job_status))
         .route("/api/reports/{report_id}", get(api::report))
+        .route("/api/reports/{report_id}/tree", get(api::report_tree))
         .route(
             "/api/reports/{report_id}/badge.svg",
             get(badge::badge_report),

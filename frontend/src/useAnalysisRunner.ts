@@ -49,7 +49,7 @@ export function useAnalysisRunner({
     // Terminal polls may carry the whole report. The runner owns it after display.
     gcTime: 0,
     retry: false,
-    enabled: Boolean(jobId && !report),
+    enabled: Boolean(jobId),
     refetchInterval: (query) => {
       const data = query.state.data as JobRecord | undefined;
       if (data?.status === "completed" || data?.status === "failed") {
@@ -67,7 +67,7 @@ export function useAnalysisRunner({
 
   useEffect(() => {
     const reportId = jobQuery.data?.reportId;
-    if (jobQuery.data?.status !== "completed" || !reportId || report) {
+    if (jobQuery.data?.status !== "completed" || !reportId || report?.id === reportId) {
       return;
     }
 
@@ -123,7 +123,7 @@ export function useAnalysisRunner({
 
   useEffect(() => () => { activeController.current?.abort(); clearDeadline(deadlineTimer); }, []);
 
-  const runAnalysis = async (forceRefresh: boolean, overrides?: { repoUrl?: string; refName?: string; reportId?: string; cacheOnly?: boolean }) => {
+  const runAnalysis = async (forceRefresh: boolean, overrides?: { repoUrl?: string; refName?: string; reportId?: string; cacheOnly?: boolean; options?: AnalysisOptions; preserveReport?: boolean }) => {
     const operation = operationRef.current + 1;
     operationRef.current = operation;
     activeController.current?.abort();
@@ -156,7 +156,7 @@ export function useAnalysisRunner({
     const effectiveRefName = requestedRefName.trim() || (requestedRepoUrl.trim() ? "" : defaultRefName);
     setError(null);
     setWaitingMessage(null);
-    setReport(null);
+    if (!overrides?.preserveReport) setReport(null);
     setJobId(null);
     setJobStartedAt(null);
     setIsSubmitting(true);
@@ -170,7 +170,7 @@ export function useAnalysisRunner({
     try {
       const result = overrides?.reportId
         ? { kind: "cached" as const, reportId: overrides.reportId, report: await fetchJson<Report>(`/api/reports/${encodeURIComponent(overrides.reportId)}`, { signal: controller.signal }) }
-        : await analyzeRepository({ repoUrl: effectiveRepoUrl, refName: effectiveRefName, forceRefresh, cacheOnly: overrides?.cacheOnly, options: analysisOptions, signal: controller.signal, onRetry: (waitMs) => { if (operation === operationRef.current) setWaitingMessage(i18n.t("error.retryAfter", { seconds: Math.ceil(waitMs / 1000) })); } });
+        : await analyzeRepository({ repoUrl: effectiveRepoUrl, refName: effectiveRefName, forceRefresh, cacheOnly: overrides?.cacheOnly, options: overrides?.options ?? analysisOptions, signal: controller.signal, onRetry: (waitMs) => { if (operation === operationRef.current) setWaitingMessage(i18n.t("error.retryAfter", { seconds: Math.ceil(waitMs / 1000) })); } });
       if (operation !== operationRef.current) return;
       if (result.kind === "cached") {
         clearDeadline(deadlineTimer);

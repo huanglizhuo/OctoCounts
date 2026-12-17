@@ -20,9 +20,11 @@ use tokei::{Config, Language, LanguageType, Languages, Report as TokeiReport};
 use tokio::time::timeout;
 
 use crate::models::{
-    AnalysisOptions, AnalysisProfile, CountingPolicy, LanguageReport, LanguageStats, RepoRef,
-    Report, Repository,
+    AnalysisOptions, CountingPolicy, DirectoryTree, LanguageReport, LanguageStats, RepoRef, Report,
+    Repository,
 };
+
+mod tree;
 
 /// The counting engine this binary actually links, as reported to clients and
 /// embedded in `analysis_key`.
@@ -76,31 +78,69 @@ pub enum AnalysisError {
     Failed(#[from] anyhow::Error),
 }
 
+const PRODUCTION_IGNORED_LANGUAGES: &[&str] = &[
+    "asciidoc",
+    "csv",
+    "ini",
+    "json",
+    "markdown",
+    "org",
+    "plain text",
+    "restructuredtext",
+    "svg",
+    "toml",
+    "xml",
+    "yaml",
+];
+
+pub struct AnalysisOutput {
+    pub report: Report,
+    pub tree: DirectoryTree,
+}
+
 pub fn max_archive_bytes() -> u64 {
     MAX_ARCHIVE_BYTES
 }
 
+#[allow(dead_code)]
 pub async fn analyze(input: AnalysisInput) -> Result<Report, AnalysisError> {
+    analyze_with_tree(input).await.map(|output| output.report)
+}
+
+pub async fn analyze_with_tree(input: AnalysisInput) -> Result<AnalysisOutput, AnalysisError> {
     timeout(
         JOB_TIMEOUT,
-        tokio::task::spawn_blocking(move || analyze_blocking(input)),
+        tokio::task::spawn_blocking(move || analyze_blocking_with_tree(input)),
     )
     .await
     .context("analysis timed out")?
     .context("analysis task failed")?
 }
 
-fn analyze_blocking(input: AnalysisInput) -> Result<Report, AnalysisError> {
-    analyze_blocking_with_limit(input, MAX_ARCHIVE_BYTES)
+fn analyze_blocking_with_tree(input: AnalysisInput) -> Result<AnalysisOutput, AnalysisError> {
+    analyze_blocking_with_limit_and_tree(input, MAX_ARCHIVE_BYTES)
 }
 
-/// Split out from [`analyze_blocking`] so the limit can be driven down to
-/// fixture size in tests; a test that had to produce two gigabytes to check the
-/// cap would never be run.
+#[cfg(test)]
+fn analyze_blocking(input: AnalysisInput) -> Result<Report, AnalysisError> {
+    analyze_blocking_with_tree(input).map(|output| output.report)
+}
+
+#[cfg(test)]
 fn analyze_blocking_with_limit(
     input: AnalysisInput,
     max_archive_bytes: u64,
 ) -> Result<Report, AnalysisError> {
+    analyze_blocking_with_limit_and_tree(input, max_archive_bytes).map(|output| output.report)
+}
+
+/// Split out from [`analyze_blocking_with_tree`] so the limit can be driven down to
+/// fixture size in tests; a test that had to produce two gigabytes to check the
+/// cap would never be run.
+fn analyze_blocking_with_limit_and_tree(
+    input: AnalysisInput,
+    max_archive_bytes: u64,
+) -> Result<AnalysisOutput, AnalysisError> {
     let AnalysisInput {
         repo_ref,
         archive,
@@ -137,7 +177,8 @@ fn analyze_blocking_with_limit(
     })?;
 
     let repository_attributes = crate::attributes::filter(&extract_root, &options)?;
-    let source_only = matches!(options.profile, AnalysisProfile::SourceOnly);
+    let excludes_non_source = options.profile.excludes_non_source_dirs();
+    let ignored_languages = effective_ignored_languages(&options);
     let counting_policy = CountingPolicy {
         version: if options.respect_gitattributes {
             "attributes-v1"
@@ -145,19 +186,15 @@ fn analyze_blocking_with_limit(
             "directories-v1"
         }
         .into(),
-        include_docs: options.include_docs && !source_only,
-        include_tests: options.include_tests && !source_only,
-        include_generated: options.include_generated && !source_only,
+        include_docs: options.include_docs && !excludes_non_source,
+        include_tests: options.include_tests && !excludes_non_source,
+        include_generated: options.include_generated && !excludes_non_source,
         ignored_dirs: ignored_dirs.clone(),
-        ignored_languages: options
-            .ignored_languages
-            .iter()
-            .map(|value| value.to_lowercase())
-            .collect(),
+        ignored_languages: ignored_languages.clone(),
         repository_attributes,
     };
     let languages = run_tokei(&extract_root, &ignored_dirs);
-    let (language_reports, total) = normalize_languages(&languages, &options);
+    let (language_reports, total) = normalize_languages(&languages, &ignored_languages);
     let duration_ms = started.elapsed().as_millis();
     let base_id = report_id(
         &repo_ref.owner,
@@ -173,6 +210,14 @@ fn analyze_blocking_with_limit(
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
+
+    let directory_tree = tree::build_directory_tree(
+        &id,
+        &repo_ref.repo,
+        &extract_root,
+        &languages,
+        &ignored_languages,
+    );
 
     let report = Report {
         id,
@@ -200,7 +245,10 @@ fn analyze_blocking_with_limit(
         .close()
         .context("failed to remove temporary extraction directory")?;
 
-    Ok(report)
+    Ok(AnalysisOutput {
+        report,
+        tree: directory_tree,
+    })
 }
 
 /// Caps how many bytes may be pulled from the archive stream.
@@ -408,15 +456,29 @@ fn run_tokei(root: &Path, ignored_dirs: &[String]) -> Languages {
     languages
 }
 
-fn normalize_languages(
-    languages: &Languages,
-    options: &AnalysisOptions,
-) -> (Vec<LanguageReport>, LanguageStats) {
-    let ignored_languages: Vec<String> = options
+fn effective_ignored_languages(options: &AnalysisOptions) -> Vec<String> {
+    let mut langs: Vec<String> = options
         .ignored_languages
         .iter()
-        .map(|language| language.to_lowercase())
+        .map(|language| language.trim().to_lowercase())
+        .filter(|language| !language.is_empty())
         .collect();
+    if options.profile.excludes_non_code_languages() {
+        langs.extend(
+            PRODUCTION_IGNORED_LANGUAGES
+                .iter()
+                .map(|value| (*value).to_string()),
+        );
+        langs.sort();
+        langs.dedup();
+    }
+    langs
+}
+
+fn normalize_languages(
+    languages: &Languages,
+    ignored_languages: &[String],
+) -> (Vec<LanguageReport>, LanguageStats) {
     let mut rows: Vec<_> = languages
         .iter()
         .filter(|(language_type, _)| {
@@ -522,21 +584,21 @@ pub fn effective_ignored_dirs(options: &AnalysisOptions) -> Vec<String> {
             .iter()
             .map(|value| value.trim().to_string()),
     );
-    if matches!(options.profile, AnalysisProfile::SourceOnly) || !options.include_docs {
+    if options.profile.excludes_non_source_dirs() || !options.include_docs {
         dirs.extend(
             ["docs", "doc", "documentation"]
                 .iter()
                 .map(|value| (*value).to_string()),
         );
     }
-    if matches!(options.profile, AnalysisProfile::SourceOnly) || !options.include_tests {
+    if options.profile.excludes_non_source_dirs() || !options.include_tests {
         dirs.extend(
             ["test", "tests", "__tests__", "fixtures"]
                 .iter()
                 .map(|value| (*value).to_string()),
         );
     }
-    if matches!(options.profile, AnalysisProfile::SourceOnly) || !options.include_generated {
+    if options.profile.excludes_non_source_dirs() || !options.include_generated {
         dirs.extend(
             ["generated", "gen", ".generated"]
                 .iter()
@@ -729,6 +791,27 @@ mod tests {
         assert!(ignored.contains(&"docs".to_string()));
         assert!(ignored.contains(&"tests".to_string()));
         assert!(ignored.contains(&"generated".to_string()));
+    }
+
+    #[test]
+    fn production_profile_excludes_non_source_dirs_and_data_languages() {
+        let options = AnalysisOptions {
+            profile: AnalysisProfile::Production,
+            include_docs: true,
+            include_tests: true,
+            include_generated: true,
+            ..AnalysisOptions::default()
+        };
+        let ignored_dirs = effective_ignored_dirs(&options);
+        assert!(ignored_dirs.contains(&"docs".to_string()));
+        assert!(ignored_dirs.contains(&"tests".to_string()));
+        assert!(ignored_dirs.contains(&"generated".to_string()));
+
+        let ignored_langs = super::effective_ignored_languages(&options);
+        assert!(ignored_langs.contains(&"markdown".to_string()));
+        assert!(ignored_langs.contains(&"json".to_string()));
+        assert!(ignored_langs.contains(&"yaml".to_string()));
+        assert!(!ignored_langs.contains(&"rust".to_string()));
     }
 
     /// `TOKEI_VERSION` is the label every report records and part of the cache

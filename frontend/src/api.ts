@@ -1,5 +1,5 @@
 import i18n from "./i18n";
-import type { AnalysisOptions, AnalysisSource, AnalyzeResponse, GrowthStats, JobRecord, RepoHistory, Report } from "./types";
+import type { AnalysisOptions, AnalysisSource, AnalyzeResponse, DirectoryTree, GrowthStats, JobRecord, RepoHistory, Report } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? "http://127.0.0.1:8080";
 
@@ -43,6 +43,16 @@ export async function analyzeRepository(request: {
 
 export function fetchGrowthStats(signal?: AbortSignal) {
   return fetchJson<GrowthStats>("/api/stats", { signal });
+}
+
+export async function fetchReportTree(reportId: string, signal?: AbortSignal): Promise<DirectoryTree | null> {
+  if (!reportId) return null;
+  try {
+    return await fetchJson<DirectoryTree>(`/api/reports/${encodeURIComponent(reportId)}/tree`, { signal });
+  } catch (error) {
+    if (error instanceof ApiRequestError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 export async function analyzeAndWait(request: { repoUrl: string; refName: string; options?: AnalysisOptions; signal?: AbortSignal }): Promise<Report> {

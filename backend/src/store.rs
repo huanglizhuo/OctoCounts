@@ -5,9 +5,10 @@ use sqlx::{Connection, PgPool, Postgres, Row, Transaction};
 use uuid::Uuid;
 
 use crate::models::{
-    AnalysisOptions, AnalysisSource, ApiErrorBody, CountingPolicy, GrowthLanguageStat,
-    GrowthRepositoryStat, GrowthSourceStat, GrowthStats, GrowthTotals, GrowthWindows, JobRecord,
-    JobStatus, LanguageReport, LanguageStats, Report, ReportRefKind, RepositoryProvider,
+    AnalysisOptions, AnalysisSource, ApiErrorBody, CountingPolicy, DirectoryTree,
+    GrowthLanguageStat, GrowthRepositoryStat, GrowthSourceStat, GrowthStats, GrowthTotals,
+    GrowthWindows, JobRecord, JobStatus, LanguageReport, LanguageStats, Report, ReportRefKind,
+    RepositoryProvider,
 };
 
 pub const STAR_BACKFILL_RECLAIM_AFTER_SECONDS: i64 = 1800;
@@ -602,6 +603,7 @@ impl Store {
         self.migrate_sloc_history().await?;
         self.migrate_repo_redirects().await?;
         self.migrate_repository_refs().await?;
+        self.migrate_report_trees().await?;
 
         sqlx::query("DROP INDEX IF EXISTS idx_reports_cache_lookup")
             .execute(&self.pool)
@@ -2706,6 +2708,55 @@ impl Store {
             "a report id cannot overwrite measured statistics"
         );
         Ok(())
+    }
+
+    async fn migrate_report_trees(&self) -> anyhow::Result<()> {
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS report_trees (
+                report_id TEXT PRIMARY KEY REFERENCES reports(id) ON DELETE CASCADE,
+                tree JSONB NOT NULL,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn save_report_tree(&self, tree: &DirectoryTree) -> anyhow::Result<()> {
+        let body = serde_json::to_string(tree)?;
+        sqlx::query(
+            r#"
+            INSERT INTO report_trees (report_id, tree, created_at)
+            VALUES ($1, $2::jsonb, NOW())
+            ON CONFLICT (report_id) DO UPDATE SET
+                tree = EXCLUDED.tree,
+                created_at = EXCLUDED.created_at
+            "#,
+        )
+        .bind(&tree.report_id)
+        .bind(body)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    pub async fn report_tree_json(&self, report_id: &str) -> anyhow::Result<Option<String>> {
+        let row = sqlx::query(
+            r#"
+            SELECT tree::text AS tree
+            FROM report_trees
+            WHERE report_id = $1
+            "#,
+        )
+        .bind(report_id)
+        .fetch_optional(&self.pool)
+        .await?;
+        row.map(|row| row.try_get::<String, _>("tree"))
+            .transpose()
+            .map_err(Into::into)
     }
 
     pub async fn report(&self, id: &str) -> anyhow::Result<Option<Report>> {

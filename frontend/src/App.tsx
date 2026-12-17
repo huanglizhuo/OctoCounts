@@ -581,7 +581,7 @@ export function App() {
         ) : null}
       </form>
       <div ref={analysisOptionsRef}>
-        <AnalysisOptionsPanel key={optionsPanelKey} options={analysisOptions} setOptions={setAnalysisOptions} />
+        <AnalysisOptionsPanel key={optionsPanelKey} options={analysisOptions} setOptions={setAnalysisOptions} hidePresets={isReportRoute} />
       </div>
       {ambiguousRef ? <p className="input-hint" role="status">{t("hero.ambiguousRef")}</p> : null}
     </>
@@ -701,6 +701,11 @@ export function App() {
             errorCode={errorCode}
             onReset={reset}
             onEditOptions={editAnalysisOptions}
+            onSelectProfile={(nextOptions) => {
+              setAnalysisOptions(nextOptions);
+              setOptionsPanelKey((key) => key + 1);
+              void runAnalysis(false, { options: nextOptions, preserveReport: true });
+            }}
             onRerun={() => void runAnalysis(true)}
             canonicalReport={ssrSeed && reportRoute && !reportRoute.refName && !initialRequest.analysisOptions && !initialRequest.reportId ? seedReport ?? undefined : undefined}
             variant={isReportRoute ? "full" : "demo"}

@@ -245,6 +245,35 @@ pub async fn report(
     Ok(response)
 }
 
+/// Returns the pre-aggregated, pruned directory tree for a report so the web
+/// UI can render the Repository Treemap and Directory Breakdown without
+/// bloating the core report payload.
+pub async fn report_tree(
+    State(state): State<AppState>,
+    Path(report_id): Path<String>,
+) -> Result<Response, ApiError> {
+    let Some(tree_json) = state
+        .coordinator
+        .store()
+        .report_tree_json(&report_id)
+        .await
+        .map_err(ApiError::internal)?
+    else {
+        return Err(ApiError::not_found(
+            "tree_not_found",
+            "directory breakdown is not available for this report",
+        ));
+    };
+    let mut response = ([(header::CONTENT_TYPE, "application/json")], tree_json).into_response();
+    let headers = response.headers_mut();
+    headers.insert(header::VARY, HeaderValue::from_static("accept-encoding"));
+    headers.insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("public, max-age=300, s-maxage=604800"),
+    );
+    Ok(response)
+}
+
 /// Live star count for a repository, for share-card refreshes. The report body
 /// carries the snapshot taken at analysis time; cached reports can be months
 /// old, and a share PNG propagates whatever number it was drawn with, so the

@@ -183,6 +183,7 @@ function ensureMounted() {
     replaceGhLanguages: settings.replaceGhLanguages !== false,
     silentUntilSuccess: settings.silentUntilSuccess === true,
     cardTitle: settings.cardTitle || '',
+    analysisProfile: settings.analysisProfile || 'standard',
   });
 
   if (!mounted) {
@@ -326,6 +327,8 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       visibility: onRepoPage ? getRepoVisibility() : 'unknown',
       owner: info.owner ?? null,
       repo: info.repo ?? null,
+      ref: info.ref ?? '',
+      folder: info.folder ?? '',
       mountState: state,
       strategy: document.querySelector('[data-octocount-card]')?.dataset.strategy ?? null,
     });

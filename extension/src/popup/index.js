@@ -150,7 +150,7 @@ async function checkPageStatus() {
   }
   // GitHub subfolder pages have no sidebar. Point at the page where the card is.
   if (status.mountState === 'tree_view' && status.owner && status.repo) {
-    showTreeViewBanner(tab, status.owner, status.repo);
+    showTreeViewBanner(tab, status.owner, status.repo, status.ref, status.folder);
   }
   // The detailed analysis error card below reads from lastError.
   if (status.mountState === 'api_error') {
@@ -435,7 +435,7 @@ function initForkSkipBanner() {
 
 /* ── subfolder (tree view) banner ─────────────────────────────────────────── */
 
-function showTreeViewBanner(tab, owner, repo) {
+function showTreeViewBanner(tab, owner, repo, ref = '', folder = '') {
   $('treeViewText').textContent = t('popup.treeViewHidden');
   const btn = $('treeViewOpenRoot');
   btn.textContent = t('popup.treeViewOpenRoot');
@@ -443,6 +443,26 @@ function showTreeViewBanner(tab, owner, repo) {
     chrome.tabs.update(tab.id, { url: `https://github.com/${owner}/${repo}` });
   });
   $('treeViewSection').hidden = false;
+
+  if (folder) {
+    chrome.runtime
+      .sendMessage({ type: 'LOOKUP_FOLDER_STATS', owner, repo, ref, folder })
+      .then(match => {
+        if (!match?.stats) return;
+        const pct = match.totalCode > 0
+          ? `${((match.stats.code / match.totalCode) * 100).toFixed(1)}%`
+          : '0%';
+        const code = match.stats.code >= 1000
+          ? `${(match.stats.code / 1000).toFixed(1)}k`
+          : String(match.stats.code);
+        $('treeViewText').textContent = t('popup.treeViewFolderStats', {
+          path: match.path,
+          code,
+          pct,
+        });
+      })
+      .catch(() => {});
+  }
 }
 
 /* ── GitHub account (star history login) ─────────────────────────────────── */

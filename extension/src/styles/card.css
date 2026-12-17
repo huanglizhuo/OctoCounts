@@ -506,3 +506,143 @@ button.oc-lang-row {
   font-size: 10px;
   color: var(--fg-dim);
 }
+
+/* Analysis Profile switcher */
+.oc-profile-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  padding: 2px;
+  margin: 0 0 10px;
+  background: var(--bg-subtle, rgba(128, 128, 128, 0.1));
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.oc-profile-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--fg-dim);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 3px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.oc-profile-btn:hover:not(.active) {
+  color: var(--fg);
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.oc-profile-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  font-weight: 600;
+  cursor: default;
+}
+
+/* Top directories breakdown + Treemap link */
+.oc-dirs {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.oc-dirs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.oc-dirs-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.oc-treemap-link {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.oc-treemap-link:hover {
+  text-decoration: underline;
+}
+
+.oc-dir-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oc-dir-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-decoration: none;
+  color: inherit;
+  padding: 2px 4px;
+  margin: 0 -4px;
+  border-radius: 4px;
+  transition: background-color 120ms ease;
+}
+
+.oc-dir-row:hover {
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.oc-dir-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.oc-dir-name {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.oc-dir-pct {
+  color: var(--fg-dim);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.oc-dir-code {
+  color: var(--fg-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  min-width: 34px;
+  text-align: right;
+}
+
+.oc-dir-bar {
+  height: 3px;
+  width: 100%;
+  background: rgba(128, 128, 128, 0.18);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.oc-dir-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}

@@ -64,21 +64,23 @@ function sleep(ms, signal) {
   });
 }
 
-export function analyze(owner, repo, ref, forceRefresh = false) {
+export function analyze(owner, repo, ref, forceRefresh = false, options = undefined) {
   const headers = { 'Content-Type': 'application/json' };
+  const payload = {
+    repoUrl: `https://github.com/${owner}/${repo}`,
+    // Omitted when the page did not say which ref it is showing, which asks
+    // the API for the repository's default branch. The alternative — sending
+    // whatever the URL happened to contain — is what made every
+    // `/tree/<ref>/<dir>` view fail with `ref_not_found`, on any branch name.
+    refName: ref || undefined,
+    forceRefresh,
+    source: 'extension',
+  };
+  if (options) payload.options = options;
   return fetchJson(`${BASE}/api/analyze`, {
     method: 'POST',
     headers,
-    body: JSON.stringify({
-      repoUrl: `https://github.com/${owner}/${repo}`,
-      // Omitted when the page did not say which ref it is showing, which asks
-      // the API for the repository's default branch. The alternative — sending
-      // whatever the URL happened to contain — is what made every
-      // `/tree/<ref>/<dir>` view fail with `ref_not_found`, on any branch name.
-      refName: ref || undefined,
-      forceRefresh,
-      source: 'extension',
-    }),
+    body: JSON.stringify(payload),
   });
 }
 
@@ -88,6 +90,16 @@ export function pollJob(jobId) {
 
 export function fetchReport(reportId) {
   return fetchJson(`${BASE}/api/reports/${encodeURIComponent(reportId)}`);
+}
+
+export async function fetchReportTree(reportId) {
+  if (!reportId) return null;
+  try {
+    return await fetchJson(`${BASE}/api/reports/${encodeURIComponent(reportId)}/tree`);
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
 }
 
 // Exchanges the authorization code chrome.identity.launchWebAuthFlow got

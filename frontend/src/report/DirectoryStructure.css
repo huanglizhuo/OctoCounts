@@ -1,0 +1,496 @@
+/* Repository Structure: Treemap + Directory Breakdown */
+.directory-section {
+  border-top: 1px solid var(--rule);
+  padding: var(--space-5);
+  background: var(--panel);
+  scroll-margin-top: 72px;
+}
+
+.directory-unavailable {
+  padding: var(--space-4) var(--space-5);
+}
+
+.directory-unavailable-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.directory-unavailable-bar > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.directory-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.directory-head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--fg);
+}
+
+.directory-sub {
+  margin: 4px 0 0;
+  font-size: var(--text-xs);
+  color: var(--fg-mute);
+}
+
+.directory-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.metric-toggle {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--bg-2);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+
+.metric-toggle button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--fg-dim);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  padding: 4px 9px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.metric-toggle button.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.directory-github-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+
+.directory-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  background: var(--bg-2);
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  font-size: var(--text-xs);
+}
+
+.crumb-up-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--rule);
+  background: var(--bg-3);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: inherit;
+  padding: 2px 7px;
+  margin-right: 4px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.crumb-up-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.crumb-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: inherit;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.crumb-btn:hover:not(:disabled) {
+  background: var(--bg-3);
+}
+
+.crumb-btn.current {
+  color: var(--fg);
+  font-weight: 700;
+  cursor: default;
+}
+
+.crumb-sep {
+  color: var(--fg-mute);
+  flex-shrink: 0;
+}
+
+.crumb-stats {
+  margin-left: auto;
+  color: var(--fg-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.crumb-stats strong {
+  color: var(--fg);
+}
+
+.directory-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.treemap-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.treemap-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 260px;
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.treemap-tile {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid var(--bg);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  overflow: hidden;
+  font-family: inherit;
+  cursor: default;
+  transition: opacity 120ms ease, filter 120ms ease, box-shadow 120ms ease;
+}
+
+.treemap-tile.drillable {
+  cursor: pointer;
+}
+
+.treemap-tile.hovered {
+  filter: brightness(1.06);
+  box-shadow: inset 0 0 0 2px var(--fg);
+  z-index: 2;
+}
+
+.treemap-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  z-index: 3;
+}
+
+.treemap-tile.dim {
+  opacity: 0.48;
+}
+
+.treemap-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.treemap-label {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.treemap-drill-mark {
+  font-size: 10px;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.treemap-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  opacity: 0.85;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.treemap-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg-2);
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  font-size: var(--text-xs);
+  color: var(--fg-dim);
+}
+
+.inspector-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.inspector-path {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.inspector-path code {
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector-metrics {
+  font-variant-numeric: tabular-nums;
+}
+
+.inspector-metrics strong {
+  color: var(--fg);
+}
+
+.inspector-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.inspector-lang-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--fg-dim);
+}
+
+.inspector-lang-chip em {
+  font-style: normal;
+  color: var(--fg-mute);
+  font-variant-numeric: tabular-nums;
+}
+
+.directory-table-wrap {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  background: var(--bg-2);
+}
+
+.directory-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+}
+
+.directory-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-3);
+  border-bottom: 1px solid var(--rule);
+  padding: 7px 10px;
+  text-align: left;
+  color: var(--fg-mute);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.directory-table th.num,
+.directory-table td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.directory-table .sort-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+
+.directory-table .sort-btn:hover {
+  color: var(--fg);
+}
+
+.directory-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--rule-2);
+  color: var(--fg-dim);
+  vertical-align: middle;
+}
+
+.directory-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.directory-table tbody tr.hovered {
+  background: var(--panel-hi);
+  color: var(--fg);
+}
+
+.dir-name-cell {
+  min-width: 160px;
+}
+
+.dir-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lang-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dir-drill-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dir-drill-btn:hover {
+  color: var(--accent);
+}
+
+.dir-leaf-name {
+  color: var(--fg-dim);
+}
+
+.dir-ext-link {
+  margin-left: auto;
+  color: var(--fg-mute);
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.7;
+}
+
+.dir-ext-link:hover {
+  color: var(--accent);
+  opacity: 1;
+}
+
+.dir-bar-track {
+  margin-top: 4px;
+  height: 3px;
+  width: 100%;
+  background: var(--bg-3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.dir-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+}
+
+/* Loading skeleton (prevents CLS while /tree loads) */
+.directory-skeleton .skel-box {
+  background: linear-gradient(90deg, var(--bg-2) 25%, var(--bg-3) 50%, var(--bg-2) 75%);
+  background-size: 200% 100%;
+  animation: dir-skel-shimmer 1.4s ease-in-out infinite;
+}
+
+.directory-skeleton .skel-table {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.directory-skeleton .skel-row {
+  height: 28px;
+  border-radius: 4px;
+  background: var(--bg-3);
+}
+
+@keyframes dir-skel-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treemap-tile {
+    transition: none;
+  }
+
+  .directory-skeleton .skel-box {
+    animation: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .directory-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .crumb-stats {
+    margin-left: 0;
+    width: 100%;
+  }
+}

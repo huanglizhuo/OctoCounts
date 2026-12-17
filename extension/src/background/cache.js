@@ -117,8 +117,8 @@ async function enforceCap(index) {
   await writeIndex(index);
 }
 
-export async function getCached(owner, repo, ref = 'HEAD') {
-  const key = cacheKey(owner, repo, ref);
+export async function getCached(owner, repo, ref = 'HEAD', profile = 'standard') {
+  const key = cacheKey(owner, repo, ref, profile);
   const result = await chrome.storage.local.get(key);
   const entry = result[key];
   if (!entry) return null;
@@ -140,8 +140,8 @@ export async function getCached(owner, repo, ref = 'HEAD') {
   return entry;
 }
 
-export async function setCached(owner, repo, ref, report) {
-  const key = cacheKey(owner, repo, ref);
+export async function setCached(owner, repo, ref, report, profile = 'standard') {
+  const key = cacheKey(owner, repo, ref, profile);
   const cachedAt = Date.now();
   try {
     await chrome.storage.local.set({ [key]: { report, cachedAt } });
@@ -160,8 +160,9 @@ export async function setCached(owner, repo, ref, report) {
   });
 }
 
-function cacheKey(owner, repo, ref) {
-  return `${PREFIX}${owner}/${repo}@${encodeURIComponent(ref || 'HEAD')}`;
+function cacheKey(owner, repo, ref, profile = 'standard') {
+  const base = `${PREFIX}${owner}/${repo}@${encodeURIComponent(ref || 'HEAD')}`;
+  return profile && profile !== 'standard' ? `${base}::${encodeURIComponent(profile)}` : base;
 }
 
 export async function clearAll() {

@@ -5,6 +5,7 @@ import { buildBarItems, languageColor } from '../shared/chart.js';
 import { mountPanel, unmountPanel } from './panel.js';
 import { getAuthState } from '../shared/github-auth.js';
 import { errorMessage } from '../shared/errors.js';
+import { ANALYSIS_PROFILES, normalizeProfile } from '../shared/settings.js';
 import { buildStarHistoryHTML } from './star-chart.js';
 
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
@@ -56,13 +57,21 @@ export function unmountCard() {
  * looks for the sidebar itself, and no longer retries on its own. Retrying is
  * the content entry point's job so there is exactly one retry mechanism.
  */
-export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 'top', replaceGhLanguages = true, forceRefresh = false, silentUntilSuccess = false, cardTitle = '', previousError = null }) {
+export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 'top', replaceGhLanguages = true, forceRefresh = false, silentUntilSuccess = false, cardTitle = '', analysisProfile = 'standard', previousError = null }) {
   if (!mount?.grid) return false;
 
   unmountCard();
   const gen = _generation;
 
-  const ctx = { owner, repo, ref, replaceGhLanguages, cardTitle, languagesSection: mount.languagesSection };
+  const ctx = {
+    owner,
+    repo,
+    ref,
+    replaceGhLanguages,
+    cardTitle,
+    profile: normalizeProfile(analysisProfile),
+    languagesSection: mount.languagesSection,
+  };
   let root;
   function showCard() {
     if (!root) {
@@ -80,10 +89,21 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
     run(true);
   }
 
+  function selectProfile(nextProfile) {
+    if (_generation !== gen) return;
+    const normalized = normalizeProfile(nextProfile);
+    if (normalized === ctx.profile) return;
+    ctx.profile = normalized;
+    chrome.runtime.sendMessage({ type: 'SET_PROFILE', profile: normalized }).catch(() => {});
+    _lastError = null;
+    renderLoading(showCard(), ctx);
+    run(false);
+  }
+
   function run(force) {
     _analyzing = !root;
     startAnalysis({
-      owner, repo, ref, forceRefresh: force,
+      owner, repo, ref, profile: ctx.profile, forceRefresh: force,
       onStatus: status => {
         const el = root?.querySelector('.oc-status');
         if (el) el.textContent = t('card.' + status);
@@ -92,7 +112,7 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
         if (_generation !== gen) return;
         _analyzing = false;
         chrome.storage.local.remove('lastError').catch(() => {});
-        renderCompleted(showCard(), report, cachedAt, ctx, retry);
+        renderCompleted(showCard(), report, cachedAt, ctx, retry, selectProfile, gen);
       },
       onError: error => {
         if (_generation !== gen) return;
@@ -249,8 +269,8 @@ function renderLoading(root, ctx = {}, status = 'analyzing') {
   </div>`;
 }
 
-function renderCompleted(root, report, cachedAt, ctx, onRefresh) {
-  const { owner, repo, ref, shadow, replaceGhLanguages, cardTitle = '' } = ctx;
+function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile, gen) {
+  const { owner, repo, ref, shadow, replaceGhLanguages, cardTitle = '', profile = 'standard' } = ctx;
   const theme = getTheme();
   const total = report.total;
   recordSuccessfulRender();
@@ -282,16 +302,27 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh) {
     </div>`;
 
   const langListHTML = buildLangListHTML(report, theme, total.code);
+  const profileBarHTML = buildProfileBarHTML(profile);
 
   root.innerHTML = `<div class="oc-wrap">
     ${header(headerRight, cardTitle)}
+    ${profileBarHTML}
     ${statsHTML}
     ${buildStackedBarHTML(report, theme)}
     ${langListHTML}
+    <div class="oc-dirs-wrap"></div>
   </div>
   <div class="oc-star-history-wrap"></div>`;
 
+  maybeRenderTopDirectories(root, report, ctx, gen);
   maybeRenderStarHistory(root, owner, repo);
+
+  root.querySelectorAll('.oc-profile-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      onSelectProfile?.(btn.dataset.profile);
+    });
+  });
 
   const onForceRefresh = () => {
     unmountPanel();
@@ -543,11 +574,76 @@ function pollingInterval(elapsedMs) {
   return 5_000;
 }
 
-async function startAnalysis({ owner, repo, ref, forceRefresh, onCompleted, onError, onStatus }) {
+function buildProfileBarHTML(activeProfile) {
+  const buttons = ANALYSIS_PROFILES.map(id => {
+    const active = id === activeProfile;
+    return `<button type="button" class="oc-profile-btn${active ? ' active' : ''}" data-profile="${id}" aria-pressed="${active}" title="${escapeHtml(t(`card.profiles.${id}.title`))}">${escapeHtml(t(`card.profiles.${id}.label`))}</button>`;
+  }).join('');
+  return `<div class="oc-profile-bar" role="group" aria-label="${escapeHtml(t('card.profilesAria'))}">${buttons}</div>`;
+}
+
+function treemapWebUrl(report, owner, repo, profile) {
+  const base = `https://octocounts.com/github/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  if (profile && profile !== 'standard' && report?.id) {
+    return `${base}?reportId=${encodeURIComponent(report.id)}#directory-structure`;
+  }
+  return `${base}#directory-structure`;
+}
+
+function githubDirUrl(owner, repo, ref, path) {
+  const encodedRef = encodeURIComponent(ref || 'HEAD');
+  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
+  return `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/tree/${encodedRef}/${encodedPath}`;
+}
+
+async function maybeRenderTopDirectories(root, report, ctx, gen) {
+  const container = root?.querySelector('.oc-dirs-wrap');
+  if (!container || !report?.id) return;
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'FETCH_REPORT_TREE', reportId: report.id });
+    if (_generation !== gen) return;
+    const tree = res?.tree;
+    const children = (tree?.root?.children || []).filter(node => !node.isOther && node.path && node.stats?.code > 0);
+    if (children.length === 0) return;
+
+    const top = children.slice(0, 5);
+    const totalCode = Math.max(tree.root.stats?.code || report.total?.code || 1, 1);
+    const theme = getTheme();
+    const ref = report.refName || ctx.ref || 'HEAD';
+    const webTreemap = treemapWebUrl(report, ctx.owner, ctx.repo, ctx.profile);
+
+    const rowsHTML = top.map(dir => {
+      const color = languageColor(dir.primaryLanguage || '', theme);
+      const pctNum = Math.min(100, Math.max(2, (dir.stats.code / totalCode) * 100));
+      const pct = formatPercent(dir.stats.code, totalCode);
+      const href = githubDirUrl(ctx.owner, ctx.repo, ref, dir.path);
+      return `<a class="oc-dir-row" href="${href}" title="${escapeHtml(dir.path)} · ${formatNumber(dir.stats.code)} ${t('card.code')} (${pct})">
+        <div class="oc-dir-head">
+          <span class="oc-lang-dot" style="background:${color}"></span>
+          <span class="oc-dir-name">${escapeHtml(dir.name)}/</span>
+          <span class="oc-dir-pct">${pct}</span>
+          <span class="oc-dir-code">${formatCompact(dir.stats.code)}</span>
+        </div>
+        <div class="oc-dir-bar"><span style="width:${pctNum}%;background:${color}"></span></div>
+      </a>`;
+    }).join('');
+
+    container.innerHTML = `<div class="oc-dirs">
+      <div class="oc-dirs-header">
+        <span class="oc-dirs-title">${escapeHtml(t('card.topDirs'))}</span>
+        <a class="oc-treemap-link" href="${webTreemap}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('card.openTreemap'))}</a>
+      </div>
+      <div class="oc-dir-list">${rowsHTML}</div>
+    </div>`;
+  } catch (_) {}
+}
+
+async function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, onCompleted, onError, onStatus }) {
   stopPolling();
   const operation = _pollOperation;
   _pollStart = Date.now();
   let jobId;
+  const profileField = profile && profile !== 'standard' ? { profile } : {};
   const handleError = (error) => {
     if (operation !== _pollOperation) return;
     stopPolling();
@@ -557,7 +653,7 @@ async function startAnalysis({ owner, repo, ref, forceRefresh, onCompleted, onEr
   _deadlineTimer = setTimeout(() => handleError({ code: 'timeout', message: t('card.error.timedOut') }), POLL_TIMEOUT_MS);
 
   try {
-    const res = await chrome.runtime.sendMessage({ type: 'ANALYZE', owner, repo, ref, forceRefresh });
+    const res = await chrome.runtime.sendMessage({ type: 'ANALYZE', owner, repo, ref, forceRefresh, ...profileField });
     if (operation !== _pollOperation) return;
     if (res?.error) { handleError(res.error); return; }
     if (res?.type === 'CACHED') {
@@ -573,7 +669,7 @@ async function startAnalysis({ owner, repo, ref, forceRefresh, onCompleted, onEr
       if (operation !== _pollOperation) return;
       let poll;
       try {
-        poll = await chrome.runtime.sendMessage({ type: 'POLL', jobId, owner, repo, ref });
+        poll = await chrome.runtime.sendMessage({ type: 'POLL', jobId, owner, repo, ref, ...profileField });
       } catch (_) {
         if (operation === _pollOperation) _pollTimer = setTimeout(pollUntilDone, pollingInterval(Date.now() - _pollStart));
         return;

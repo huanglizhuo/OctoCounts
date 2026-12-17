@@ -1,5 +1,6 @@
 import i18n from "./i18n";
 import { isCanonicalAnalysisOptions } from "../functions/report-copy.js";
+export { isCanonicalAnalysisOptions };
 import type { AppStatus, JobStatus, LanguageReport, Report, SortKey, TickerRow } from "./types";
 export { visibleLanguageColor } from "./colorContrast";
 
@@ -202,6 +203,9 @@ export function summaryScopeLabel(report: Report): string | null {
   if (!policy) return null;
   if (isCanonicalAnalysisOptions(report.analysisOptions)) {
     return i18n.t("summary.scopeCanonical");
+  }
+  if (report.analysisOptions.profile === "production") {
+    return i18n.t("summary.scopeProduction");
   }
   const included = (["docs", "tests", "generated"] as const).filter((kind) =>
     kind === "docs" ? policy.includeDocs : kind === "tests" ? policy.includeTests : policy.includeGenerated,

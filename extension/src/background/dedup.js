@@ -30,8 +30,8 @@ function serialize(operation) {
   return result;
 }
 
-export function getInflight(owner, repo, ref = 'HEAD') {
-  const key = inflightKey(owner, repo, ref);
+export function getInflight(owner, repo, ref = 'HEAD', profile = 'standard') {
+  const key = inflightKey(owner, repo, ref, profile);
   return serialize(async () => {
     const entry = await sessionGet(key);
     if (!entry || Date.now() - entry.startedAt <= INFLIGHT_TTL_MS) return entry;
@@ -40,12 +40,12 @@ export function getInflight(owner, repo, ref = 'HEAD') {
   });
 }
 
-export function setInflight(owner, repo, ref = 'HEAD', jobId) {
-  return serialize(() => sessionSet(inflightKey(owner, repo, ref), { jobId, startedAt: Date.now() }));
+export function setInflight(owner, repo, ref = 'HEAD', jobId, profile = 'standard') {
+  return serialize(() => sessionSet(inflightKey(owner, repo, ref, profile), { jobId, startedAt: Date.now() }));
 }
 
-export function clearInflight(owner, repo, ref, expectedJobId) {
-  const key = inflightKey(owner, repo, ref);
+export function clearInflight(owner, repo, ref, expectedJobId, profile = 'standard') {
+  const key = inflightKey(owner, repo, ref, profile);
   return serialize(async () => {
     if (expectedJobId !== undefined && (await sessionGet(key))?.jobId !== expectedJobId) return false;
     await sessionRemove(key);
@@ -53,6 +53,7 @@ export function clearInflight(owner, repo, ref, expectedJobId) {
   });
 }
 
-function inflightKey(owner, repo, ref) {
-  return `${PREFIX}${owner}/${repo}@${encodeURIComponent(ref || 'HEAD')}`;
+function inflightKey(owner, repo, ref, profile = 'standard') {
+  const base = `${PREFIX}${owner}/${repo}@${encodeURIComponent(ref || 'HEAD')}`;
+  return profile && profile !== 'standard' ? `${base}::${encodeURIComponent(profile)}` : base;
 }

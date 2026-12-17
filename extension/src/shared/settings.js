@@ -3,6 +3,38 @@
 // defaults can never drift between the two.
 export const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 
+export const ANALYSIS_PROFILES = ['standard', 'full-repo', 'production'];
+
+export function normalizeProfile(profile) {
+  return ANALYSIS_PROFILES.includes(profile) ? profile : 'standard';
+}
+
+export function profileToAnalysisOptions(profile) {
+  const normalized = normalizeProfile(profile);
+  if (normalized === 'full-repo') {
+    return {
+      ignoredDirs: [],
+      ignoredLanguages: [],
+      profile: 'default',
+      includeDocs: true,
+      includeTests: true,
+      includeGenerated: true,
+    };
+  }
+  if (normalized === 'production') {
+    return {
+      ignoredDirs: [],
+      ignoredLanguages: [],
+      profile: 'production',
+      includeDocs: false,
+      includeTests: false,
+      includeGenerated: false,
+      respectGitattributes: true,
+    };
+  }
+  return undefined;
+}
+
 export const DEFAULT_SETTINGS = {
   cardPlacement: 'top',
   cacheTtlMs: DEFAULT_TTL_MS,
@@ -10,6 +42,7 @@ export const DEFAULT_SETTINGS = {
   silentUntilSuccess: false,
   skipForks: false,
   cardTitle: '',
+  analysisProfile: 'standard',
   // Shows a star-history section in the panel for repos the logged-in
   // GitHub account owns. Only takes effect once logged in (see
   // shared/github-auth.js) — has no visible effect otherwise.

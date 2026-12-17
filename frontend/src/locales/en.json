@@ -50,6 +50,8 @@
   "stickyBar": {
     "ariaLabel": "Report summary",
     "code": "{{code}} code",
+    "languages": "languages",
+    "structure": "structure",
     "top": "top",
     "share": "share"
   },
@@ -153,7 +155,9 @@
     "comments": "Comments",
     "blanks": "Blanks",
     "scopeCanonical": "Default scope: documentation, test, and generated directories are excluded from the code count",
+    "scopeProduction": "Production scope: docs, tests, generated files, .gitattributes exclusions, and non-code data/doc formats are excluded",
     "scopeSourceOnly": "Source-only scope: only source directories are counted",
+    "vsStandard": "{{delta}} vs Standard",
     "scopeCustom": "Custom scope: {{includes}} included (excluded under the default scope)",
     "scopeIncludes": {
       "docs": "docs",
@@ -186,8 +190,27 @@
     "summaryModified_other": "Advanced analysis options · {{count}} modified",
     "reset": "Reset to defaults",
     "profile": "Profile",
+    "presetsAria": "Analysis profiles",
     "defaultProfile": "Default",
     "sourceOnlyProfile": "Source only",
+    "productionProfile": "Production code",
+    "presets": {
+      "standard": {
+        "label": "Standard",
+        "desc": "Default public scope: excludes docs, tests, and generated directories"
+      },
+      "full-repo": {
+        "label": "Full Repo",
+        "desc": "Counts everything in the repository including docs, tests, and generated code"
+      },
+      "production": {
+        "label": "Production",
+        "desc": "Production source code only: excludes docs, tests, generated files, .gitattributes vendored/generated paths, and non-code data/doc formats"
+      },
+      "custom": {
+        "label": "Custom"
+      }
+    },
     "ignoredDirs": "Ignore dirs",
     "ignoredLanguages": "Ignore languages",
     "includeDocs": "Include docs",
@@ -195,7 +218,8 @@
     "includeGenerated": "Include generated",
     "profiles": {
       "default": "default",
-      "source-only": "source only"
+      "source-only": "source only",
+      "production": "production"
     },
     "respectGitattributes": "Use repository declarations (.gitattributes)",
     "attributesHelp": "Applies linguist-generated and linguist-vendored. Enabling this turns off “include generated code”; you can turn it back on."
@@ -209,6 +233,25 @@
     "totalCodeTooltip": "{{count}} total code lines",
     "topOf": "top {{shown}} of {{total}} languages",
     "otherRow": "Other ({{count}} more)"
+  },
+  "structure": {
+    "title": "Repository Structure",
+    "subtitle": "{{dirs}} directories · up to {{depth}} levels deep",
+    "truncated": "top directories shown",
+    "breadcrumbs": "Directory path",
+    "treemapAria": "Repository code treemap by directory",
+    "directory": "Directory",
+    "share": "Share",
+    "ofRepo": "of repo",
+    "openOnGithub": "Open on GitHub",
+    "openDirOnGithub": "Open {{path}} on GitHub",
+    "unavailable": "Directory breakdown wasn't captured for this cached report.",
+    "reanalyze": "Re-analyze to generate",
+    "loading": "Loading directory breakdown…",
+    "loadError": "Could not load directory breakdown.",
+    "metricAria": "Treemap area metric",
+    "up": "Up",
+    "upOneLevel": "Go up one directory level"
   },
   "table": {
     "caption": "Source line counts by language for {{repo}}",
