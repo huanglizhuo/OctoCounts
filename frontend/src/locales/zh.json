@@ -104,7 +104,7 @@
     "exporting": "导出中…",
     "rerun": "重新分析",
     "more": "更多",
-    "clear": "清空输入",
+    "clear": "清除报告",
     "githubAria": "在 GitHub 打开 {{repo}}",
     "addBadge": "添加 README 徽章"
   },
@@ -245,7 +245,9 @@
     "loadError": "目录结构加载失败。",
     "metricAria": "Treemap 面积指标",
     "up": "返回上级",
-    "upOneLevel": "返回上一级目录"
+    "upOneLevel": "返回上一级目录",
+    "tileOpens": "可打开目录",
+    "tableCaption": "{{path}} 下的目录明细"
   },
   "table": {
     "caption": "{{repo}} 的分语言代码行数统计",
@@ -423,13 +425,15 @@
       "language": "单语言"
     },
     "markdownAria": "徽章 Markdown 输出",
-    "defaultConfigNote": "徽章使用请求引用的默认分析配置，不能复现报告中的自定义选项。"
+    "defaultConfigNote": "徽章使用请求引用的默认分析配置，不能复现报告中的自定义选项。",
+    "previewFailed": "徽章预览加载失败，请检查仓库链接后重试。"
   },
   "slocHistory": {
     "title": "SLOC 历史趋势图",
     "description": "把实时 SVG 趋势图嵌入 README，并链接到仓库的 OctoCounts 报告。历史点不足时显示最新报告摘要。",
     "previewAlt": "{{repo}} 的 SLOC 历史趋势图",
-    "markdownAria": "SLOC 历史趋势图 Markdown 输出"
+    "markdownAria": "SLOC 历史趋势图 Markdown 输出",
+    "previewFailed": "趋势图预览加载失败，请检查仓库链接后重试。"
   },
   "badgeWall": {
     "kicker": "实时徽章",
@@ -468,7 +472,8 @@
     "repoAria": "仓库链接",
     "refLabel": "引用（可选）",
     "refAria": "仓库引用",
-    "refPlaceholder": "默认分支"
+    "refPlaceholder": "默认分支",
+    "invalidRepo": "请输入公开 GitHub 仓库链接，或 owner/repo 格式。"
   },
   "embedBuilder": {
     "title": "嵌入 SLOC 卡片",
@@ -478,7 +483,11 @@
     "copy": "复制 iframe",
     "snippetAria": "嵌入 iframe 输出",
     "defaultConfigNote": "嵌入卡显示默认分支的最新缓存报告，不携带自定义分析选项。",
-    "languageNote": "嵌入卡片语言跟随访客浏览器。可在嵌入链接后附加 ?lng=zh 或 ?lng=en 固定语言。"
+    "languageNote": "嵌入卡片语言跟随访客浏览器。可在嵌入链接后附加 ?lng=zh 或 ?lng=en 固定语言。",
+    "themeLabel": "卡片主题",
+    "themeLight": "浅色",
+    "themeDark": "深色",
+    "themeAuto": "自动"
   },
   "embedCard": {
     "ariaLabel": "{{repo}} SLOC 概览卡片",
@@ -550,7 +559,9 @@
       "respectGitattributes": "仓库声明过滤"
     },
     "curatedTitle": "精选对比",
-    "curatedSubtitle": "热门框架与工具的代码行数对比"
+    "curatedSubtitle": "热门框架与工具的代码行数对比",
+    "languageColumn": "语言",
+    "tableRegionAria": "对比结果表格"
   },
   "curatedCompare": {
     "savedReport": "{{repo}} 固定报告",
@@ -707,6 +718,7 @@
       "pauseAria": "暂停增长动画",
       "replayAria": "重播增长动画",
       "seekAria": "增长动画进度",
+      "seekValue": "{{total}} 秒中的 {{elapsed}} 秒",
       "loadingHistory": "正在加载增长历史…",
       "gatheringHistory": "正在收集历史数据…",
       "noHistory": "还没有历史数据 —— 动画至少需要一个历史采样",
@@ -723,6 +735,7 @@
       "exporting": "导出中 {{percent}}%",
       "cancelExport": "取消",
       "exportFailed": "导出失败，请重试。",
+      "webmUnsupported": "此浏览器不支持视频录制（MediaRecorder）。请改用 GIF 或 PNG 导出。",
       "divergedNote": "结尾指标采用当前报告的分析选项，与历史序列口径不同，数字可能与计数器不一致。",
       "thisReport": "当前报告：{{count}}",
       "beaconAria": "仓库 Star 数",
@@ -898,6 +911,7 @@
     },
     "exclusionSummary": "排除 {{dirs}} 个目录名称 · 忽略 {{languages}} 种语言",
     "edit": "修改规则",
+    "recounting": "重新统计中…",
     "classification": "代码行按 Tokei 分类统计；未排除时，JSON 等文本格式也可能计入代码行。「仅源码」预设会额外排除非源码语言。"
   }
 }

@@ -1,8 +1,9 @@
 import { Clipboard } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AnalyticsEvents, trackEvent } from "./analytics";
 import { copyText, normalizedProvider } from "./reportUtils";
+import { useCopyFeedback } from "./useCopyFeedback";
 import type { Report } from "./types";
 
 // README badge tooling: the builder (badge type / language picker plus a
@@ -17,7 +18,6 @@ export function BadgeBuilder({ repoUrl, refName, report }: { repoUrl: string; re
   const { t } = useTranslation();
   const [badgeType, setBadgeType] = useState<(typeof badgeTypes)[number]>("summary");
   const [language, setLanguage] = useState("rust");
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const repoPath = report && normalizedProvider(report) === "github"
     ? { owner: report.repository.owner, repo: report.repository.name }
     : parseGitHubRepo(repoUrl);
@@ -25,6 +25,15 @@ export function BadgeBuilder({ repoUrl, refName, report }: { repoUrl: string; re
   const badgeUrl = repoPath ? buildBadgeUrl(repoPath.owner, repoPath.repo, effectiveRef, badgeType, language) : "";
   const frontendUrl = repoPath ? buildPublicReportUrl(repoPath.owner, repoPath.repo, effectiveRef) : window.location.origin;
   const markdown = badgeUrl ? `[![OctoCounts](${badgeUrl})](${frontendUrl})` : "";
+  // "copied"/"failed" resets after ~2s and whenever the markdown changes, so
+  // the button never claims the previous snippet was copied.
+  const [copyState, reportCopy] = useCopyFeedback(markdown);
+  // A badge <img> that 404s (unknown repo, API hiccup) swaps for a fallback
+  // line instead of a broken-image glyph.
+  const [previewError, setPreviewError] = useState(false);
+  useEffect(() => {
+    setPreviewError(false);
+  }, [badgeUrl]);
 
   return (
     <>
@@ -48,12 +57,21 @@ export function BadgeBuilder({ repoUrl, refName, report }: { repoUrl: string; re
         </div>
         <div className="badge-builder-result">
           <div className="badge-builder-preview">
-        {badgeUrl ? <img src={badgeUrl} alt={t("badgeBuilder.previewAlt")} width="180" height="20" /> : <span>{t("badgeBuilder.noRepo")}</span>}
+        {badgeUrl ? (
+          previewError ? (
+            <span>{t("badgeBuilder.previewFailed")}</span>
+          ) : (
+            /* Badge SVGs vary in width with their text: fix the height and let
+               the width follow, so a long badge never gets stretched to the
+               old fixed 180px box. */
+            <img src={badgeUrl} alt={t("badgeBuilder.previewAlt")} height="20" className="badge-img" onError={() => setPreviewError(true)} />
+          )
+        ) : <span>{t("badgeBuilder.noRepo")}</span>}
       </div>
           <p className="badge-semantics">{t("badgeBuilder.defaultConfigNote")}</p>
           <div className="badge-builder-output">
             <code tabIndex={0} aria-label={t("badgeBuilder.markdownAria")}>{markdown || t("badgeBuilder.noRepo")}</code>
-            <button className="copybtn" type="button" disabled={!markdown} onClick={() => { void copyText(markdown).then((copied) => { setCopyState(copied ? "copied" : "failed"); if (copied) trackEvent(AnalyticsEvents.badgeMarkdownCopied, { provider: "github", placement: "builder" }); }); }}>
+            <button className="copybtn" type="button" disabled={!markdown} onClick={() => { void copyText(markdown).then((copied) => { reportCopy(copied ? "copied" : "failed"); if (copied) trackEvent(AnalyticsEvents.badgeMarkdownCopied, { provider: "github", placement: "builder" }); }); }}>
               <Clipboard size={14} />
               {copyState === "copied" ? t("reportCta.copied") : copyState === "failed" ? t("reportCta.copyFailedShort") : t("badgeBuilder.copyMarkdown")}
             </button>
@@ -68,19 +86,27 @@ export function BadgeBuilder({ repoUrl, refName, report }: { repoUrl: string; re
 
 export function SlocHistoryChartEmbed({ owner, repo, placement }: { owner: string; repo: string; placement: string }) {
   const { t } = useTranslation();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [copyState, reportCopy] = useCopyFeedback(buildSlocHistoryMarkdown(owner, repo));
+  const [previewError, setPreviewError] = useState(false);
   const chartUrl = buildSlocHistoryChartUrl(owner, repo);
   const markdown = buildSlocHistoryMarkdown(owner, repo);
+  useEffect(() => {
+    setPreviewError(false);
+  }, [chartUrl]);
   return (
     <section className="report-badge sloc-history-embed" aria-label={t("slocHistory.title")}>
       <h3>{t("slocHistory.title")}</h3>
       <p className="badge-semantics">{t("slocHistory.description")}</p>
       <div className="badge-builder-preview">
-        <img src={chartUrl} alt={t("slocHistory.previewAlt", { repo: `${owner}/${repo}` })} width="800" height="400" loading="lazy" style={{ maxWidth: "100%", height: "auto" }} />
+        {previewError ? (
+          <span>{t("slocHistory.previewFailed")}</span>
+        ) : (
+          <img src={chartUrl} alt={t("slocHistory.previewAlt", { repo: `${owner}/${repo}` })} width="800" height="400" loading="lazy" style={{ maxWidth: "100%", height: "auto" }} onError={() => setPreviewError(true)} />
+        )}
       </div>
       <div className="badge-builder-output">
         <code tabIndex={0} aria-label={t("slocHistory.markdownAria")}>{markdown}</code>
-        <button className="copybtn" type="button" onClick={() => { void copyText(markdown).then((copied) => { setCopyState(copied ? "copied" : "failed"); if (copied) trackEvent(AnalyticsEvents.badgeMarkdownCopied, { provider: "github", placement }); }); }}>
+        <button className="copybtn" type="button" onClick={() => { void copyText(markdown).then((copied) => { reportCopy(copied ? "copied" : "failed"); if (copied) trackEvent(AnalyticsEvents.badgeMarkdownCopied, { provider: "github", placement }); }); }}>
           <Clipboard size={14} />
           {copyState === "copied" ? t("reportCta.copied") : copyState === "failed" ? t("reportCta.copyFailedShort") : t("badgeBuilder.copyMarkdown")}
         </button>
@@ -91,26 +117,40 @@ export function SlocHistoryChartEmbed({ owner, repo, placement }: { owner: strin
 
 // iframe embed tooling: a copyable <iframe> snippet pointing at the
 // /embed/:provider/:owner/:repo card, plus a live preview of that card.
-export function EmbedBuilder({ repoUrl, report }: { repoUrl: string; report: Report | null }) {
+// `refName` pins the card to a ref (?ref=…); `theme` picks its palette.
+export function EmbedBuilder({ repoUrl, refName, report }: { repoUrl: string; refName: string; report: Report | null }) {
   const { t } = useTranslation();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [theme, setTheme] = useState<"light" | "dark" | "auto">("light");
   const repoPath = report && normalizedProvider(report) === "github"
     ? { owner: report.repository.owner, repo: report.repository.name }
     : parseGitHubRepo(repoUrl);
-  const embedUrl = repoPath ? buildEmbedUrl("github", repoPath.owner, repoPath.repo) : "";
+  const effectiveRef = report?.refName || refName.trim();
+  // Light is the default palette, so its URL stays clean (existing snippets
+  // unchanged); dark and auto are explicit query parameters.
+  const themeParam = theme === "light" ? undefined : theme;
+  const embedUrl = repoPath ? buildEmbedUrl("github", repoPath.owner, repoPath.repo, report?.id, { refName: effectiveRef, theme: themeParam }) : "";
   const snippet = embedUrl ? buildEmbedSnippet(embedUrl) : "";
+  const [copyState, reportCopy] = useCopyFeedback(snippet);
 
   return (
     <div className="badge-builder embed-builder">
       <p className="badge-embed-desc">{t("embedBuilder.description")}</p>
       <p className="badge-semantics">{t("embedBuilder.defaultConfigNote")}</p>
       <p className="badge-semantics">{t("embedBuilder.languageNote")}</p>
+      <label className="embed-theme">
+        <span>{t("embedBuilder.themeLabel")}</span>
+        <select value={theme} onChange={(event) => setTheme(event.target.value as "light" | "dark" | "auto")}>
+          <option value="light">{t("embedBuilder.themeLight")}</option>
+          <option value="dark">{t("embedBuilder.themeDark")}</option>
+          <option value="auto">{t("embedBuilder.themeAuto")}</option>
+        </select>
+      </label>
       <div className="badge-builder-preview embed-builder-preview">
         {embedUrl ? <iframe src={embedUrl} width="400" height="160" frameBorder="0" loading="lazy" title={t("embedBuilder.previewAlt")} /> : <span>{t("badgeBuilder.noRepo")}</span>}
       </div>
       <div className="badge-builder-output">
         <code tabIndex={0} aria-label={t("embedBuilder.snippetAria")}>{snippet || t("badgeBuilder.noRepo")}</code>
-        <button className="copybtn" type="button" disabled={!snippet} onClick={() => { void copyText(snippet).then((copied) => { setCopyState(copied ? "copied" : "failed"); if (copied) trackEvent(AnalyticsEvents.embedSnippetCopied, { provider: "github", placement: "badges_page" }); }); }}>
+        <button className="copybtn" type="button" disabled={!snippet} onClick={() => { void copyText(snippet).then((copied) => { reportCopy(copied ? "copied" : "failed"); if (copied) trackEvent(AnalyticsEvents.embedSnippetCopied, { provider: "github", placement: "badges_page" }); }); }}>
           <Clipboard size={14} />
           {copyState === "copied" ? t("reportCta.copied") : copyState === "failed" ? t("reportCta.copyFailedShort") : t("embedBuilder.copy")}
         </button>
@@ -145,10 +185,17 @@ export function BadgeWall() {
   );
 }
 
-function parseGitHubRepo(value: string) {
+/// GitHub repository reference for the builders. Accepts the full URL forms
+/// parsePublicRepo handles (https://github.com/owner/repo,
+/// git@github.com:owner/repo, .git suffixes) plus the owner/repo shorthand
+/// people paste from READMEs and GitHub titles — normalized to the URL form
+/// so downstream badge/embed URLs stay canonical.
+export function parseGitHubRepo(value: string) {
   const parsed = parsePublicRepo(value);
-  if (!parsed || parsed.host !== "github.com") return null;
-  return { owner: parsed.owner, repo: parsed.repo };
+  if (parsed) return parsed.host !== "github.com" ? null : { owner: parsed.owner, repo: parsed.repo };
+  const shorthand = /^([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)$/.exec(value.trim());
+  if (!shorthand) return null;
+  return { owner: shorthand[1], repo: shorthand[2].replace(/\.git$/, "") };
 }
 
 export function parsePublicRepo(value: string) {
@@ -197,9 +244,20 @@ function looksLikeCommit(ref: string) {
 
 export type EmbedProvider = "github";
 
-export function buildEmbedUrl(provider: EmbedProvider, owner: string, repo: string, reportId?: string) {
+/// Extra /embed URL parameters the builders can pin. `refName` counts the
+/// card at that ref (embed.tsx reads ?ref=); `theme` selects a non-default
+/// card palette (embed.tsx reads ?theme=dark|auto — light is the default and
+/// stays implicit so existing snippets do not change).
+export type EmbedUrlOptions = { refName?: string; theme?: "dark" | "auto" };
+
+export function buildEmbedUrl(provider: EmbedProvider, owner: string, repo: string, reportId?: string, options: EmbedUrlOptions = {}) {
   const ownerPath = owner.split("/").map(encodeURIComponent).join("/");
-  return `${window.location.origin}/embed/${provider}/${ownerPath}/${encodeURIComponent(repo)}${reportId ? `?reportId=${encodeURIComponent(reportId)}` : ""}`;
+  const params = new URLSearchParams();
+  if (reportId) params.set("reportId", reportId);
+  if (options.refName?.trim()) params.set("ref", options.refName.trim());
+  if (options.theme) params.set("theme", options.theme);
+  const query = params.toString();
+  return `${window.location.origin}/embed/${provider}/${ownerPath}/${encodeURIComponent(repo)}${query ? `?${query}` : ""}`;
 }
 
 export function buildEmbedSnippet(embedUrl: string, width = 400, height = 160) {

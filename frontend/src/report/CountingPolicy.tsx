@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ANALYSIS_PRESETS, detectAnalysisPreset, NAMED_ANALYSIS_PRESETS } from "../AnalysisOptionsPanel";
+import type { NamedAnalysisPresetId } from "../AnalysisOptionsPanel";
 import { policySummary } from "../reportUtils";
 import type { AnalysisOptions, Report } from "../types";
 import { TrustDetails } from "./TrustDetails";
@@ -9,17 +10,23 @@ export function CountingPolicyCard({
   onEditOptions,
   onSelectProfile,
   disabled,
+  pendingProfile,
 }: {
   report: Report;
   onEditOptions?: () => void;
   onSelectProfile?: (options: AnalysisOptions) => void;
   disabled?: boolean;
+  pendingProfile?: NamedAnalysisPresetId | null;
 }) {
   const { t } = useTranslation();
   const policy = report.countingPolicy;
   const attributes = policy?.repositoryAttributes;
   const timestamp = new Date(report.generatedAt).toISOString().slice(0, 19).replace("T", " ");
   const activePreset = detectAnalysisPreset(report.analysisOptions);
+  // isWorking never fires during a preserveReport recount (runnerStatus
+  // keeps answering "cached" against the preserved report), so the busy
+  // signal is the pending profile itself.
+  const recounting = Boolean(disabled) || pendingProfile != null;
   return (
     <section className="counting-policy" aria-label={t("countingPolicy.title")}>
       <div className="counting-policy-head">
@@ -31,16 +38,16 @@ export function CountingPolicyCard({
         ].join(" · ") : t("countingPolicy.legacy")}</span>
       </div>
       {onSelectProfile ? (
-        <div className="profile-switcher report-profile-switcher" role="group" aria-label={t("analysisOptions.presetsAria")}>
+        <div className="profile-switcher report-profile-switcher" role="group" aria-label={t("analysisOptions.presetsAria")} aria-busy={recounting}>
           <span className="profile-switcher-label">{t("analysisOptions.profile")}</span>
           <div className="profile-pills">
             {NAMED_ANALYSIS_PRESETS.map((presetId) => (
               <button
                 key={presetId}
                 type="button"
-                className={`profile-pill ${activePreset === presetId ? "active" : ""}`}
+                className={`profile-pill ${activePreset === presetId ? "active" : ""} ${recounting && pendingProfile === presetId ? "pending" : ""}`}
                 aria-pressed={activePreset === presetId}
-                disabled={disabled || activePreset === presetId}
+                disabled={recounting || activePreset === presetId}
                 title={t(`analysisOptions.presets.${presetId}.desc`)}
                 onClick={() => onSelectProfile({ ...ANALYSIS_PRESETS[presetId] })}
               >
@@ -51,6 +58,15 @@ export function CountingPolicyCard({
               <span className="profile-pill active custom-badge">{t("analysisOptions.presets.custom.label")}</span>
             ) : null}
           </div>
+          {/* The visible run surface for a preserveReport recount: the report
+              on screen is the old one until the new result lands, so the
+              pills alone would look simply stuck. */}
+          {recounting ? (
+            <span className="profile-recount-note" role="status">
+              <i className="spinner spin" aria-hidden="true" />
+              {t("countingPolicy.recounting")}
+            </span>
+          ) : null}
         </div>
       ) : null}
       <p>{t("countingPolicy.definition")}</p>
@@ -71,5 +87,3 @@ export function CountingPolicyCard({
     </section>
   );
 }
-
-export { comparePolicies } from "../../functions/counting-policy.js";

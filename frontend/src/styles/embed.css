@@ -28,7 +28,7 @@ body.embed-mode {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 14px 24px;
+  padding: 12px 14px;
   border: 1px solid #d8e0da;
   border-radius: 8px;
   background: #fbfdfb;
@@ -59,15 +59,18 @@ body.embed-mode {
   text-decoration: underline;
 }
 
+/* The ref pill never shrinks — the repo name ellipsizes instead — so a long
+   repository name cannot crowd the ref off the header row. */
 .embed-card-ref {
-  color: #6b7670;
+  color: #56615b; /* AA (6.3:1) on #fbfdfb */
   font-size: 12px;
+  flex-shrink: 0;
 }
 
 .embed-card-stats {
   display: flex;
   gap: 12px;
-  color: #6b7670;
+  color: #56615b; /* AA (6.3:1) on #fbfdfb */
 }
 
 .embed-card-stats strong {
@@ -103,10 +106,12 @@ body.embed-mode {
   margin-right: 4px;
 }
 
+/* In-flow (the card is a flex column): pushed to the bottom of the card and
+   right-aligned, so wrapping legends can never overlap it on narrow widths —
+   the absolute corner pin used to sit under long legend rows. */
 .embed-card-powered {
-  position: absolute;
-  right: 10px;
-  bottom: 6px;
+  margin-top: auto;
+  align-self: flex-end;
   font-size: 12px;
   color: #59675e;
   text-decoration: none;
@@ -121,10 +126,50 @@ body.embed-mode {
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: #6b7670;
+  color: #56615b; /* AA (6.3:1) on #fbfdfb */
   padding: 12px 14px;
 }
 
 .embed-state a {
   color: #2e7d4f;
+}
+
+/* ?theme=dark: the app's matrix surface as a card palette. Language swatch
+   colors are lifted to the graphic-contrast floor in embed.tsx
+   (visibleLanguageColor against this surface), and text tokens keep AA. */
+.embed-page-dark .embed-card {
+  border-color: #27332c;
+  background: #141b17;
+  color: #d7e2da;
+}
+
+.embed-page-dark .embed-card-repo {
+  color: #eef4ef;
+}
+
+.embed-page-dark .embed-card-ref,
+.embed-page-dark .embed-card-stats,
+.embed-page-dark .embed-card-powered {
+  color: #93a39a; /* AA (6.6:1) on #141b17 */
+}
+
+.embed-page-dark .embed-card-stats strong {
+  color: #eef4ef;
+}
+
+.embed-page-dark .embed-card-bar {
+  background: #222d27;
+}
+
+.embed-page-dark .embed-card-legend {
+  color: #b6c4bb;
+}
+
+.embed-page-dark .embed-card-powered:hover,
+.embed-page-dark .embed-state a {
+  color: #62c98c;
+}
+
+.embed-page-dark .embed-state {
+  color: #93a39a;
 }

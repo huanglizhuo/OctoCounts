@@ -13,11 +13,11 @@ import { downloadDataUrl, formatNumber, formatRelativeTime, isCanonicalAnalysisO
 import { isHostDegraded, useGithubStatus } from "../githubStatus";
 import { usePrerenderedHome } from "../prerenderContext";
 import type { AnalysisOptions, AppStatus, Report } from "../types";
+import type { NamedAnalysisPresetId } from "../AnalysisOptionsPanel";
 import { Charts } from "./Charts";
 import { ReportActions } from "./ReportActions";
 import { StarBadge } from "./shared";
 import { Summary } from "./Summary";
-import { CountingPolicyCard } from "./CountingPolicy";
 
 // Deterministic replacement for the runner head's timestamp while the
 // prerendered home has not hydrated yet: an explicit-UTC Intl format renders
@@ -51,6 +51,11 @@ const SimilarRepos = React.lazy(() => import("./SimilarRepos").then((m) => ({ de
 const ReportAbout = React.lazy(() => import("./ReportAbout").then((m) => ({ default: m.ReportAbout })));
 const Insights = React.lazy(() => import("./Insights").then((m) => ({ default: m.Insights })));
 const DirectoryStructure = React.lazy(() => import("./DirectoryStructure").then((m) => ({ default: m.DirectoryStructure })));
+// The counting-policy card renders only for a finished, non-demo report —
+// the homepage's first paint (demo) never shows it, so it rides its own
+// chunk like the other report-only sections instead of the entry bundle.
+// compare.tsx reaches this module through the same lazy chunk.
+const CountingPolicyCard = React.lazy(() => import("./CountingPolicy").then((m) => ({ default: m.CountingPolicyCard })));
 
 function DeferredGrowth({ report, canonicalReport }: { report: Report; canonicalReport?: Report }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -92,7 +97,7 @@ function waitForMountedCard(ref: React.RefObject<HTMLDivElement | null>, budgetM
   });
 }
 
-export function Runner({ command, status, report, error, errorCode, waitingMessage, onReset, onRerun, onEditOptions, onSelectProfile, canonicalReport, variant = "full" }: { command: string; status: AppStatus; report: Report | null; error: string | null; errorCode?: string; waitingMessage?: string | null; onReset: () => void; onRerun: () => void; onEditOptions?: () => void; onSelectProfile?: (options: AnalysisOptions) => void; canonicalReport?: Report; variant?: "demo" | "full" }) {
+export function Runner({ command, status, report, error, errorCode, waitingMessage, onReset, onRerun, onEditOptions, onSelectProfile, pendingProfile, canonicalReport, variant = "full" }: { command: string; status: AppStatus; report: Report | null; error: string | null; errorCode?: string; waitingMessage?: string | null; onReset: () => void; onRerun: () => void; onEditOptions?: () => void; onSelectProfile?: (options: AnalysisOptions) => void; pendingProfile?: NamedAnalysisPresetId | null; canonicalReport?: Report; variant?: "demo" | "full" }) {
   const { t, i18n } = useTranslation();
   // Offscreen-but-laid-out mount of the share card, created only while a PNG
   // export is in flight. html-to-image needs a real layout; the visible
@@ -124,7 +129,13 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
     if (!report) return;
     const repoKey = `${report.repository.owner}/${report.repository.name}`.toLowerCase();
     if (isCanonicalAnalysisOptions(report.analysisOptions)) {
-      setStandardBaseline({ repo: repoKey, code: report.total.code });
+      // Identity-stable update: a fresh object here changes this effect's
+      // own [report, standardBaseline] deps and re-fires the effect forever
+      // (the "Maximum update depth" loop every canonical report page hit).
+      setStandardBaseline((current) =>
+        current?.repo === repoKey && current.code === report.total.code
+          ? current
+          : { repo: repoKey, code: report.total.code });
     } else if (standardBaseline && standardBaseline.repo !== repoKey) {
       setStandardBaseline(null);
     }
@@ -269,6 +280,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
               {t("stickyBar.structure")}
             </button>
             <button
+              type="button"
               className="copybtn share-cta"
               onClick={() => {
                 trackEvent(AnalyticsEvents.shareClicked, { share_type: "sticky_jump", placement: "sticky" });
@@ -277,7 +289,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
             >
               <Share2 size={13} /> {t("stickyBar.share")}
             </button>
-            <button className="copybtn" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} aria-label={t("stickyBar.top")}><ArrowUp size={13} /> {t("stickyBar.top")}</button>
+            <button type="button" className="copybtn" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} aria-label={t("stickyBar.top")}><ArrowUp size={13} /> {t("stickyBar.top")}</button>
           </div>
         </div>
       ) : null}
@@ -336,7 +348,9 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
               exportError={exportError}
               placement="report_actions"
             />
-            <CountingPolicyCard report={report} onEditOptions={onEditOptions} onSelectProfile={onSelectProfile} disabled={isWorking} />
+            <Suspense fallback={null}>
+              <CountingPolicyCard report={report} onEditOptions={onEditOptions} onSelectProfile={onSelectProfile} disabled={isWorking} pendingProfile={pendingProfile} />
+            </Suspense>
             <div id="language-breakdown" className="report-anchor">
               <Charts report={report} variant="full" />
             </div>

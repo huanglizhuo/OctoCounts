@@ -159,6 +159,21 @@
   padding: var(--space-3) 0;
 }
 
+/* Standalone /growth/:owner/:repo header (GrowthPage inside MarketingShell):
+   repo name left, "full report" link right, stacking on narrow viewports. */
+.growth-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+}
+
+.growth-page-report-link {
+  flex-shrink: 0;
+}
+
 .growth-controls,
 .growth-export {
   display: flex;
@@ -181,6 +196,25 @@
   flex: 1;
   min-width: 140px;
   accent-color: var(--accent);
+}
+
+/* Elapsed/total readout beside the seek slider: tabular numerals so the
+   digits do not jitter as the playhead moves. */
+.growth-time {
+  flex: none;
+  color: var(--fg-mute);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Coarse pointers get the same 44px tap floor the rest of the app enforces:
+   the slider track and the loop checkbox row both grow to it. */
+@media (pointer: coarse) {
+  .growth-seek,
+  .growth-loop {
+    min-height: var(--tap-min, 44px);
+  }
 }
 
 .growth-export-duration {

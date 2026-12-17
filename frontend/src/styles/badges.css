@@ -102,6 +102,16 @@
   image-rendering: auto;
 }
 
+/* The builder's own badge preview: SVG badges vary in width with their text
+   (long language names, big numbers), so fix the height and let the width
+   follow — the wall's img rule does the same — instead of stretching to the
+   old fixed width="180" box. The SLOC-history chart keeps the responsive
+   img rule above (its inline style pins max-width: 100%; height: auto). */
+.badge-builder-preview img.badge-img {
+  height: 20px;
+  width: auto;
+}
+
 .badge-builder-output {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -201,6 +211,43 @@
   background: var(--panel);
   color: var(--fg);
   padding: 8px;
+}
+
+/* A non-empty repo field that parses to nothing is an input error, not a
+   form error: mark the field and explain it inline (aria-invalid + the
+   message's id are wired in marketing.tsx). */
+.badge-target input[aria-invalid="true"] {
+  border-color: var(--err);
+}
+
+.badge-target-error {
+  margin: 0 0 var(--space-3);
+  color: var(--err);
+  font-size: var(--text-sm);
+}
+
+/* Embed builder's card-theme picker, next to the preview it drives. */
+.embed-theme {
+  display: grid;
+  gap: 6px;
+  width: max-content;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.embed-theme select {
+  min-height: 38px;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  color: var(--fg);
+  padding: 8px 10px;
+}
+
+.embed-theme select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .badge-builder-layout {

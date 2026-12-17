@@ -480,7 +480,8 @@
   font-weight: 400;
 }
 
-/* paused affordance stays clear of the city */
+/* paused affordance stays clear of the city — clickable when the live view
+   wires an onToggle (exports never render it, so captures are unaffected) */
 
 .growth-paused {
   position: absolute;
@@ -496,5 +497,17 @@
   background: color-mix(in srgb, var(--bg-2) 85%, transparent);
   color: var(--accent);
   font-size: 20px;
-  pointer-events: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.growth-paused:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-2));
+}
+
+/* The stage itself toggles playback on click/tap when the live view wires an
+   onToggle (a finale building click pins its detail instead). */
+.growth-stage-clickable {
+  cursor: pointer;
 }

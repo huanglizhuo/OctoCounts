@@ -8,8 +8,9 @@ import { defaultRefName, defaultRepoUrl } from "./constants";
 import { copyText, formatNumber, languageColor, visibleLanguageColor } from "./reportUtils";
 import { useScheme } from "./scheme";
 import { ShareButtons } from "./ShareButtons";
+import { useCopyFeedback } from "./useCopyFeedback";
 import { AnalysisOptionsPanel, canonicalAnalysisOptions, parseAnalysisOptions } from "./AnalysisOptionsPanel";
-import { comparePolicies } from "./report/CountingPolicy";
+import { comparePolicies } from "../functions/counting-policy.js";
 import "./styles/compare.css";
 import type { AnalysisOptions, Report } from "./types";
 
@@ -31,7 +32,9 @@ export function CompareRepos({ showHelp = true }: { showHelp?: boolean }) {
   const [failedSide, setFailedSide] = useState<"left" | "right" | null>(null);
   const errorId = useId();
   const [completedShareUrl, setCompletedShareUrl] = useState<string | null>(null);
-  const [copyFeedback, setCopyFeedback] = useState<"copied" | "failed" | null>(null);
+  // "copied"/"failed" resets after ~2s and whenever the share URL changes, so
+  // the button never claims the previous result was copied.
+  const [copyFeedback, reportCopy] = useCopyFeedback(completedShareUrl ?? "");
   const operation = useRef<number>(0);
   const activeRequest = useRef<AbortController | null>(null);
   const [options, setOptions] = useState<AnalysisOptions>(() => parseAnalysisOptions(new URLSearchParams(window.location.search).get("analysis")) ?? canonicalAnalysisOptions);
@@ -109,7 +112,7 @@ export function CompareRepos({ showHelp = true }: { showHelp?: boolean }) {
     <div className="compare-panel">
       {showHelp ? <p className="compare-help">{t("compare.help")}</p> : null}
       <form className="compare-form" onSubmit={(event) => { event.preventDefault(); void runCompare(); }}>
-        <CompareInput name="left" errorId={failedSide === "left" ? errorId : undefined} label={t("compare.leftRepo")} repo={leftRepo} refName={leftRef} setRepo={setLeftRepo} setRef={setLeftRef} />
+        <CompareInput name="left" errorId={failedSide === "left" ? errorId : undefined} invalid={compareStatus === "failed" && failedSide === "left"} label={t("compare.leftRepo")} repo={leftRepo} refName={leftRef} setRepo={setLeftRepo} setRef={setLeftRef} />
         <button
           type="button"
           className="copybtn compare-swap"
@@ -124,7 +127,7 @@ export function CompareRepos({ showHelp = true }: { showHelp?: boolean }) {
         >
           <ArrowLeftRight size={16} aria-hidden="true" />
         </button>
-        <CompareInput name="right" errorId={failedSide === "right" ? errorId : undefined} label={t("compare.rightRepo")} repo={rightRepo} refName={rightRef} setRepo={setRightRepo} setRef={setRightRef} />
+        <CompareInput name="right" errorId={failedSide === "right" ? errorId : undefined} invalid={compareStatus === "failed" && failedSide === "right"} label={t("compare.rightRepo")} repo={rightRepo} refName={rightRef} setRepo={setRightRepo} setRef={setRightRef} />
         <div className="compare-run">
           {compareStatus === "running" ? <button type="button" className="copybtn" onClick={() => { ++operation.current; activeRequest.current?.abort(); setCompareStatus("cancelled"); }}>{t("runner.cancel")}</button> : null}
           <button className="btn" disabled={compareStatus === "running"}>
@@ -136,13 +139,13 @@ export function CompareRepos({ showHelp = true }: { showHelp?: boolean }) {
       <AnalysisOptionsPanel key={optionsKey} options={options} setOptions={setOptions} defaults={canonicalAnalysisOptions} />
       <div className="compare-share-row">
         <code>{completedShareUrl ?? t("compare.resultPending")}</code>
-        <button className="copybtn" type="button" disabled={!completedShareUrl} onClick={() => { if (completedShareUrl) void copyCompareUrl(completedShareUrl).then((copied) => setCopyFeedback(copied ? "copied" : "failed")); }}>
+        <button className="copybtn" type="button" disabled={!completedShareUrl} onClick={() => { if (completedShareUrl) void copyCompareUrl(completedShareUrl).then((copied) => reportCopy(copied ? "copied" : "failed")); }}>
           <Clipboard size={14} />
           {copyFeedback === "copied" ? t("reportCta.copied") : copyFeedback === "failed" ? t("reportCta.copyFailedShort") : t("compare.copyUrl")}
         </button>
       </div>
       {compareStatus === "running" ? <div className="compare-status" role="status"><Loader2 className="spin" size={13} aria-hidden="true" /> {t("compare.running")}</div> : null}
-      {compareStatus === "cancelled" ? <p role="status">{t("compare.cancelled")}</p> : null}
+      {compareStatus === "cancelled" ? <p className="compare-cancelled" role="status">{t("compare.cancelled")}</p> : null}
       {compareStatus === "failed" ? (
         <div className="compare-error" role="alert" id={errorId}>
           <div>{failedSide ? <strong>{t(failedSide === "left" ? "compare.leftRepo" : "compare.rightRepo")}: </strong> : null}{compareError}<p>{t("errorHelp.default")}</p></div>
@@ -164,6 +167,7 @@ async function copyCompareUrl(url: string) {
 function CompareInput({
   name,
   errorId,
+  invalid,
   label,
   repo,
   refName,
@@ -172,6 +176,8 @@ function CompareInput({
 }: {
   name: string;
   errorId?: string;
+  /** Marks both inputs of the failed side (aria-invalid + invalid border). */
+  invalid?: boolean;
   label: string;
   repo: string;
   refName: string;
@@ -184,11 +190,11 @@ function CompareInput({
       <legend>{label}</legend>
       <label>
         <span>{t("compare.repoUrl")}</span>
-        <input name={`${name}Repo`} aria-describedby={errorId} value={repo} onChange={(event) => setRepo(event.target.value)} placeholder="https://github.com/owner/repo" />
+        <input name={`${name}Repo`} aria-describedby={errorId} aria-invalid={invalid || undefined} value={repo} onChange={(event) => setRepo(event.target.value)} placeholder="https://github.com/owner/repo" />
       </label>
       <label>
         <span>{t("compare.ref")}</span>
-        <input name={`${name}Ref`} aria-describedby={errorId} value={refName} onChange={(event) => setRef(event.target.value)} placeholder={t("compare.refPlaceholder")} />
+        <input name={`${name}Ref`} aria-describedby={errorId} aria-invalid={invalid || undefined} value={refName} onChange={(event) => setRef(event.target.value)} placeholder={t("compare.refPlaceholder")} />
       </label>
     </fieldset>
   );
@@ -196,8 +202,10 @@ function CompareInput({
 
 export function DiffRefs({ showHelp = true }: { showHelp?: boolean }) {
   const { t } = useTranslation();
-  const [copyFeedback, setCopyFeedback] = useState<"copied" | "failed" | null>(null);
   const initialDiff = useMemo(() => initialDiffFromLocation(), []);
+  const [completedShareUrl, setCompletedShareUrl] = useState<string | null>(null);
+  // "copied"/"failed" resets after ~2s and whenever the share URL changes.
+  const [copyFeedback, reportCopy] = useCopyFeedback(completedShareUrl ?? "");
   const [repo, setRepo] = useState(initialDiff.repo);
   const [baseRef, setBaseRef] = useState(initialDiff.base);
   const [headRef, setHeadRef] = useState(initialDiff.head);
@@ -207,7 +215,6 @@ export function DiffRefs({ showHelp = true }: { showHelp?: boolean }) {
   const [error, setError] = useState("");
   const [failedSide, setFailedSide] = useState<"repo" | "base" | "head" | null>(null);
   const errorId = useId();
-  const [completedShareUrl, setCompletedShareUrl] = useState<string | null>(null);
   const operation = useRef<number>(0);
   const activeRequest = useRef<AbortController | null>(null);
   const [options, setOptions] = useState<AnalysisOptions>(() => parseAnalysisOptions(new URLSearchParams(window.location.search).get("analysis")) ?? canonicalAnalysisOptions);
@@ -289,18 +296,18 @@ export function DiffRefs({ showHelp = true }: { showHelp?: boolean }) {
           <legend>{t("diff.repo")}</legend>
           <label>
             <span>{t("compare.repoUrl")}</span>
-            <input name="repo" aria-describedby={failedSide ? errorId : undefined} value={repo} onChange={(event) => setRepo(event.target.value)} placeholder="https://github.com/owner/repo" />
+            <input name="repo" aria-describedby={failedSide === "repo" ? errorId : undefined} aria-invalid={status === "failed" && failedSide === "repo" || undefined} value={repo} onChange={(event) => setRepo(event.target.value)} placeholder="https://github.com/owner/repo" />
           </label>
         </fieldset>
         <fieldset className="compare-field">
           <legend>{t("diff.refs")}</legend>
           <label>
             <span>{t("diff.base")}</span>
-            <input name="baseRef" aria-describedby={failedSide === "base" ? errorId : undefined} value={baseRef} onChange={(event) => setBaseRef(event.target.value)} placeholder={t("diff.base")} />
+            <input name="baseRef" aria-describedby={failedSide === "base" ? errorId : undefined} aria-invalid={status === "failed" && failedSide === "base" || undefined} value={baseRef} onChange={(event) => setBaseRef(event.target.value)} placeholder={t("diff.base")} />
           </label>
           <label>
             <span>{t("diff.head")}</span>
-            <input name="headRef" aria-describedby={failedSide === "head" ? errorId : undefined} value={headRef} onChange={(event) => setHeadRef(event.target.value)} placeholder={t("diff.head")} />
+            <input name="headRef" aria-describedby={failedSide === "head" ? errorId : undefined} aria-invalid={status === "failed" && failedSide === "head" || undefined} value={headRef} onChange={(event) => setHeadRef(event.target.value)} placeholder={t("diff.head")} />
           </label>
         </fieldset>
         <div className="compare-run">
@@ -314,13 +321,13 @@ export function DiffRefs({ showHelp = true }: { showHelp?: boolean }) {
       <AnalysisOptionsPanel key={optionsKey} options={options} setOptions={setOptions} defaults={canonicalAnalysisOptions} />
       <div className="compare-share-row">
         <code>{completedShareUrl ?? t("diff.resultPending")}</code>
-        <button className="copybtn" type="button" disabled={!completedShareUrl} onClick={() => { if (completedShareUrl) void copyText(completedShareUrl).then((copied) => { if (copied) trackEvent(AnalyticsEvents.shareClicked, { share_type: "diff_url" }); setCopyFeedback(copied ? "copied" : "failed"); }); }}>
+        <button className="copybtn" type="button" disabled={!completedShareUrl} onClick={() => { if (completedShareUrl) void copyText(completedShareUrl).then((copied) => { if (copied) trackEvent(AnalyticsEvents.shareClicked, { share_type: "diff_url" }); reportCopy(copied ? "copied" : "failed"); }); }}>
           <Clipboard size={14} />
           {copyFeedback === "copied" ? t("reportCta.copied") : copyFeedback === "failed" ? t("reportCta.copyFailedShort") : t("compare.copyUrl")}
         </button>
       </div>
       {status === "running" ? <div className="compare-status" role="status"><Loader2 className="spin" size={13} aria-hidden="true" /> {t("compare.running")}</div> : null}
-      {status === "cancelled" ? <p role="status">{t("compare.cancelled")}</p> : null}
+      {status === "cancelled" ? <p className="compare-cancelled" role="status">{t("compare.cancelled")}</p> : null}
       {status === "failed" ? (
         <div className="compare-error" role="alert" id={errorId}>
           <div>{failedSide ? <strong>{t(`diff.${failedSide}`)}: </strong> : null}{error}<p>{t("errorHelp.default")}</p></div>
@@ -338,6 +345,11 @@ function CompareResults({ left, right, shareUrl, sharePlacement, running, onAlig
   const scheme = useScheme();
   const topLeft = left.languages[0]?.name ?? t("charts.noData");
   const topRight = right.languages[0]?.name ?? t("charts.noData");
+  // Header labels name the actual repositories (and pinned refs), not the
+  // generic "Left"/"Right" — the table reads standalone when screens announce
+  // or when it is quoted out of context.
+  const leftName = `${left.repository.owner}/${left.repository.name}${left.refName ? ` @ ${left.refName}` : ""}`;
+  const rightName = `${right.repository.owner}/${right.repository.name}${right.refName ? ` @ ${right.refName}` : ""}`;
   const rows = [
     { label: t("summary.files"), left: left.total.files, right: right.total.files },
     { label: t("summary.lines"), left: left.total.lines, right: right.total.lines },
@@ -370,14 +382,16 @@ function CompareResults({ left, right, shareUrl, sharePlacement, running, onAlig
           <strong>{topRight}</strong>
         </div>
       </div>
-      <div className="compare-table-wrap">
+      {/* tabIndex makes the horizontally scrollable region reachable and
+          scrollable from the keyboard; the label names it for assistive tech. */}
+      <div className="compare-table-wrap" role="region" aria-label={t("compare.tableRegionAria")} tabIndex={0}>
         <table className="compare-table">
           <thead>
             <tr>
               <th>{t("compare.metric")}</th>
-              <th>{t("compare.left")}</th>
-              <th>{t("compare.right")}</th>
-              <th>{t("compare.delta")} = {t("compare.right")} − {t("compare.left")}</th>
+              <th>{leftName}</th>
+              <th>{rightName}</th>
+              <th>{t("compare.delta")} = {rightName} − {leftName}</th>
               <th>{t("compare.percentChange")}</th>
             </tr>
           </thead>
@@ -395,6 +409,15 @@ function CompareResults({ left, right, shareUrl, sharePlacement, running, onAlig
         </table>
       </div>
       <div className="compare-language-grid">
+        {/* Column header row: names the repositories each per-language number
+            belongs to, so the grid reads standalone like the table above. */}
+        <div className="compare-lang-head">
+          <span />
+          <span>{t("compare.languageColumn")}</span>
+          <span>{leftName}</span>
+          <span>{rightName}</span>
+          <span>{t("compare.delta")}</span>
+        </div>
         {languageRows.length === 0 ? <p className="compare-help">{t("compare.noSharedLanguages")}</p> : null}
         {languageRows.map((row) => (
           <div className="compare-lang" key={row.name}>

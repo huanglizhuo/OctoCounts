@@ -89,7 +89,9 @@ export function ReportActions({
           </ActionMenu>
         </>
       )}
-      {compact ? null : (
+      {compact ? (
+        manualCopyValue ? <span className="copy-feedback" role="status">{t("reportCta.copyFailedShort")}</span> : null
+      ) : (
         <>
           {copied.copiedKey ? <span className="copy-feedback" role="status">{t("reportCta.copied")}</span> : null}
           {exportError ? <span className="export-failed-note" role="alert">{exportError}</span> : null}
@@ -133,14 +135,24 @@ function ActionMenu({ label, icon, children }: { label: string; icon?: React.Rea
   }, [open]);
   return (
     <details ref={rootRef} className="actions-menu" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="copybtn">
+      <summary className="copybtn" aria-expanded={open}>
         {icon}
         <span>{label}</span>
         <ChevronDown size={12} aria-hidden="true" />
       </summary>
-      {/* Any activated item collapses the menu; the popover itself is plain
-          buttons/links, matching the site's other menus. */}
-      <div className="actions-menu-popover" onClick={() => setOpen(false)}>
+      {/* An activated item collapses the menu so the copy/export feedback
+          in the actions row becomes visible; the popover itself is plain
+          buttons/links, matching the site's other menus. Disabled items
+          (e.g. PNG export mid-flight) must keep the menu open: the click
+          never ran anything, so closing it would look like it did. */}
+      <div
+        className="actions-menu-popover"
+        onClick={(event) => {
+          const target = event.target as HTMLElement;
+          if (target.closest("button:disabled")) return;
+          setOpen(false);
+        }}
+      >
         {children}
       </div>
     </details>

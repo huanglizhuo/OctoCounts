@@ -35,6 +35,9 @@ import type { GrowthScene } from "../growth/types";
 // hammering the endpoint.
 const BACKFILL_POLL_INTERVAL_MS = 5000;
 
+// Arrow-key seek step as a share of the timeline (250ms of the 5s template).
+const SEEK_STEP = 0.05;
+
 // Player + controls + export, split out of the data-fetching section so the
 // useGrowthPlayer hook only mounts once a scene exists (the section renders
 // skeleton/disabled states before that, and the player needs durationMs).
@@ -47,13 +50,6 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
   const [reducedMotion] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  // Autoplay the story once on mount (loop defaults off, so it parks on the
-  // finale frame). Reduced-motion viewers keep the paused finale poster —
-  // autoplaying motion would override their explicit preference.
-  useEffect(() => {
-    if (!reducedMotion) player.replay();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount
-  }, []);
   // growth.played fires once per mount, on the first user-initiated start.
   const playedOnce = useRef(false);
   const markPlayed = () => {
@@ -61,11 +57,77 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
     playedOnce.current = true;
     trackEvent(AnalyticsEvents.growthPlayed, { provider: scene.provider, repo: scene.repoFullName });
   };
+  const handleToggle = () => {
+    markPlayed();
+    player.toggle();
+  };
+  // Autoplay the story once, when the stage actually enters the viewport
+  // (loop defaults off, so it parks on the finale frame). Reduced-motion
+  // viewers keep the paused finale poster — autoplaying motion would override
+  // their explicit preference.
+  const playerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (reducedMotion) return;
+    const element = playerRef.current;
+    if (!element || typeof IntersectionObserver === "undefined") {
+      player.replay();
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      // A visitor who pressed play before the stage scrolled into view has
+      // already started their own story — their interaction wins.
+      if (!playedOnce.current) player.replay();
+    }, { threshold: 0.35 });
+    observer.observe(element);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per mount
+  }, []);
 
-  const [exporting, setExporting] = useState(false);
+  // Keyboard shortcuts while focus is anywhere inside the player: Space
+  // toggles play/pause, ArrowLeft/ArrowRight step the playhead. Controls
+  // whose own keys already act (buttons/checkboxes with Space, the seek
+  // range with arrows, text entry with anything) keep their native behavior.
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented) return;
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    const tag = target?.tagName;
+    const editable = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (target?.isContentEditable ?? false);
+    if (event.key === " ") {
+      // Space already clicks buttons/checkboxes/links and types into text
+      // fields; a range input ignores it, so there it may drive playback.
+      const spaceActsNatively = tag === "BUTTON" || tag === "A" || editable
+        || (tag === "INPUT" && (target as HTMLInputElement).type !== "range");
+      if (spaceActsNatively) return;
+      event.preventDefault();
+      handleToggle();
+      return;
+    }
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      // Arrow keys move the caret in text entry and step the focused seek
+      // slider natively; everywhere else they step the playhead.
+      if (editable) return;
+      event.preventDefault();
+      const step = (event.key === "ArrowRight" ? 1 : -1) * SEEK_STEP;
+      player.seek(Math.min(1, Math.max(0, player.progress + step)));
+    }
+  };
+
+  // Which export is running (null = none). The spinner/progress renders only
+  // on the button that started it, and the other export buttons disable
+  // while any export is in flight.
+  const [exportKind, setExportKind] = useState<"png" | "gif" | "webm" | null>(null);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportError, setExportError] = useState<string | null>(null);
   const cancelRef = useRef<AbortController | null>(null);
+  // MediaRecorder support is decided once per mount (Safari <14.1 and some
+  // WebViews cannot record canvas streams at all): the WebM button disables
+  // with an explanatory tooltip instead of failing mid-click.
+  const [webmSupported] = useState(() => {
+    if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") return false;
+    return ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].some((type) => MediaRecorder.isTypeSupported(type));
+  });
 
   const saveBlob = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
@@ -79,8 +141,8 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
   const [owner = "repo", repo = owner] = scene.repoFullName.split("/");
 
   const runPngExport = async () => {
-    if (exporting) return;
-    setExporting(true);
+    if (exportKind !== null) return;
+    setExportKind("png");
     setExportError(null);
     try {
       const { blob, filename } = await exportGrowthPng(scene, owner, repo);
@@ -89,13 +151,13 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
     } catch {
       setExportError(t("growth.animation.exportFailed"));
     } finally {
-      setExporting(false);
+      setExportKind(null);
     }
   };
 
   const runGifExport = async () => {
-    if (exporting) return;
-    setExporting(true);
+    if (exportKind !== null) return;
+    setExportKind("gif");
     setExportError(null);
     setExportProgress(0);
     // The exporter steps its own frame grid; the on-screen player freezes so
@@ -120,14 +182,14 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
       }
     } finally {
       cancelRef.current = null;
-      setExporting(false);
+      setExportKind(null);
       setExportProgress(0);
     }
   };
 
   const runWebmExport = async () => {
-    if (exporting) return;
-    setExporting(true);
+    if (exportKind !== null || !webmSupported) return;
+    setExportKind("webm");
     setExportError(null);
     setExportProgress(0);
     // Same freeze-the-player contract as the GIF export: the recorder steps
@@ -152,24 +214,26 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
       }
     } finally {
       cancelRef.current = null;
-      setExporting(false);
+      setExportKind(null);
       setExportProgress(0);
     }
   };
 
   const playLabel = t(player.playing ? "growth.animation.pauseAria" : "growth.animation.playAria");
+  // Seek readout: elapsed/total seconds, tabular so digits do not jitter.
+  const totalSeconds = Math.max(scene.durationMs / 1000, 0);
+  const elapsedSeconds = Math.min(Math.max(player.progress, 0), 1) * totalSeconds;
+  const formatSeconds = (value: number) => `${value.toFixed(1)}s`;
+  const seekValueText = t("growth.animation.seekValue", { elapsed: elapsedSeconds.toFixed(1), total: totalSeconds.toFixed(1) });
   return (
-    <>
-      <GrowthAnimation scene={scene} progress={player.progress} playing={player.playing} interactive />
+    <div className="growth-player" ref={playerRef} onKeyDown={handleKeyDown}>
+      <GrowthAnimation scene={scene} progress={player.progress} playing={player.playing} interactive onToggle={handleToggle} />
       <div className="growth-controls">
         <button
           className="copybtn"
           type="button"
           aria-label={playLabel}
-          onClick={() => {
-            markPlayed();
-            player.toggle();
-          }}
+          onClick={handleToggle}
         >
           {player.playing ? <Pause size={13} /> : <Play size={13} />}{" "}
           {t(player.playing ? "growth.animation.pause" : "growth.animation.play")}
@@ -206,23 +270,33 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
           value={player.progress}
           onChange={(event) => player.seek(Number(event.currentTarget.value))}
           aria-label={t("growth.animation.seekAria")}
+          aria-valuetext={seekValueText}
         />
+        <span className="growth-time growth-num" aria-hidden="true">
+          {formatSeconds(elapsedSeconds)} / {formatSeconds(totalSeconds)}
+        </span>
       </div>
       <div className="growth-export">
-        <button className="copybtn" type="button" disabled={exporting} onClick={() => void runPngExport()}>
-          {exporting && exportProgress === 0 ? <Loader2 className="spin" size={13} /> : <Download size={13} />}{" "}
+        <button className="copybtn" type="button" disabled={exportKind !== null} onClick={() => void runPngExport()}>
+          {exportKind === "png" ? <Loader2 className="spin" size={13} /> : <Download size={13} />}{" "}
           {t("growth.animation.exportPng")}
         </button>
-        <button className="copybtn" type="button" disabled={exporting} onClick={() => void runGifExport()}>
-          {exporting ? <Loader2 className="spin" size={13} /> : <Download size={13} />}{" "}
-          {exporting ? t("growth.animation.exporting", { percent: Math.round(exportProgress * 100) }) : t("growth.animation.exportGif")}
+        <button className="copybtn" type="button" disabled={exportKind !== null} onClick={() => void runGifExport()}>
+          {exportKind === "gif" ? <Loader2 className="spin" size={13} /> : <Download size={13} />}{" "}
+          {exportKind === "gif" ? t("growth.animation.exporting", { percent: Math.round(exportProgress * 100) }) : t("growth.animation.exportGif")}
         </button>
-        <button className="copybtn" type="button" disabled={exporting} onClick={() => void runWebmExport()}>
-          {exporting ? <Loader2 className="spin" size={13} /> : <Download size={13} />}{" "}
-          {exporting ? t("growth.animation.exporting", { percent: Math.round(exportProgress * 100) }) : t("growth.animation.exportWebm")}
+        <button
+          className="copybtn"
+          type="button"
+          disabled={exportKind !== null || !webmSupported}
+          title={webmSupported ? undefined : t("growth.animation.webmUnsupported")}
+          onClick={() => void runWebmExport()}
+        >
+          {exportKind === "webm" ? <Loader2 className="spin" size={13} /> : <Download size={13} />}{" "}
+          {exportKind === "webm" ? t("growth.animation.exporting", { percent: Math.round(exportProgress * 100) }) : t("growth.animation.exportWebm")}
         </button>
         <span className="growth-export-duration">{t("growth.animation.exportFull")}</span>
-        {exporting ? (
+        {exportKind === "gif" || exportKind === "webm" ? (
           <button className="copybtn" type="button" onClick={() => cancelRef.current?.abort()}>
             <X size={13} /> {t("growth.animation.cancelExport")}
           </button>
@@ -238,7 +312,7 @@ function GrowthStage({ scene }: { scene: GrowthScene }) {
         <p className="growth-note">{t("growth.animation.divergedNote")}</p>
       ) : null}
       {reducedMotion ? <p className="growth-note">{t("growth.animation.reducedMotionNote")}</p> : null}
-    </>
+    </div>
   );
 }
 

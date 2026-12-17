@@ -4,7 +4,7 @@
 // see exportGrowthPng. The sticky-bar PNG export still captures an offscreen
 // ShareTickerCard below the fold in Runner.tsx.) The primary copy-URL action
 // and the compare/diff/citation/badges links live in the ReportActions bar.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Clipboard } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AnalyticsEvents, trackEvent } from "../analytics";
@@ -30,6 +30,8 @@ export function ShareSection({ report }: { report: Report }) {
   const copied = useCopied();
   const [copyFeedback, setCopyFeedback] = useState<"copied" | "failed" | null>(null);
   const [manualCopyValue, setManualCopyValue] = useState<string | null>(null);
+  const feedbackTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current); }, []);
   const [shareMode, setShareMode] = useState<"snapshot" | "live">("snapshot");
   const [badgeMode, setBadgeMode] = useState<"snapshot" | "live">("live");
   const liveUrl = buildPublicReportUrl(report.repository.owner, report.repository.name, report.refName);
@@ -42,6 +44,20 @@ export function ShareSection({ report }: { report: Report }) {
     const ok = await action();
     setCopyFeedback(ok ? "copied" : "failed");
     setManualCopyValue(ok ? null : fallbackValue ?? null);
+    // Feedback auto-clears on the same cadence as useCopied()'s timer — a
+    // stuck "copied"/"failed" line reads as a persistent state, not a
+    // transient result.
+    if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current);
+    feedbackTimer.current = window.setTimeout(() => setCopyFeedback(null), 1800);
+  };
+
+  // The embed snippet the embed button copies, also used as the
+  // manual-copy fallback when the clipboard rejects the write.
+  const embedSnippet = () => {
+    const provider = normalizedProvider(report);
+    const embedUrl = new URL(buildEmbedUrl(provider, report.repository.owner, report.repository.name, shareMode === "snapshot" ? report.id : undefined));
+    if (shareMode === "live") embedUrl.searchParams.set("ref", report.refName);
+    return buildEmbedSnippet(embedUrl.href);
   };
 
   const copyBadge = async () => {
@@ -53,9 +69,7 @@ export function ShareSection({ report }: { report: Report }) {
 
   const copyEmbed = async () => {
     const provider = normalizedProvider(report);
-    const embedUrl = new URL(buildEmbedUrl(provider, report.repository.owner, report.repository.name, shareMode === "snapshot" ? report.id : undefined));
-    if (shareMode === "live") embedUrl.searchParams.set("ref", report.refName);
-    const ok = await copyText(buildEmbedSnippet(embedUrl.href));
+    const ok = await copyText(embedSnippet());
     if (ok) { copied.showCopied("embed"); trackEvent(AnalyticsEvents.embedSnippetCopied, { provider, placement: "report_utility" }); }
     return ok;
   };
@@ -95,7 +109,13 @@ export function ShareSection({ report }: { report: Report }) {
           </section>
         ) : null}
         {isGitHub ? <SlocHistoryChartEmbed owner={report.repository.owner} repo={report.repository.name} placement="report_utility" /> : null}
-        <label className="share-mode"><span>{t("reportCta.shareMode")}</span><select aria-label={t("reportCta.shareMode")} value={shareMode} onChange={(event) => setShareMode(event.target.value as "snapshot" | "live")}><option value="snapshot">{t("reportCta.snapshot")}</option><option value="live">{t("reportCta.live")}</option></select><small>{t(shareMode === "snapshot" ? "reportCta.snapshotNote" : "reportCta.liveNote")}</small></label>
+        <label className="share-mode"><span>{t("reportCta.shareMode")}</span><select aria-label={t("reportCta.shareMode")} value={shareMode} onChange={(event) => {
+          setShareMode(event.target.value as "snapshot" | "live");
+          // A mode change invalidates the copied content and any pending
+          // feedback/manual-copy leftover from the previous mode.
+          setCopyFeedback(null);
+          setManualCopyValue(null);
+        }}><option value="snapshot">{t("reportCta.snapshot")}</option><option value="live">{t("reportCta.live")}</option></select><small>{t(shareMode === "snapshot" ? "reportCta.snapshotNote" : "reportCta.liveNote")}</small></label>
         <div className="share-showcase-actions">
           <ShareButtons
             url={shareUrl}
@@ -103,7 +123,7 @@ export function ShareSection({ report }: { report: Report }) {
             placement="report"
           />
           <div className="row-flex">
-            <button className="copybtn" type="button" disabled={shareMode === "snapshot" && !report.id} onClick={() => void runCopy(copyEmbed)}>
+            <button className="copybtn" type="button" disabled={shareMode === "snapshot" && !report.id} onClick={() => void runCopy(copyEmbed, embedSnippet())}>
               <Clipboard size={14} />
               {copied.copiedKey === "embed" ? t("reportCta.copied") : t("reportCta.copyEmbed")}
             </button>

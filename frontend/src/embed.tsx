@@ -4,10 +4,10 @@ import { useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { analyzeAndWait, fetchJson } from "./api";
 import { canonicalAnalysisOptions } from "./AnalysisOptionsPanel";
-import type { Report } from "./types";
+import type { Report, Scheme } from "./types";
 import { buildSnapshotReportPath } from "./report/shared";
 import { buildPublicReportUrl, type EmbedProvider } from "./badges";
-import { formatCompactNumber, formatNumber, formatPercent, languageColor } from "./reportUtils";
+import { formatCompactNumber, formatNumber, formatPercent, languageColor, visibleLanguageColor } from "./reportUtils";
 import "./styles/embed.css";
 
 // iframe-embeddable SLOC card served at /embed/:provider/:owner/:repo. No page
@@ -27,8 +27,24 @@ type EmbedReportSummary = {
   languages: Array<{ name: string; stats: { lines: number; code: number } }>;
 };
 
+/// Card palette: light is the default (the historical fixed palette); dark
+/// renders the card on the app's matrix surface. `?theme=` pins it, with
+/// `auto` following the visitor's prefers-color-scheme.
+export type EmbedTheme = "light" | "dark";
+
+// Percent-encoding in a shared URL can be malformed (a stray "%"), and
+// decodeURIComponent throws a URIError on it. An undecodable segment yields
+// no route, so the card says "unavailable" instead of crashing the render.
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return "";
+  }
+}
+
 function parseEmbedPath(pathname: string): EmbedRoute | null {
-  const segments = pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  const segments = pathname.split("/").filter(Boolean).map(safeDecode);
   if (segments[0] !== "embed") return null;
   const provider = segments[1];
   if (provider !== "github") return null;
@@ -39,10 +55,20 @@ function parseEmbedPath(pathname: string): EmbedRoute | null {
   return { provider, owner, repo };
 }
 
+function resolveEmbedTheme(params: URLSearchParams): EmbedTheme {
+  const value = params.get("theme");
+  if (value === "dark") return "dark";
+  if (value === "auto") {
+    return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  return "light";
+}
+
 export function EmbedPage() {
   const { t } = useTranslation();
   const route = useMemo(() => parseEmbedPath(window.location.pathname), []);
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const theme = useMemo(() => resolveEmbedTheme(params), [params]);
   const reportId = params.get("reportId");
   const liveRef = params.get("ref");
 
@@ -89,36 +115,47 @@ export function EmbedPage() {
 
   if (!route) {
     return (
-      <main className="embed-page">
+      <main className={themeClass(theme)}>
         <div className="embed-card embed-state" role="alert">{t("embedCard.unavailable")}</div>
       </main>
     );
   }
 
   return (
-    <main className="embed-page">
+    <main className={themeClass(theme)}>
       {report ? (
-        <EmbedCard report={report} reportUrl={reportUrl} />
+        <EmbedCard report={report} reportUrl={reportUrl} theme={theme} />
+      ) : query.isError ? (
+        // The failure needs attention (the host page shows an empty-ish
+        // card): role="alert" announces it; loading stays a polite status.
+        <div className="embed-card embed-state" role="alert">
+          <span>{t(reportId ? "error.snapshotUnavailable" : "embedCard.unavailable")}</span>
+          <a href={reportUrl} target="_blank" rel="noreferrer">{t("embedCard.viewReport")} <ExternalLink size={11} aria-hidden="true" /></a>
+        </div>
       ) : (
         <div className="embed-card embed-state" role="status">
-          {query.isError ? (
-            <>
-              <span>{t(reportId ? "error.snapshotUnavailable" : "embedCard.unavailable")}</span>
-              <a href={reportUrl} target="_blank" rel="noreferrer">{t("embedCard.viewReport")} <ExternalLink size={11} aria-hidden="true" /></a>
-            </>
-          ) : (
-            <><Loader2 className="spin" size={14} aria-hidden="true" /> {t("embedCard.loading")}</>
-          )}
+          <><Loader2 className="spin" size={14} aria-hidden="true" /> {t("embedCard.loading")}</>
         </div>
       )}
     </main>
   );
 }
 
-function EmbedCard({ report, reportUrl }: { report: EmbedReportSummary; reportUrl: string }) {
+// Dark tokens scope off the page element (embed.css), so the loading and
+// error states match the loaded card's palette.
+function themeClass(theme: EmbedTheme) {
+  return theme === "dark" ? "embed-page embed-page-dark" : "embed-page";
+}
+
+function EmbedCard({ report, reportUrl, theme }: { report: EmbedReportSummary; reportUrl: string; theme: EmbedTheme }) {
   const { t } = useTranslation();
   const segments = languageSegments(report.languages);
   const totalLines = Math.max(report.total.lines, 1);
+  // Scheme-aware swatches: the dark card sits on the matrix surface, where a
+  // raw language color (json's near-black, dockerfile's charcoal) can
+  // disappear; visibleLanguageColor lifts those to the graphic-contrast floor.
+  const scheme: Scheme = theme === "dark" ? "matrix" : "paper";
+  const segmentColor = (name: string) => visibleLanguageColor(languageColor(name), scheme);
 
   return (
     <div className="embed-card" role="group" aria-label={t("embedCard.ariaLabel", { repo: report.repoFullName })}>
@@ -132,13 +169,13 @@ function EmbedCard({ report, reportUrl }: { report: EmbedReportSummary; reportUr
       </div>
       <div className="embed-card-bar" role="img" aria-label={segments.map((segment) => `${segment.name} ${formatPercent(segment.lines, totalLines)}`).join(", ")}>
         {segments.map((segment) => (
-          <i key={segment.name} style={{ width: `${Math.max((segment.lines / totalLines) * 100, 0.5)}%`, background: languageColor(segment.name) }} />
+          <i key={segment.name} style={{ width: `${Math.max((segment.lines / totalLines) * 100, 0.5)}%`, background: segmentColor(segment.name) }} />
         ))}
       </div>
       <div className="embed-card-legend">
         {segments.slice(0, 3).map((segment) => (
           <span key={segment.name}>
-            <b style={{ background: languageColor(segment.name) }} />
+            <b style={{ background: segmentColor(segment.name) }} />
             {segment.name} {formatPercent(segment.lines, totalLines)}
           </span>
         ))}

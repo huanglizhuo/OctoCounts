@@ -203,11 +203,28 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
   const currentNode = trail[trail.length - 1] ?? null;
   const parentNode = trail.length > 1 ? trail[trail.length - 2] : null;
 
+  // Breadcrumbs focus management. Any user-initiated activePath change
+  // unmounts the tile/row the visitor acted on (or disables the crumb they
+  // clicked), which drops focus to <body> — and the Escape/Backspace
+  // climb-out handler below only fires while focus lives inside this
+  // section. Bumping the token moves focus to the Up button (or the
+  // breadcrumb container at the root, where no Up button exists) after the
+  // new view commits, so keyboard navigation keeps working.
+  const upButtonRef = useRef<HTMLButtonElement>(null);
+  const breadcrumbsRef = useRef<HTMLElement>(null);
+  const [breadcrumbFocusToken, setBreadcrumbFocusToken] = useState(0);
+  const focusBreadcrumbs = useCallback(() => setBreadcrumbFocusToken((token) => token + 1), []);
+  useEffect(() => {
+    if (breadcrumbFocusToken === 0) return;
+    (upButtonRef.current ?? breadcrumbsRef.current)?.focus();
+  }, [breadcrumbFocusToken]);
+
   const navigateUp = useCallback(() => {
     if (!parentNode) return;
     setActivePath(parentNode.path);
     setHoveredKey(null);
-  }, [parentNode]);
+    focusBreadcrumbs();
+  }, [parentNode, focusBreadcrumbs]);
 
   useEffect(() => {
     if (!parentNode) return;
@@ -377,11 +394,12 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
         </div>
       </div>
 
-      <nav className="directory-breadcrumbs" aria-label={t("structure.breadcrumbs")}>
+      <nav className="directory-breadcrumbs" aria-label={t("structure.breadcrumbs")} ref={breadcrumbsRef} tabIndex={-1}>
         {parentNode ? (
           <button
             type="button"
             className="crumb-up-btn"
+            ref={upButtonRef}
             onClick={navigateUp}
             title={t("structure.upOneLevel")}
             aria-label={t("structure.upOneLevel")}
@@ -402,6 +420,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                 onClick={() => {
                   setActivePath(crumb.path);
                   setHoveredKey(null);
+                  focusBreadcrumbs();
                 }}
               >
                 {idx === 0 ? <FolderOpen size={13} aria-hidden="true" /> : null}
@@ -435,29 +454,21 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
               const share = formatPercent(tileVal, viewTotalMetric);
               const showTitle = rect.w >= 9 && rect.h >= 10;
               const showMeta = rect.w >= 14 && rect.h >= 18;
-              return (
-                <button
-                  key={rect.key}
-                  type="button"
-                  className={`treemap-tile ${drillable ? "drillable" : ""} ${isHovered ? "hovered" : ""} ${isDimmed ? "dim" : ""}`}
-                  style={{
-                    left: `${rect.x}%`,
-                    top: `${rect.y}%`,
-                    width: `${rect.w}%`,
-                    height: `${rect.h}%`,
-                    backgroundColor: rect.color,
-                    color: rect.ink,
-                  }}
-                  title={`${rect.node.path || rect.node.name} — ${formatNumber(tileVal)} ${metric === "files" ? t("table.files") : t("table.code")} (${share})`}
-                  onMouseEnter={() => setHoveredKey(rect.key)}
-                  onFocus={() => setHoveredKey(rect.key)}
-                  onClick={() => {
-                    if (drillable) {
-                      setActivePath(rect.node.path);
-                      setHoveredKey(null);
-                    }
-                  }}
-                >
+              // Small tiles render no visible text at all and the title
+              // tooltip is mouse-only, so the accessible name carries the
+              // full readout: path, metric value, share, and whether the
+              // tile can be opened.
+              const tileAria = `${rect.node.path || rect.node.name} — ${formatNumber(tileVal)} ${metric === "files" ? t("table.files") : t("table.code")} (${share})${drillable ? `, ${t("structure.tileOpens")}` : ""}`;
+              const tileStyle: React.CSSProperties = {
+                left: `${rect.x}%`,
+                top: `${rect.y}%`,
+                width: `${rect.w}%`,
+                height: `${rect.h}%`,
+                backgroundColor: rect.color,
+                color: rect.ink,
+              };
+              const tileContent = (
+                <>
                   {showTitle ? (
                     <span className="treemap-label-row">
                       <span className="treemap-label">{rect.node.name}</span>
@@ -469,7 +480,46 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                       {formatCompactNumber(tileVal)} · {share}
                     </span>
                   ) : null}
+                </>
+              );
+              const tileClass = `treemap-tile ${drillable ? "drillable" : ""} ${isHovered ? "hovered" : ""} ${isDimmed ? "dim" : ""}`;
+              // Drillable tiles are real buttons. Non-drillable leaves and
+              // "Other" buckets have no action, so they render as focusable
+              // role="img" cells wired to the same hover/focus inspector —
+              // keyboard users get the readout without a dead button
+              // announcing itself as clickable.
+              return drillable ? (
+                <button
+                  key={rect.key}
+                  type="button"
+                  className={tileClass}
+                  style={tileStyle}
+                  title={tileAria}
+                  aria-label={tileAria}
+                  onMouseEnter={() => setHoveredKey(rect.key)}
+                  onFocus={() => setHoveredKey(rect.key)}
+                  onClick={() => {
+                    setActivePath(rect.node.path);
+                    setHoveredKey(null);
+                    focusBreadcrumbs();
+                  }}
+                >
+                  {tileContent}
                 </button>
+              ) : (
+                <div
+                  key={rect.key}
+                  role="img"
+                  tabIndex={0}
+                  className={tileClass}
+                  style={tileStyle}
+                  title={tileAria}
+                  aria-label={tileAria}
+                  onMouseEnter={() => setHoveredKey(rect.key)}
+                  onFocus={() => setHoveredKey(rect.key)}
+                >
+                  {tileContent}
+                </div>
               );
             })}
           </div>
@@ -510,24 +560,13 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
 
         <div className="directory-table-wrap">
           <table className="directory-table">
+            <caption className="visually-hidden">{t("structure.tableCaption", { path: currentNode.path || currentNode.name })}</caption>
             <thead>
               <tr>
-                <th>
-                  <button type="button" className="sort-btn" onClick={() => toggleSort("name")}>
-                    {t("structure.directory")}{sortKey === "name" ? (sortAsc ? " ↑" : " ↓") : ""}
-                  </button>
-                </th>
-                <th className="num">
-                  <button type="button" className="sort-btn" onClick={() => toggleSort("code")}>
-                    {t("table.code")}{sortKey === "code" ? (sortAsc ? " ↑" : " ↓") : ""}
-                  </button>
-                </th>
-                <th className="num">{t("structure.share")}</th>
-                <th className="num">
-                  <button type="button" className="sort-btn" onClick={() => toggleSort("files")}>
-                    {t("table.files")}{sortKey === "files" ? (sortAsc ? " ↑" : " ↓") : ""}
-                  </button>
-                </th>
+                <DirSortHeader label={t("structure.directory")} column="name" sortKey={sortKey} sortAsc={sortAsc} onToggle={() => toggleSort("name")} />
+                <DirSortHeader label={t("table.code")} column="code" numeric sortKey={sortKey} sortAsc={sortAsc} onToggle={() => toggleSort("code")} />
+                <th className="num" scope="col">{t("structure.share")}</th>
+                <DirSortHeader label={t("table.files")} column="files" numeric sortKey={sortKey} sortAsc={sortAsc} onToggle={() => toggleSort("files")} />
               </tr>
             </thead>
             <tbody onMouseLeave={() => setHoveredKey(null)}>
@@ -555,6 +594,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                             onClick={() => {
                               setActivePath(node.path);
                               setHoveredKey(null);
+                              focusBreadcrumbs();
                             }}
                           >
                             <Folder size={13} aria-hidden="true" />
@@ -592,5 +632,38 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
         </div>
       </div>
     </section>
+  );
+}
+
+// Sortable <th> for the directory table: scope="col" + aria-sort carry the
+// sort semantics to assistive tech; the ↑/↓ glyph is decorative and hidden
+// from the a11y tree because aria-sort already states the direction.
+function DirSortHeader({
+  label,
+  column,
+  sortKey,
+  sortAsc,
+  onToggle,
+  numeric,
+}: {
+  label: string;
+  column: DirSortKey;
+  sortKey: DirSortKey;
+  sortAsc: boolean;
+  onToggle: () => void;
+  numeric?: boolean;
+}) {
+  const active = sortKey === column;
+  return (
+    <th
+      className={numeric ? "num" : undefined}
+      scope="col"
+      aria-sort={active ? (sortAsc ? "ascending" : "descending") : undefined}
+    >
+      <button type="button" className="sort-btn" onClick={onToggle}>
+        {label}
+        {active ? <span aria-hidden="true">{sortAsc ? " ↑" : " ↓"}</span> : null}
+      </button>
+    </th>
   );
 }

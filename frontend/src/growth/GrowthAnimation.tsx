@@ -519,38 +519,46 @@ export type GrowthFrame = ReturnType<typeof deriveFrame>;
 
 // ---------------------------------------------------------------------------
 // Component: one pure render of the frame at `progress`. `playing` only
-// suppresses the pause affordance — the player owns all timing.
+// suppresses the pause affordance — the player owns all timing. `onToggle`
+// (live view only) wires the stage/overlay click to the player's toggle;
+// exports pass nothing, so frames stay a function of (scene, progress).
 export function GrowthAnimation({
   scene,
   progress,
   playing,
   interactive,
+  onToggle,
 }: {
   scene: GrowthScene;
   progress: number;
   playing?: boolean;
   /** Finale-only hover details; exports pass nothing so GIFs stay interactive-free. */
   interactive?: boolean;
+  /** Live-view play/pause toggle for clicks/taps on the stage and pause overlay. */
+  onToggle?: () => void;
 }) {
   const wrapRef = useGrowthScale(STAGE_W);
   const seconds = clamp(progress, 0, 1) * (scene.durationMs / 1000);
   const [hovered, setHovered] = useState<string | null>(null);
-  const f = deriveFrame(scene, seconds, hovered);
+  // Click/tap-pinned detail (touch has no hover; a tap on a building pins the
+  // LanguageDetail so mobile visitors can inspect it too). Pinned wins over
+  // hover while both are set.
+  const [pinned, setPinned] = useState<string | null>(null);
+  const detailName = pinned ?? hovered;
+  const f = deriveFrame(scene, seconds, detailName);
   useEffect(() => {
-    if (!interactive || progress < 1) setHovered(null);
+    if (!interactive || progress < 1) {
+      setHovered(null);
+      setPinned(null);
+    }
   }, [interactive, progress]);
   const interactiveFinale = interactive === true && progress >= 1 && f.finaleK >= 1;
-  const detailBlock = interactiveFinale && hovered ? f.blocks.find((block) => block.name === hovered) ?? null : null;
-  const handleStageMouseMove = (event: React.MouseEvent<HTMLElement>) => {
-    if (!interactiveFinale) {
-      if (hovered) setHovered(null);
-      return;
-    }
+  const detailBlock = interactiveFinale && detailName ? f.blocks.find((block) => block.name === detailName) ?? null : null;
+  // Pointer coordinates → design-px stage coordinates, then a reverse
+  // painter's-order hit test over the projected building boxes.
+  const hitTest = (event: React.MouseEvent<HTMLElement>): string | null => {
     const wrap = wrapRef.current;
-    if (!wrap) {
-      setHovered(null);
-      return;
-    }
+    if (!wrap) return null;
     const rect = wrap.getBoundingClientRect();
     const scale = rect.width / STAGE_W || 1;
     const point = {
@@ -576,21 +584,44 @@ export function GrowthAnimation({
       const ys = corners.map((corner) => corner[1]);
       return point.x >= Math.min(...xs) && point.x <= Math.max(...xs) && point.y >= Math.min(...ys) && point.y <= Math.max(...ys);
     });
-    setHovered(hit?.name ?? null);
+    return hit?.name ?? null;
+  };
+  const handleStageMouseMove = (event: React.MouseEvent<HTMLElement>) => {
+    if (!interactiveFinale) {
+      if (hovered) setHovered(null);
+      return;
+    }
+    setHovered(hitTest(event));
+  };
+  // Click/tap: a finale building pins (or unpins) its LanguageDetail; empty
+  // space dismisses a pinned detail first, and otherwise toggles playback.
+  const handleStageClick = (event: React.MouseEvent<HTMLElement>) => {
+    const hitName = interactiveFinale ? hitTest(event) : null;
+    if (hitName) {
+      setPinned((current) => (current === hitName ? null : hitName));
+      return;
+    }
+    if (pinned !== null || hovered !== null) {
+      setPinned(null);
+      setHovered(null);
+      return;
+    }
+    onToggle?.();
   };
   return (
     <div className="growth-wrap" ref={wrapRef}>
       <p className="visually-hidden">{f.summary}</p>
       <div
-        className="growth-stage"
+        className={onToggle ? "growth-stage growth-stage-clickable" : "growth-stage"}
         role="img"
         aria-label={f.ariaLabel}
         onMouseMove={handleStageMouseMove}
         onMouseLeave={() => setHovered(null)}
+        onClick={handleStageClick}
       >
         <CityLayer
           f={f}
-          hovered={interactiveFinale ? hovered : null}
+          hovered={interactiveFinale ? detailName : null}
           revealOnHover={interactiveFinale}
         />
         <HudLayer scene={scene} f={f} />
@@ -598,7 +629,11 @@ export function GrowthAnimation({
         <HookAct f={f} />
         {interactiveFinale && detailBlock ? <LanguageDetail scene={scene} f={f} block={detailBlock} /> : null}
         {playing === false && progress < 1 ? (
-          <div className="growth-paused" aria-hidden="true">
+          <div
+            className="growth-paused"
+            aria-hidden="true"
+            onClick={onToggle ? (event) => { event.stopPropagation(); onToggle(); } : undefined}
+          >
             <span>▶</span>
           </div>
         ) : null}
@@ -905,7 +940,7 @@ function LanguageDetail({
     : language
       ? language.currentShare
       : (block.value / Math.max(f.hero.value, 1)) * 100;
-  const x = clamp(block.rect.x + block.rect.w / 2 + f.cityOffset.x, 180, STAGE_W - 180);
+  const x = clamp(isoX(block.rect.x + block.rect.w / 2, block.rect.y + block.rect.h / 2) + f.cityOffset.x, 180, STAGE_W - 180);
   const top = isoY(block.rect.x, block.rect.y, block.height) + f.cityOffset.y;
   const placeBelow = top < 330;
   const y = placeBelow
@@ -923,6 +958,7 @@ function LanguageDetail({
     <div
       className="growth-detail growth-num"
       data-language={block.name}
+      onClick={(event) => event.stopPropagation()}
       style={{
         left: `${x}px`,
         top: `${y}px`,

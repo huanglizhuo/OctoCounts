@@ -289,7 +289,7 @@ test("performance assets avoid blocked inline fonts and oversized previews", asy
   );
   assert.match(
     runner,
-    /\) : \(\s*<>\s*<Summary stats=\{report\.total\} report=\{report\} \/>\s*<ReportActions[\s\S]*?\/>\s*<CountingPolicyCard report=\{report\} onEditOptions=\{onEditOptions\} \/>\s*<Charts report=\{report\} variant="full" \/>/,
+    /\) : \(\s*<>\s*<Summary stats=\{report\.total\} report=\{report\}[\s\S]*?\/>\s*<ReportActions[\s\S]*?\/>\s*<Suspense fallback=\{null\}>\s*<CountingPolicyCard report=\{report\} onEditOptions=\{onEditOptions\}[\s\S]*?\/>\s*<\/Suspense>[\s\S]*?<Charts report=\{report\} variant="full" \/>/,
     "full branch renders Summary before ReportActions and Charts",
   );
   // The homepage embeds no full tool forms anymore (T9): compare and diff are

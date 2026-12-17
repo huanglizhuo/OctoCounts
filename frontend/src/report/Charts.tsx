@@ -4,7 +4,7 @@
 // display to the top languages by code with the tail merged into a clearly
 // labeled Other row — display only: exports, technical details and the full
 // report always see the untruncated report.
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { languagePieItems, pieSlices } from "../chartUtils";
@@ -89,6 +89,10 @@ function Donut({ items, total, hovered, onHover }: { items: PieItem[]; total: nu
   const { t } = useTranslation();
   const exactTotal = formatNumber(total);
   const slices = useMemo(() => pieSlices(items), [items]);
+  // The center readout mirrors the hovered/focused slice (name, value,
+  // share) and falls back to the repo-wide total when nothing is active.
+  const activeItem = hovered ? items.find((item) => item.label === hovered) : undefined;
+  const activeValue = activeItem?.value ?? total;
   return (
     <>
       <div className="donut-wrap" role="img" aria-label={t("charts.languageShare")}>
@@ -99,14 +103,21 @@ function Donut({ items, total, hovered, onHover }: { items: PieItem[]; total: nu
               d={slice.path}
               fill={slice.color}
               className={hovered && hovered !== slice.label ? "dim" : undefined}
+              /* Hover is mouse-only; focusability gives keyboard visitors the
+                 same slice readout through the center label below. */
+              tabIndex={0}
+              aria-label={`${slice.label}: ${formatPercent(slice.value, total)}`}
               onMouseEnter={() => onHover(slice.label)}
+              onFocus={() => onHover(slice.label)}
+              onBlur={() => onHover(null)}
             />
           ))}
           <circle r="0.58" fill="var(--bg-2)" />
         </svg>
         <div className="donut-center" title={t("charts.totalCodeTooltip", { count: exactTotal })}>
-          <span className="mute">{t("table.code")}</span>
-          <strong>{formatCompactNumber(total)}</strong>
+          <span className="mute">{activeItem ? activeItem.label : t("table.code")}</span>
+          <strong>{formatCompactNumber(activeValue)}</strong>
+          {activeItem ? <em className="donut-center-share">{formatPercent(activeItem.value, total)}</em> : null}
         </div>
       </div>
       <ul className="visually-hidden">
@@ -119,6 +130,11 @@ function Donut({ items, total, hovered, onHover }: { items: PieItem[]; total: nu
 }
 
 const SORT_KEYS: SortKey[] = ["name", "files", "lines", "code", "comments", "blanks"];
+
+// Columns the <=720px compact table hides (everything but Language and
+// Code). A sort by one of these orders rows by data the visitor cannot see
+// with no visible arrow to explain it.
+const COMPACT_HIDDEN_SORT_KEYS: SortKey[] = ["files", "lines", "comments", "blanks"];
 
 function initialSortFromLocation(): { key: SortKey; dir: "asc" | "desc" } {
   const params = new URLSearchParams(window.location.search);
@@ -150,6 +166,31 @@ function ReportTable({ report, compact, fullStats, hoveredSlice, sliceForLanguag
   const [sortDir, setSortDir] = useState<"asc" | "desc">(initialSort.dir);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const rows = useMemo(() => sortRows(report.languages, sortKey, sortDir), [report.languages, sortKey, sortDir]);
+
+  // Narrow viewport tracking for the hidden-column sort reset below. Starts
+  // false so the first render matches the prerendered home markup; the
+  // listener is effect-only, never part of the hydration tree.
+  const [isNarrowViewport, setIsNarrowViewport] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(max-width: 720px)");
+    const update = () => setIsNarrowViewport(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  // While the table is narrow AND compact, fold a hidden-column sort back
+  // to code (the visible default): triggered on mount (deep links with
+  // ?sort=files), when Full statistics collapses, and when the viewport
+  // narrows past the breakpoint.
+  useEffect(() => {
+    if (!isNarrowViewport || fullStats) return;
+    if (!COMPACT_HIDDEN_SORT_KEYS.includes(sortKey)) return;
+    setSortKey("code");
+    setSortDir("desc");
+    persistSortInLocation("code", "desc");
+  }, [isNarrowViewport, fullStats, sortKey]);
 
   const updateSort = (key: SortKey) => {
     let nextDir: "asc" | "desc";

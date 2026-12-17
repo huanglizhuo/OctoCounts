@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CompareRepos, DiffRefs } from "../compare";
-import { BadgeBuilder, BadgeWall, EmbedBuilder } from "../badges";
+import { BadgeBuilder, BadgeWall, EmbedBuilder, parseGitHubRepo } from "../badges";
 import { MarketingShell } from "../growth/MarketingShell";
 import { StoreLink } from "../StoreLink";
 import "../styles/badges.css";
@@ -132,24 +132,30 @@ function CuratedCompareBody({ model }: { model: CuratedCompareModel }) {
   return (
     <section className="curated-compare-body" aria-label={t("curatedCompare.resultsAria")}>
       {model.summaryText ? <p id="octocounts-compare-summary">{model.summaryText}</p> : null}
-      <table>
-        <thead>
-          <tr>
-            <th>{t("compare.metric")}</th>
-            <th><a href={model.left.publicPath}>{model.left.repoFullName}</a></th>
-            <th><a href={model.right.publicPath}>{model.right.repoFullName}</a></th>
-          </tr>
-        </thead>
-        <tbody>
-          {model.rows.map((row) => (
-            <tr key={row.label}>
-              <td>{row.label}</td>
-              <td>{row.left}</td>
-              <td>{row.right}</td>
+      {/* Same scroll-region + table contract as the interactive tool's
+          results (compare.tsx): after React replaces the SSR block there is
+          no #root > main.oc-ssr styling to inherit, so the hydrated table
+          needs these classes to keep its layout. */}
+      <div className="compare-table-wrap" role="region" aria-label={t("curatedCompare.resultsAria")} tabIndex={0}>
+        <table className="compare-table">
+          <thead>
+            <tr>
+              <th>{t("compare.metric")}</th>
+              <th><a href={model.left.publicPath}>{model.left.repoFullName}</a></th>
+              <th><a href={model.right.publicPath}>{model.right.repoFullName}</a></th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {model.rows.map((row) => (
+              <tr key={row.label}>
+                <td>{row.label}</td>
+                <td>{row.left}</td>
+                <td>{row.right}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {model.languageMixText ? <p>{model.languageMixText}</p> : null}
       {model.policyText ? <p>{model.policyText}</p> : null}
       {model.editorial ? (
@@ -434,6 +440,23 @@ export function BadgesPage() {
   const { t } = useTranslation();
   const [targetRepo, setTargetRepo] = useState(() => new URLSearchParams(window.location.search).get("repo") ?? "");
   const [targetRef, setTargetRef] = useState(() => new URLSearchParams(window.location.search).get("ref") ?? "");
+  // The builders' previews (badge <img>, embed <iframe>) reload from the URL;
+  // feeding them the raw input would re-request on every keystroke, so they
+  // see a ~300ms-debounced copy while validation reads the live value.
+  const [debouncedRepo, setDebouncedRepo] = useState(targetRepo);
+  const [debouncedRef, setDebouncedRef] = useState(targetRef);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedRepo(targetRepo);
+      setDebouncedRef(targetRef);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [targetRepo, targetRef]);
+  // Inline validation: a non-empty repo field that parses to nothing (bad
+  // URL, wrong host, malformed owner/repo) is called out next to the input
+  // instead of silently blanking both builders below.
+  const repoInvalid = targetRepo.trim() !== "" && !parseGitHubRepo(targetRepo);
+  const repoErrorId = useId();
   const faqItems = t("badgesPage.faq", { returnObjects: true }) as Array<{ question: string; answer: string }>;
   return (
     <MarketingShell>
@@ -443,9 +466,22 @@ export function BadgesPage() {
         <p>{t("badgesPage.subtitle")}</p>
       </section>
       <form className="badge-target" onSubmit={(event) => event.preventDefault()}>
-        <label><span>{t("badgesPage.repoLabel")}</span><input value={targetRepo} onChange={(event) => setTargetRepo(event.target.value)} placeholder="https://github.com/owner/repo" aria-label={t("badgesPage.repoAria")} /></label>
+        <label>
+          <span>{t("badgesPage.repoLabel")}</span>
+          <input
+            value={targetRepo}
+            onChange={(event) => setTargetRepo(event.target.value)}
+            placeholder="https://github.com/owner/repo"
+            aria-label={t("badgesPage.repoAria")}
+            aria-invalid={repoInvalid || undefined}
+            aria-describedby={repoInvalid ? repoErrorId : undefined}
+          />
+        </label>
         <label><span>{t("badgesPage.refLabel")}</span><input value={targetRef} onChange={(event) => setTargetRef(event.target.value)} placeholder={t("badgesPage.refPlaceholder")} aria-label={t("badgesPage.refAria")} /></label>
       </form>
+      {repoInvalid ? (
+        <p className="badge-target-error" role="alert" id={repoErrorId}>{t("badgesPage.invalidRepo")}</p>
+      ) : null}
       <div className="tool-workspace">
         <section aria-label={t("badgeBuilder.title")}>
           {/* Heading hierarchy: the builder's inner SLOC-history card renders
@@ -454,14 +490,14 @@ export function BadgesPage() {
           <div className="section-h">
             <h2>{t("badgeBuilder.title")}</h2>
           </div>
-          <BadgeBuilder repoUrl={targetRepo} refName={targetRef} report={null} />
+          <BadgeBuilder repoUrl={debouncedRepo} refName={debouncedRef} report={null} />
         </section>
         <section aria-label={t("embedBuilder.title")}>
           <div className="section-h">
             <h2>{t("embedBuilder.title")}</h2>
             <span className="sub">{t("embedBuilder.subtitle")}</span>
           </div>
-          <EmbedBuilder repoUrl={targetRepo} report={null} />
+          <EmbedBuilder repoUrl={debouncedRepo} refName={debouncedRef} report={null} />
         </section>
       </div>
       <BadgeWall />

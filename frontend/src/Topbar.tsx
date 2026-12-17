@@ -115,32 +115,37 @@ export function Topbar() {
           <ThemeSwitch />
           <a href={sourceRepoUrl} target="_blank" rel="noreferrer">GitHub</a>
         </div>
-        <a href={homePath} aria-current={isHome ? "page" : undefined}>{t("topbar.analyze")}</a>
-        <details className="site-menu-section">
-          <summary>{t("topbar.explore")}<ChevronDown size={14} aria-hidden="true" /></summary>
-          <div className="site-menu-group">
-            {publicReportLinks.map((item) => (
-              <a key={item.href} href={exploreHref(item.href, i18n.language)} aria-current={isActive(item.href) ? "page" : undefined}>{t(`growth.nav.${item.key}.label`)}</a>
-            ))}
-          </div>
-        </details>
-        <details className="site-menu-section">
-          <summary>{t("topbar.tools")}<ChevronDown size={14} aria-hidden="true" /></summary>
-          <div className="site-menu-group">
-            <a href="/compare" aria-current={isActive("/compare") ? "page" : undefined}>{t("topbar.compare")}</a>
-            <a href="/diff" aria-current={isActive("/diff") ? "page" : undefined}>{t("topbar.diff")}</a>
-            <a href="/badges" aria-current={isActive("/badges") ? "page" : undefined}>{t("topbar.badges")}</a>
-          </div>
-        </details>
-        <details className="site-menu-section">
-          <summary>{t("topbar.installExtension")}<ChevronDown size={14} aria-hidden="true" /></summary>
-          <div className="site-menu-group">
-            <a href="/extension" aria-current={isActive("/extension") ? "page" : undefined}>{t("extensionSection.learnMore")}</a>
-            <StoreLink store="chrome" placement="topbar">{t("topbar.chrome")}</StoreLink>
-            <StoreLink store="edge" placement="topbar">{t("topbar.edge")}</StoreLink>
-            <StoreLink store="firefox" placement="topbar">{t("topbar.firefox")}</StoreLink>
-          </div>
-        </details>
+        {/* The menu's links get a real navigation landmark, mirroring the
+            desktop .topbar-nav, so screen readers can jump to site
+            navigation from the mobile menu too. */}
+        <nav aria-label={t("topbar.navigation")}>
+          <a href={homePath} aria-current={isHome ? "page" : undefined}>{t("topbar.analyze")}</a>
+          <details className="site-menu-section">
+            <summary>{t("topbar.explore")}<ChevronDown size={14} aria-hidden="true" /></summary>
+            <div className="site-menu-group">
+              {publicReportLinks.map((item) => (
+                <a key={item.href} href={exploreHref(item.href, i18n.language)} aria-current={isActive(item.href) ? "page" : undefined}>{t(`growth.nav.${item.key}.label`)}</a>
+              ))}
+            </div>
+          </details>
+          <details className="site-menu-section">
+            <summary>{t("topbar.tools")}<ChevronDown size={14} aria-hidden="true" /></summary>
+            <div className="site-menu-group">
+              <a href="/compare" aria-current={isActive("/compare") ? "page" : undefined}>{t("topbar.compare")}</a>
+              <a href="/diff" aria-current={isActive("/diff") ? "page" : undefined}>{t("topbar.diff")}</a>
+              <a href="/badges" aria-current={isActive("/badges") ? "page" : undefined}>{t("topbar.badges")}</a>
+            </div>
+          </details>
+          <details className="site-menu-section">
+            <summary>{t("topbar.installExtension")}<ChevronDown size={14} aria-hidden="true" /></summary>
+            <div className="site-menu-group">
+              <a href="/extension" aria-current={isActive("/extension") ? "page" : undefined}>{t("extensionSection.learnMore")}</a>
+              <StoreLink store="chrome" placement="topbar">{t("topbar.chrome")}</StoreLink>
+              <StoreLink store="edge" placement="topbar">{t("topbar.edge")}</StoreLink>
+              <StoreLink store="firefox" placement="topbar">{t("topbar.firefox")}</StoreLink>
+            </div>
+          </details>
+        </nav>
       </>)}
     </header>
   );

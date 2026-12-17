@@ -27,6 +27,53 @@
   max-width: 1120px;
 }
 
+/* Long-form comparison/guide body (CuratedCompareBody, the /diff guide and
+   the language leaderboards in marketing.tsx). React's client takeover
+   discards the SSR block, and with it the #root > main.oc-ssr prose rules,
+   so the hydrated section carries its own clean spacing/typography: readable
+   measure, calm paragraph rhythm, real heading offsets. The results table
+   inside reuses the compare tool's .compare-table/.compare-table-wrap. */
+.curated-compare-body {
+  max-width: 76ch;
+  line-height: 1.65;
+}
+
+.curated-compare-body p {
+  margin: var(--space-3) 0;
+}
+
+.curated-compare-body h2 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.curated-compare-body h3 {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.curated-compare-body ul {
+  margin: var(--space-2) 0;
+  padding-left: 1.4em;
+}
+
+.curated-compare-body ul li + li {
+  margin-top: var(--space-1);
+}
+
+.curated-compare-body code {
+  overflow-wrap: anywhere;
+}
+
+/* Keyboard visitors can scroll the wide results table horizontally once the
+   wrap is focused (tabIndex lives on the element in marketing.tsx). */
+.curated-compare-body .compare-table-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .extension-guide {
   max-width: 70ch;
   line-height: 1.7;

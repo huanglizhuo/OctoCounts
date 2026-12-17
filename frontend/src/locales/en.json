@@ -109,7 +109,7 @@
     "exporting": "Exporting…",
     "rerun": "Re-analyze",
     "more": "More",
-    "clear": "Clear input",
+    "clear": "Clear report",
     "githubAria": "Open {{repo}} on GitHub",
     "addBadge": "Add README badge"
   },
@@ -251,7 +251,9 @@
     "loadError": "Could not load directory breakdown.",
     "metricAria": "Treemap area metric",
     "up": "Up",
-    "upOneLevel": "Go up one directory level"
+    "upOneLevel": "Go up one directory level",
+    "tileOpens": "opens directory",
+    "tableCaption": "Directory breakdown under {{path}}"
   },
   "table": {
     "caption": "Source line counts by language for {{repo}}",
@@ -429,13 +431,15 @@
       "language": "Single language"
     },
     "markdownAria": "Badge Markdown output",
-    "defaultConfigNote": "Badges use the requested ref with default analysis options; they do not reproduce custom report options."
+    "defaultConfigNote": "Badges use the requested ref with default analysis options; they do not reproduce custom report options.",
+    "previewFailed": "Badge preview failed to load. Check the repository URL and try again."
   },
   "slocHistory": {
     "title": "SLOC History Chart",
     "description": "Embed a live SVG trend chart in your README. It links to the repository's OctoCounts report and falls back to the latest report summary while history is sparse.",
     "previewAlt": "SLOC history chart for {{repo}}",
-    "markdownAria": "SLOC History chart Markdown output"
+    "markdownAria": "SLOC History chart Markdown output",
+    "previewFailed": "Chart preview failed to load. Check the repository URL and try again."
   },
   "badgeWall": {
     "kicker": "badges, live",
@@ -474,7 +478,8 @@
     "repoAria": "Repository URL",
     "refLabel": "Ref (optional)",
     "refAria": "Repository ref",
-    "refPlaceholder": "default branch"
+    "refPlaceholder": "default branch",
+    "invalidRepo": "Enter a public GitHub repository URL, or owner/repo."
   },
   "embedBuilder": {
     "title": "Embed a SLOC card",
@@ -484,7 +489,11 @@
     "copy": "copy iframe",
     "snippetAria": "Embed iframe output",
     "defaultConfigNote": "Embeds show the latest cached default-branch report and do not carry custom analysis options.",
-    "languageNote": "The embedded card's language follows each visitor's browser. Append ?lng=en or ?lng=zh to the embed URL to pin a language."
+    "languageNote": "The embedded card's language follows each visitor's browser. Append ?lng=en or ?lng=zh to the embed URL to pin a language.",
+    "themeLabel": "Card theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeAuto": "Auto"
   },
   "embedCard": {
     "ariaLabel": "{{repo}} SLOC summary card",
@@ -556,7 +565,9 @@
       "respectGitattributes": "Repository declarations"
     },
     "curatedTitle": "Curated comparisons",
-    "curatedSubtitle": "Source line counts for popular frameworks and tools"
+    "curatedSubtitle": "Source line counts for popular frameworks and tools",
+    "languageColumn": "Language",
+    "tableRegionAria": "Comparison results table"
   },
   "curatedCompare": {
     "savedReport": "{{repo}} saved report",
@@ -713,6 +724,7 @@
       "pauseAria": "Pause growth animation",
       "replayAria": "Replay growth animation",
       "seekAria": "Growth animation progress",
+      "seekValue": "{{elapsed}} of {{total}} seconds",
       "loadingHistory": "Loading growth history…",
       "gatheringHistory": "Gathering history…",
       "noHistory": "No history yet — the animation needs at least one past sample",
@@ -729,6 +741,7 @@
       "exporting": "Exporting {{percent}}%",
       "cancelExport": "Cancel",
       "exportFailed": "Export failed. Try again.",
+      "webmUnsupported": "Video recording (MediaRecorder) is not supported in this browser. Export a GIF or PNG instead.",
       "divergedNote": "Final metrics use this report's analysis options, which differ from the history series — numbers may not match the counter.",
       "thisReport": "this report: {{count}}",
       "beaconAria": "Repository stars",
@@ -892,6 +905,7 @@
     },
     "exclusionSummary": "{{dirs}} excluded directory names · {{languages}} ignored languages",
     "edit": "Change rules",
+    "recounting": "Recounting…",
     "classification": "Code lines follow Tokei classification and can include JSON and other text formats unless excluded. The source-only profile excludes additional non-source languages."
   }
 }

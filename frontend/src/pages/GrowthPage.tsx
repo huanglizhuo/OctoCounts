@@ -9,11 +9,24 @@ import { useTranslation } from "react-i18next";
 import { Link } from "lucide-react";
 import { fetchCanonicalReport, fetchRepoHistory } from "../api";
 import { GrowthSkeleton } from "../growth/GrowthSkeleton";
+import { MarketingShell } from "../growth/MarketingShell";
 import { GrowthSection } from "../report/GrowthSection";
+
+// Percent-encoding in a shared URL can be malformed (a stray "%"), and
+// decodeURIComponent throws a URIError on it. An undecodable segment is not a
+// route the page can resolve anyway, so it collapses to "" and the page says
+// "unavailable" instead of crashing the render.
+function safeDecode(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return "";
+  }
+}
 
 export function GrowthPage({ path }: { path: string }) {
   const { t } = useTranslation();
-  const segments = path.slice("/growth/".length).split("/").filter(Boolean).map(decodeURIComponent);
+  const segments = path.slice("/growth/".length).split("/").filter(Boolean).map(safeDecode);
   const [owner = "", repo = ""] = segments;
   const valid = segments.length === 2 && owner.length > 0 && repo.length > 0;
 
@@ -42,7 +55,7 @@ export function GrowthPage({ path }: { path: string }) {
   }, [valid, owner, repo]);
 
   return (
-    <main className="growth-page">
+    <MarketingShell>
       <header className="growth-page-head">
         <h1 className="runner-repo">{valid ? `${owner}/${repo}` : "Growth"}</h1>
         {valid ? (
@@ -58,8 +71,15 @@ export function GrowthPage({ path }: { path: string }) {
       ) : canonical.data ? (
         <GrowthSection report={canonical.data} />
       ) : (
-        <p className="growth-empty" role="alert">{t("growth.animation.unavailable")}</p>
+        <div className="growth-empty">
+          <p>{t("growth.animation.unavailable")}</p>
+          {canonical.isError ? (
+            <button className="copybtn" type="button" onClick={() => void canonical.refetch()}>
+              {t("error.retry")}
+            </button>
+          ) : null}
+        </div>
       )}
-    </main>
+    </MarketingShell>
   );
 }

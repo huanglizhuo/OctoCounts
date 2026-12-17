@@ -37,7 +37,8 @@ import {
 } from "./reportUtils";
 import type { AnalysisOptions, Report, Stats } from "./types";
 import { useAnalysisRunner } from "./useAnalysisRunner";
-import { AnalysisOptionsPanel, defaultAnalysisOptions, legacyAnalysisOptions, parseAnalysisOptions } from "./AnalysisOptionsPanel";
+import { AnalysisOptionsPanel, defaultAnalysisOptions, detectAnalysisPreset, legacyAnalysisOptions, parseAnalysisOptions } from "./AnalysisOptionsPanel";
+import type { NamedAnalysisPresetId } from "./AnalysisOptionsPanel";
 
 // The homepage extension promo comes from the injection context (see
 // prerenderContext.ts): lazy on plain SPA loads, eager on the prerendered
@@ -407,6 +408,19 @@ export function App() {
   // terminal failure states (failed, timedOut) release it.
   const runActive = isSubmitting || isFetchingReport || status === "queued" || status === "running";
 
+  // Profile pills recount with preserveReport, so the finished report stays
+  // on screen while the new one is computed — runnerStatus keeps reporting
+  // "cached" against the preserved report, so isWorking never fires and the
+  // pills alone would look simply stuck. pendingProfile names the pill that
+  // started the recount and clears when that profile's report lands, the run
+  // fails, or the report goes away (fresh run or reset).
+  const [pendingProfile, setPendingProfile] = useState<NamedAnalysisPresetId | null>(null);
+  useEffect(() => {
+    if (pendingProfile === null) return;
+    const landed = report?.analysisOptions ? detectAnalysisPreset(report.analysisOptions) === pendingProfile : false;
+    if (!report || error || landed) setPendingProfile(null);
+  }, [report, error, pendingProfile]);
+
   // Shown only while GitHub self-reports a disruption, so users hitting a
   // failed analysis see the cause before they submit, not after.
   const hostStatus = useGithubStatus();
@@ -526,6 +540,13 @@ export function App() {
     if (reportSearchRef.current) reportSearchRef.current.open = true;
     const panel = analysisOptionsRef.current?.querySelector("details");
     if (panel) panel.open = true;
+    // Center the options block first: the page-level .sticky-bar would
+    // otherwise scroll the focused <select> (and the browser's
+    // focus-into-view correction) under it and out of sight.
+    analysisOptionsRef.current?.scrollIntoView({
+      block: "center",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
     analysisOptionsRef.current?.querySelector("select")?.focus();
   };
   const analysisForm = (
@@ -704,8 +725,11 @@ export function App() {
             onSelectProfile={(nextOptions) => {
               setAnalysisOptions(nextOptions);
               setOptionsPanelKey((key) => key + 1);
+              const preset = detectAnalysisPreset(nextOptions);
+              setPendingProfile(preset === "custom" ? null : preset);
               void runAnalysis(false, { options: nextOptions, preserveReport: true });
             }}
+            pendingProfile={pendingProfile}
             onRerun={() => void runAnalysis(true)}
             canonicalReport={ssrSeed && reportRoute && !reportRoute.refName && !initialRequest.analysisOptions && !initialRequest.reportId ? seedReport ?? undefined : undefined}
             variant={isReportRoute ? "full" : "demo"}

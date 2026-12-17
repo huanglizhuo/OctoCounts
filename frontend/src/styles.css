@@ -751,17 +751,23 @@ html[data-scheme="paper"] .btn {
 }
 
 .counting-policy-controls {
-  position: relative;
+  /* Summary (left) and the "Edit options" button (right) share one flex row
+     that wraps under pressure — no absolute positioning, so no overlap at
+     any zoom level, font scale, or locale length. */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.counting-policy-controls summary {
-  padding-right: 130px;
+.counting-policy-controls > details {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .counting-policy-controls > button {
-  position: absolute;
-  top: 0;
-  right: 0;
+  flex: 0 0 auto;
 }
 
 .analysis-options-grid {
@@ -1307,6 +1313,24 @@ html[data-scheme="paper"] .btn {
   white-space: nowrap;
 }
 
+/* Hovered/focused-slice readout: the name may be long ("Objective-C++"),
+   the value stays on the strong line above, the share sits under it. */
+.donut-center .mute,
+.donut-center .donut-center-share {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.donut-center .donut-center-share {
+  font-style: normal;
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
 
 
 
@@ -1670,6 +1694,18 @@ table.report tr.totals td.lang {
   box-shadow: var(--terminal-shadow);
 }
 
+/* On narrow screens the actions row wraps and the More button lands at the
+   row's start; a right-anchored 210px popover then hangs past the viewport's
+   left edge. Anchor to the button's left side and cap the width to the
+   viewport. */
+@media (max-width: 720px) {
+  .actions-menu-popover {
+    left: 0;
+    right: auto;
+    max-width: calc(100vw - 28px);
+  }
+}
+
 .actions-menu-popover .copybtn {
   width: 100%;
   justify-content: flex-start;
@@ -1808,6 +1844,25 @@ table.report tr.totals td.lang {
   border: 1px solid var(--rule);
   background: var(--bg);
   box-shadow: 0 0 0 1px var(--bg) inset;
+}
+
+/* Both scheme variants of the extension preview ship in the DOM and
+   html[data-scheme] owns which one paints (the same hydration-safe pattern
+   as .theme-icon-sun/.theme-icon-moon): the boot script picks correctly
+   before first paint, and the manual theme switch swaps the image instantly
+   with no re-render — a prefers-color-scheme <source> could never follow
+   data-scheme. The hidden variant is display:none, so its lazy bitmap never
+   starts loading below the 980px compact breakpoint either. */
+.extension-preview .extension-preview-light {
+  display: none;
+}
+
+html[data-scheme="paper"] .extension-preview .extension-preview-dark {
+  display: none;
+}
+
+html[data-scheme="paper"] .extension-preview .extension-preview-light {
+  display: block;
 }
 
 .extension-copy {
@@ -2355,6 +2410,19 @@ footer a:focus-visible {
   .sort-btn {
     min-height: 44px;
   }
+
+  /* Re-assert the 16px iOS zoom threshold on the text controls whose
+     component styles set a smaller font (.input-row input 14px, ref input
+     --text-sm). The global input:not(...) floor already wins the cascade,
+     but these selectors make the guard explicit where auto-zoom actually
+     happens — touch devices and small viewports. */
+  .input-row input,
+  .input-row .ref input,
+  .analysis-options-grid input,
+  .analysis-options-grid select,
+  .share-mode select {
+    font-size: 16px;
+  }
 }
 
 /* Touch: remove hover effects that get stuck on tap */
@@ -2451,6 +2519,9 @@ section[id],
 .sticky-bar .sticky-repo {
   color: var(--fg);
   font-weight: 700;
+  /* min-width:0 lets the flex item actually shrink to the ellipsis instead
+     of pushing the sticky actions off the strip on mid-width viewports. */
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2477,6 +2548,19 @@ section[id],
 .sticky-bar .copybtn.share-cta {
   border-color: var(--accent);
   color: var(--accent);
+}
+
+/* Mid-width and below, the fixed strip gets crowded before the 560px
+   breakpoint kicks in: drop the stats line first (repo name stays) so the
+   actions keep their touch targets. */
+@media (max-width: 720px) {
+  .sticky-bar {
+    gap: 10px;
+  }
+
+  .sticky-bar .sticky-stats {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2608,14 +2692,6 @@ td.lang .row-share {
   .summary .cell:nth-child(4),
   .summary .cell:nth-child(5) {
     grid-column: span 3;
-  }
-
-  .sticky-bar {
-    gap: 10px;
-  }
-
-  .sticky-bar .sticky-stats {
-    display: none;
   }
 }
 
@@ -3467,6 +3543,9 @@ button.expand::before {
 
   .topbar-site-menu {
     display: block;
+    /* Static releases the popover's containing block up to .topbar
+       (position: relative), so the panel anchors to the bar itself. */
+    position: static;
   }
 
   .topbar-site-menu > summary {
@@ -3477,14 +3556,24 @@ button.expand::before {
   }
 
   .topbar-site-menu .topbar-popover {
-    position: fixed;
-    left: 14px;
-    right: 14px;
-    /* Below the one-row topbar: mobile page padding (18px) + row (64px). */
-    top: 84px;
+    position: absolute;
+    /* Anchored to .topbar (see .topbar-site-menu above) instead of a fixed
+       viewport slot: a fixed panel detached from the bar whenever the page
+       was scrolled, while the summary button scrolled away with it. */
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
     max-height: min(72vh, 560px);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  /* The site menu's navigation links live in their own <nav> landmark; keep
+     the popover's flex-gap rhythm across the wrapped children. */
+  .topbar-site-menu .topbar-popover nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
   }
 
   .site-menu-group {
@@ -3776,6 +3865,39 @@ button.expand::before {
   color: var(--accent-ink);
   font-weight: 700;
   cursor: default;
+}
+
+/* A recount run (preserveReport) disables the non-active pills; keep them
+  visibly idle instead of looking identical to their clickable state. The
+  pill that started the recount additionally carries the spinner. */
+.profile-pill:disabled:not(.active) {
+  opacity: .55;
+  cursor: progress;
+}
+
+.profile-pill.pending {
+  color: var(--fg);
+}
+
+.profile-recount-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+}
+
+/* CSS-only spinner for the recount feedback: rides the global .spin
+   keyframes (and their reduced-motion opt-out) without pulling a lucide
+   icon into every entry chunk that renders the card. */
+.spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--rule);
+  border-top-color: var(--accent);
+  flex: none;
 }
 
 .profile-pill.custom-badge {

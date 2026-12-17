@@ -108,6 +108,12 @@
   padding: 8px 10px;
 }
 
+/* aria-invalid rides the failed side's inputs (compare.tsx): the field that
+   failed shows it, matching the error panel the described-by id points at. */
+.compare-field input[aria-invalid="true"] {
+  border-color: var(--err);
+}
+
 .compare-run {
   display: flex;
   gap: var(--space-2);
@@ -162,6 +168,17 @@
   gap: 8px;
 }
 
+/* The cancelled and inputs-changed notices sit where the running status sits
+   and speak with the same voice — panel-attached rows, not floating prose. */
+.compare-cancelled,
+.draft-notice {
+  border-top: 1px solid var(--rule);
+  padding: 10px 16px;
+  margin: 0;
+  color: var(--fg-dim);
+  font-size: var(--text-sm);
+}
+
 .compare-results {
   border-top: 1px solid var(--rule);
 }
@@ -199,6 +216,13 @@
 
 .compare-table-wrap {
   overflow-x: auto;
+}
+
+/* The wrap is focusable (tabIndex in compare.tsx) so keyboard visitors can
+   scroll it; show the focus ring inside the panel edge. */
+.compare-table-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .compare-table {
@@ -255,6 +279,25 @@
   gap: 1px;
   background: var(--rule);
   border-top: 1px solid var(--rule);
+}
+
+/* Column header row for the per-language grid: same column track as a
+   .compare-lang row (swatch spacer, language, left, right, delta), styled
+   like the table's th — muted, small, uppercase. Spans the full grid width
+   (the grid is 2-up on wide viewports). */
+.compare-lang-head {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto auto;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 12px;
+  background: var(--panel);
+  color: var(--fg-mute);
+  font-size: var(--text-xs);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .compare-lang {
