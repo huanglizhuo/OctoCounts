@@ -3,6 +3,10 @@
 
 /* ── Tokens ── */
 :root {
+  /* Native controls (select dropdown, input caret, scrollbars) must follow
+     the OS theme; the token blocks below handle the page itself. */
+  color-scheme: light dark;
+
   --bg:        #f3f4f6;
   --surface:   #ffffff;
   --surface-2: #f9fafb;
@@ -280,6 +284,9 @@ label.row-info { cursor: default; display: block; }
   font-weight: 500;
   color: var(--text-1);
   line-height: 1.3;
+}
+.row-label--err {
+  color: var(--error-fg);
 }
 .row-desc {
   display: block;

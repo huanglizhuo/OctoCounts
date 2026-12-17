@@ -36,7 +36,8 @@
       "timedOut": "分析超时",
       "noDetails": "没有返回其他详细信息。",
       "tryAgain": "重试",
-      "clickDetails": "点击查看错误详情"
+      "clickDetails": "点击查看错误详情",
+      "hideDetails": "收起错误详情"
     }
   },
   "panel": {
@@ -77,9 +78,11 @@
     "groupGithubAccount": "GitHub 账户",
     "githubNotConnected": "未连接",
     "githubLogin": "使用 GitHub 登录",
+    "githubLoggingIn": "登录中…",
     "githubLoginFailed": "GitHub 登录失败，请重试。",
     "githubConnectedAs": "已连接为 @{{login}}",
     "githubDisconnect": "断开连接",
+    "hintGithubAccount": "GitHub 登录仅用于你名下公开仓库的 Star 历史，不会解锁私有仓库的统计。",
     "showStarHistory": "为我的仓库显示 star 历史",
     "hintShowStarHistory": "仅对登录后你名下的仓库生效",
     "hintPosition": "卡片在 GitHub 侧边栏中的位置",

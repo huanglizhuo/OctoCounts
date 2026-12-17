@@ -27,7 +27,13 @@ const currentLocale = detectLocale();
 const dict = dictionaries[currentLocale] || dictionaries.en;
 
 export function t(key, vars = {}) {
-  let value = key.split('.').reduce((obj, k) => obj?.[k], dict);
+  const lookup = dictionary => key.split('.').reduce((obj, k) => obj?.[k], dictionary);
+  let value = lookup(dict);
+  // A locale dictionary that has not caught up with new keys yet falls back
+  // to English before giving up and showing the raw key to the user.
+  if (typeof value !== 'string' && dict !== dictionaries.en) {
+    value = lookup(dictionaries.en);
+  }
   if (typeof value !== 'string') return key;
   return value.replace(/\{\{(\w+)\}\}/g, (_, name) => {
     return vars[name] !== undefined ? String(vars[name]) : `{{${name}}}`;

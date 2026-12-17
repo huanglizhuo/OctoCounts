@@ -14,18 +14,37 @@
     "comments": "コメント",
     "moreLanguages": "+ {{count}} 件以上 →",
     "openPanel": "詳細レポートを開く",
+    "profilesAria": "分析スコープ",
+    "profiles": {
+      "standard": {
+        "label": "標準",
+        "title": "デフォルトのスコープ：ドキュメント、テスト、生成ディレクトリを除外"
+      },
+      "full-repo": {
+        "label": "全体",
+        "title": "リポジトリ全体：ドキュメント、テスト、生成コードを含む"
+      },
+      "production": {
+        "label": "本番",
+        "title": "本番コードのみ：ドキュメント、テスト、生成コード、データ・ドキュメント形式を除外"
+      }
+    },
+    "topDirs": "主要ディレクトリ",
+    "openTreemap": "Treemap ↗",
     "error": {
       "title": "分析に失敗しました",
       "timedOut": "分析がタイムアウトしました",
       "noDetails": "追加の詳細情報はありません。",
       "tryAgain": "再試行",
-      "clickDetails": "エラーの詳細を表示"
+      "clickDetails": "エラーの詳細を表示",
+      "hideDetails": "エラーの詳細を非表示"
     }
   },
   "panel": {
     "title": "OctoCounts",
     "starHistory": "スター履歴",
     "open": "↗ 開く",
+    "treemap": "⊞ ツリーマップ",
     "compare": "⇄ 比較",
     "closeTitle": "パネルを閉じる",
     "txt": "テキストとしてコピー",
@@ -59,9 +78,11 @@
     "groupGithubAccount": "GitHub アカウント",
     "githubNotConnected": "未接続",
     "githubLogin": "GitHubでログイン",
+    "githubLoggingIn": "ログイン中…",
     "githubLoginFailed": "GitHubログインに失敗しました。もう一度お試しください。",
     "githubConnectedAs": "@{{login}} として接続済み",
     "githubDisconnect": "切断",
+    "hintGithubAccount": "GitHubログインは自分が所有する公開リポジトリのスター履歴のためだけに使用されます。非公開リポジトリの集計は有効になりません。",
     "showStarHistory": "自分のリポジトリのスター履歴を表示",
     "hintShowStarHistory": "上記でログインした後、自分が所有するリポジトリにのみ適用されます",
     "hintPosition": "カードが表示される場所",
@@ -79,6 +100,7 @@
     "forkSkipped": "これはフォークしたリポジトリのため、「フォークしたリポジトリをスキップ」が有効な間はカードが表示されません。",
     "forkSkippedEnable": "このフォークを集計",
     "treeViewHidden": "サブフォルダのページでは OctoCounts カードは表示されません。GitHub にサイドバーがないためです。",
+    "treeViewFolderStats": "{{path}}: {{code}} 行のコード（リポジトリの {{pct}}）。GitHub はサブフォルダのページでサイドバーを表示しません。",
     "treeViewOpenRoot": "リポジトリのルートを開く",
     "hintReplaceGhLanguages": "GitHub の言語パーセンテージバーを非表示",
     "cacheTtl": "キャッシュの有効期限",

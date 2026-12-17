@@ -4,9 +4,12 @@ import { formatNumber, formatCompact, formatPercent, textReport, escapeHtml } fr
 import { languageColor } from '../shared/chart.js';
 import { sortRows } from '../shared/sort.js';
 import { BUILD_INFO } from '../shared/buildInfo.js';
+import { observeTheme } from './theme.js';
 
 let _panelHost = null;
 let _prevFocus = null;
+let _themeCleanup = null;
+let _prevDocOverflow = '';
 
 // Dismissible star nudge shown in the panel footer. It stays until the user
 // interacts with it once (clicks the link or the × close).
@@ -20,6 +23,11 @@ export function unmountPanel() {
     _panelHost.remove();
     _panelHost = null;
   }
+  _themeCleanup?.();
+  _themeCleanup = null;
+  // Release the page scroll lock taken in mountPanel().
+  document.documentElement.style.overflow = _prevDocOverflow;
+  _prevDocOverflow = '';
   document.removeEventListener('keydown', _escHandler);
   document.removeEventListener('keydown', _trapHandler);
   _prevFocus?.focus();
@@ -27,7 +35,21 @@ export function unmountPanel() {
 }
 
 function _escHandler(e) {
-  if (e.key === 'Escape') unmountPanel();
+  if (e.key !== 'Escape') return;
+  // Consume the keystroke: GitHub registers its own Escape handlers (native
+  // dialogs, command palette) and they must not fire simultaneously.
+  e.preventDefault();
+  e.stopPropagation();
+  unmountPanel();
+}
+
+// The panel can open from a button inside the card's Shadow DOM, so the
+// plain document.activeElement is the *host* — pierce into the shadow tree
+// to find the actual button focus should return to on close.
+function getDeepActiveElement() {
+  let el = document.activeElement;
+  while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+  return el ?? null;
 }
 
 // Keep Tab/Shift+Tab cycling inside the panel's shadow root while it is open:
@@ -54,7 +76,13 @@ function _trapHandler(e) {
 export function mountPanel({ report, owner, repo, theme, onForceRefresh }) {
   unmountPanel();
 
-  _prevFocus = document.activeElement;
+  _prevFocus = getDeepActiveElement();
+
+  // Modal scroll lock: the page behind the panel must not scroll while the
+  // dialog is open. The previous value is saved so GitHub's own inline
+  // styling (if any) is restored intact on close.
+  _prevDocOverflow = document.documentElement.style.overflow;
+  document.documentElement.style.overflow = 'hidden';
 
   _panelHost = document.createElement('div');
   const shadow = _panelHost.attachShadow({ mode: 'open' });
@@ -62,6 +90,15 @@ export function mountPanel({ report, owner, repo, theme, onForceRefresh }) {
 
   shadow.innerHTML = `<style>${panelCss}</style>${buildPanelHTML(report, theme)}`;
   document.body.appendChild(_panelHost);
+
+  // Follow GitHub theme switches while the panel is open. Donut arc and
+  // legend colors are baked into the markup at build time, so the chart
+  // region is rebuilt with the new palette; the rest lives in CSS tokens
+  // and updates via the data-theme attribute alone.
+  _themeCleanup = observeTheme(_panelHost, nextTheme => {
+    const donutWrap = shadow.querySelector('.oc-donut-wrap');
+    if (donutWrap) donutWrap.innerHTML = buildDonutHTML(report, nextTheme);
+  });
 
   // Animate open
   requestAnimationFrame(() => {
@@ -276,28 +313,37 @@ function looksLikeCommit(ref) {
 }
 
 function buildDonutHTML(report, theme) {
-  const sorted = [...report.languages].sort((a, b) => b.stats.lines - a.stats.lines);
-  const total = report.total.lines;
+  // Slices follow stats.code — the same metric as the sidebar card's stacked
+  // bar and the table's default sort — so all three views agree. stats.lines
+  // is only a fallback for reports whose code totals are all zero.
+  const codeTotal = report.languages.reduce((s, l) => s + (l.stats.code || 0), 0);
+  const useCode = codeTotal > 0;
+  const valueOf = lang => (useCode ? (lang.stats.code || 0) : (lang.stats.lines || 0));
+  const sorted = [...report.languages].sort((a, b) => valueOf(b) - valueOf(a));
+  const total = sorted.reduce((s, l) => s + valueOf(l), 0);
+  const metricLabel = useCode ? t('panel.table.code') : t('panel.lines');
   const r = 40, cx = 60, cy = 60, strokeW = 22;
   const circ = 2 * Math.PI * r;
 
   let offset = 0;
   const arcs = sorted.map(lang => {
     const color = languageColor(lang.name, theme);
-    const frac = total > 0 ? lang.stats.lines / total : 0;
+    const value = valueOf(lang);
+    const frac = total > 0 ? value / total : 0;
     const dash = frac * circ;
-    const svg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none"
+    const tip = `${lang.name}: ${formatPercent(value, total)} (${formatNumber(value)} ${metricLabel})`;
+    const svg = `<circle class="oc-donut-arc" cx="${cx}" cy="${cy}" r="${r}" fill="none"
       stroke="${color}" stroke-width="${strokeW}"
       stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}"
       stroke-dashoffset="${(-offset).toFixed(2)}"
-      transform="rotate(-90 ${cx} ${cy})"/>`;
+      transform="rotate(-90 ${cx} ${cy})"><title>${escapeHtml(tip)}</title></circle>`;
     offset += dash;
     return svg;
   });
 
   const legend = sorted.map(lang => {
     const color = languageColor(lang.name, theme);
-    const pct = formatPercent(lang.stats.lines, total);
+    const pct = formatPercent(valueOf(lang), total);
     return `<div class="oc-legend-row">
       <span class="oc-legend-dot" style="background:${color}"></span>
       <span class="oc-legend-name">${escapeHtml(lang.name)}</span>
@@ -312,7 +358,7 @@ function buildDonutHTML(report, theme) {
       <text x="${cx}" y="${cy - 4}" text-anchor="middle" dominant-baseline="middle"
         class="oc-donut-num" fill="currentColor" font-size="11">${formatCompact(total)}</text>
       <text x="${cx}" y="${cy + 9}" text-anchor="middle" dominant-baseline="middle"
-        class="oc-donut-sub" fill="currentColor" font-size="9">${t('panel.lines')}</text>
+        class="oc-donut-sub" fill="currentColor" font-size="9">${metricLabel}</text>
     </svg>
     <div class="oc-legend">${legend}</div>`;
 }
@@ -369,6 +415,9 @@ function bindTableSort(shadow, report, theme, initKey, initDir) {
     const wrap = shadow.querySelector('.oc-table-wrap');
     wrap.innerHTML = buildTableHTML(report, theme, key, dir);
     wrap.querySelector('.oc-table thead').addEventListener('click', onHeaderClick);
+    // Re-rendering just replaced the focused header button; put focus back on
+    // the new one so keyboard users are not dropped onto <body>.
+    wrap.querySelector(`th[data-col="${col}"] .oc-th-btn`)?.focus();
   };
 
   shadow.querySelector('.oc-table thead')?.addEventListener('click', onHeaderClick);

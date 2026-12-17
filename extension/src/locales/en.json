@@ -36,7 +36,8 @@
       "timedOut": "Analysis timed out",
       "noDetails": "No additional details were returned.",
       "tryAgain": "Try again",
-      "clickDetails": "view error details"
+      "clickDetails": "view error details",
+      "hideDetails": "hide error details"
     }
   },
   "panel": {
@@ -77,9 +78,11 @@
     "groupGithubAccount": "GitHub Account",
     "githubNotConnected": "Not connected",
     "githubLogin": "Login with GitHub",
+    "githubLoggingIn": "Logging in…",
     "githubLoginFailed": "GitHub login failed. Please try again.",
     "githubConnectedAs": "Connected as @{{login}}",
     "githubDisconnect": "Disconnect",
+    "hintGithubAccount": "Login only powers Star History for your own public repos — it does not unlock counting private repos.",
     "showStarHistory": "Show star history for my repos",
     "hintShowStarHistory": "Only affects repos you own, once logged in above",
     "hintPosition": "Where the card appears.",

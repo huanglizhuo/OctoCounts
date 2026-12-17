@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.js';
-import { formatNumber } from '../shared/format.js';
+import { formatNumber, escapeHtml } from '../shared/format.js';
 
 // A compact, single-series line+area chart for the card's star-history
 // section — originally a vanilla-JS port of the web app's chart math, with
@@ -39,7 +39,12 @@ function areaPath(coords) {
 // drawable series.
 export function buildStarHistoryHTML(points) {
   const coords = project(points);
-  const current = points[points.length - 1].stars;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const current = last.stars;
+  // Star counts are monotonic, so start/end double as min/max: showing both
+  // makes the growth magnitude readable without hovering anything.
+  const rangeTip = `${first.date}: ${formatNumber(first.stars)} → ${last.date}: ${formatNumber(current)}`;
 
   return `
     <div class="oc-star-history">
@@ -48,12 +53,13 @@ export function buildStarHistoryHTML(points) {
         <span class="oc-star-history-count">&#9733; ${formatNumber(current)}</span>
       </div>
       <svg class="oc-star-history-svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${t('panel.starHistory')}">
+        <title>${escapeHtml(rangeTip)}</title>
         <path d="${areaPath(coords)}" class="oc-star-history-area"></path>
         <path d="${linePath(coords)}" class="oc-star-history-line"></path>
       </svg>
       <div class="oc-star-history-axis">
-        <span>${points[0].date}</span>
-        <span>${points[points.length - 1].date}</span>
+        <span title="${escapeHtml(first.date)}">${formatNumber(first.stars)} &#9733; · ${first.date}</span>
+        <span title="${escapeHtml(last.date)}">${last.date} · ${formatNumber(current)} &#9733;</span>
       </div>
     </div>`;
 }

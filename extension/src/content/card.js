@@ -3,6 +3,7 @@ import { t } from '../i18n/index.js';
 import { formatNumber, formatCompact, formatPercent, escapeHtml } from '../shared/format.js';
 import { buildBarItems, languageColor } from '../shared/chart.js';
 import { mountPanel, unmountPanel } from './panel.js';
+import { getTheme, observeTheme } from './theme.js';
 import { getAuthState } from '../shared/github-auth.js';
 import { errorMessage } from '../shared/errors.js';
 import { ANALYSIS_PROFILES, normalizeProfile } from '../shared/settings.js';
@@ -57,7 +58,7 @@ export function unmountCard() {
  * looks for the sidebar itself, and no longer retries on its own. Retrying is
  * the content entry point's job so there is exactly one retry mechanism.
  */
-export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 'top', replaceGhLanguages = true, forceRefresh = false, silentUntilSuccess = false, cardTitle = '', analysisProfile = 'standard', previousError = null }) {
+export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 'top', replaceGhLanguages = true, forceRefresh = false, silentUntilSuccess = false, cardTitle = '', analysisProfile = 'standard', previousError = null, onProfileChange = null }) {
   if (!mount?.grid) return false;
 
   unmountCard();
@@ -70,6 +71,7 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
     replaceGhLanguages,
     cardTitle,
     profile: normalizeProfile(analysisProfile),
+    onProfileChange,
     languagesSection: mount.languagesSection,
   };
   let root;
@@ -85,7 +87,7 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
   function retry() {
     if (_generation !== gen) return;
     _lastError = null;
-    renderLoading(showCard(), ctx);
+    renderLoading(showCard(), ctx, selectProfile);
     run(true);
   }
 
@@ -94,9 +96,14 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
     const normalized = normalizeProfile(nextProfile);
     if (normalized === ctx.profile) return;
     ctx.profile = normalized;
+    // Keep the content entry point's memoized settings in sync, so the
+    // chrome.storage.onChanged listener this write triggers can tell a
+    // card-initiated profile switch apart from an external settings change
+    // and does not tear the card down to re-run the same analysis.
+    ctx.onProfileChange?.(normalized);
     chrome.runtime.sendMessage({ type: 'SET_PROFILE', profile: normalized }).catch(() => {});
     _lastError = null;
-    renderLoading(showCard(), ctx);
+    renderLoading(showCard(), ctx, selectProfile);
     run(false);
   }
 
@@ -123,16 +130,16 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
         }
         _lastError = error;
         saveError(error, owner, repo);
-        if (root || force) renderError(showCard(), error, ctx, retry);
+        if (root || force) renderError(showCard(), error, ctx, retry, selectProfile);
       },
     });
   }
 
   if (previousError) {
     _lastError = previousError;
-    renderError(showCard(), previousError, ctx, retry);
+    renderError(showCard(), previousError, ctx, retry, selectProfile);
   } else if (autoAnalyze || forceRefresh) {
-    if (!silentUntilSuccess) renderLoading(showCard(), ctx);
+    if (!silentUntilSuccess) renderLoading(showCard(), ctx, selectProfile);
     run(forceRefresh);
   } else {
     renderIdle(showCard(), retry, cardTitle);
@@ -150,21 +157,9 @@ function _createCardDom(mount, placement) {
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.innerHTML = `<style>${cardCss}</style><div class="oc-inner"></div>`;
 
-  const syncTheme = () => shadow.host.setAttribute('data-theme', getTheme());
-  shadow.host.setAttribute('data-theme', getTheme());
-  const themeObserver = new MutationObserver(syncTheme);
-  themeObserver.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ['data-color-mode', 'data-dark-theme', 'data-light-theme'],
-  });
-  const mql = window.matchMedia('(prefers-color-scheme: dark)');
-  mql.addEventListener('change', syncTheme);
   // Store teardown on the host so remounts (SPA navigation) don't leak the
   // documentElement observer and matchMedia listener onto detached shadow roots.
-  host._ocThemeCleanup = () => {
-    themeObserver.disconnect();
-    mql.removeEventListener('change', syncTheme);
-  };
+  host._ocThemeCleanup = observeTheme(host);
 
   if (mount.insertBefore?.parentElement === mount.grid) {
     mount.grid.insertBefore(host, mount.insertBefore);
@@ -183,13 +178,6 @@ function _createCardDom(mount, placement) {
 // tell "still working" apart from "we failed to find a mount point".
 export function getCardActivity() {
   return { mounted: _cardHost?.isConnected === true, hadCard: !!_cardHost, analyzing: _analyzing, error: _lastError };
-}
-
-function getTheme() {
-  const mode = document.documentElement.dataset.colorMode;
-  if (mode === 'dark') return 'dark';
-  if (mode === 'light') return 'light';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
 function header(rightHTML = '', cardTitle = '') {
@@ -234,7 +222,10 @@ function readGhLanguageCount(languagesSection) {
   return null;
 }
 
-function renderLoading(root, ctx = {}, status = 'analyzing') {
+// The profile bar renders in loading and error states too, not just on a
+// completed card: the layout never jumps between states, and a failing
+// profile can be switched out of directly from the error surface.
+function renderLoading(root, ctx = {}, status = 'analyzing', onSelectProfile) {
   const cardTitle = ctx.cardTitle || '';
   const rawCount = readGhLanguageCount(ctx.languagesSection) ?? SKEL_DEFAULT;
   const count    = Math.min(rawCount, SKEL_MAX);
@@ -245,6 +236,7 @@ function renderLoading(root, ctx = {}, status = 'analyzing') {
 
   root.innerHTML = `<div class="oc-wrap">
     ${header('<div class="oc-skel oc-skel--icon"></div>', cardTitle)}
+    ${buildProfileBarHTML(ctx.profile)}
     <div class="oc-stats-grid">
       <div class="oc-sg-cell">
         <div class="oc-skel oc-skel--val" style="width:70%"></div>
@@ -267,6 +259,8 @@ function renderLoading(root, ctx = {}, status = 'analyzing') {
     <div class="oc-lang-list">${langRows}</div>
     <div class="oc-status" role="status" aria-live="polite">${t('card.' + status)}</div>
   </div>`;
+
+  bindProfileBar(root, onSelectProfile);
 }
 
 function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile, gen) {
@@ -317,12 +311,7 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
   maybeRenderTopDirectories(root, report, ctx, gen);
   maybeRenderStarHistory(root, owner, repo);
 
-  root.querySelectorAll('.oc-profile-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      onSelectProfile?.(btn.dataset.profile);
-    });
-  });
+  bindProfileBar(root, onSelectProfile);
 
   const onForceRefresh = () => {
     unmountPanel();
@@ -343,7 +332,7 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
   root.querySelectorAll('.oc-lang-clickable').forEach(row => {
     row.addEventListener('click', e => {
       e.stopPropagation();
-      triggerGhLanguageFilter(row.dataset.lang);
+      triggerGhLanguageFilter(row.dataset.lang, owner, repo);
     });
   });
 
@@ -372,8 +361,8 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
 
 // Inline error state: the card stays in place with a retry action instead of
 // silently disappearing from the sidebar.
-function renderError(root, error, ctx, onRetry) {
-  const { cardTitle = '', shadow } = ctx;
+function renderError(root, error, ctx, onRetry, onSelectProfile) {
+  const { cardTitle = '', shadow, profile = 'standard' } = ctx;
   const code = error?.code || 'unknown';
   const message = errorMessage(error);
 
@@ -398,12 +387,17 @@ function renderError(root, error, ctx, onRetry) {
 
   root.innerHTML = `<div class="oc-wrap">
     ${header('', cardTitle)}
+    ${buildProfileBarHTML(profile)}
     <div class="oc-err-text" role="alert">${escapeHtml(t('card.error.title'))}</div>
-    <div class="oc-err-msg" title="${escapeHtml(message)}">${escapeHtml(message)}</div>
-    <button type="button" class="oc-link-btn oc-err-retry">${t('card.error.tryAgain')}</button>
-    <button type="button" class="oc-link-btn oc-err-details" aria-expanded="false" aria-controls="oc-error-detail">${t('card.error.clickDetails')}</button>
+    <div class="oc-err-msg">${escapeHtml(message)}</div>
+    <div class="oc-err-actions">
+      <button type="button" class="oc-link-btn oc-err-retry">${t('card.error.tryAgain')}</button>
+      <button type="button" class="oc-link-btn oc-err-details" aria-expanded="false" aria-controls="oc-error-detail">${t('card.error.clickDetails')}</button>
+    </div>
     <pre id="oc-error-detail" class="oc-error-detail" hidden>${escapeHtml(detailText)}</pre>
   </div>`;
+
+  bindProfileBar(root, onSelectProfile);
 
   root.querySelector('.oc-err-retry')?.addEventListener('click', e => {
     e.stopPropagation();
@@ -416,6 +410,7 @@ function renderError(root, error, ctx, onRetry) {
     const show = detailEl.hidden;
     detailEl.hidden = !show;
     detailsBtn.setAttribute('aria-expanded', String(show));
+    detailsBtn.textContent = show ? t('card.error.hideDetails') : t('card.error.clickDetails');
   });
 }
 
@@ -511,7 +506,7 @@ function buildLangListHTML(report, theme, totalCode) {
   return `<div class="oc-lang-list">${rows}${moreRow}</div>`;
 }
 
-function triggerGhLanguageFilter(langName) {
+function triggerGhLanguageFilter(langName, owner, repo) {
   const links = document.querySelectorAll('a[href*="?l="]');
   for (const a of links) {
     try {
@@ -523,10 +518,15 @@ function triggerGhLanguageFilter(langName) {
       }
     } catch (_) { }
   }
-  const url = new URL(location.href);
-  url.searchParams.set('l', langName);
-  history.pushState({}, '', url.toString());
-  window.dispatchEvent(new PopStateEvent('popstate'));
+  // No native language link matched. The old fallback pushed `?l=` onto the
+  // repo root, which polluted history without ever applying a filter —
+  // GitHub only honors the parameter on its search view.
+  const searchUrl = `/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/search?l=${encodeURIComponent(langName)}`;
+  if (typeof location?.assign === 'function') {
+    location.assign(searchUrl);
+  } else {
+    location.href = searchUrl;
+  }
 }
 
 // display:none rather than remove(): triggerGhLanguageFilter() clicks GitHub's
@@ -580,6 +580,15 @@ function buildProfileBarHTML(activeProfile) {
     return `<button type="button" class="oc-profile-btn${active ? ' active' : ''}" data-profile="${id}" aria-pressed="${active}" title="${escapeHtml(t(`card.profiles.${id}.title`))}">${escapeHtml(t(`card.profiles.${id}.label`))}</button>`;
   }).join('');
   return `<div class="oc-profile-bar" role="group" aria-label="${escapeHtml(t('card.profilesAria'))}">${buttons}</div>`;
+}
+
+function bindProfileBar(root, onSelectProfile) {
+  root.querySelectorAll('.oc-profile-btn').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      onSelectProfile?.(btn.dataset.profile);
+    });
+  });
 }
 
 function treemapWebUrl(report, owner, repo, profile) {

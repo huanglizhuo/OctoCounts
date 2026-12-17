@@ -127,17 +127,6 @@
           <span class="toggle-track" aria-hidden="true"></span>
         </span>
       </label>
-
-      <label class="row row--div" for="showStarHistory">
-        <span class="row-info">
-          <span class="row-label" id="showStarHistoryLabel"></span>
-          <span class="row-desc" id="hintShowStarHistoryDesc"></span>
-        </span>
-        <span class="toggle-wrap">
-          <input id="showStarHistory" type="checkbox" class="toggle-inp">
-          <span class="toggle-track" aria-hidden="true"></span>
-        </span>
-      </label>
     </div>
 
     <!-- GitHub account -->
@@ -152,10 +141,25 @@
       <div class="row">
         <span class="row-info">
           <span class="row-label" id="githubAccountStatus"></span>
+          <span class="row-desc" id="hintGithubAccountDesc"></span>
         </span>
         <button type="button" id="githubLoginBtn" class="link-btn"></button>
         <button type="button" id="githubLogoutBtn" class="link-btn" hidden></button>
       </div>
+
+      <!-- Star History lives inside the account card: the feature only does
+           anything while logged in, so the toggle hides together with login
+           on browsers where login is unsupported (Firefox/Edge). -->
+      <label class="row row--div" for="showStarHistory">
+        <span class="row-info">
+          <span class="row-label" id="showStarHistoryLabel"></span>
+          <span class="row-desc" id="hintShowStarHistoryDesc"></span>
+        </span>
+        <span class="toggle-wrap">
+          <input id="showStarHistory" type="checkbox" class="toggle-inp">
+          <span class="toggle-track" aria-hidden="true"></span>
+        </span>
+      </label>
     </div>
 
     <!-- Appearance -->

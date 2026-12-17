@@ -184,6 +184,11 @@ function ensureMounted() {
     silentUntilSuccess: settings.silentUntilSuccess === true,
     cardTitle: settings.cardTitle || '',
     analysisProfile: settings.analysisProfile || 'standard',
+    // Lets the storage listener below recognize profile switches the card
+    // initiated itself, so they do not tear the card down a second time.
+    onProfileChange: profile => {
+      if (plan?.settings) plan.settings.analysisProfile = profile;
+    },
   });
 
   if (!mounted) {
@@ -300,6 +305,19 @@ function observeRouteChanges() {
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'sync') {
+    const keys = Object.keys(changes);
+    // A profile switch initiated by the on-page card already re-rendered it
+    // and re-ran the analysis itself (card.js selectProfile). Tearing the
+    // card down here as well would flash GitHub's native Languages section
+    // and fire a duplicate request. External changes (another page, another
+    // device, a future settings UI) still take the full remount path.
+    if (
+      keys.length === 1
+      && keys[0] === 'analysisProfile'
+      && plan?.settings?.analysisProfile === changes.analysisProfile.newValue
+    ) {
+      return;
+    }
     plan = null;
     scheduleRun();
   }

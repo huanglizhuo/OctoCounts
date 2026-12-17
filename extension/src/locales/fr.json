@@ -14,18 +14,37 @@
     "comments": "commentaires",
     "moreLanguages": "+ {{count}} de plus →",
     "openPanel": "Ouvrir le rapport détaillé",
+    "profilesAria": "Profil d'analyse",
+    "profiles": {
+      "standard": {
+        "label": "Standard",
+        "title": "Portée par défaut : exclut la documentation, les tests et les répertoires générés"
+      },
+      "full-repo": {
+        "label": "Complet",
+        "title": "Dépôt complet, incluant documentation, tests et code généré"
+      },
+      "production": {
+        "label": "Prod",
+        "title": "Code de production uniquement : exclut la documentation, les tests, le code généré et les formats de données/docs"
+      }
+    },
+    "topDirs": "Principaux répertoires",
+    "openTreemap": "Treemap ↗",
     "error": {
       "title": "Échec de l'analyse",
       "timedOut": "Délai d'analyse dépassé",
       "noDetails": "Aucun détail supplémentaire n'a été retourné.",
       "tryAgain": "Réessayer",
-      "clickDetails": "voir les détails de l'erreur"
+      "clickDetails": "voir les détails de l'erreur",
+      "hideDetails": "masquer les détails de l'erreur"
     }
   },
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Historique des étoiles",
     "open": "↗ ouvrir",
+    "treemap": "⊞ treemap",
     "compare": "⇄ comparer",
     "closeTitle": "Fermer le panneau",
     "txt": "Copier en texte",
@@ -59,9 +78,11 @@
     "groupGithubAccount": "Compte GitHub",
     "githubNotConnected": "Non connecté",
     "githubLogin": "Se connecter avec GitHub",
+    "githubLoggingIn": "Connexion…",
     "githubLoginFailed": "Échec de la connexion GitHub. Veuillez réessayer.",
     "githubConnectedAs": "Connecté en tant que @{{login}}",
     "githubDisconnect": "Se déconnecter",
+    "hintGithubAccount": "La connexion GitHub sert uniquement à l'historique des étoiles de vos propres dépôts publics — elle ne débloque pas le comptage des dépôts privés.",
     "showStarHistory": "Afficher l'historique des étoiles pour mes dépôts",
     "hintShowStarHistory": "Ne s'applique qu'aux dépôts que vous possédez, une fois connecté ci-dessus",
     "hintPosition": "Où la carte s'affiche.",
@@ -79,6 +100,7 @@
     "forkSkipped": "Ce dépôt est un fork : aucune carte n'est affichée tant que « Ignorer les dépôts forkés » est activé.",
     "forkSkippedEnable": "Compter ce fork",
     "treeViewHidden": "La carte OctoCounts n'apparaît pas sur les sous-dossiers : GitHub n'affiche pas de barre latérale ici.",
+    "treeViewFolderStats": "{{path}} : {{code}} lignes de code ({{pct}} du dépôt). GitHub masque la barre latérale sur les pages de sous-dossiers.",
     "treeViewOpenRoot": "Ouvrir la racine du dépôt",
     "hintReplaceGhLanguages": "Masque la barre de pourcentage des langages de GitHub",
     "cacheTtl": "Durée du cache",

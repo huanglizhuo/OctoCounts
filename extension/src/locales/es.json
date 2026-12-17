@@ -14,18 +14,37 @@
     "comments": "comentarios",
     "moreLanguages": "+ {{count}} más →",
     "openPanel": "Abrir informe detallado",
+    "profilesAria": "Perfil de análisis",
+    "profiles": {
+      "standard": {
+        "label": "Estándar",
+        "title": "Ámbito predeterminado: excluye documentación, tests y directorios generados"
+      },
+      "full-repo": {
+        "label": "Total",
+        "title": "Repositorio completo, incluida la documentación, los tests y el código generado"
+      },
+      "production": {
+        "label": "Prod",
+        "title": "Solo código de producción: excluye documentación, tests, código generado y formatos de datos/documentos"
+      }
+    },
+    "topDirs": "Directorios principales",
+    "openTreemap": "Treemap ↗",
     "error": {
       "title": "Error en el análisis",
       "timedOut": "Tiempo de análisis agotado",
       "noDetails": "No se devolvieron detalles adicionales.",
       "tryAgain": "Reintentar",
-      "clickDetails": "ver detalles del error"
+      "clickDetails": "ver detalles del error",
+      "hideDetails": "ocultar los detalles del error"
     }
   },
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Historial de estrellas",
     "open": "↗ abrir",
+    "treemap": "⊞ treemap",
     "compare": "⇄ comparar",
     "closeTitle": "Cerrar panel",
     "txt": "Copiar como texto",
@@ -59,9 +78,11 @@
     "groupGithubAccount": "Cuenta de GitHub",
     "githubNotConnected": "No conectado",
     "githubLogin": "Iniciar sesión con GitHub",
+    "githubLoggingIn": "Iniciando sesión…",
     "githubLoginFailed": "Error al iniciar sesión con GitHub. Inténtalo de nuevo.",
     "githubConnectedAs": "Conectado como @{{login}}",
     "githubDisconnect": "Desconectar",
+    "hintGithubAccount": "Iniciar sesión en GitHub solo habilita el historial de estrellas de tus propios repositorios públicos; no desbloquea el conteo de repositorios privados.",
     "showStarHistory": "Mostrar historial de estrellas de mis repositorios",
     "hintShowStarHistory": "Solo afecta a los repositorios que posees, una vez conectado arriba",
     "hintPosition": "Dónde se muestra la tarjeta.",
@@ -79,6 +100,7 @@
     "forkSkipped": "Este repositorio es un fork: no se muestra la tarjeta mientras «Omitir repositorios bifurcados» esté activado.",
     "forkSkippedEnable": "Contar este fork",
     "treeViewHidden": "Las subcarpetas no muestran la tarjeta de OctoCounts: GitHub no tiene barra lateral aquí.",
+    "treeViewFolderStats": "{{path}}: {{code}} líneas de código ({{pct}} del repositorio). GitHub oculta la barra lateral en las páginas de subcarpetas.",
     "treeViewOpenRoot": "Abrir la raíz del repositorio",
     "hintReplaceGhLanguages": "Oculta la barra de porcentaje de idiomas de GitHub",
     "cacheTtl": "Duración de caché",

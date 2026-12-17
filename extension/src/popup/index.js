@@ -46,6 +46,7 @@ function applyTranslations() {
   $('showStarHistoryLabel').textContent  = t('popup.showStarHistory');
   $('hintShowStarHistoryDesc').textContent = t('popup.hintShowStarHistory');
   $('groupGithubAccountLabel').textContent = t('popup.groupGithubAccount');
+  $('hintGithubAccountDesc').textContent   = t('popup.hintGithubAccount');
 
   $('cacheTtlLabel').textContent  = t('popup.cacheTtl');
   $('hintCacheTtl').textContent   = t('popup.hintCacheTtl');
@@ -91,6 +92,18 @@ async function save() {
 
 document.querySelectorAll('input, select, textarea').forEach(el => {
   el.addEventListener('change', save);
+});
+
+// `change` only fires on blur, and a click outside the popup closes the
+// window before that blur lands — a typed card title would be lost. A short
+// `input` debounce saves while the user is still typing.
+let cardTitleSaveTimer = null;
+$('cardTitle').addEventListener('input', () => {
+  clearTimeout(cardTitleSaveTimer);
+  cardTitleSaveTimer = setTimeout(() => {
+    cardTitleSaveTimer = null;
+    save().catch(() => {});
+  }, 250);
 });
 
 load();
@@ -478,28 +491,42 @@ async function initGithubAccount() {
 
   loginBtn.addEventListener('click', async () => {
     loginBtn.disabled = true;
+    loginBtn.textContent = t('popup.githubLoggingIn');
     try {
       const reply = await chrome.runtime.sendMessage({ type: 'GITHUB_LOGIN' });
       if (!reply?.login) throw new Error('Login failed');
       await renderGithubAccountState();
     } catch (_) {
-      $('githubAccountStatus').textContent = t('popup.githubLoginFailed');
+      const status = $('githubAccountStatus');
+      status.textContent = t('popup.githubLoginFailed');
+      status.setAttribute('role', 'alert');
+      status.className = 'row-label row-label--err';
     } finally {
       loginBtn.disabled = false;
+      loginBtn.textContent = t('popup.githubLogin');
     }
   });
 
   logoutBtn.addEventListener('click', async () => {
     logoutBtn.disabled = true;
-    await chrome.runtime.sendMessage({ type: 'GITHUB_LOGOUT' });
-    logoutBtn.disabled = false;
-    await renderGithubAccountState();
+    try {
+      await chrome.runtime.sendMessage({ type: 'GITHUB_LOGOUT' });
+    } catch (_) {
+      // Storage state is re-read below either way; the button must never be
+      // left disabled because a message round-trip failed.
+    } finally {
+      logoutBtn.disabled = false;
+      await renderGithubAccountState();
+    }
   });
 }
 
 async function renderGithubAccountState() {
   const { loggedIn, login } = await getAuthState();
-  $('githubAccountStatus').textContent = loggedIn
+  const status = $('githubAccountStatus');
+  status.className = 'row-label';
+  status.removeAttribute('role');
+  status.textContent = loggedIn
     ? t('popup.githubConnectedAs', { login })
     : t('popup.githubNotConnected');
   $('githubLoginBtn').hidden  = loggedIn;

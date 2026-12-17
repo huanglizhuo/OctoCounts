@@ -43,27 +43,37 @@
   box-sizing: border-box;
 }
 
-/* Exact GitHub dark/light token values extracted via CDP */
+/* Exact GitHub dark/light token values extracted via CDP. Each one first
+   reads GitHub's own Primer custom property (they are declared on <html> and
+   pierce Shadow DOM), so named themes — Dimmed, High Contrast — are picked
+   up live; the extracted value is only the fallback when Primer is absent. */
 :host([data-theme="dark"]) {
-  --fg: #f0f6fc;
-  --fg-dim: #9198a1;
+  --fg: var(--fgColor-default, #f0f6fc);
+  --fg-dim: var(--fgColor-muted, #9198a1);
   --accent: #3fb950;
+  /* Dedicated button pair: the plain --accent green is a *text/icon* green.
+     #3fb950 with white text is only 2.58:1, below WCAG AA; GitHub's own
+     success button background keeps white text at 4.9:1. */
+  --accent-btn-bg: #238636;
+  --accent-btn-fg: #ffffff;
   --warn: #d29922;
   --err: #f85149;
-  --border: #3d444d;
-  --bg-2: #151b23;
-  --link: #58a6ff;
+  --border: var(--borderColor-default, #3d444d);
+  --bg-2: var(--bgColor-muted, #151b23);
+  --link: var(--fgColor-accent, #58a6ff);
 }
 
 :host([data-theme="light"]) {
-  --fg: #1f2328;
-  --fg-dim: #636c76;
+  --fg: var(--fgColor-default, #1f2328);
+  --fg-dim: var(--fgColor-muted, #636c76);
   --accent: #1a7f37;
+  --accent-btn-bg: #1a7f37;
+  --accent-btn-fg: #ffffff;
   --warn: #9a6700;
   --err: #d1242f;
-  --border: #d1d9e0;
-  --bg-2: #f6f8fa;
-  --link: #0969da;
+  --border: var(--borderColor-default, #d1d9e0);
+  --bg-2: var(--bgColor-muted, #f6f8fa);
+  --link: var(--fgColor-accent, #0969da);
 }
 
 /* Inner wrapper handles horizontal padding to match GitHub's sidebar layout */
@@ -396,13 +406,29 @@ button.oc-lang-row {
   font-weight: 600;
 }
 
+/* Wraps instead of clipping: rate-limit retry countdowns and other
+   actionable messages must be fully readable in the narrow sidebar. */
 .oc-err-msg {
   margin-top: 2px;
   font-size: 12px;
   color: var(--fg-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* Retry and details sit on one row with real spacing between them, wrapping
+   only on genuinely narrow sidebars. */
+.oc-err-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+.oc-err-actions .oc-link-btn {
+  margin-top: 0;
 }
 
 .oc-error-detail {
@@ -502,9 +528,19 @@ button.oc-lang-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-top: 2px;
   font-size: 10px;
   color: var(--fg-dim);
+}
+
+/* The axis labels carry date + star count; they ellipsize instead of
+   colliding when both grow long. */
+.oc-star-history-axis span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Analysis Profile switcher */
@@ -540,8 +576,8 @@ button.oc-lang-row {
 }
 
 .oc-profile-btn.active {
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--accent-btn-bg, var(--accent));
+  color: var(--accent-btn-fg, #ffffff);
   font-weight: 600;
   cursor: default;
 }
