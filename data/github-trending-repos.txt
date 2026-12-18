@@ -1,13 +1,12 @@
-# GitHub Trending daily snapshot generated 2026-12-17T08:22:56.197Z
+# GitHub Trending daily snapshot generated 2026-12-18T08:09:34.670Z
 openai/plugins
-danieldaeschle/rusty-teams
-heygen-com/hyperframes
-shanraisshan/claude-code-best-practice
 mattpocock/skills
-BitterSecurity/Decepticon
-Zaneris/passenger
-horizon-rust/horizon
-jamwithai/production-agentic-rag-course
-vllm-project/vllm-ascend
-aquasecurity/trivy
+shanraisshan/claude-code-best-practice
+google-gemini/gemini-skills
+danieldaeschle/rusty-teams
 gofiber/fiber
+commaai/openpilot
+aquasecurity/trivy
+Zaneris/passenger
+BitterSecurity/Decepticon
+obra/superpowers

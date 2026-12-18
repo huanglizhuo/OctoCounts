@@ -1,8 +1,8 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-17T08:22:56.197Z",
-  "date": "2026-12-17",
+  "generatedAt": "2026-12-18T08:09:34.670Z",
+  "date": "2026-12-18",
   "repositories": [
     {
       "rank": 1,
@@ -11,201 +11,184 @@
       "fullName": "openai/plugins",
       "description": "OpenAI Plugins",
       "language": "JavaScript",
-      "starsToday": 620,
-      "totalStars": 10524,
+      "starsToday": 1248,
+      "totalStars": 11646,
       "htmlUrl": "https://github.com/openai/plugins",
       "publicPath": "/github/openai/plugins",
       "sloc": {
-        "code": 436563,
-        "generatedAt": "2026-12-15T21:36:32.702Z",
-        "reportId": "2811575c4d5de6a7e5c97d22375c1c4576c1999b517d816a10e89f4cfa54aa34"
+        "code": 442118,
+        "generatedAt": "2026-12-18T08:08:44.276Z",
+        "reportId": "5961b2ea80746c054c54f72b22b022a0535141b24621d6c00fd38aa922ff0995"
       }
     },
     {
       "rank": 2,
-      "owner": "danieldaeschle",
-      "name": "rusty-teams",
-      "fullName": "danieldaeschle/rusty-teams",
-      "description": "A fast, native Microsoft Teams chat client.",
-      "language": "Rust",
-      "starsToday": 825,
-      "totalStars": 2791,
-      "htmlUrl": "https://github.com/danieldaeschle/rusty-teams",
-      "publicPath": "/github/danieldaeschle/rusty-teams",
-      "sloc": {
-        "code": 384279,
-        "generatedAt": "2026-12-17T08:22:12.054Z",
-        "reportId": "211ffe3d79f3c52bf98154074a206683c3bccc879a884aaf87122d3a79a11e01"
-      }
-    },
-    {
-      "rank": 3,
-      "owner": "heygen-com",
-      "name": "hyperframes",
-      "fullName": "heygen-com/hyperframes",
-      "description": "Open-source AI video editor: edit your own footage, or create and remake any video with Claude Code, Codex or the free Studio app. Write HTML, render MP4. By HeyGen.",
-      "language": "TypeScript",
-      "starsToday": 2118,
-      "totalStars": 109169,
-      "htmlUrl": "https://github.com/heygen-com/hyperframes",
-      "publicPath": "/github/heygen-com/hyperframes",
-      "sloc": {
-        "code": 1544994,
-        "generatedAt": "2026-12-17T08:22:34.408Z",
-        "reportId": "0d309ce2f46e85dbf778c098f64b062362a6610e19048b2d213ca5a4a327ce99"
-      }
-    },
-    {
-      "rank": 4,
-      "owner": "shanraisshan",
-      "name": "claude-code-best-practice",
-      "fullName": "shanraisshan/claude-code-best-practice",
-      "description": "from vibe coding to agentic engineering - practice makes claude perfect",
-      "language": "HTML",
-      "starsToday": 753,
-      "totalStars": 71726,
-      "htmlUrl": "https://github.com/shanraisshan/claude-code-best-practice",
-      "publicPath": "/github/shanraisshan/claude-code-best-practice",
-      "sloc": {
-        "code": 10789,
-        "generatedAt": "2026-12-16T13:26:21.643Z",
-        "reportId": "a5984279f3798e2db34f33812862b010064583dd361ef0af167014ece53b0e4e"
-      }
-    },
-    {
-      "rank": 5,
       "owner": "mattpocock",
       "name": "skills",
       "fullName": "mattpocock/skills",
       "description": "Skills for Real Engineers. Straight from my .agents directory.",
       "language": "Shell",
-      "starsToday": 1313,
-      "totalStars": 350065,
+      "starsToday": 1347,
+      "totalStars": 351274,
       "htmlUrl": "https://github.com/mattpocock/skills",
       "publicPath": "/github/mattpocock/skills",
       "sloc": {
         "code": 1952,
-        "generatedAt": "2026-12-16T13:26:21.928Z",
-        "reportId": "2d79c00132d324fe748a87222e1bd3dd2e4ddfd640424b6183503d45f50d54bb"
+        "generatedAt": "2026-12-18T08:08:45.104Z",
+        "reportId": "57b5135c65db8b1dc55a3434955d146e92de32893540796008fe2eed5ce9bd8d"
+      }
+    },
+    {
+      "rank": 3,
+      "owner": "shanraisshan",
+      "name": "claude-code-best-practice",
+      "fullName": "shanraisshan/claude-code-best-practice",
+      "description": "from vibe coding to agentic engineering - practice makes claude perfect",
+      "language": "HTML",
+      "starsToday": 1265,
+      "totalStars": 72886,
+      "htmlUrl": "https://github.com/shanraisshan/claude-code-best-practice",
+      "publicPath": "/github/shanraisshan/claude-code-best-practice",
+      "sloc": {
+        "code": 10789,
+        "generatedAt": "2026-12-18T08:08:50.579Z",
+        "reportId": "7354cb0a3aa63e1af92a9b1a63aac9564fb725e9859ccf7e850948f002cae3de"
+      }
+    },
+    {
+      "rank": 4,
+      "owner": "google-gemini",
+      "name": "gemini-skills",
+      "fullName": "google-gemini/gemini-skills",
+      "description": "Skills for the Gemini API, SDK and model/agent interactions",
+      "language": "Python",
+      "starsToday": 265,
+      "totalStars": 6223,
+      "htmlUrl": "https://github.com/google-gemini/gemini-skills",
+      "publicPath": "/github/google-gemini/gemini-skills",
+      "sloc": {
+        "code": 1228,
+        "generatedAt": "2026-12-18T08:08:50.806Z",
+        "reportId": "d5977dcb10f6b8a9ef95c13af54afce6b0e748ed4e50413a9059f1974c9e4b38"
+      }
+    },
+    {
+      "rank": 5,
+      "owner": "danieldaeschle",
+      "name": "rusty-teams",
+      "fullName": "danieldaeschle/rusty-teams",
+      "description": "A fast, native Microsoft Teams chat client.",
+      "language": "Rust",
+      "starsToday": 670,
+      "totalStars": 3147,
+      "htmlUrl": "https://github.com/danieldaeschle/rusty-teams",
+      "publicPath": "/github/danieldaeschle/rusty-teams",
+      "sloc": {
+        "code": 401658,
+        "generatedAt": "2026-12-18T08:08:55.808Z",
+        "reportId": "f2730890fe8f5575e0881077c7db0ce89fd86dda3f223f7c6d1574940a5b9877"
       }
     },
     {
       "rank": 6,
-      "owner": "BitterSecurity",
-      "name": "Decepticon",
-      "fullName": "BitterSecurity/Decepticon",
-      "description": "Autonomous Hacking Agent for Red Team",
-      "language": "Python",
-      "starsToday": 2614,
-      "totalStars": 18384,
-      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
-      "publicPath": "/github/BitterSecurity/Decepticon",
-      "sloc": {
-        "code": 216700,
-        "generatedAt": "2026-12-17T08:22:37.905Z",
-        "reportId": "aa265a038b102ad69d1916a07a7769f5bf39e0010e19fe4596b0648837e435cf"
-      }
-    },
-    {
-      "rank": 7,
-      "owner": "Zaneris",
-      "name": "passenger",
-      "fullName": "Zaneris/passenger",
-      "description": "An open-source IDE for C# and .NET, built with Avalonia, for Windows, macOS and Linux: a Roslyn-powered editor, its own debugger with Hot Reload, a CPU and memory profiler, XAML tooling for Avalonia and WPF, and an MCP server for coding agents.",
-      "language": "C#",
-      "starsToday": 523,
-      "totalStars": 2000,
-      "htmlUrl": "https://github.com/Zaneris/passenger",
-      "publicPath": "/github/Zaneris/passenger",
-      "sloc": {
-        "code": 804700,
-        "generatedAt": "2026-12-17T08:22:46.110Z",
-        "reportId": "0f548c2019402f9d970ce5d795b2c950f1ca6d6ca4b29e23cb058f20a65ad838"
-      }
-    },
-    {
-      "rank": 8,
-      "owner": "horizon-rust",
-      "name": "horizon",
-      "fullName": "horizon-rust/horizon",
-      "description": "Minecraft 26.3 rewritten in Rust.",
-      "language": "Rust",
-      "starsToday": 1040,
-      "totalStars": 14999,
-      "htmlUrl": "https://github.com/horizon-rust/horizon",
-      "publicPath": "/github/horizon-rust/horizon",
-      "sloc": {
-        "code": 3470862,
-        "generatedAt": "2026-12-17T08:23:00.992Z",
-        "reportId": "f579f9136a24a233dd5547a043b7dda1de5b2c7ffa80c48481355b6ffdd1152d"
-      }
-    },
-    {
-      "rank": 9,
-      "owner": "jamwithai",
-      "name": "production-agentic-rag-course",
-      "fullName": "jamwithai/production-agentic-rag-course",
-      "description": "",
-      "language": "Python",
-      "starsToday": 173,
-      "totalStars": 11064,
-      "htmlUrl": "https://github.com/jamwithai/production-agentic-rag-course",
-      "publicPath": "/github/jamwithai/production-agentic-rag-course",
-      "sloc": {
-        "code": 9976,
-        "generatedAt": "2026-11-03T10:33:57.128Z",
-        "reportId": "ab451e77c58c027d8e76b5ed9a80592b94b84de5b14bb3b3a9c76f26a976c57d"
-      }
-    },
-    {
-      "rank": 10,
-      "owner": "vllm-project",
-      "name": "vllm-ascend",
-      "fullName": "vllm-project/vllm-ascend",
-      "description": "Community maintained hardware plugin for vLLM on Huawei Ascend",
-      "language": "Python",
-      "starsToday": 6,
-      "totalStars": 3423,
-      "htmlUrl": "https://github.com/vllm-project/vllm-ascend",
-      "publicPath": "/github/vllm-project/vllm-ascend",
-      "sloc": {
-        "code": 648845,
-        "generatedAt": "2026-12-17T08:23:07.319Z",
-        "reportId": "62e9c821e26cf7874174417cec0b2a2f04a47b5ad71181668a7f105e595a070d"
-      }
-    },
-    {
-      "rank": 11,
-      "owner": "aquasecurity",
-      "name": "trivy",
-      "fullName": "aquasecurity/trivy",
-      "description": "Find vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more",
-      "language": "Go",
-      "starsToday": 48,
-      "totalStars": 40616,
-      "htmlUrl": "https://github.com/aquasecurity/trivy",
-      "publicPath": "/github/aquasecurity/trivy",
-      "sloc": {
-        "code": 448006,
-        "generatedAt": "2026-12-16T13:26:55.757Z",
-        "reportId": "baf6d89a57d3fe848245165d88df79ff7aec49d09f481af0ac9e9d42be9daad1"
-      }
-    },
-    {
-      "rank": 12,
       "owner": "gofiber",
       "name": "fiber",
       "fullName": "gofiber/fiber",
       "description": "⚡️ Express inspired web framework written in Go",
       "language": "Go",
-      "starsToday": 33,
-      "totalStars": 40795,
+      "starsToday": 385,
+      "totalStars": 41050,
       "htmlUrl": "https://github.com/gofiber/fiber",
       "publicPath": "/github/gofiber/fiber",
       "sloc": {
-        "code": 195016,
-        "generatedAt": "2026-12-17T08:23:08.469Z",
-        "reportId": "62ce313432e1d7916dc2a839417a416e894c5d53d35b67ffa93bccc3028a3f45"
+        "code": 196603,
+        "generatedAt": "2026-12-18T08:08:56.744Z",
+        "reportId": "8a7edfe0cf5003722db2693473c403b68b5580e4b920e364dbee6b0eee14d33f"
+      }
+    },
+    {
+      "rank": 7,
+      "owner": "commaai",
+      "name": "openpilot",
+      "fullName": "commaai/openpilot",
+      "description": "openpilot is an operating system for robotics. Currently, it upgrades the driver assistance system on 300+ supported cars.",
+      "language": "Python",
+      "starsToday": 218,
+      "totalStars": 65546,
+      "htmlUrl": "https://github.com/commaai/openpilot",
+      "publicPath": "/github/commaai/openpilot",
+      "sloc": {
+        "code": 97028,
+        "generatedAt": "2026-12-18T08:08:59.943Z",
+        "reportId": "9c19beb81283aa8a74b7d091831f563cf684f5e3403b2eb7b7469a86d34cc675"
+      }
+    },
+    {
+      "rank": 8,
+      "owner": "aquasecurity",
+      "name": "trivy",
+      "fullName": "aquasecurity/trivy",
+      "description": "Find vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more",
+      "language": "Go",
+      "starsToday": 369,
+      "totalStars": 40925,
+      "htmlUrl": "https://github.com/aquasecurity/trivy",
+      "publicPath": "/github/aquasecurity/trivy",
+      "sloc": {
+        "code": 448361,
+        "generatedAt": "2026-12-18T08:09:07.954Z",
+        "reportId": "30839775584560ea9dedcc9ed897d2f29cb1f175e0d61493255a7538e8b1876b"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "Zaneris",
+      "name": "passenger",
+      "fullName": "Zaneris/passenger",
+      "description": "A free, open-source IDE for C# and .NET on Windows, macOS and Linux: step back debugging, Hot Reload, a CPU and memory profiler, database tools, live XAML previews, Godot games, Aspire and containers, and tools your AI coding agent can use.",
+      "language": "C#",
+      "starsToday": 386,
+      "totalStars": 2238,
+      "htmlUrl": "https://github.com/Zaneris/passenger",
+      "publicPath": "/github/Zaneris/passenger",
+      "sloc": {
+        "code": 809414,
+        "generatedAt": "2026-12-18T08:09:14.304Z",
+        "reportId": "d64b29a83fb18eec6846bba7a4230b40cf0339985130669478e8afc40e5e28ca"
+      }
+    },
+    {
+      "rank": 10,
+      "owner": "BitterSecurity",
+      "name": "Decepticon",
+      "fullName": "BitterSecurity/Decepticon",
+      "description": "Autonomous Hacking Agent for Red Team",
+      "language": "Python",
+      "starsToday": 1419,
+      "totalStars": 19490,
+      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
+      "publicPath": "/github/BitterSecurity/Decepticon",
+      "sloc": {
+        "code": 226693,
+        "generatedAt": "2026-12-18T08:09:17.273Z",
+        "reportId": "f07677cf0a21b7799acff3fc36cc1fb7cf04cd940fe6475d0aa9cd7b4caa6535"
+      }
+    },
+    {
+      "rank": 11,
+      "owner": "obra",
+      "name": "superpowers",
+      "fullName": "obra/superpowers",
+      "description": "An agentic skills framework & software development methodology that works.",
+      "language": "Shell",
+      "starsToday": 571,
+      "totalStars": 340004,
+      "htmlUrl": "https://github.com/obra/superpowers",
+      "publicPath": "/github/obra/superpowers",
+      "sloc": {
+        "code": 3052,
+        "generatedAt": "2026-12-15T21:36:17.963Z",
+        "reportId": "4633d5aa83baed5b10aaf0004f862b4ca12dff14ab9bf0b2226939c2983951ff"
       }
     }
   ]
