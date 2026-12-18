@@ -24,7 +24,7 @@
     "html-to-image": "^1.11.13",
     "i18next": "^27.2.13",
     "i18next-browser-languagedetector": "^8.3.1",
-    "lucide-react": "^1.91.0",
+    "lucide-react": "^1.92.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-i18next": "^18.0.3",
@@ -33,7 +33,7 @@
   "devDependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@playwright/test": "^1.66.0",
-    "@types/react": "^19.3.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "esbuild": "^0.28.2",
