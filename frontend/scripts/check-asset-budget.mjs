@@ -12,7 +12,7 @@ function assetsFor(entries, graph = manifest) {
     if (visited.has(key)) return;
     visited.add(key);
     const chunk = graph[key];
-    assert.ok(!/(?:^|\/)node_modules\/(?:html-to-image|gifenc)\//.test(key)
+    assert.ok(!/(?:^|\/)node_modules\/html-to-image\//.test(key)
       && !key.startsWith("_react-dom-server-"), `exporter must remain deferred: ${key}`);
     assert.ok(chunk, `missing manifest entry: ${key}`);
     assets.add(chunk.file);
@@ -24,7 +24,7 @@ function assetsFor(entries, graph = manifest) {
 }
 
 // Manifest identity survives hashed or generic output names such as index-abc.js.
-for (const exporter of ["node_modules/html-to-image/es/index.js", "node_modules/gifenc/dist/gifenc.esm.js", "_react-dom-server-abc.js"]) {
+for (const exporter of ["node_modules/html-to-image/es/index.js", "_react-dom-server-abc.js"]) {
   assert.throws(() => assetsFor(["entry"], {
     entry: { file: "assets/main.js", imports: [exporter] },
     [exporter]: { file: "assets/index-abc.js" },
@@ -41,7 +41,7 @@ assert.deepEqual([...assetsFor(["entry"], {
 const pages = [
   ["home", ["index.html", "src/BrowserExtensionSection.tsx"], 169],
   ["home zh", ["index.html", "src/BrowserExtensionSection.tsx", "src/locales/zh.json"], 182],
-  ["report", ["index.html", "src/report/Share.tsx", "src/report/Insights.tsx", "src/report/SimilarRepos.tsx", "src/report/GrowthSection.tsx"], 200],
+  ["report", ["index.html", "src/report/Share.tsx", "src/report/Insights.tsx", "src/report/SimilarRepos.tsx"], 200],
   // Adding six curated comparisons and the expanded Organization.sameAs list
   // nudged the /compare tools chunk by ~0.4 KiB gzip; home dropped 4.8 KiB
   // after splitting languageLeaderboardPath out of language-pages.js.

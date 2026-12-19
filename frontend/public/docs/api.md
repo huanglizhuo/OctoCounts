@@ -136,20 +136,6 @@ Badge query parameters:
 - `type=code`, `lines`, `files`, `comments`, `languages`, `top-language`, or `ratio`
 - `lang=Rust` for a single-language code-line badge
 
-## How do I embed a SLOC history chart?
-
-```
-GET https://api.octocounts.com/chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
-```
-
-Returns an SVG chart of a repository's sampled SLOC history. Query parameters are optional: `theme` is `light` (default) or `dark`, and `metric` is `lines` (default, total lines) or `code` (code lines). The `.svg` suffix is optional but recommended so the URL reads as an image. While the history is sparse, the chart falls back to the latest cached report summary, so it renders for any analyzed repository and fills in as more reports are collected. The response is cached for 5 minutes in the browser and 24 hours at the edge, with stale-while-revalidate.
-
-Embed it in a README like a badge, linking the image back to the live report:
-
-```
-[![SLOC History](https://api.octocounts.com/chart/huanglizhuo/OctoCounts.svg)](https://octocounts.com/github/huanglizhuo/OctoCounts)
-```
-
 ## What shareable web URLs does OctoCounts provide?
 
 ```

@@ -142,15 +142,53 @@ pub async fn job_status(
             // A pruned report still yields the normal terminal job record so
             // the client's existing missing-report / resume path works.
             if let Ok(cached) = cached_report(&state, id).await {
+                #[derive(serde::Deserialize)]
+                #[serde(rename_all = "camelCase")]
+                struct ReportIdentity {
+                    repository: ReportIdentityRepo,
+                    commit_sha: String,
+                }
+                #[derive(serde::Deserialize)]
+                struct ReportIdentityRepo {
+                    provider: RepositoryProvider,
+                    owner: String,
+                    name: String,
+                }
                 #[derive(serde::Serialize)]
+                #[serde(rename_all = "camelCase")]
                 struct CompletedJob<'a> {
                     #[serde(flatten)]
                     job: &'a JobRecord,
                     report: &'a serde_json::value::RawValue,
+                    #[serde(skip_serializing_if = "Option::is_none")]
+                    preset_reports:
+                        Option<std::collections::BTreeMap<String, crate::models::Report>>,
                 }
                 let report = serde_json::from_slice(&cached.body)
                     .map_err(|error| ApiError::internal(error.into()))?;
-                return Ok((headers, Json(CompletedJob { job: &job, report })).into_response());
+                let preset_reports = match serde_json::from_slice::<ReportIdentity>(&cached.body) {
+                    Ok(meta) => {
+                        state
+                            .coordinator
+                            .load_preset_reports(
+                                meta.repository.provider,
+                                &meta.repository.owner,
+                                &meta.repository.name,
+                                &meta.commit_sha,
+                            )
+                            .await
+                    }
+                    Err(_) => None,
+                };
+                return Ok((
+                    headers,
+                    Json(CompletedJob {
+                        job: &job,
+                        report,
+                        preset_reports,
+                    }),
+                )
+                    .into_response());
             }
         }
     }

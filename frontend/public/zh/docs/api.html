@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>OctoCounts API 文档：公开 GitHub 仓库 SLOC 接口 | OctoCounts</title>
-    <meta name="description" content="OctoCounts 公开 HTTP API 中文文档：发起代码行数分析任务、长轮询状态、获取固定提交报告、限流与失败重试策略、README 徽章、SLOC 历史图表 SVG 与 compare/diff 链接格式。" />
+    <meta name="description" content="OctoCounts 公开 HTTP API 中文文档：发起代码行数分析任务、长轮询状态、获取固定提交报告、限流与失败重试策略、README 徽章与 compare/diff 链接格式。" />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="https://octocounts.com/zh/docs/api" />
     <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/docs/api.md" />
@@ -16,7 +16,7 @@
     <meta property="og:site_name" content="OctoCounts" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:title" content="OctoCounts API 文档 | OctoCounts" />
-    <meta property="og:description" content="通过 OctoCounts 公开 API 分析公开 GitHub 仓库、轮询任务、获取 SLOC 报告、生成徽章与历史图表 SVG。" />
+    <meta property="og:description" content="通过 OctoCounts 公开 API 分析公开 GitHub 仓库、轮询任务、获取 SLOC 报告与生成 README 徽章。" />
     <meta property="og:url" content="https://octocounts.com/zh/docs/api" />
     <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -25,7 +25,7 @@
     <meta property="og:image:alt" content="OctoCounts 源代码行数统计报告预览" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="OctoCounts API 文档 | OctoCounts" />
-    <meta name="twitter:description" content="公开 GitHub 仓库 SLOC 分析 API、报告字段、任务轮询、徽章与历史图表接口。" />
+    <meta name="twitter:description" content="公开 GitHub 仓库 SLOC 分析 API、报告字段、任务轮询与徽章接口。" />
     <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="OctoCounts 源代码行数统计报告预览" />
     <style>
@@ -58,7 +58,7 @@
       "@id": "https://octocounts.com/zh/docs/api#article",
       "image": "https://octocounts.com/og-image.jpg",
       "headline": "OctoCounts API 文档",
-      "description": "OctoCounts 公开 HTTP API 中文文档：发起代码行数分析任务、长轮询状态、获取固定提交报告、限流与失败重试策略、README 徽章、SLOC 历史图表 SVG 与 compare/diff 链接格式。",
+      "description": "OctoCounts 公开 HTTP API 中文文档：发起代码行数分析任务、长轮询状态、获取固定提交报告、限流与失败重试策略、README 徽章与 compare/diff 链接格式。",
       "inLanguage": "zh-Hans",
       "datePublished": "2026-12-20",
       "dateModified": "2026-12-20",
@@ -153,14 +153,6 @@
             "@type": "Answer",
             "text": "轮询 GET https://api.octocounts.com/api/jobs/:jobId（支持 ?wait=20 长轮询，上限 25 秒）。任务会返回 queued、running、completed 或 failed；已完成任务会返回 reportId。"
           }
-        },
-        {
-          "@type": "Question",
-          "name": "如何嵌入 SLOC 历史图表 SVG？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "请求 https://api.octocounts.com/chart/:owner/:repo.svg，可选传入 theme=light|dark 和 metric=lines|code。可直接像徽章一样嵌入 README 并链回实时报告页。"
-          }
         }
       ]
     }
@@ -233,15 +225,12 @@ GET https://api.octocounts.com/api/seo/language/:slug
 GET https://api.octocounts.com/og/github/:owner/:repo
 GET https://api.octocounts.com/og/compare?left=owner/repo&amp;right=owner/repo</code></pre>
 
-      <h2>生成 README 徽章与 SLOC 历史图表 SVG</h2>
+      <h2>生成 README 徽章</h2>
       <pre><code>GET https://api.octocounts.com/badge/:owner/:repo
 GET https://api.octocounts.com/badge/:owner/:repo/branch/:branch
 GET https://api.octocounts.com/badge/:owner/:repo/tag/:tag
 GET https://api.octocounts.com/badge/:owner/:repo/commit/:sha</code></pre>
       <p>徽章支持 <code>type=code|lines|files|comments|languages|top-language|ratio</code> 与单语言参数 <code>lang=Rust</code>。</p>
-      <pre><code>GET https://api.octocounts.com/chart/:owner/:repo.svg?theme=light|dark&amp;metric=lines|code</code></pre>
-      <p>历史图表返回仓库采样 SLOC 趋势的 SVG。<code>theme</code> 默认为 <code>light</code>，<code>metric</code> 默认为 <code>lines</code>（可选 <code>code</code>）。历史点较少时会自动回退到最新缓存报告摘要。示例嵌入：</p>
-      <pre><code>[![SLOC History](https://api.octocounts.com/chart/huanglizhuo/OctoCounts.svg)](https://octocounts.com/github/huanglizhuo/OctoCounts)</code></pre>
 
       <h2>可分享网页 URL 格式</h2>
       <pre><code>https://octocounts.com/github/:owner/:repo
@@ -260,8 +249,6 @@ https://octocounts.com/diff?repo=...&amp;base=...&amp;head=...</code></pre>
       <p>传入 options 对象并将 includeDocs、includeTests 或 includeGenerated 显式设为 true；未传入的标志仍保持规范排除规则，且该结果会保存为独立的报告，不会覆盖规范公开报告。</p>
       <h3>如何查询分析任务状态？</h3>
       <p>轮询 GET https://api.octocounts.com/api/jobs/:jobId（支持 ?wait=20 长轮询，上限 25 秒）。任务会返回 queued、running、completed 或 failed；已完成任务会返回 reportId。</p>
-      <h3>如何嵌入 SLOC 历史图表 SVG？</h3>
-      <p>请求 https://api.octocounts.com/chart/:owner/:repo.svg，可选传入 theme=light|dark 和 metric=lines|code。可直接像徽章一样嵌入 README 并链回实时报告页。</p>
 
       <nav aria-label="相关页面"><ul>
         <li><a href="/zh/docs/cli">OctoCounts CLI 指南</a></li>

@@ -672,7 +672,7 @@ html[data-scheme="paper"] .btn {
 /* Route-specific CSS lives beside its lazy route chunk (src/styles/*.css):
    embed.css (embed card), badges.css (badge builders/wall), compare.css,
    share.css + share-buttons.css, insights.css, similar-repos.css,
-   report-about.css, growth-section.css, marketing.css. Only styles the
+   report-about.css, marketing.css. Only styles the
    shell, the prerendered home or edge-rendered SSR content need stay here,
    because this file is what gets inlined into every HTML document. */
 
@@ -3713,12 +3713,7 @@ button.expand::before {
 }
 
 /* ===== growth loading fallback (App's lazy-route PageFallback) ===== */
-/* The growing-bars loader is the core stylesheet's one growth rule: App's
-   route fallback renders it before any lazy chunk exists, so it cannot wait
-   for growth-section.css. The growth section chrome (section panel,
-   skeleton, controls, empty state) lives in src/styles/growth-section.css
-   and loads with the lazy GrowthSection chunk, next to
-   growth/animation.css. */
+/* The growing-bars loader renders before any lazy chunk exists. */
 
 /* Growing-bars loader: act 2's bar race in miniature. Bars morph via scaleY
    only so the loop stays on the compositor while the page is busy fetching. */

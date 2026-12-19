@@ -73,7 +73,7 @@ export default defineConfig({
         // stack together with the app code in one 419 kB chunk. Vendor chunks
         // keep their hash across app-only deploys, so returning visitors
         // re-fetch just the app code. The dynamic deps (html-to-image,
-        // gifenc, zh locale) are already lazy-loaded and stay untouched.
+        // zh locale) are already lazy-loaded and stay untouched.
         manualChunks(id) {
           if (!id.includes("node_modules")) return undefined;
           // react-dom/server is only reachable through dynamic imports (the

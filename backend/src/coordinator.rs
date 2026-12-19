@@ -2,7 +2,7 @@ mod slots;
 
 use slots::{Admission, AnalysisSlots};
 use std::{
-    collections::{hash_map::Entry, HashMap},
+    collections::{hash_map::Entry, BTreeMap, HashMap},
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -274,6 +274,40 @@ impl AnalysisCoordinator {
         self.events.publish(job_id);
     }
 
+    pub async fn load_preset_reports(
+        &self,
+        provider: crate::models::RepositoryProvider,
+        owner: &str,
+        repo: &str,
+        commit_sha: &str,
+    ) -> Option<BTreeMap<String, crate::models::Report>> {
+        let presets = crate::models::AnalysisOptions::named_presets();
+        let key0 = analyzer::analysis_key(&presets[0].1);
+        let key1 = analyzer::analysis_key(&presets[1].1);
+        let key2 = analyzer::analysis_key(&presets[2].1);
+        let (r0, r1, r2) = tokio::join!(
+            self.store
+                .cached_report_for_provider(provider, owner, repo, commit_sha, &key0),
+            self.store
+                .cached_report_for_provider(provider, owner, repo, commit_sha, &key1),
+            self.store
+                .cached_report_for_provider(provider, owner, repo, commit_sha, &key2),
+        );
+        let mut map = BTreeMap::new();
+        for ((name, _), result) in presets.into_iter().zip([r0, r1, r2]) {
+            match result {
+                Ok(Some(report)) => {
+                    map.insert(name.to_string(), report);
+                }
+                Ok(None) => {}
+                Err(error) => {
+                    tracing::warn!(%error, preset = name, %owner, %repo, "failed to load cached preset report");
+                }
+            }
+        }
+        (!map.is_empty()).then_some(map)
+    }
+
     pub async fn submit(
         &self,
         request: AnalyzeRequest,
@@ -318,9 +352,18 @@ impl AnalysisCoordinator {
                     self.store.report(&id).await.map_err(ApiError::internal)?
                 {
                     report.cached = true;
+                    let preset_reports = self
+                        .load_preset_reports(
+                            report.repository.provider,
+                            &report.repository.owner,
+                            &report.repository.name,
+                            &report.commit_sha,
+                        )
+                        .await;
                     return Ok(AnalyzeResponse::Cached {
                         report_id: id,
                         report,
+                        preset_reports,
                     });
                 }
             }
@@ -447,9 +490,18 @@ impl AnalysisCoordinator {
                 {
                     self.record_observation(&report, &repo_ref.ref_name).await;
                 }
+                let preset_reports = self
+                    .load_preset_reports(
+                        report.repository.provider,
+                        &report.repository.owner,
+                        &report.repository.name,
+                        &report.commit_sha,
+                    )
+                    .await;
                 return Ok(AnalyzeResponse::Cached {
                     report_id: report.id.clone(),
                     report,
+                    preset_reports,
                 });
             }
             self.metrics.record_cache_miss();
@@ -611,17 +663,35 @@ impl AnalysisCoordinator {
             }) as Box<dyn std::io::Read + Send>,
             None => archive,
         };
-        match analyzer::analyze_with_tree(AnalysisInput {
+        let is_named_preset = options.preset_id().is_some();
+        let input = AnalysisInput {
             repo_ref,
             archive,
             options,
             analysis_key,
-        })
-        .await
-        {
-            Ok(output) => {
-                complete_job(self, job_id, output.report, Some(output.tree), source, observed)
-                    .await;
+        };
+        let result = if is_named_preset {
+            analyzer::analyze_presets_with_tree(input).await
+        } else {
+            analyzer::analyze_with_tree(input)
+                .await
+                .map(|requested| analyzer::MultiPresetAnalysisOutput {
+                    requested,
+                    presets: Vec::new(),
+                })
+        };
+        match result {
+            Ok(multi) => {
+                complete_job(
+                    self,
+                    job_id,
+                    multi.requested.report,
+                    Some(multi.requested.tree),
+                    multi.presets,
+                    source,
+                    observed,
+                )
+                .await;
             }
             Err(_) if denied.load(std::sync::atomic::Ordering::Relaxed) => {
                 self.set_job_failed(
@@ -674,6 +744,7 @@ async fn complete_job(
     job_id: Uuid,
     report: crate::models::Report,
     tree: Option<crate::models::DirectoryTree>,
+    presets: Vec<(&'static str, analyzer::AnalysisOutput)>,
     source: AnalysisSource,
     observed: bool,
 ) {
@@ -690,6 +761,27 @@ async fn complete_job(
             tracing::warn!(%error, %report_id, "failed to save report directory tree");
         }
     }
+    // Persist the sibling named presets produced by the single-pass scan so
+    // future switches / share links / badges hit cache immediately.
+    let mut standard_report: Option<&crate::models::Report> = None;
+    for (preset_name, output) in &presets {
+        if output.report.id == report_id {
+            if *preset_name == "standard" {
+                standard_report = Some(&output.report);
+            }
+            continue;
+        }
+        if let Err(error) = coordinator.store.save_report(&output.report, source).await {
+            tracing::warn!(%error, preset = preset_name, "failed to save sibling preset report");
+            continue;
+        }
+        if let Err(error) = coordinator.store.save_report_tree(&output.tree).await {
+            tracing::warn!(%error, preset = preset_name, report_id = %output.report.id, "failed to save sibling preset directory tree");
+        }
+        if *preset_name == "standard" {
+            standard_report = Some(&output.report);
+        }
+    }
     if observed {
         coordinator
             .record_observation(&report, &report.ref_name)
@@ -697,17 +789,18 @@ async fn complete_job(
     }
     // Use the public query's canonical-options/history eligibility before notifying crawlers.
     if let Some(indexnow) = &coordinator.indexnow {
+        let candidate = standard_report.unwrap_or(&report);
         match coordinator
             .store
             .latest_canonical_report_id(
-                report.repository.provider,
-                &report.repository.owner,
-                &report.repository.name,
+                candidate.repository.provider,
+                &candidate.repository.owner,
+                &candidate.repository.name,
             )
             .await
         {
-            Ok(Some(id)) if id == report.id => {
-                indexnow.submit_report(&report);
+            Ok(Some(id)) if id == candidate.id => {
+                indexnow.submit_report(candidate);
             }
             Err(error) => tracing::warn!(%error, "could not verify IndexNow report eligibility"),
             _ => {}

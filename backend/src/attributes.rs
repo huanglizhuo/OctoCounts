@@ -1,4 +1,5 @@
 use std::{
+    collections::HashSet,
     fs,
     io::{Read, Write},
     path::{Path, PathBuf},
@@ -13,9 +14,33 @@ use crate::models::{AnalysisOptions, AttributeStatus, RepositoryAttributes};
 const MAX_ATTRIBUTE_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_OUTPUT_BYTES: u64 = 16 * 1024 * 1024;
 
+pub struct AttributeFilterResult {
+    pub attributes: RepositoryAttributes,
+    pub excluded_paths: HashSet<PathBuf>,
+}
+
 pub fn filter(root: &Path, options: &AnalysisOptions) -> anyhow::Result<RepositoryAttributes> {
+    let collected = collect_exclusions(root, options, &[])?;
+    for path in collected.excluded_paths {
+        fs::remove_file(root.join(path)).context("failed to exclude a repository-declared file")?;
+    }
+    Ok(collected.attributes)
+}
+
+/// Evaluates `.gitattributes` rules (`linguist-generated` and `linguist-vendored`)
+/// without deleting any files from disk. Any directory whose name appears in
+/// `skip_dirs` is ignored during the walk so the result matches a pre-filtered
+/// extraction.
+pub fn collect_exclusions(
+    root: &Path,
+    options: &AnalysisOptions,
+    skip_dirs: &[String],
+) -> anyhow::Result<AttributeFilterResult> {
     if !options.respect_gitattributes {
-        return Ok(RepositoryAttributes::default());
+        return Ok(AttributeFilterResult {
+            attributes: RepositoryAttributes::default(),
+            excluded_paths: HashSet::new(),
+        });
     }
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut files = Vec::new();
@@ -29,6 +54,13 @@ pub fn filter(root: &Path, options: &AnalysisOptions) -> anyhow::Result<Reposito
         for entry in fs::read_dir(dir)? {
             let entry = entry?;
             if entry.file_type()?.is_dir() {
+                let name = entry.file_name();
+                if skip_dirs
+                    .iter()
+                    .any(|skip| name.to_str() == Some(skip.as_str()))
+                {
+                    continue;
+                }
                 dirs.push(entry.path());
             } else if entry.file_type()?.is_file() {
                 if entry.file_name() == ".gitattributes" {
@@ -43,9 +75,12 @@ pub fn filter(root: &Path, options: &AnalysisOptions) -> anyhow::Result<Reposito
         }
     }
     if !has_attributes {
-        return Ok(RepositoryAttributes {
-            status: AttributeStatus::NotFound,
-            ..Default::default()
+        return Ok(AttributeFilterResult {
+            attributes: RepositoryAttributes {
+                status: AttributeStatus::NotFound,
+                ..Default::default()
+            },
+            excluded_paths: HashSet::new(),
         });
     }
     files.sort();
@@ -63,7 +98,7 @@ pub fn filter(root: &Path, options: &AnalysisOptions) -> anyhow::Result<Reposito
         status: AttributeStatus::Applied,
         ..Default::default()
     };
-    let mut excluded: Vec<PathBuf> = Vec::new();
+    let mut excluded: HashSet<PathBuf> = HashSet::new();
     for batch in files.chunks(256) {
         let mut input = Vec::new();
         for path in batch {
@@ -105,16 +140,15 @@ pub fn filter(root: &Path, options: &AnalysisOptions) -> anyhow::Result<Reposito
             result.generated_files += usize::from(generated);
             result.vendored_files += usize::from(vendored);
             if generated || vendored {
-                excluded.push(path.clone());
+                excluded.insert(path.clone());
             }
         }
     }
-    // Resolve every override before deleting any attribute file.
     result.excluded_files = excluded.len();
-    for path in excluded {
-        fs::remove_file(root.join(path)).context("failed to exclude a repository-declared file")?;
-    }
-    Ok(result)
+    Ok(AttributeFilterResult {
+        attributes: result,
+        excluded_paths: excluded,
+    })
 }
 
 fn git() -> Command {

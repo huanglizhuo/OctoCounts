@@ -106,12 +106,15 @@ export type Report = {
   total: Stats;
 };
 
+export type PresetReports = Partial<Record<"standard" | "full-repo" | "production", Report>>;
+
 export type AnalyzeResponse =
-  | { kind: "cached"; reportId: string; report: Report }
+  | { kind: "cached"; reportId: string; report: Report; presetReports?: PresetReports }
   | { kind: "job"; jobId: string; status: JobStatus };
 
 export type JobRecord = {
   report?: Report;
+  presetReports?: PresetReports;
   id: string;
   status: JobStatus;
   reportId?: string;
@@ -161,27 +164,4 @@ export type RelatedReport = {
   topLanguage?: string | null;
   totalCode: number;
   totalLines: number;
-};
-
-export type StarHistoryPoint = { date: string; stars: number };
-export type SlocHistoryPoint = {
-  date: string;
-  // NOTE: stores tokei "code" lines (not total lines); display copy says code lines
-  totalLines: number;
-  // Per-language code lines at this sample (only present for rows written
-  // after the per-language backfill shipped). Absent → the growth animation
-  // models the split from the current snapshot.
-  languages?: Record<string, number>;
-};
-
-export type RepoHistory = {
-  provider: string;
-  owner: string;
-  repo: string;
-  currentStars: number | null;
-  starPoints: StarHistoryPoint[];
-  slocPoints: SlocHistoryPoint[];
-  slocBackfillInProgress: boolean;
-  starBackfillAvailable: boolean;
-  starBackfillInProgress: boolean;
 };

@@ -60,7 +60,6 @@ GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
 GET /badge/:owner/:repo/commit/:sha
-GET /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
 ```
 
 `repoUrl` must be a public `github.com` URL. Private repositories and source-code uploads are not supported.

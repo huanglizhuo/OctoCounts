@@ -15,7 +15,6 @@ const ROOT = new URL("../", import.meta.url);
 const shell = await readFile(new URL("dist/index.html", ROOT), "utf8");
 const appSource = await readFile(new URL("src/App.tsx", ROOT), "utf8");
 const exploreAppSource = await readFile(new URL("src/growth/ExploreApp.tsx", ROOT), "utf8");
-const growthPageSource = await readFile(new URL("src/pages/GrowthPage.tsx", ROOT), "utf8");
 
 function context(path, assets = {}) {
   return {
@@ -496,12 +495,6 @@ test("the Explore SPA navigation re-applies the SSR head exactly", async () => {
   assert.match(meta, /title: "Popular SLOC reports \| OctoCounts"/);
   assert.match(meta, /title: "Hall of Monoliths: largest repositories by SLOC \| OctoCounts"/);
   assert.match(meta, /title: TRENDING_TITLE/);
-});
-
-test("the growth replay page title matches its SSR route", async () => {
-  assert.match(growthPageSource, /`\$\{owner\}\/\$\{repo\} code growth replay \| OctoCounts`/);
-  const edge = await readFile(new URL("functions/[[path]].js", ROOT), "utf8");
-  assert.match(edge, /`\$\{fullName\} code growth replay \| OctoCounts`/);
 });
 
 test("curated compare Datasets cite the full organization identity", async (t) => {

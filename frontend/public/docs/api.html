@@ -291,12 +291,6 @@ GET https://api.octocounts.com/badge/:owner/:repo/commit/:sha</code></pre>
       <li><code>lang=Rust</code> for a single-language code-line badge</li>
     </ul>
 
-    <h2>How do I embed a SLOC history chart?</h2>
-    <pre><code>GET https://api.octocounts.com/chart/:owner/:repo.svg?theme=light|dark&amp;metric=lines|code</code></pre>
-    <p>Returns an SVG chart of a repository&#x27;s sampled SLOC history. Query parameters are optional: <code>theme</code> is <code>light</code> (default) or <code>dark</code>, and <code>metric</code> is <code>lines</code> (default, total lines) or <code>code</code> (code lines). The <code>.svg</code> suffix is optional but recommended so the URL reads as an image. While the history is sparse, the chart falls back to the latest cached report summary, so it renders for any analyzed repository and fills in as more reports are collected. The response is cached for 5 minutes in the browser and 24 hours at the edge, with stale-while-revalidate.</p>
-    <p>Embed it in a README like a badge, linking the image back to the live report:</p>
-    <pre><code>[![SLOC History](https://api.octocounts.com/chart/huanglizhuo/OctoCounts.svg)](https://octocounts.com/github/huanglizhuo/OctoCounts)</code></pre>
-
     <h2>What shareable web URLs does OctoCounts provide?</h2>
     <pre><code>https://octocounts.com/github/:owner/:repo
 https://octocounts.com/github/:owner/:repo/tree/:ref

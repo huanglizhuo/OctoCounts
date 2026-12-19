@@ -60,7 +60,6 @@ GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
 GET /badge/:owner/:repo/commit/:sha
-GET /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
 ```
 
 `repoUrl` 必须是公开的 `github.com` 链接。私有仓库与源码上传不受支持。

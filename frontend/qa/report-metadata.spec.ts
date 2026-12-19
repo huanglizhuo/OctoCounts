@@ -83,8 +83,6 @@ for (const suffix of ["", "/tree/main", "/tree/deadbee", `/commit/${commit}`, "/
     expect(errors).toEqual([]);
 
     if (!suffix) {
-      await page.locator('[data-report-deferred="growth"]').scrollIntoViewIfNeeded();
-      await expect(page.locator(".growth-section")).toBeVisible();
       expect(canonicalRequests).toBe(0);
       const liveUrl = new URL("/github/example/repository/tree/main", baseURL).href;
       await expect(page.locator("#readme-badge code")).toContainText(`](${liveUrl})`);

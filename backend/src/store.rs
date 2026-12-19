@@ -2400,37 +2400,6 @@ impl Store {
         )))
     }
 
-    /// The date and line-count projection used by the embeddable history SVG.
-    pub async fn sloc_chart_history(
-        &self,
-        provider: RepositoryProvider,
-        owner: &str,
-        repo: &str,
-    ) -> anyhow::Result<Vec<(NaiveDate, i64)>> {
-        let rows = sqlx::query(
-            r#"
-            SELECT snapshot_date, total_lines
-            FROM sloc_snapshots
-            WHERE provider = $1 AND owner = $2 AND repo = $3 AND superseded_at IS NULL
-            ORDER BY snapshot_date ASC
-            "#,
-        )
-        .bind(provider_to_str(&provider))
-        .bind(owner)
-        .bind(repo)
-        .fetch_all(&self.pool)
-        .await?;
-
-        rows.into_iter()
-            .map(|row| {
-                Ok((
-                    row.try_get::<NaiveDate, _>("snapshot_date")?,
-                    row.try_get::<i64, _>("total_lines")?,
-                ))
-            })
-            .collect()
-    }
-
     /// The full recorded SLOC history for a repo, oldest first, excluding
     /// points the compaction task has superseded. Each point carries the
     /// commit SHA it was sampled from, so consumers can re-analyze a specific
@@ -7743,14 +7712,6 @@ mod tests {
                 (yesterday, 2_000, "sha-y".to_string(), None),
                 (today, 3_000, "sha-today".to_string(), None)
             ]
-        );
-        let chart = store
-            .sloc_chart_history(RepositoryProvider::GitHub, "octo", "counts")
-            .await
-            .unwrap();
-        assert_eq!(
-            chart,
-            vec![(last_week, 1_000), (yesterday, 2_000), (today, 3_000)]
         );
         let summary = store
             .sloc_history_summary(RepositoryProvider::GitHub, "octo", "counts")

@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Clipboard } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { AnalyticsEvents, trackEvent } from "../analytics";
-import { buildBadgeUrl, buildEmbedSnippet, buildEmbedUrl, buildPublicReportUrl, buildReportBadgeUrl, SlocHistoryChartEmbed } from "../badges";
+import { buildBadgeUrl, buildEmbedSnippet, buildEmbedUrl, buildPublicReportUrl, buildReportBadgeUrl } from "../badges";
 import { ShareButtons } from "../ShareButtons";
 import { copyText, formatNumber, formatPercent, normalizedProvider, policySummary, tickerRows, visibleLanguageColor } from "../reportUtils";
 import type { Report } from "../types";
@@ -108,7 +108,6 @@ export function ShareSection({ report }: { report: Report }) {
             </div>
           </section>
         ) : null}
-        {isGitHub ? <SlocHistoryChartEmbed owner={report.repository.owner} repo={report.repository.name} placement="report_utility" /> : null}
         <label className="share-mode"><span>{t("reportCta.shareMode")}</span><select aria-label={t("reportCta.shareMode")} value={shareMode} onChange={(event) => {
           setShareMode(event.target.value as "snapshot" | "live");
           // A mode change invalidates the copied content and any pending

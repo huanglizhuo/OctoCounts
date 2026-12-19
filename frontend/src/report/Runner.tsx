@@ -32,12 +32,6 @@ function stableTimestamp(iso: string, locale: string): string {
   }
 }
 
-// The growth-animation section is its own lazy unit: GrowthSection pulls in
-// buildScene + GrowthAnimation + the player + the GIF exporter, none of which
-// the homepage entry needs (html-to-image/gifenc stay dynamically imported
-// inside the exporter until an export actually runs).
-const GrowthSection = React.lazy(() => import("./GrowthSection").then((m) => ({ default: m.GrowthSection })));
-
 // Full-report-only extras, all below the fold of a finished report: the
 // share-actions section, the offscreen capture card behind the sticky-bar PNG
 // export, similar repositories, and the insights/trust readouts inside
@@ -56,30 +50,6 @@ const DirectoryStructure = React.lazy(() => import("./DirectoryStructure").then(
 // chunk like the other report-only sections instead of the entry bundle.
 // compare.tsx reaches this module through the same lazy chunk.
 const CountingPolicyCard = React.lazy(() => import("./CountingPolicy").then((m) => ({ default: m.CountingPolicyCard })));
-
-function DeferredGrowth({ report, canonicalReport }: { report: Report; canonicalReport?: Report }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [isNear, setIsNear] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || typeof IntersectionObserver === "undefined") {
-      setIsNear(true);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      setIsNear(true);
-      observer.disconnect();
-    }, { rootMargin: "500px" });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div className="deferred-slot" data-report-deferred="growth" ref={ref} style={{ "--deferred-estimate": "620px" } as React.CSSProperties}>
-      {isNear ? <Suspense fallback={null}><GrowthSection report={report} canonicalReport={canonicalReport} /></Suspense> : null}
-    </div>
-  );
-}
 
 // The share-card chunk is lazy, so "mounted" is no longer two frames after
 // setState — the chunk may still be downloading when the export click lands.
@@ -360,9 +330,6 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
             <Suspense fallback={null}>
               <ShareSection key={report.id} report={report} />
             </Suspense>
-            {/* The animation downloads, queries and plays only when its
-                below-fold section approaches the viewport. */}
-            <DeferredGrowth report={report} canonicalReport={canonicalReport} />
             {/* Summary, Charts and the action bar stay eager: they are the
                 content the visitor is waiting for. Everything below is a
                 below-fold extra in its own Suspense boundary (null fallback —

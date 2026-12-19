@@ -12,9 +12,9 @@ Markdown Versions: every page has a Markdown twin — request it with `Accept: t
 
 ## What OctoCounts Does
 
-OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It reports files, total lines, code lines, comment lines, blank lines, and per-language totals. It works through a web app, browser extensions, CLI (`octocounts`), MCP server (`octocounts-mcp`), GitHub Action (`huanglizhuo/octocounts-sloc-diff-action`), public report pages, README badges, embeddable SLOC History SVG charts (`GET /chart/:owner/:repo.svg`), and a public API.
+OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It reports files, total lines, code lines, comment lines, blank lines, and per-language totals. It works through a web app, browser extensions, CLI (`octocounts`), MCP server (`octocounts-mcp`), GitHub Action (`huanglizhuo/octocounts-sloc-diff-action`), public report pages, README badges, and a public API.
 
-OctoCounts is useful when a developer wants to know whether a public repository is small or large by source line count without cloning it locally. It is also useful for README badges and SLOC-history charts, dependency due diligence, source-code size comparisons, LLM token estimates (`code lines × 10` planning heuristic on report pages), sampled commit history summaries (`historySummary`), and public citations of repository size.
+OctoCounts is useful when a developer wants to know whether a public repository is small or large by source line count without cloning it locally. It is also useful for README badges, dependency due diligence, source-code size comparisons, LLM token estimates (`code lines × 10` planning heuristic on report pages), sampled commit history summaries (`historySummary`), and public citations of repository size.
 
 The browser extension is available from the Chrome Web Store, Microsoft Edge Add-ons, and Firefox Add-ons:
 
@@ -188,7 +188,6 @@ GET /badge/:owner/:repo
 GET /badge/:owner/:repo/branch/:branch
 GET /badge/:owner/:repo/tag/:tag
 GET /badge/:owner/:repo/commit/:sha
-GET /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
 ```
 
 `POST /api/analyze` accepts:
@@ -210,7 +209,6 @@ With no `options` object, the analysis counts under the canonical public options
 [![OctoCounts](https://api.octocounts.com/badge/huanglizhuo/OctoCounts)](https://octocounts.com/github/huanglizhuo/OctoCounts)
 [![Code lines](https://api.octocounts.com/badge/huanglizhuo/OctoCounts?type=code)](https://octocounts.com/github/huanglizhuo/OctoCounts)
 [![Rust lines](https://api.octocounts.com/badge/huanglizhuo/OctoCounts?lang=Rust)](https://octocounts.com/github/huanglizhuo/OctoCounts)
-[![SLOC History](https://api.octocounts.com/chart/huanglizhuo/OctoCounts.svg)](https://octocounts.com/github/huanglizhuo/OctoCounts)
 ```
 
 Badge `type` values include `code`, `lines`, `files`, `comments`, `languages`, `top-language`, and `ratio`. Use `lang=LanguageName` for a single-language badge.

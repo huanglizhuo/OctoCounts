@@ -82,7 +82,7 @@ GET https://api.octocounts.com/og/github/:owner/:repo
 GET https://api.octocounts.com/og/compare?left=owner/repo&right=owner/repo
 ```
 
-## 生成 README 徽章与 SLOC 历史图表 SVG
+## 生成 README 徽章
 
 ```
 GET https://api.octocounts.com/badge/:owner/:repo
@@ -92,16 +92,6 @@ GET https://api.octocounts.com/badge/:owner/:repo/commit/:sha
 ```
 
 徽章支持 `type=code|lines|files|comments|languages|top-language|ratio` 与单语言参数 `lang=Rust`。
-
-```
-GET https://api.octocounts.com/chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
-```
-
-历史图表返回仓库采样 SLOC 趋势的 SVG。`theme` 默认为 `light`，`metric` 默认为 `lines`（可选 `code`）。历史点较少时会自动回退到最新缓存报告摘要。示例嵌入：
-
-```
-[![SLOC History](https://api.octocounts.com/chart/huanglizhuo/OctoCounts.svg)](https://octocounts.com/github/huanglizhuo/OctoCounts)
-```
 
 ## 可分享网页 URL 格式
 
@@ -132,10 +122,6 @@ https://octocounts.com/diff?repo=...&base=...&head=...
 ### 如何查询分析任务状态？
 
 轮询 GET https://api.octocounts.com/api/jobs/:jobId（支持 ?wait=20 长轮询，上限 25 秒）。任务会返回 queued、running、completed 或 failed；已完成任务会返回 reportId。
-
-### 如何嵌入 SLOC 历史图表 SVG？
-
-请求 https://api.octocounts.com/chart/:owner/:repo.svg，可选传入 theme=light|dark 和 metric=lines|code。可直接像徽章一样嵌入 README 并链回实时报告页。
 
 ## 相关页面
 

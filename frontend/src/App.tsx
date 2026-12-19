@@ -20,7 +20,6 @@ import { trackEvent, providerFromRepoUrl } from "./analytics";
 import { Topbar, publicReportLinks } from "./Topbar";
 import { buildPublicReportUrl, parsePublicRepo } from "./badges";
 import { Runner } from "./report/Runner";
-import { GrowthLoadingBars } from "./growth/GrowthSkeleton";
 import { ExploreRoute } from "./growth/ExploreRoute";
 import { exploreKind } from "./growth/explorePages";
 import { usePrerenderedHome, useExtensionPromo } from "./prerenderContext";
@@ -51,7 +50,18 @@ const BadgesPage = React.lazy(() => import("./pages/marketing").then((m) => ({ d
 const ExtensionPage = React.lazy(() => import("./pages/marketing").then((m) => ({ default: m.ExtensionPage })));
 const LanguagePage = React.lazy(() => import("./pages/marketing").then((m) => ({ default: m.LanguagePage })));
 const EmbedPage = React.lazy(() => import("./embed").then((m) => ({ default: m.EmbedPage })));
-const GrowthPage = React.lazy(() => import("./pages/GrowthPage").then((m) => ({ default: m.GrowthPage })));
+
+function GrowthLoadingBars() {
+  return (
+    <span className="growth-loading-bars" aria-hidden="true">
+      <span />
+      <span />
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
 
 function PageFallback() {
   const { t } = useTranslation();
@@ -340,9 +350,6 @@ export function App() {
   if (routePath === "/badges") return <RoutedPage><BadgesPage /></RoutedPage>;
   if (routePath === "/extension") return <RoutedPage><ExtensionPage /></RoutedPage>;
   if (routePath.startsWith("/embed/")) return <RoutedPage><EmbedPage /></RoutedPage>;
-  // Standalone growth replay: /growth/:owner/:repo (client-routed; edge SSR
-  // injection for crawlers is a v2 item — plan §12).
-  if (routePath.startsWith("/growth/")) return <RoutedPage><GrowthPage path={routePath} /></RoutedPage>;
 
   const initialRequest = useMemo(() => initialRequestFromLocation(), []);
   const [repoUrl, setRepoUrl] = useState(() => initialRequest.repoUrl);
@@ -369,6 +376,7 @@ export function App() {
   const [optionsPanelKey, setOptionsPanelKey] = useState(0);
   const {
     report,
+    presetReports,
     waitingMessage,
     error,
     errorCode,
@@ -378,6 +386,7 @@ export function App() {
     status,
     setLastCommand,
     runAnalysis,
+    selectPresetReport,
     reset,
   } = useAnalysisRunner({
     repoUrl,
@@ -726,12 +735,20 @@ export function App() {
               setAnalysisOptions(nextOptions);
               setOptionsPanelKey((key) => key + 1);
               const preset = detectAnalysisPreset(nextOptions);
+              if (preset !== "custom" && selectPresetReport(preset)) {
+                setPendingProfile(null);
+                const url = new URL(window.location.href);
+                url.searchParams.delete("reportId");
+                url.searchParams.delete("analysis");
+                window.history.replaceState(null, "", url);
+                return;
+              }
               setPendingProfile(preset === "custom" ? null : preset);
               void runAnalysis(false, { options: nextOptions, preserveReport: true });
             }}
             pendingProfile={pendingProfile}
             onRerun={() => void runAnalysis(true)}
-            canonicalReport={ssrSeed && reportRoute && !reportRoute.refName && !initialRequest.analysisOptions && !initialRequest.reportId ? seedReport ?? undefined : undefined}
+            canonicalReport={presetReports.standard ?? (ssrSeed && reportRoute && !reportRoute.refName && !initialRequest.analysisOptions && !initialRequest.reportId ? seedReport ?? undefined : undefined)}
             variant={isReportRoute ? "full" : "demo"}
           />
         </section>

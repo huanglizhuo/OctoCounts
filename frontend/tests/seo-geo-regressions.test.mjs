@@ -286,15 +286,13 @@ test("edge boundaries canonicalize page one and noindex invalid or mixed-languag
   assert.equal(wwwCombined.status, 308);
   assert.equal(wwwCombined.headers.get("location"), "https://octocounts.com/about");
 
-  for (const path of ["/growth/bad%20owner/repo", "/embed/github/bad%20owner/repo", "/github/bad%20owner/repo"]) {
+  for (const path of ["/embed/github/bad%20owner/repo", "/github/bad%20owner/repo"]) {
     const response = await onRequest(context(path));
     assert.equal(response.status, 404, path);
     assert.equal(response.headers.get("x-robots-tag"), "noindex, follow");
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   }
 
-  const growth = await (await onRequest(context("/growth/octo/repo"))).text();
-  assert.match(growth, /rel="canonical" href="https:\/\/octocounts\.com\/growth\/octo\/repo"/);
   const embed = await (await onRequest(context("/embed/github/octo/repo"))).text();
   assert.match(embed, /rel="canonical" href="https:\/\/octocounts\.com\/embed\/github\/octo\/repo"/);
 

@@ -60,7 +60,7 @@ OctoCounts 报告绝对计数而非百分比。GitHub 语言条显示每种语�
 
 ### 与本地运行 tokei 或 cloc 有何不同？
 
-OctoCounts 下载压缩归档而非完整克隆，无需本地安装，按提交 SHA 缓存报告，提供可分享的报告链接、README 徽章、可嵌入的 SLOC 历史图表（`/chart/:owner/:repo.svg`）、API、CLI、MCP server 和 GitHub Action。如需分析私有仓库或自定义分析，本地运行 tokei 或 cloc 仍是最佳选择。详见 [OctoCounts vs cloc 和 tokei（英文）](https://octocounts.com/docs/octocounts-vs-cloc)。
+OctoCounts 下载压缩归档而非完整克隆，无需本地安装，按提交 SHA 缓存报告，提供可分享的报告链接、README 徽章、API、CLI、MCP server 和 GitHub Action。如需分析私有仓库或自定义分析，本地运行 tokei 或 cloc 仍是最佳选择。详见 [OctoCounts vs cloc 和 tokei（英文）](https://octocounts.com/docs/octocounts-vs-cloc)。
 
 ### 什么是缓存报告？
 
@@ -82,7 +82,7 @@ OctoCounts 下载压缩归档而非完整克隆，无需本地安装，按提交
 
 ### 有 API 或 CLI 吗？
 
-有。OctoCounts API 是公开的 HTTP 接口，用于不克隆公开 GitHub 仓库就能统计代码行数；端点覆盖发起 SLOC 分析、获取缓存报告、检查单个分析任务、生成 README 徽章以及渲染可嵌入的 SLOC 历史图表 SVG（`/chart/:owner/:repo.svg`）。网页的 compare 和 diff URL 格式也记录在 [API 文档](https://octocounts.com/zh/docs/api)中。除了 API，OctoCounts 还提供 [CLI](https://octocounts.com/zh/docs/cli)（通过 npm 的 `npx octocounts` 运行）、[MCP server](https://octocounts.com/zh/docs/mcp-server)（让 AI 助手在对话中获取 SLOC 数据）和 [GitHub Action](https://octocounts.com/zh/docs/github-action)（在 pull request 上评论规模变化）。全部无需注册或登录。
+有。OctoCounts API 是公开的 HTTP 接口，用于不克隆公开 GitHub 仓库就能统计代码行数；端点覆盖发起 SLOC 分析、获取缓存报告、检查单个分析任务以及生成 README 徽章。网页的 compare 和 diff URL 格式也记录在 [API 文档](https://octocounts.com/zh/docs/api)中。除了 API，OctoCounts 还提供 [CLI](https://octocounts.com/zh/docs/cli)（通过 npm 的 `npx octocounts` 运行）、[MCP server](https://octocounts.com/zh/docs/mcp-server)（让 AI 助手在对话中获取 SLOC 数据）和 [GitHub Action](https://octocounts.com/zh/docs/github-action)（在 pull request 上评论规模变化）。全部无需注册或登录。
 
 ### 可以在 CI 或 GitHub Actions 中使用吗？
 
