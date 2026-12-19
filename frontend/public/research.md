@@ -1,6 +1,6 @@
 # How Filtering Changes SLOC Counts: 10-Repository Study
 
-Article updated November 21, 2026. The October study and September pilot use separate datasets.
+Article updated December 20, 2026. The October study and September pilot use separate datasets.
 
 OctoCounts public statistics and research datasets—including data from [/research](https://octocounts.com/research), [/stats](https://octocounts.com/stats), [/docs/largest-codebases](https://octocounts.com/docs/largest-codebases), and public report summaries—are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source code remains licensed under MIT.
 
@@ -133,3 +133,4 @@ The complete pilot dataset is published as newline-delimited JSON, one recorded 
 - [react/react SLOC report](https://octocounts.com/github/react/react) and [vitejs/vite SLOC report](https://octocounts.com/github/vitejs/vite)
 - [Compare two repositories side by side](https://octocounts.com/compare)
 - [OctoCounts public growth stats](https://octocounts.com/stats)
+- [Editorial & correction policy](https://octocounts.com/about#editorial-policy)

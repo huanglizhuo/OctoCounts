@@ -24,6 +24,9 @@
 | Bytespider | ByteDance | Training corpus crawl (TikTok/Douyin AI) | Allow | HTML |
 | Applebot | Apple | Apple Intelligence / Siri grounding | Allow | HTML |
 | Applebot-Extended | Apple | Content-use control, not a separate search crawler | Allow (`ai-train=yes` signal) | HTML |
+| Meta-ExternalAgent | Meta | Meta AI surfaces & assistants | Allow (`ai-train=yes` signal) | HTML |
+| Amazonbot | Amazon | Alexa and Amazon AI surfaces | Allow (`ai-train=yes` signal) | HTML |
+| DuckAssistBot | DuckDuckGo | DuckDuckGo AI Assist answers | Allow (`ai-train=yes` signal) | HTML |
 
 Key distinction this matrix exists to keep straight (SG-08 finding): **GPTBot
 is a training crawler. Allowing or blocking it does not change ChatGPT's
@@ -33,7 +36,7 @@ ChatGPT-User.** The earlier robots.txt comment conflated the two.
 Crawl permission (`Allow`) and permitted content uses (`Content-Signal`) are
 separate. As of 2026-12-09, the default signal is `search=yes,ai-input=yes,ai-train=yes`
 across all major AI crawlers (OpenAI, Anthropic, Google, Apple, ByteDance) so
-public MIT-licensed SLOC data is eligible for both live RAG search citation and
+public CC BY 4.0-licensed SLOC data (source code MIT) is eligible for both live RAG search citation and
 parametric model memory. Content Signals are not standard robots exclusion rules;
 provider enforcement and Cloudflare-managed rules must be checked separately.
 The legacy `anthropic-ai` token is retained for compatibility; the three
@@ -115,14 +118,18 @@ cached responses pick up the new headers.
 ## Independent Chinese pages
 
 The Chinese homepage is `/zh`; `/?lng=zh` permanently redirects there. The
-Chinese guides are `/zh/docs/github-sloc-counter`, `/zh/docs/methodology`, and `/zh/docs/faq`.
-These six pages have self-referencing canonicals and reciprocal `en`,
-`zh-Hans`, and `x-default` HTML links to their English counterparts. Browser
-language preferences do not change the homepage language selected by its URL.
-The sitemap lists both languages. Chinese guide Markdown twins are explicit
-`.md` / `?format=md` representations with `noindex, follow`, just like English.
-Only translated pages are listed as language alternates; there is no fallback
-from a missing Chinese page to an indexable English shell.
+12 Chinese guides are `/zh/docs/github-sloc-counter`, `/zh/docs/methodology`,
+`/zh/docs/faq`, `/zh/docs/cli`, `/zh/docs/mcp-server`, `/zh/docs/github-action`,
+`/zh/docs/best-sloc-counter-tools`, `/zh/docs/github-token-counter`,
+`/zh/docs/codebase-cost-estimator`, `/zh/docs/largest-codebases`, `/zh/docs/api`,
+and `/zh/docs/tokei-vs-cloc-vs-scc`. These 13 Chinese pages have
+self-referencing canonicals and reciprocal `en`, `zh-Hans`, and `x-default` HTML
+links to their English counterparts. Browser language preferences do not change
+the homepage language selected by its URL. The sitemap lists both languages.
+Chinese guide Markdown twins are explicit `.md` / `?format=md` representations
+with `noindex, follow`, just like English. Only translated pages are listed as
+language alternates; there is no fallback from a missing Chinese page to an
+indexable English shell.
 
 
 ## Provider role verification (2026-10-25)

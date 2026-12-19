@@ -1,6 +1,6 @@
 # OctoCounts 代码行数统计方法与规则
 
-更新于 2026-11-24 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-20 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts 将公开 GitHub 仓库的分支、标签或提交解析为确定的提交 SHA，下载对应源码归档，再使用 [tokei](https://github.com/XAMPPRocky/tokei) 按语言统计文件、代码行、注释行和空白行。缓存键包含仓库、提交 SHA、tokei 版本及分析选项。复现或比较结果时，必须同时保留输入版本和实际统计规则。
 
@@ -125,7 +125,17 @@ Git check-attr 负责处理嵌套优先级、宏、引号路径以及 unset 或 
 
 ## 相关资源
 
-- [中文 SLOC 使用指南](https://octocounts.com/zh/docs/github-sloc-counter)
-- [开始分析公开仓库](https://octocounts.com/zh)
-- [API 文档（英文）](https://octocounts.com/docs/api)
+- [中文首页：分析公开仓库](https://octocounts.com/zh)
+- [GitHub 代码行数统计使用指南](https://octocounts.com/zh/docs/github-sloc-counter)
+- [常见问题](https://octocounts.com/zh/docs/faq)
+- [SLOC 统计工具对比](https://octocounts.com/zh/docs/best-sloc-counter-tools)
+- [tokei vs cloc vs scc 对比](https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc)
+- [大型开源代码库实测行数](https://octocounts.com/zh/docs/largest-codebases)
+- [OctoCounts API 文档](https://octocounts.com/zh/docs/api)
+- [OctoCounts CLI 指南](https://octocounts.com/zh/docs/cli)
+- [MCP server 指南](https://octocounts.com/zh/docs/mcp-server)
+- [GitHub Action 指南](https://octocounts.com/zh/docs/github-action)
+- [GitHub 仓库 Token 估算指南](https://octocounts.com/zh/docs/github-token-counter)
+- [代码库成本估算器（COCOMO）](https://octocounts.com/zh/docs/codebase-cost-estimator)
+- [English version（英文）](https://octocounts.com/docs/methodology)
 - [项目源码](https://github.com/huanglizhuo/OctoCounts)

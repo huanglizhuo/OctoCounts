@@ -106,3 +106,131 @@ test("the sitemap index and second shard request bounded API views", async (t) =
   assert.ok((await shard.text()).includes(entry.loc));
   assert.deepEqual(calls, ["index", "page"]);
 });
+
+test("legacy aliases and multi-hop redirects collapse into a single hop", async () => {
+  const cases = [
+    ["https://octocounts.com/compare/fiber-vs-gin", 301, "https://octocounts.com/compare/gin-vs-fiber"],
+    ["https://octocounts.com/compare/fiber-vs-gin.md", 301, "https://octocounts.com/compare/gin-vs-fiber.md"],
+    ["https://www.octocounts.com/?lng=zh", 308, "https://octocounts.com/zh"],
+    ["https://www.octocounts.com/home", 308, "https://octocounts.com/"],
+    ["https://octocounts.com/languages/Rust/", 308, "https://octocounts.com/languages/rust"],
+    ["https://octocounts.com/?lng=en", 308, "https://octocounts.com/"],
+    ["https://octocounts.com/zh?lng=zh", 308, "https://octocounts.com/zh"],
+    ["https://octocounts.com/zh?lng=en", 308, "https://octocounts.com/"],
+    ["https://www.octocounts.com/compare/fiber-vs-gin/", 301, "https://octocounts.com/compare/gin-vs-fiber"],
+  ];
+  for (const [input, status, location] of cases) {
+    const response = await onRequest({
+      request: new Request(input),
+      env: {
+        SEO_API_BASE: "https://api.test",
+        ASSETS: { fetch: async () => new Response(shell, { headers: { "content-type": "text/html" } }) },
+      },
+    });
+    assert.equal(response.status, status, input);
+    assert.equal(response.headers.get("location"), location, input);
+  }
+});
+
+test("?lng=zh Explore pages stay noindex with self-referencing canonical, zh-Hans inLanguage, and Vary: Accept", async (t) => {
+  const snapshot = {
+    source: "https://github.com/trending",
+    generatedAt: "2026-11-20T00:00:00Z",
+    date: "2026-11-20",
+    repositories: [],
+  };
+  const stats = {
+    totals: { reportsGenerated: 10, repositoriesAnalyzed: 9, linesCounted: 1000, codeLinesCounted: 800, languagesDetected: 5 },
+    windows: { reportsToday: 1, reports7d: 2, reports30d: 3, repositoriesToday: 1, repositories7d: 2, repositories30d: 3 },
+    sources: [{ source: "web", reports: 10 }],
+    languages: [{ language: "Rust", code: 800, reports: 9 }],
+    topRepositories: [],
+    recentRepositories: [],
+  };
+  t.mock.method(globalThis, "fetch", async (raw) => {
+    const url = new URL(raw);
+    if (url.pathname === "/api/stats") return Response.json(stats);
+    if (url.pathname === "/api/seo/sitemap") return Response.json({ entries: [] });
+    return Response.json({ reports: [] });
+  });
+  const ctx = (path) => ({
+    request: new Request(`https://octocounts.com${path}`),
+    env: {
+      SEO_API_BASE: "https://api.test",
+      ASSETS: {
+        fetch: async (req) => new URL(req.url).pathname === "/github-trending.json"
+          ? new Response(JSON.stringify(snapshot), { headers: { "content-type": "application/json" } })
+          : new Response(shell, { headers: { "content-type": "text/html" } }),
+      },
+    },
+  });
+  for (const path of ["/recent?lng=zh", "/popular?lng=zh", "/hall-of-monoliths?lng=zh", "/trending?lng=zh", "/stats?lng=zh"]) {
+    const response = await onRequest(ctx(path));
+    assert.equal(response.status, 200, path);
+    assert.match(response.headers.get("vary") ?? "", /Accept/, path);
+    const html = await response.text();
+    assert.match(html, /<meta name="robots" content="noindex,follow"/, path);
+    assert.ok(html.includes(`<link rel="canonical" href="https://octocounts.com${path}" />`), path);
+    const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(jsonLd.url, `https://octocounts.com${path}`, path);
+    assert.equal(jsonLd.inLanguage, "zh-Hans", path);
+    if (path.startsWith("/stats")) {
+      assert.ok(jsonLd.mainEntity.creator.sameAs.includes("https://github.com/marketplace/actions/octocounts-sloc-diff"));
+      assert.ok(jsonLd.mainEntity.creator.sameAs.includes("https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp"));
+    }
+  }
+  const paginated = await onRequest(ctx("/recent?page=2"));
+  assert.match(paginated.headers.get("vary") ?? "", /Accept/);
+  const notFoundPage = await onRequest(ctx("/recent?page=999"));
+  assert.equal(notFoundPage.status, 404);
+  assert.match(notFoundPage.headers.get("vary") ?? "", /Accept/);
+});
+
+test("snapshot reproduction links carry rel=nofollow and /zh 503 includes security headers", async (t) => {
+  const sampleReport = (owner, repo) => ({
+    provider: "github",
+    owner,
+    repo,
+    repoFullName: `${owner}/${repo}`,
+    htmlUrl: `https://github.com/${owner}/${repo}`,
+    publicPath: `/github/${owner}/${repo}`,
+    canonicalUrl: `https://octocounts.com/github/${owner}/${repo}`,
+    snapshotUrl: `https://octocounts.com/github/${owner}/${repo}/commit/abcdef123456?reportId=r1&analysis=%7B%7D`,
+    title: `${owner}/${repo}`,
+    description: "fixture",
+    citation: "fixture",
+    generatedAt: "2026-11-20T00:00:00Z",
+    refName: "main",
+    commitSha: "abcdef1234567890abcdef",
+    tokeiVersion: "tokei-15.0.0",
+    durationMs: 1,
+    stars: 5000,
+    languageCount: 1,
+    languages: [{ name: "Rust", stats: { files: 10, lines: 110, code: 100, comments: 5, blanks: 5 } }],
+    total: { files: 10, lines: 110, code: 100, comments: 5, blanks: 5 },
+  });
+  t.mock.method(globalThis, "fetch", async (raw) => {
+    const url = new URL(raw);
+    if (url.pathname === "/api/seo/related") return Response.json({ reports: [] });
+    return Response.json(sampleReport(url.searchParams.get("owner"), url.searchParams.get("repo")));
+  });
+  const reportHtml = await (await onRequest(context("/github/react/react"))).text();
+  assert.match(reportHtml, /<a href="[^"]*reportId=r1[^"]*" rel="nofollow">Reproduce this exact report and configuration<\/a>/);
+  const reportGraph = JSON.parse(reportHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"];
+  const reportDataset = reportGraph.find((node) => node["@type"] === "Dataset");
+  assert.ok(reportDataset.creator.sameAs.includes("https://github.com/marketplace/actions/octocounts-sloc-diff"));
+  assert.ok(reportDataset.creator.sameAs.includes("https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp"));
+  const compareHtml = await (await onRequest(context("/compare/react-vs-vue"))).text();
+  assert.match(compareHtml, /<a href="[^"]*reportId=r1[^"]*" rel="nofollow">react\/react saved report<\/a>/);
+
+  const zhOutage = await onRequest({
+    request: new Request("https://octocounts.com/zh"),
+    env: {
+      SEO_API_BASE: "https://api.test",
+      ASSETS: { fetch: async () => new Response("missing", { status: 404 }) },
+    },
+  });
+  assert.equal(zhOutage.status, 503);
+  assert.equal(zhOutage.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(zhOutage.headers.get("x-frame-options"), "DENY");
+});

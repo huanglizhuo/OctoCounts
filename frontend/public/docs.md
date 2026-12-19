@@ -1,6 +1,6 @@
 # OctoCounts guides: counting lines of code in GitHub repositories
 
-Updated December 9, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 20, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts is a free SLOC counter for public GitHub repositories. These guides explain how to count lines of code in a GitHub repository with or without cloning it, how tokei, cloc, scc, and GitHub's language bar differ, how OctoCounts counts and how to cite its numbers, and how to use its API, README badges, and browser extension.
 
@@ -57,3 +57,8 @@ Canonical page: https://octocounts.com/docs
 - [OctoCounts MCP server：为 AI 编程助手提供代码行数统计](https://octocounts.com/zh/docs/mcp-server)
 - [OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化](https://octocounts.com/zh/docs/github-action)
 - [代码行数（SLOC）统计工具对比](https://octocounts.com/zh/docs/best-sloc-counter-tools)
+- [tokei vs cloc vs scc：如何选择代码行数统计工具](https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc)
+- [大型开源代码库有多少行代码？实测汇总](https://octocounts.com/zh/docs/largest-codebases)
+- [OctoCounts API 文档](https://octocounts.com/zh/docs/api)
+- [GitHub 仓库 Token 估算指南](https://octocounts.com/zh/docs/github-token-counter)
+- [代码库成本估算器（COCOMO）](https://octocounts.com/zh/docs/codebase-cost-estimator)

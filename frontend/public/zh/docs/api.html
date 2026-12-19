@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OctoCounts API 文档：公开 GitHub 仓库 SLOC 接口 | OctoCounts</title>
+    <meta name="description" content="OctoCounts 公开 HTTP API 中文文档：发起代码行数分析任务、长轮询状态、获取固定提交报告、限流与失败重试策略、README 徽章、SLOC 历史图表 SVG 与 compare/diff 链接格式。" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="https://octocounts.com/zh/docs/api" />
+    <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/docs/api.md" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/docs/api" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/docs/api" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/docs/api" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="OctoCounts API 文档 | OctoCounts" />
+    <meta property="og:description" content="通过 OctoCounts 公开 API 分析公开 GitHub 仓库、轮询任务、获取 SLOC 报告、生成徽章与历史图表 SVG。" />
+    <meta property="og:url" content="https://octocounts.com/zh/docs/api" />
+    <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="OctoCounts API 文档 | OctoCounts" />
+    <meta name="twitter:description" content="公开 GitHub 仓库 SLOC 分析 API、报告字段、任务轮询、徽章与历史图表接口。" />
+    <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { max-width: 920px; margin: 40px auto; padding: 0 20px 56px; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2328; background: #ffffff; overflow-x: hidden; }
+      nav, .meta, .note { color: #57606a; }
+      h1, h2, h3 { line-height: 1.2; color: #111827; }
+      h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: 0; margin: 0 0 16px; }
+      h2 { font-size: 1.45rem; margin: 36px 0 12px; }
+      h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+      a { color: #0969da; }
+      code, pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+      code { padding: 1px 5px; overflow-wrap: anywhere; }
+      pre { max-width: 100%; padding: 14px; overflow: auto; }
+      pre code { overflow-wrap: normal; }
+      .note { border-left: 4px solid #1a7f37; padding: 12px 14px; background: #f6f8fa; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #e6edf3; background: #0d1117; }
+        h1, h2, h3 { color: #f0f6fc; }
+        nav, .meta, .note { color: #8b949e; }
+        code, pre, .note { background: #161b22; border-color: #30363d; }
+        a { color: #58a6ff; }
+      }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "@id": "https://octocounts.com/zh/docs/api#article",
+      "image": "https://octocounts.com/og-image.jpg",
+      "headline": "OctoCounts API 文档",
+      "description": "OctoCounts 公开 HTTP API 中文文档：发起代码行数分析任务、长轮询状态、获取固定提交报告、限流与失败重试策略、README 徽章、SLOC 历史图表 SVG 与 compare/diff 链接格式。",
+      "inLanguage": "zh-Hans",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Person",
+        "@id": "https://github.com/huanglizhuo",
+        "name": "huanglizhuo",
+        "url": "https://github.com/huanglizhuo",
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://octocounts.com/#organization",
+        "name": "OctoCounts",
+        "url": "https://octocounts.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
+      },
+      "mainEntityOfPage": "https://octocounts.com/zh/docs/api",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", ".answer"]
+      }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "OctoCounts 中文首页", "item": "https://octocounts.com/zh" },
+        { "@type": "ListItem", "position": 2, "name": "指南", "item": "https://octocounts.com/docs" },
+        { "@type": "ListItem", "position": 3, "name": "OctoCounts API 文档", "item": "https://octocounts.com/zh/docs/api" }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "使用 OctoCounts API 需要密钥或账户吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不需要。OctoCounts API 无需 GitHub 账号授权、无需 API 令牌，也无需注册。它仅分析公开的 github.com 仓库，不支持私有仓库，也不接受源码上传。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何分析一个公开 GitHub 仓库？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "向 https://api.octocounts.com/api/analyze 发送包含 repoUrl 的 JSON POST 请求，可选传入 refName、forceRefresh、source 和 options。省略 options 时，默认排除文档、测试和生成目录。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何在统计中包含测试、文档或生成文件？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "传入 options 对象并将 includeDocs、includeTests 或 includeGenerated 显式设为 true；未传入的标志仍保持规范排除规则，且该结果会保存为独立的报告，不会覆盖规范公开报告。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何查询分析任务状态？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "轮询 GET https://api.octocounts.com/api/jobs/:jobId（支持 ?wait=20 长轮询，上限 25 秒）。任务会返回 queued、running、completed 或 failed；已完成任务会返回 reportId。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "如何嵌入 SLOC 历史图表 SVG？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "请求 https://api.octocounts.com/chart/:owner/:repo.svg，可选传入 theme=light|dark 和 metric=lines|code。可直接像徽章一样嵌入 README 并链回实时报告页。"
+          }
+        }
+      ]
+    }
+    </script>
+    <script type="module" src="/analytics.js"></script>
+  </head>
+  <body>
+    <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / API 文档 · <a href="/docs/api" hreflang="en" lang="en">English</a></nav>
+    <main>
+      <p class="meta">更新于 2026-12-20 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <h1>OctoCounts API 文档</h1>
+      <p class="answer">OctoCounts 提供免费的公开 HTTP API，用于统计公开 GitHub 仓库的源代码行数。客户端向分析端点提交仓库 URL（及可选的分支、标签或提交 SHA），轮询任务状态，然后获取包含文件数、总行数、代码行、注释行、空白行与各语言明细的 JSON 报告。无需注册账户或 API 密钥；报告按提交 SHA、tokei 版本和分析选项缓存。</p>
+      <p class="note">OctoCounts 仅分析公开 GitHub 仓库，不要求 GitHub 授权，不支持私有仓库，也不接受源码上传。</p>
+
+      <h2>发起仓库分析</h2>
+      <pre><code>POST https://api.octocounts.com/api/analyze
+Content-Type: application/json
+
+{
+  "repoUrl": "https://github.com/owner/repo",
+  "refName": "main",
+  "forceRefresh": false,
+  "source": "api"
+}</code></pre>
+      <p><code>repoUrl</code> 支持公开的 <code>github.com</code> 仓库。<code>refName</code> 可填分支、标签或完整提交 SHA；省略时默认使用仓库默认分支。<code>source</code> 可选，仅用于聚合来源统计（如 <code>web</code>、<code>cli</code>、<code>mcp</code>、<code>github_action</code>、<code>api</code> 等）。省略 <code>options</code> 时，分析采用规范公开规则：默认排除文档、测试和生成目录，与网页报告、徽章和嵌入组件保持一致。</p>
+
+      <h2>包含测试、文档或生成文件</h2>
+      <pre><code>POST https://api.octocounts.com/api/analyze
+Content-Type: application/json
+
+{
+  "repoUrl": "https://github.com/owner/repo",
+  "refName": "main",
+  "options": {
+    "profile": "default",
+    "ignoredDirs": [],
+    "ignoredLanguages": [],
+    "includeDocs": true,
+    "includeTests": true,
+    "includeGenerated": true
+  }
+}</code></pre>
+      <p>部分字段覆盖只影响显式传入的开关。例如只传 <code>{"includeTests": true}</code> 时，仅包含测试目录，文档和生成目录仍保持排除。非规范选项生成的报告会作为独立记录存储和分享，不会覆盖规范公开报告。每份新报告的 <code>countingPolicy</code> 字段都会记录实际生效的开关与排除规则。</p>
+
+      <h2>查询任务状态与获取报告</h2>
+      <pre><code>GET https://api.octocounts.com/api/jobs/:jobId?wait=20
+GET https://api.octocounts.com/api/reports/:reportId</code></pre>
+      <p>任务状态可能为 <code>queued</code>、<code>running</code>、<code>completed</code> 或 <code>failed</code>；完成后返回 <code>reportId</code>。长轮询参数 <code>wait</code> 上限为 25 秒，状态变化或到达终态时会立即返回。加上 <code>includeReport=true</code> 可在完成响应中直接携带完整 <code>report</code>。</p>
+
+      <h2>限流、队列与失败重试</h2>
+      <ul>
+        <li>默认分析限流：每个 IP 每分钟 5 次（burst 10）；<code>forceRefresh</code> 另有每分钟 2 次（burst 2）的独立限制。限流按单个后端实例生效。</li>
+        <li>HTTP <code>429</code> 和上游 <code>503</code> 会返回 <code>Retry-After</code>。队列满时返回 HTTP <code>503</code>、<code>code: "queue_full"</code>、<code>Retry-After: 30</code> 与 <code>requestAccepted: false</code>。</li>
+        <li>只读 GET 请求可对 <code>429/500/502/503/504</code> 进行有界退避重试（内置客户端最多重试 3 次，总时限 5 分钟）；只有响应明确包含 <code>requestAccepted: false</code> 时才应重试 POST。</li>
+        <li>提交后务必保留 <code>jobId</code>；若轮询超时或失败，应继续查询原任务，而非重新提交分析。</li>
+      </ul>
+
+      <h2>固定结果与 .gitattributes 声明过滤</h2>
+      <p>带 <code>?reportId=:reportId</code> 的提交链接以及 <code>GET /api/reports/:reportId/badge.svg</code> 读取的是对应已保存结果。缓存有保留与容量上限，并非永久归档；长期引用请导出保存 JSON 或文本。</p>
+      <p>如需启用仓库声明过滤，可设置 <code>options.respectGitattributes: true</code> 且 <code>options.includeGenerated: false</code>，此时会按 <code>.gitattributes</code> 中的 <code>linguist-generated</code> 与 <code>linguist-vendored</code> 排除文件；该模式默认关闭，不会改变既有缓存键。目录排除仍最先执行且不能被声明恢复。</p>
+
+      <h2>公开统计与 SEO / OG 接口</h2>
+      <pre><code>GET https://api.octocounts.com/api/stats
+GET https://api.octocounts.com/api/seo/report?provider=github&amp;owner=owner&amp;repo=repo
+GET https://api.octocounts.com/api/seo/recent
+GET https://api.octocounts.com/api/seo/popular
+GET https://api.octocounts.com/api/seo/monoliths
+GET https://api.octocounts.com/api/seo/languages
+GET https://api.octocounts.com/api/seo/language/:slug
+GET https://api.octocounts.com/og/github/:owner/:repo
+GET https://api.octocounts.com/og/compare?left=owner/repo&amp;right=owner/repo</code></pre>
+
+      <h2>生成 README 徽章与 SLOC 历史图表 SVG</h2>
+      <pre><code>GET https://api.octocounts.com/badge/:owner/:repo
+GET https://api.octocounts.com/badge/:owner/:repo/branch/:branch
+GET https://api.octocounts.com/badge/:owner/:repo/tag/:tag
+GET https://api.octocounts.com/badge/:owner/:repo/commit/:sha</code></pre>
+      <p>徽章支持 <code>type=code|lines|files|comments|languages|top-language|ratio</code> 与单语言参数 <code>lang=Rust</code>。</p>
+      <pre><code>GET https://api.octocounts.com/chart/:owner/:repo.svg?theme=light|dark&amp;metric=lines|code</code></pre>
+      <p>历史图表返回仓库采样 SLOC 趋势的 SVG。<code>theme</code> 默认为 <code>light</code>，<code>metric</code> 默认为 <code>lines</code>（可选 <code>code</code>）。历史点较少时会自动回退到最新缓存报告摘要。示例嵌入：</p>
+      <pre><code>[![SLOC History](https://api.octocounts.com/chart/huanglizhuo/OctoCounts.svg)](https://octocounts.com/github/huanglizhuo/OctoCounts)</code></pre>
+
+      <h2>可分享网页 URL 格式</h2>
+      <pre><code>https://octocounts.com/github/:owner/:repo
+https://octocounts.com/github/:owner/:repo/tree/:ref
+https://octocounts.com/github/:owner/:repo/commit/:sha
+https://octocounts.com/compare?left=...&amp;right=...&amp;leftRef=...&amp;rightRef=...
+https://octocounts.com/diff?repo=...&amp;base=...&amp;head=...</code></pre>
+      <p>若仓库名以 <code>.md</code> 结尾（如 <code>google-labs-code/design.md</code>），请保留完整仓库名访问 HTML，附加 <code>?format=md</code> 获取 Markdown。</p>
+
+      <h2>常见问题</h2>
+      <h3>使用 OctoCounts API 需要密钥或账户吗？</h3>
+      <p>不需要。OctoCounts API 无需 GitHub 账号授权、无需 API 令牌，也无需注册。它仅分析公开的 github.com 仓库，不支持私有仓库，也不接受源码上传。</p>
+      <h3>如何分析一个公开 GitHub 仓库？</h3>
+      <p>向 https://api.octocounts.com/api/analyze 发送包含 repoUrl 的 JSON POST 请求，可选传入 refName、forceRefresh、source 和 options。省略 options 时，默认排除文档、测试和生成目录。</p>
+      <h3>如何在统计中包含测试、文档或生成文件？</h3>
+      <p>传入 options 对象并将 includeDocs、includeTests 或 includeGenerated 显式设为 true；未传入的标志仍保持规范排除规则，且该结果会保存为独立的报告，不会覆盖规范公开报告。</p>
+      <h3>如何查询分析任务状态？</h3>
+      <p>轮询 GET https://api.octocounts.com/api/jobs/:jobId（支持 ?wait=20 长轮询，上限 25 秒）。任务会返回 queued、running、completed 或 failed；已完成任务会返回 reportId。</p>
+      <h3>如何嵌入 SLOC 历史图表 SVG？</h3>
+      <p>请求 https://api.octocounts.com/chart/:owner/:repo.svg，可选传入 theme=light|dark 和 metric=lines|code。可直接像徽章一样嵌入 README 并链回实时报告页。</p>
+
+      <nav aria-label="相关页面"><ul>
+        <li><a href="/zh/docs/cli">OctoCounts CLI 指南</a></li>
+        <li><a href="/zh/docs/mcp-server">MCP server 指南</a></li>
+        <li><a href="/zh/docs/github-action">GitHub Action 指南</a></li>
+        <li><a href="/zh/docs/methodology">OctoCounts 统计方法与规则</a></li>
+        <li><a href="/badges">README 徽章生成器</a></li>
+        <li><a href="/zh/docs/faq">常见问题</a></li>
+        <li><a href="/docs/api" hreflang="en" lang="en">English version（英文）</a></li>
+      </ul></nav>
+    </main>
+  </body>
+</html>

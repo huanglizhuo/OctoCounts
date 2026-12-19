@@ -1,4 +1,8 @@
-use std::{collections::HashSet, sync::Arc, time::Duration};
+use std::{
+    collections::{BTreeMap, HashSet},
+    sync::Arc,
+    time::Duration,
+};
 
 use reqwest::{Client, StatusCode};
 use serde::Serialize;
@@ -106,19 +110,20 @@ impl IndexNowService {
     }
 
     /// Queue a report already confirmed as the store's latest public row.
-    /// Only core-tier reports are announced: the same star and code-line
-    /// floors that place a report in the core sitemap shard, so a low-star,
-    /// thin or starless long-tail report — published as `noindex` — is never
-    /// told to a search engine.
+    /// Only core-tier reports are announced: the same star, code-line, and
+    /// curated-compare rules that place a report in the core sitemap shard, so
+    /// a low-star, thin or starless long-tail report — published as `noindex` —
+    /// is never told to a search engine.
     pub fn submit_report(&self, report: &Report) {
         if report.repository.provider != RepositoryProvider::GitHub
             || report.analysis_options != AnalysisOptions::canonical()
             || report.total.files < seo::MIN_INDEXABLE_REPORT_FILES
-            || !report
-                .repository
-                .stars
-                .is_some_and(|stars| stars >= seo::CORE_SITEMAP_MIN_STARS as u64)
-            || report.total.code < seo::CORE_SITEMAP_MIN_CODE_LINES as usize
+            || !seo::is_core_report(
+                &report.repository.owner,
+                &report.repository.name,
+                report.repository.stars.map(|s| s as i64),
+                report.total.code as i64,
+            )
         {
             return;
         }
@@ -159,7 +164,7 @@ impl IndexNowService {
         build: &str,
     ) -> anyhow::Result<CoreSitemapSubmission> {
         let mut bodies = Vec::with_capacity(CORE_SITEMAPS.len());
-        let mut urls = Vec::new();
+        let mut entries = BTreeMap::new();
         let mut discovered = 0usize;
         for path in CORE_SITEMAPS {
             let response = client.get(format!("{site_base}{path}")).send().await?;
@@ -171,17 +176,25 @@ impl IndexNowService {
             if body.len() > MAX_CORE_SITEMAP_BYTES {
                 anyhow::bail!("sitemap {path} is larger than {MAX_CORE_SITEMAP_BYTES} bytes");
             }
-            for loc in sitemap_locs(&body) {
+            for (loc, lastmod) in sitemap_entries(&body) {
                 discovered += 1;
                 if is_eligible_url(&self.config, &loc) {
-                    urls.push(loc);
+                    let value = lastmod.unwrap_or_default();
+                    entries
+                        .entry(loc)
+                        .and_modify(|existing: &mut String| {
+                            if value > *existing {
+                                *existing = value.clone();
+                            }
+                        })
+                        .or_insert(value);
                 } else {
                     tracing::warn!(url = %loc, "skipping non-canonical IndexNow URL");
                 }
             }
             bodies.push(body);
         }
-        Ok(CoreSitemapSubmission::new(build, bodies, urls, discovered))
+        Ok(CoreSitemapSubmission::new(build, bodies, entries, discovered))
     }
 
     #[cfg(test)]
@@ -196,12 +209,17 @@ impl IndexNowService {
 
 pub struct CoreSitemapSubmission {
     pub fingerprint: String,
-    urls: Vec<String>,
+    entries: BTreeMap<String, String>,
     discovered: usize,
 }
 
 impl CoreSitemapSubmission {
-    fn new(build: &str, bodies: Vec<String>, urls: Vec<String>, discovered: usize) -> Self {
+    fn new(
+        build: &str,
+        bodies: Vec<String>,
+        entries: BTreeMap<String, String>,
+        discovered: usize,
+    ) -> Self {
         use sha2::{Digest, Sha256};
 
         let mut hash = Sha256::new();
@@ -218,27 +236,83 @@ impl CoreSitemapSubmission {
             .collect();
         Self {
             fingerprint: format!("{build}:{fingerprint}"),
-            urls,
+            entries,
             discovered,
         }
     }
 
+    pub fn discovered(&self) -> usize {
+        self.discovered
+    }
+
+    /// The per-URL `lastmod` map to persist after a successful incremental pass.
+    pub fn lastmod_state(&self) -> BTreeMap<String, String> {
+        self.entries.clone()
+    }
+
+    /// Canonical URLs that are new since `previous` or whose `<lastmod>` value
+    /// changed (so unchanged URLs are skipped even when another page's `<lastmod>`
+    /// bumps).
+    pub fn changed_urls(&self, previous: &BTreeMap<String, String>) -> Vec<String> {
+        self.entries
+            .iter()
+            .filter_map(|(url, lastmod)| {
+                let prev = previous.get(url)?;
+                if !lastmod.is_empty() && lastmod != prev {
+                    Some(url.clone())
+                } else {
+                    None
+                }
+            })
+            .chain(
+                self.entries
+                    .keys()
+                    .filter(|url| !previous.contains_key(*url))
+                    .cloned(),
+            )
+            .collect()
+    }
+
+    /// Submits only URLs that are new or whose `<lastmod>` changed compared to
+    /// `previous`, returning `(submitted_count, next_state)` only after IndexNow
+    /// accepts every batch.
+    pub async fn submit_incremental(
+        &self,
+        service: &IndexNowService,
+        previous: &BTreeMap<String, String>,
+    ) -> anyhow::Result<(usize, BTreeMap<String, String>)> {
+        let mut changed = self.changed_urls(previous);
+        changed.sort();
+        if changed.is_empty() {
+            return Ok((0, self.lastmod_state()));
+        }
+        self.submit_urls(service, &changed).await?;
+        Ok((changed.len(), self.lastmod_state()))
+    }
+
     /// Submits every batch and returns only after IndexNow has accepted them.
     /// A failed batch is not recorded by the caller and is retried next time.
+    #[cfg(test)]
     pub async fn submit(&self, service: &IndexNowService) -> anyhow::Result<usize> {
-        if service.config.dry_run {
-            tracing::info!(fingerprint = %self.fingerprint, count = self.urls.len(), "IndexNow dry-run: would submit core sitemaps");
-            return Ok(self.discovered);
-        }
-        for batch in self.urls.chunks(service.config.batch_size) {
-            post_batch(
-                &Client::builder().timeout(service.config.timeout).build()?,
-                &service.config,
-                batch,
-            )
-            .await?;
-        }
+        let urls: Vec<String> = self.entries.keys().cloned().collect();
+        self.submit_urls(service, &urls).await?;
         Ok(self.discovered)
+    }
+
+    async fn submit_urls(&self, service: &IndexNowService, urls: &[String]) -> anyhow::Result<()> {
+        if service.config.dry_run {
+            tracing::info!(
+                fingerprint = %self.fingerprint,
+                count = urls.len(),
+                "IndexNow dry-run: would submit core sitemaps"
+            );
+            return Ok(());
+        }
+        let client = Client::builder().timeout(service.config.timeout).build()?;
+        for batch in urls.chunks(service.config.batch_size) {
+            post_batch(&client, &service.config, batch).await?;
+        }
+        Ok(())
     }
 }
 
@@ -253,6 +327,50 @@ const CORE_SITEMAPS: [&str; 3] = [
 /// not one of them.
 const MAX_CORE_SITEMAP_BYTES: usize = 2_000_000;
 
+/// XML-unescapes and trims a single sitemap element value.
+fn unescape_xml_value(raw: &str) -> String {
+    raw.trim()
+        .replace("&amp;", "&")
+        .replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+}
+
+fn xml_tag_value(block: &str, tag: &str) -> Option<String> {
+    let open = format!("<{tag}>");
+    let close = format!("</{tag}>");
+    let start = block.find(&open)? + open.len();
+    let rest = &block[start..];
+    let end = rest.find(&close).unwrap_or(rest.len());
+    Some(unescape_xml_value(&rest[..end]))
+}
+
+/// `(loc, lastmod)` pairs extracted from each `<url>...</url>` block in a
+/// sitemap body. Falls back to bare `<loc>` scanning when no `<url>` wrapper
+/// tags are present.
+fn sitemap_entries(body: &str) -> Vec<(String, Option<String>)> {
+    let mut entries = Vec::new();
+    for (start, _) in body.match_indices("<url>") {
+        let rest = &body[start + "<url>".len()..];
+        // Guard against matching `<urlset>` by requiring the exact `<url>` prefix.
+        let end = rest.find("</url>").unwrap_or(rest.len());
+        let block = &rest[..end];
+        if let Some(loc) = xml_tag_value(block, "loc").filter(|loc| !loc.is_empty()) {
+            let lastmod = xml_tag_value(block, "lastmod").filter(|lm| !lm.is_empty());
+            entries.push((loc, lastmod));
+        }
+    }
+    if entries.is_empty() && !body.contains("<url>") {
+        for loc in sitemap_locs(body) {
+            if !loc.is_empty() {
+                entries.push((loc, None));
+            }
+        }
+    }
+    entries
+}
+
 /// `<loc>` values of a sitemap body, XML-unescaped and whitespace-trimmed.
 /// Sitemap XML escapes only the few characters below, so a small unescape is
 /// enough; there is no entity handling to get wrong.
@@ -260,13 +378,7 @@ fn sitemap_locs(body: &str) -> impl Iterator<Item = String> + '_ {
     body.match_indices("<loc>").map(|(start, _)| {
         let rest = &body[start + "<loc>".len()..];
         let end = rest.find("</loc>").unwrap_or(rest.len());
-        rest[..end]
-            .trim()
-            .replace("&amp;", "&")
-            .replace("&lt;", "<")
-            .replace("&gt;", ">")
-            .replace("&quot;", "\"")
-            .replace("&apos;", "'")
+        unescape_xml_value(&rest[..end])
     })
 }
 
@@ -825,7 +937,7 @@ mod tests {
 
     #[test]
     fn sitemap_locs_are_unescaped_and_trimmed() {
-        let body = "<urlset><url><loc> https://octocounts.com/a&amp;b </loc><lastmod>x</lastmod></url><url><loc>https://octocounts.com/&lt;c&gt;&quot;d&quot;</loc></url></urlset>";
+        let body = "<urlset><url><loc> https://octocounts.com/a&amp;b </loc><lastmod>2026-12-01</lastmod></url><url><loc>https://octocounts.com/&lt;c&gt;&quot;d&quot;</loc></url></urlset>";
         let locs: Vec<String> = sitemap_locs(body).collect();
         assert_eq!(
             locs,
@@ -834,7 +946,92 @@ mod tests {
                 "https://octocounts.com/<c>\"d\""
             ]
         );
+        assert_eq!(
+            sitemap_entries(body),
+            [
+                (
+                    "https://octocounts.com/a&b".to_string(),
+                    Some("2026-12-01".to_string()),
+                ),
+                ("https://octocounts.com/<c>\"d\"".to_string(), None),
+            ]
+        );
         assert_eq!(sitemap_locs("<urlset></urlset>").count(), 0);
+        assert!(sitemap_entries("<urlset></urlset>").is_empty());
+    }
+
+    #[tokio::test]
+    async fn core_pass_submits_only_new_and_changed_lastmod_urls() {
+        let (endpoint, requests) = start_mock(|_| StatusCode::OK).await;
+        let mut sitemaps = std::collections::HashMap::new();
+        for (path, body) in [
+            (
+                "/sitemap-static.xml",
+                "<urlset><url><loc>https://octocounts.com/</loc><lastmod>2026-12-01</lastmod></url><url><loc>https://octocounts.com/trending</loc><lastmod>2026-12-02</lastmod></url><url><loc>https://octocounts.com/no-lm-old</loc></url><url><loc>https://octocounts.com/no-lm-new</loc></url></urlset>",
+            ),
+            (
+                "/sitemap-compare.xml",
+                "<urlset><url><loc>https://octocounts.com/compare/react-vs-vue</loc><lastmod>2026-12-01</lastmod></url></urlset>",
+            ),
+            (
+                "/sitemap-languages.xml",
+                "<urlset><url><loc>https://octocounts.com/languages/rust</loc><lastmod>2026-12-03</lastmod></url></urlset>",
+            ),
+        ] {
+            sitemaps.insert(path, (body, StatusCode::OK));
+        }
+        let (site, _) = start_site_mock(sitemaps).await;
+        let service = IndexNowService::start(test_config(endpoint)).unwrap();
+        let client = Client::new();
+        let submission = service
+            .prepare_sitemaps(&client, &site, "build-b")
+            .await
+            .unwrap();
+
+        let previous = BTreeMap::from([
+            ("https://octocounts.com/".to_string(), "2026-12-01".to_string()),
+            (
+                "https://octocounts.com/trending".to_string(),
+                "2026-12-01".to_string(),
+            ),
+            (
+                "https://octocounts.com/no-lm-old".to_string(),
+                String::new(),
+            ),
+            (
+                "https://octocounts.com/compare/react-vs-vue".to_string(),
+                "2026-12-01".to_string(),
+            ),
+        ]);
+
+        let (count, next_state) = submission
+            .submit_incremental(&service, &previous)
+            .await
+            .unwrap();
+        assert_eq!(count, 3);
+        wait_for_requests(&requests, 1).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(
+            submitted_urls(&requests),
+            [
+                "https://octocounts.com/languages/rust".to_string(),
+                "https://octocounts.com/no-lm-new".to_string(),
+                "https://octocounts.com/trending".to_string(),
+            ]
+        );
+        assert_eq!(
+            next_state.get("https://octocounts.com/trending").map(String::as_str),
+            Some("2026-12-02")
+        );
+
+        // Second pass against next_state submits nothing.
+        let (second_count, _) = submission
+            .submit_incremental(&service, &next_state)
+            .await
+            .unwrap();
+        assert_eq!(second_count, 0);
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert_eq!(request_count(&requests), 1);
     }
 
     #[tokio::test]

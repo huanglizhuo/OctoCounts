@@ -2,13 +2,19 @@ use std::sync::{Arc, OnceLock};
 
 use axum::{
     extract::{Path, Query, RawQuery, State},
-    http::{header, StatusCode},
+    http::{header, HeaderValue, StatusCode},
     response::{IntoResponse, Response},
 };
 use bytes::Bytes;
 use serde::Deserialize;
 
-use crate::{api::AppState, cache::AppCaches, models::RepositoryProvider, store::OgReportSummary};
+use crate::{
+    api::AppState,
+    cache::{AppCaches, CachedOgPng},
+    edge_cache::repo_tag,
+    models::RepositoryProvider,
+    store::{OgReportSummary, Store},
+};
 
 /// DejaVu Sans Mono, embedded so that rendering never touches the filesystem and
 /// the runtime image does not need `fonts-dejavu-core` / `fontconfig`.
@@ -40,48 +46,90 @@ fn fontdb() -> Arc<resvg::usvg::fontdb::Database> {
         .clone()
 }
 
+async fn resolve_og_summary(
+    store: &Store,
+    provider: RepositoryProvider,
+    owner: &str,
+    repo: &str,
+) -> Option<OgReportSummary> {
+    if let Some(report) = store
+        .latest_og_summary(provider, owner, repo)
+        .await
+        .ok()
+        .flatten()
+    {
+        return Some(report);
+    }
+    let (new_owner, new_repo) = store
+        .redirect_target(provider, owner, repo)
+        .await
+        .ok()
+        .flatten()?;
+    store
+        .latest_og_summary(provider, &new_owner, &new_repo)
+        .await
+        .ok()
+        .flatten()
+}
+
+fn repo_cache_tag(provider: RepositoryProvider, report: &OgReportSummary) -> HeaderValue {
+    let provider = match provider {
+        RepositoryProvider::GitHub => "github",
+        RepositoryProvider::GitLab => "gitlab",
+    };
+    HeaderValue::from_str(&repo_tag(provider, &report.owner, &report.repo)).expect("hex cache tag")
+}
+
+fn compare_cache_tag(left: &OgReportSummary, right: &OgReportSummary) -> HeaderValue {
+    let left_tag = repo_tag("github", &left.owner, &left.repo);
+    let right_tag = repo_tag("github", &right.owner, &right.repo);
+    let value = if left_tag == right_tag {
+        left_tag
+    } else {
+        format!("{left_tag},{right_tag}")
+    };
+    HeaderValue::from_str(&value).expect("hex cache tags")
+}
+
 pub async fn github(
     State(state): State<AppState>,
     Path((owner, repo)): Path<(String, String)>,
 ) -> Response {
     let generation = state.caches.generation();
-    let latest_key = format!("{generation}:github:{owner}:{repo}");
-    if let Some(png) = state.caches.og_latest.get(&latest_key).await {
-        return png_response(png);
+    let latest_key = format!(
+        "{generation}:github:{}:{}",
+        owner.to_ascii_lowercase(),
+        repo.to_ascii_lowercase()
+    );
+    if let Some(cached) = state.caches.og_latest.get(&latest_key).await {
+        return cached_png_response(cached);
     }
 
     let store = state.coordinator.store();
-    let mut owner = owner;
-    let mut repo = repo;
-    let mut report = store
-        .latest_og_summary(RepositoryProvider::GitHub, &owner, &repo)
-        .await
-        .ok()
-        .flatten();
-    if report.is_none() {
-        if let Ok(Some((new_owner, new_repo))) = store
-            .redirect_target(RepositoryProvider::GitHub, &owner, &repo)
-            .await
-        {
-            report = store
-                .latest_og_summary(RepositoryProvider::GitHub, &new_owner, &new_repo)
-                .await
-                .ok()
-                .flatten();
-            owner = new_owner;
-            repo = new_repo;
-        }
-    }
+    let report = resolve_og_summary(store, RepositoryProvider::GitHub, &owner, &repo).await;
+    let is_fallback = report.is_none();
+    let cache_tag = report
+        .as_ref()
+        .map(|report| repo_cache_tag(RepositoryProvider::GitHub, report));
     let png = render_or_cached_png(
         &state.caches,
         og_cache_key(RepositoryProvider::GitHub, &owner, &repo, report.as_ref()),
         move || render_png(&render_svg(report.as_ref())),
     )
     .await;
-    if !png.is_empty() && generation == state.caches.generation() {
-        state.caches.og_latest.insert(latest_key, png.clone()).await;
+    let entry = CachedOgPng {
+        png,
+        cache_tag,
+        is_fallback,
+    };
+    if !entry.png.is_empty() && generation == state.caches.generation() {
+        state
+            .caches
+            .og_latest
+            .insert(latest_key, entry.clone())
+            .await;
     }
-    png_response(png)
+    cached_png_response(entry)
 }
 
 /// `GET /og/compare?left=owner/repo&right=owner/repo`: the share card of a
@@ -94,7 +142,7 @@ pub async fn compare(State(state): State<AppState>, Query(query): Query<CompareQ
     let left = query.left.as_deref().and_then(parse_slug);
     let right = query.right.as_deref().and_then(parse_slug);
     let (Some(left), Some(right)) = (left, right) else {
-        return og_response(&state.caches, DEFAULT_OG_CACHE_KEY.to_string(), move || {
+        return og_fallback_response(&state.caches, DEFAULT_OG_CACHE_KEY.to_string(), move || {
             render_png(&render_svg(None))
         })
         .await;
@@ -102,31 +150,45 @@ pub async fn compare(State(state): State<AppState>, Query(query): Query<CompareQ
     let generation = state.caches.generation();
     let latest_key = format!(
         "{generation}:compare:{}/{}:{}/{}",
-        left.0, left.1, right.0, right.1
+        left.0.to_ascii_lowercase(),
+        left.1.to_ascii_lowercase(),
+        right.0.to_ascii_lowercase(),
+        right.1.to_ascii_lowercase()
     );
-    if let Some(png) = state.caches.og_latest.get(&latest_key).await {
-        return png_response(png);
+    if let Some(cached) = state.caches.og_latest.get(&latest_key).await {
+        return cached_png_response(cached);
     }
 
     let store = state.coordinator.store();
     let (left_report, right_report) = tokio::join!(
-        store.latest_og_summary(RepositoryProvider::GitHub, &left.0, &left.1),
-        store.latest_og_summary(RepositoryProvider::GitHub, &right.0, &right.1),
+        resolve_og_summary(store, RepositoryProvider::GitHub, &left.0, &left.1),
+        resolve_og_summary(store, RepositoryProvider::GitHub, &right.0, &right.1),
     );
-    // A failed lookup is treated like a missing report: the card degrades to
-    // the repo-less default rather than failing the share URL.
-    let (left_report, right_report) = (left_report.ok().flatten(), right_report.ok().flatten());
     let card = CompareCard::build(left_report.as_ref(), right_report.as_ref());
+    let is_fallback = card.is_none();
+    let cache_tag = match (left_report.as_ref(), right_report.as_ref()) {
+        (Some(left), Some(right)) => Some(compare_cache_tag(left, right)),
+        _ => None,
+    };
     let png = render_or_cached_png(
         &state.caches,
         compare_cache_key(left_report.as_ref(), right_report.as_ref()),
         move || render_png(&render_compare_svg(card.as_deref())),
     )
     .await;
-    if !png.is_empty() && generation == state.caches.generation() {
-        state.caches.og_latest.insert(latest_key, png.clone()).await;
+    let entry = CachedOgPng {
+        png,
+        cache_tag,
+        is_fallback,
+    };
+    if !entry.png.is_empty() && generation == state.caches.generation() {
+        state
+            .caches
+            .og_latest
+            .insert(latest_key, entry.clone())
+            .await;
     }
-    png_response(png)
+    cached_png_response(entry)
 }
 
 /// `GET /og/language/:slug`: the current language leaderboard, or the same
@@ -135,11 +197,12 @@ pub async fn compare(State(state): State<AppState>, Query(query): Query<CompareQ
 pub async fn language(State(state): State<AppState>, Path(slug): Path<String>) -> Response {
     let generation = state.caches.generation();
     let latest_key = format!("{generation}:language:{slug}");
-    if let Some(png) = state.caches.og_latest.get(&latest_key).await {
-        return png_response(png);
+    if let Some(cached) = state.caches.og_latest.get(&latest_key).await {
+        return cached_png_response(cached);
     }
 
     let card = load_language_card(&state, &slug).await;
+    let is_fallback = card.is_none();
     let cache_key = card
         .as_ref()
         .map(language_cache_key)
@@ -151,10 +214,19 @@ pub async fn language(State(state): State<AppState>, Path(slug): Path<String>) -
         })
     })
     .await;
-    if !png.is_empty() && generation == state.caches.generation() {
-        state.caches.og_latest.insert(latest_key, png.clone()).await;
+    let entry = CachedOgPng {
+        png,
+        cache_tag: None,
+        is_fallback,
+    };
+    if !entry.png.is_empty() && generation == state.caches.generation() {
+        state
+            .caches
+            .og_latest
+            .insert(latest_key, entry.clone())
+            .await;
     }
-    png_response(png)
+    cached_png_response(entry)
 }
 
 #[derive(Clone, Debug)]
@@ -364,7 +436,14 @@ impl CompareCard {
 fn compare_cache_key(left: Option<&OgReportSummary>, right: Option<&OgReportSummary>) -> String {
     let side = |report: Option<&OgReportSummary>| {
         report
-            .map(|report| format!("{}/{}:{}", report.owner, report.repo, report.commit_sha))
+            .map(|report| {
+                format!(
+                    "{}/{}:{}",
+                    report.owner.to_ascii_lowercase(),
+                    report.repo.to_ascii_lowercase(),
+                    report.commit_sha
+                )
+            })
             .unwrap_or_default()
     };
     format!("compare:{}:{}", side(left), side(right))
@@ -373,16 +452,20 @@ fn compare_cache_key(left: Option<&OgReportSummary>, right: Option<&OgReportSumm
 pub async fn gitlab(State(state): State<AppState>, Path(path): Path<String>) -> Response {
     let segments: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
     let Some((repo, owner_parts)) = segments.split_last() else {
-        return og_response(&state.caches, DEFAULT_OG_CACHE_KEY.to_string(), move || {
+        return og_fallback_response(&state.caches, DEFAULT_OG_CACHE_KEY.to_string(), move || {
             render_png(&render_svg(None))
         })
         .await;
     };
     let owner = owner_parts.join("/");
     let generation = state.caches.generation();
-    let latest_key = format!("{generation}:gitlab:{owner}:{repo}");
-    if let Some(png) = state.caches.og_latest.get(&latest_key).await {
-        return png_response(png);
+    let latest_key = format!(
+        "{generation}:gitlab:{}:{}",
+        owner.to_ascii_lowercase(),
+        repo.to_ascii_lowercase()
+    );
+    if let Some(cached) = state.caches.og_latest.get(&latest_key).await {
+        return cached_png_response(cached);
     }
 
     let report = state
@@ -392,24 +475,38 @@ pub async fn gitlab(State(state): State<AppState>, Path(path): Path<String>) -> 
         .await
         .ok()
         .flatten();
+    let is_fallback = report.is_none();
+    let cache_tag = report
+        .as_ref()
+        .map(|report| repo_cache_tag(RepositoryProvider::GitLab, report));
     let png = render_or_cached_png(
         &state.caches,
         og_cache_key(RepositoryProvider::GitLab, &owner, repo, report.as_ref()),
         move || render_png(&render_svg(report.as_ref())),
     )
     .await;
-    if !png.is_empty() && generation == state.caches.generation() {
-        state.caches.og_latest.insert(latest_key, png.clone()).await;
+    let entry = CachedOgPng {
+        png,
+        cache_tag,
+        is_fallback,
+    };
+    if !entry.png.is_empty() && generation == state.caches.generation() {
+        state
+            .caches
+            .og_latest
+            .insert(latest_key, entry.clone())
+            .await;
     }
-    png_response(png)
+    cached_png_response(entry)
 }
 
 /// Key used for the repo-less fallback card, which is identical for every miss.
 const DEFAULT_OG_CACHE_KEY: &str = "__default__";
 
-/// `provider:owner:repo:commit_sha`. Because the commit sha is part of the key,
-/// a cached PNG can never disagree with the report it was rendered from — a new
-/// analysis simply produces a new key.
+/// `provider:owner:repo:commit_sha`. Owner and repo come from the canonical
+/// stored report and are lowercased so mixed-case URLs share one rasterized
+/// entry; because the commit sha is part of the key, a cached PNG can never
+/// disagree with the report it was rendered from.
 fn og_cache_key(
     provider: RepositoryProvider,
     owner: &str,
@@ -423,7 +520,13 @@ fn og_cache_key(
         RepositoryProvider::GitHub => "github",
         RepositoryProvider::GitLab => "gitlab",
     };
-    format!("{provider}:{owner}:{repo}:{}", report.commit_sha)
+    let _ = (owner, repo);
+    format!(
+        "{provider}:{}:{}:{}",
+        report.owner.to_ascii_lowercase(),
+        report.repo.to_ascii_lowercase(),
+        report.commit_sha
+    )
 }
 
 /// Rasterizing 1200x630 and PNG-encoding it takes single-digit milliseconds of
@@ -455,6 +558,9 @@ where
     }
 }
 
+const OG_CACHE_CONTROL: &str = "public, max-age=300, s-maxage=86400, stale-while-revalidate=3600";
+const OG_FALLBACK_CACHE_CONTROL: &str = "public, max-age=60, s-maxage=60";
+
 async fn og_response<F>(caches: &AppCaches, cache_key: String, render: F) -> Response
 where
     F: FnOnce() -> anyhow::Result<Vec<u8>> + Send + 'static,
@@ -462,8 +568,27 @@ where
     png_response(render_or_cached_png(caches, cache_key, render).await)
 }
 
+async fn og_fallback_response<F>(caches: &AppCaches, cache_key: String, render: F) -> Response
+where
+    F: FnOnce() -> anyhow::Result<Vec<u8>> + Send + 'static,
+{
+    cached_png_response(CachedOgPng {
+        png: render_or_cached_png(caches, cache_key, render).await,
+        cache_tag: None,
+        is_fallback: true,
+    })
+}
+
 fn png_response(png: Bytes) -> Response {
-    if png.is_empty() {
+    cached_png_response(CachedOgPng {
+        png,
+        cache_tag: None,
+        is_fallback: false,
+    })
+}
+
+fn cached_png_response(entry: CachedOgPng) -> Response {
+    if entry.png.is_empty() {
         return (
             StatusCode::SERVICE_UNAVAILABLE,
             [
@@ -474,18 +599,24 @@ fn png_response(png: Bytes) -> Response {
         )
             .into_response();
     }
-    (
+    let cache_control = if entry.is_fallback {
+        OG_FALLBACK_CACHE_CONTROL
+    } else {
+        OG_CACHE_CONTROL
+    };
+    let mut response = (
         StatusCode::OK,
         [
             (header::CONTENT_TYPE, "image/png"),
-            (
-                header::CACHE_CONTROL,
-                "public, max-age=300, s-maxage=86400, stale-while-revalidate=3600",
-            ),
+            (header::CACHE_CONTROL, cache_control),
         ],
-        png,
+        entry.png,
     )
-        .into_response()
+        .into_response();
+    if let Some(cache_tag) = entry.cache_tag {
+        response.headers_mut().insert("cache-tag", cache_tag);
+    }
+    response
 }
 
 fn render_png(svg: &str) -> anyhow::Result<Vec<u8>> {
@@ -882,6 +1013,92 @@ mod tests {
         assert_eq!(
             og_cache_key(RepositoryProvider::GitLab, "acme", "widget", None),
             DEFAULT_OG_CACHE_KEY,
+        );
+        let summary = OgReportSummary {
+            owner: "Octo".to_string(),
+            repo: "Count".to_string(),
+            ref_name: "main".to_string(),
+            commit_sha: "abc123".to_string(),
+            duration_ms: 10,
+            total: crate::models::LanguageStats::default(),
+            languages: Vec::new(),
+        };
+        assert_eq!(
+            og_cache_key(RepositoryProvider::GitHub, "OCTO", "COUNT", Some(&summary)),
+            "github:octo:count:abc123",
+        );
+        assert_eq!(
+            og_cache_key(RepositoryProvider::GitHub, "octo", "count", Some(&summary)),
+            "github:octo:count:abc123",
+        );
+        assert_eq!(
+            compare_cache_key(Some(&summary), Some(&summary)),
+            "compare:octo/count:abc123:octo/count:abc123",
+        );
+    }
+
+    #[test]
+    fn fallback_og_uses_short_ttl_and_populated_emits_cache_tag() {
+        let fallback = cached_png_response(CachedOgPng {
+            png: Bytes::from_static(b"png"),
+            cache_tag: None,
+            is_fallback: true,
+        });
+        assert_eq!(
+            fallback
+                .headers()
+                .get(header::CACHE_CONTROL)
+                .and_then(|value| value.to_str().ok()),
+            Some("public, max-age=60, s-maxage=60"),
+        );
+        assert!(fallback.headers().get("cache-tag").is_none());
+
+        let summary = OgReportSummary {
+            owner: "Octo".to_string(),
+            repo: "Count".to_string(),
+            ref_name: "main".to_string(),
+            commit_sha: "abc123".to_string(),
+            duration_ms: 10,
+            total: crate::models::LanguageStats::default(),
+            languages: Vec::new(),
+        };
+        let other = OgReportSummary {
+            owner: "Rust-Lang".to_string(),
+            repo: "Rust".to_string(),
+            ..summary.clone()
+        };
+        let populated = cached_png_response(CachedOgPng {
+            png: Bytes::from_static(b"png"),
+            cache_tag: Some(repo_cache_tag(RepositoryProvider::GitHub, &summary)),
+            is_fallback: false,
+        });
+        assert_eq!(
+            populated
+                .headers()
+                .get(header::CACHE_CONTROL)
+                .and_then(|value| value.to_str().ok()),
+            Some(OG_CACHE_CONTROL),
+        );
+        assert_eq!(
+            populated
+                .headers()
+                .get("cache-tag")
+                .and_then(|value| value.to_str().ok()),
+            Some(repo_tag("github", "Octo", "Count").as_str()),
+        );
+
+        let compare_tag = compare_cache_tag(&summary, &other);
+        assert_eq!(
+            compare_tag.to_str().unwrap(),
+            format!(
+                "{},{}",
+                repo_tag("github", "Octo", "Count"),
+                repo_tag("github", "Rust-Lang", "Rust")
+            )
+        );
+        assert_eq!(
+            compare_cache_tag(&summary, &summary).to_str().unwrap(),
+            repo_tag("github", "Octo", "Count")
         );
     }
 

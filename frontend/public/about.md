@@ -1,5 +1,7 @@
 # About OctoCounts
 
+Updated December 20, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+
 OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code, comments, blanks, and per-language totals without cloning.
 
 ## Why I built this
@@ -28,9 +30,18 @@ OctoCounts is open source under the MIT license. The source code, issue tracker,
 
 OctoCounts public statistics and research datasets—including data from [/research](https://octocounts.com/research), [/stats](https://octocounts.com/stats), [/docs/largest-codebases](https://octocounts.com/docs/largest-codebases), and public report summaries—are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source code remains licensed under MIT.
 
+## Editorial & Correction Policy
+
+OctoCounts publishes counting rules, tool comparisons, and dated research datasets with an explicit audit trail:
+
+- **Counting rules and engine versions.** Documentation states the pinned `tokei` version and the effective directory-exclusion policy. When an engine upgrade or rule change alters counts, the [methodology page](https://octocounts.com/docs/methodology) records the change and its date.
+- **Research datasets.** Archived studies on [/research](https://octocounts.com/research) and [/docs/largest-codebases](https://octocounts.com/docs/largest-codebases) remain pinned to their recorded commit SHAs, engine versions, and collection dates. New measurements are added as separate dated archives rather than silently overwriting historical rows.
+- **Tool comparisons.** Descriptions of third-party tools (such as `tokei`, `cloc`, and `scc`) rely on upstream documentation and verifiable technical traits rather than unmeasured speed rankings or subjective claims.
+- **Corrections.** To report a factual error, outdated command, or counting discrepancy, open an issue on [GitHub Issues](https://github.com/huanglizhuo/OctoCounts/issues) with the page URL, repository commit SHA, and reproduction details. Confirmed fixes update both the HTML page and its Markdown twin alongside the page's visible update date and JSON-LD `dateModified`.
+
 ## Maintainer
 
-I'm [huanglizhuo](https://github.com/huanglizhuo), the developer behind OctoCounts. I also built [EchoPod](https://echopod.clothpath.com/), an app for learning languages with podcasts. You can also find me on [X (Twitter)](https://x.com/huang4fun).
+I'm [huanglizhuo](https://github.com/huanglizhuo), the independent software developer who built and maintains OctoCounts—covering the Rust counting backend, Cloudflare Workers edge rendering, TypeScript frontend, browser extensions, CLI, GitHub Action, MCP server, documentation, and archived measurement datasets. I also built [EchoPod](https://echopod.clothpath.com/), an app for learning languages with podcasts. All product source code, issue triage, and documentation edits are tracked publicly in the [OctoCounts repository](https://github.com/huanglizhuo/OctoCounts). You can also find me on [X (Twitter)](https://x.com/huang4fun).
 
 ## Contact
 

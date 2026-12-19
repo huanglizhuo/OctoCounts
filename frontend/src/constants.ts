@@ -1,7 +1,7 @@
 // Shown on the home hero, in step with the noscript freshness line in
 // index.html and the homepage entries of content/content-manifest.json.
 // Moves only when the homepage content changes, never to look fresh.
-export const siteLastUpdated = "2026-11-24";
+export const siteLastUpdated = "2026-12-09";
 
 export const sourceRepoUrl = "https://github.com/huanglizhuo/OctoCounts";
 

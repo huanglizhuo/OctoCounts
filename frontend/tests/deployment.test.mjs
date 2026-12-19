@@ -24,3 +24,18 @@ test("the preview HTML cache policy retains inherited security and noindex heade
     assert.match(serverHeaders, new RegExp(`add_header ${header} `));
   }
 });
+
+test("Cloudflare Pages _routes.json excludes only static assets without infix wildcards", async () => {
+  const routes = JSON.parse(await readFile(new URL("../public/_routes.json", import.meta.url), "utf8"));
+  assert.equal(routes.version, 1);
+  assert.deepEqual(routes.include, ["/*"]);
+  for (const pattern of ["/assets/*", "/fonts/*", "/favicons/*", "/og-image.jpg"]) {
+    assert.ok(routes.exclude.includes(pattern), pattern);
+  }
+  for (const forbidden of ["/", "/docs/*", "/*.md", "/robots.txt"]) {
+    assert.ok(!routes.exclude.includes(forbidden), `must not exclude ${forbidden}`);
+  }
+  for (const rule of routes.exclude) {
+    assert.ok(!rule.slice(0, -1).includes("*"), `no infix wildcard in ${rule}`);
+  }
+});

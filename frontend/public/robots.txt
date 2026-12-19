@@ -20,9 +20,11 @@ Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: OAI-SearchBot
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: ChatGPT-User
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 # ClaudeBot collects content for model training; it is not Claude search.
@@ -32,18 +34,23 @@ Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: Claude-SearchBot
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: Claude-User
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: anthropic-ai
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: PerplexityBot
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: Perplexity-User
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 # Google-Extended controls Gemini grounding/training, not Google Search.
@@ -52,6 +59,7 @@ Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: Applebot
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 # Applebot-Extended is a content-use control rather than a separate search
@@ -61,6 +69,7 @@ Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 User-agent: CCBot
+Content-Signal: search=yes,ai-input=yes,ai-train=yes
 Allow: /
 
 # Bytespider (ByteDance) crawl and training access are allowed. See

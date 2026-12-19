@@ -55,7 +55,7 @@ Live repository links follow the latest cached public report. Fixed result links
 
 ## Counting scope
 
-Every OctoCounts surface — the web app, badges, the browser extension, the CLI, the MCP server, and the indexed public report pages — counts under one **default scope**: documentation, test, and generated files are **excluded** from the code count.
+Every OctoCounts surface — the web app, badges, the browser extension, the CLI, the MCP server, the GitHub Action, and the indexed public report pages — counts under one **default scope**: documentation, test, and generated files are **excluded** from the code count.
 
 The exclusion is directory-based. Alongside the always-ignored build/VCS directories (`node_modules`, `target`, `dist`, `build`, `vendor`, …), the default scope drops these directories wherever they appear in the tree:
 
@@ -107,7 +107,14 @@ Add `?lang=<language>` to any of the above to get a per-language badge instead:
 [![Rust](https://api.octocounts.com/badge/:owner/:repo/branch/:branch?lang=rust)](https://octocounts.com/github/:owner/:repo/tree/:branch)
 ```
 
-Language names are case-insensitive (`rust`, `Rust`, and `RUST` all work). If a language is not found in the report the badge shows `—`. While a fresh analysis is running the badge shows `···` — most badge CDNs will retry automatically.
+Language names are case-insensitive (`rust`, `Rust`, and `RUST` all work). Add `?type=<metric>` to switch the badge metric (`code`, `lines`, `files`, `comments`, `languages`, `top-language`, or `ratio`). If a language is not found in the report the badge shows `—`. While a fresh analysis is running the badge shows `···` — most badge CDNs will retry automatically.
+
+You can also embed a SLOC History SVG chart directly in a README:
+
+```markdown
+[![SLOC History](https://api.octocounts.com/chart/:owner/:repo.svg)](https://octocounts.com/github/:owner/:repo)
+[![SLOC History (dark, code lines)](https://api.octocounts.com/chart/:owner/:repo.svg?theme=dark&metric=code)](https://octocounts.com/github/:owner/:repo)
+```
 
 | Cache behaviour | Header |
 |---|---|
@@ -126,9 +133,10 @@ GET  /badge/:owner/:repo
 GET  /badge/:owner/:repo/branch/:branch
 GET  /badge/:owner/:repo/tag/:tag
 GET  /badge/:owner/:repo/commit/:sha
+GET  /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
 ```
 
-All badge routes accept an optional `?lang=<language>` query parameter that switches the response from the full SLOC summary badge to a per-language shields.io-style badge.
+All badge routes accept an optional `?lang=<language>` query parameter (per-language shields.io-style badge) or `?type=<metric>` (`code`, `lines`, `files`, `comments`, `languages`, `top-language`, `ratio`). `/chart/:owner/:repo.svg` returns an embeddable SLOC history SVG (`theme` defaults to `light`, `metric` to `lines`).
 
 
 ## Running it
@@ -139,8 +147,8 @@ See **[how-to-run-and-deploy.md](docs/how-to-run-and-deploy.md)** for local deve
 
 Popular public repositories are listed in [`data/popular-repos.txt`](data/popular-repos.txt). The scheduled workflow [`seed-popular-repos.yml`](.github/workflows/seed-popular-repos.yml) refreshes that curated inventory weekly.
 
-[`refresh-github-trending.yml`](.github/workflows/refresh-github-trending.yml) discovers GitHub's daily Trending repositories, validates and publishes the current snapshot to `/trending`, and pre-generates their stable `/github/:owner/:repo` SLOC reports. Trending provenance stays separate from real `/popular` access counts; no date-stamped archive pages are generated.
+[`refresh-github-trending.yml`](.github/workflows/refresh-github-trending.yml) discovers GitHub's daily Trending repositories, validates and publishes the current snapshot to `/trending`, and pre-generates their stable `/github/:owner/:repo` SLOC reports. Trending provenance stays separate from `/popular`, which ranks repositories by GitHub stars at each repository's last analysis; no date-stamped archive pages are generated.
 
 ## License
 
-[MIT](LICENSE)
+Source code is licensed under [MIT](LICENSE). Public statistics and research datasets — including `/research`, `/stats`, `/docs/largest-codebases`, and public report summaries — are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

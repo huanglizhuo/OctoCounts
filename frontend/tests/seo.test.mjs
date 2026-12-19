@@ -1998,10 +1998,14 @@ test("the home route serves the prerendered asset with the edge cache policy", a
   const html = await response.text();
   assert.match(html, /data-oc-prerender="home" data-oc-locale="en"/);
   assert.match(html, /<h1 id="hero-title"/);
-  // The canonical path determines language regardless of query preferences.
+  // The canonical path determines language regardless of non-language query params;
+  // explicit ?lng=en on /zh redirects in one hop to /.
   const plain = await onRequest(await homeAssetContext("/?utm_source=x"));
   assert.ok((await plain.text()).includes('data-oc-locale="en"'));
-  const zh = await onRequest(await homeAssetContext("/zh?lng=en"));
+  const zhRedirect = await onRequest(await homeAssetContext("/zh?lng=en"));
+  assert.equal(zhRedirect.status, 308);
+  assert.equal(zhRedirect.headers.get("location"), "https://octocounts.com/");
+  const zh = await onRequest(await homeAssetContext("/zh?utm_source=x"));
   const zhHtml = await zh.text();
   assert.ok(zhHtml.includes('data-oc-locale="zh"'), "/zh serves the zh prerender");
   assert.ok(zhHtml.includes("<html lang=\"zh-Hans\">"));
@@ -2417,7 +2421,7 @@ test("report SSR, JSON-LD, summary, and markdown expose the reproducible snapsho
     const htmlResponse = await onRequest(await renderedContext("/github/octo-org/octo-repo"));
     const html = await htmlResponse.text();
     assert.match(html, /<h2>Reproduce this report<\/h2>/);
-    assert.ok(html.includes(`<a href="${REPRODUCIBLE_SNAPSHOT_URL}">Reproduce this exact report and configuration</a>`));
+    assert.ok(html.includes(`<a href="${REPRODUCIBLE_SNAPSHOT_URL}" rel="nofollow">Reproduce this exact report and configuration</a>`));
     assert.doesNotMatch(html, /Configuration unknown/);
     // The Dataset node carries the stable configuration digest.
     const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
@@ -2793,7 +2797,7 @@ test("compare registry targets stay well-formed and yugabyte keeps its real repo
   assert.ok(yugabyte, "cockroachdb-vs-yugabyte entry exists");
   assert.deepEqual(yugabyte.right, { owner: "yugabyte", repo: "yugabyte-db" });
   const llms = await readFile(new URL("public/llms-full.txt", ROOT), "utf8");
-  assert.ok(llms.includes("cockroachdb/cockroach vs yugabyte/yugabyte-db"));
+  assert.ok(llms.includes("`cockroachdb-vs-yugabyte`"));
   assert.doesNotMatch(llms, /yugabyte\/yugabyte[)\s]/);
 });
 
@@ -2807,7 +2811,8 @@ test("llms.txt stays an index and llms-full.txt carries the generated comparison
   assert.ok(full.length > llms.length, "the full context is a superset, not a shorter file");
   const generated = full.match(/<!-- BEGIN COMPARE PAGES[\s\S]*?END COMPARE PAGES -->/);
   assert.ok(generated, "generated compare block exists");
-  for (const entry of COMPARE_REGISTRY) assert.ok(generated[0].includes(`https://octocounts.com/compare/${entry.slug})`), entry.slug);
+  assert.ok(generated[0].includes("https://octocounts.com/compare.md"));
+  for (const entry of COMPARE_REGISTRY) assert.ok(generated[0].includes(`\`${entry.slug}\``), entry.slug);
   // Every guide in the sitemap is listed in the full context; the short file
   // stays a curated index and links the complete guide hub.
   const edge = await readFile(new URL("functions/[[path]].js", ROOT), "utf8");
@@ -3100,7 +3105,7 @@ test("Chinese redirects preserve unrelated queries and missing pages do not serv
     assert.equal(response.status, 308, path);
     assert.equal(response.headers.get("location"), `https://octocounts.com${target}`);
   }
-  for (const path of ["/zh/docs/api", "/zh/unknown"]) {
+  for (const path of ["/zh/docs/not-a-doc", "/zh/unknown"]) {
     assert.equal((await onRequest(requestContext(path))).status, 404, path);
   }
   // /zh.md is the Chinese homepage's markdown twin (zh/llms.txt) — the .md
@@ -3528,7 +3533,7 @@ test("data and prose formats stay consistent between the edge and backend", asyn
 test("the docs hub is a real page that every guide breadcrumb resolves to", async () => {
   const hub = await readFile(new URL("public/docs.html", ROOT), "utf8");
   const manifest = JSON.parse(await readFile(new URL("content/content-manifest.json", ROOT), "utf8"));
-  assert.equal(manifest.pages["https://octocounts.com/docs"], "2026-12-09");
+  assert.equal(manifest.pages["https://octocounts.com/docs"], "2026-12-20");
   assert.match(hub, /<link rel="canonical" href="https:\/\/octocounts\.com\/docs" \/>/);
   const { readdir } = await import("node:fs/promises");
   const slugs = (await readdir(new URL("public/docs/", ROOT))).filter((name) => name.endsWith(".html")).map((name) => name.slice(0, -5));

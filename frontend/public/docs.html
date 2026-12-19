@@ -46,55 +46,82 @@
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      "@id": "https://octocounts.com/docs#webpage",
-      "name": "OctoCounts guides: counting lines of code in GitHub repositories",
-      "description": "Every OctoCounts guide in one place: count lines of code in a GitHub repository, compare SLOC tools, read the counting methodology, and use the API.",
-      "url": "https://octocounts.com/docs",
-      "inLanguage": "en",
-      "datePublished": "2026-10-29",
-      "dateModified": "2026-12-09",
-      "publisher": {
-        "@type": "Organization",
-        "@id": "https://octocounts.com/#organization",
-        "name": "OctoCounts",
-        "url": "https://octocounts.com/"
-      },
-      "breadcrumb": {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "OctoCounts", "item": "https://octocounts.com/" },
-          { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://octocounts.com/docs" }
-        ]
-      },
-      "mainEntity": {
-        "@type": "ItemList",
-        "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "How to count lines of code in a GitHub repository", "url": "https://octocounts.com/docs/count-lines-of-code-github" },
-          { "@type": "ListItem", "position": 2, "name": "Count lines of code without cloning the repository", "url": "https://octocounts.com/docs/count-lines-without-cloning" },
-          { "@type": "ListItem", "position": 3, "name": "Can the GitHub API count lines of code?", "url": "https://octocounts.com/docs/github-api-count-lines" },
-          { "@type": "ListItem", "position": 4, "name": "GitHub repo size checker: check before cloning", "url": "https://octocounts.com/docs/github-repository-size-checker" },
-          { "@type": "ListItem", "position": 5, "name": "tokei online: run tokei on GitHub repositories", "url": "https://octocounts.com/docs/tokei-online" },
-          { "@type": "ListItem", "position": 6, "name": "GitHub SLOC Counter Guide", "url": "https://octocounts.com/docs/github-sloc-counter" },
-          { "@type": "ListItem", "position": 7, "name": "Best SLOC Counter Tools Compared", "url": "https://octocounts.com/docs/best-sloc-counter-tools" },
-          { "@type": "ListItem", "position": 8, "name": "tokei vs cloc vs scc: which line counter?", "url": "https://octocounts.com/docs/tokei-vs-cloc-vs-scc" },
-          { "@type": "ListItem", "position": 9, "name": "OctoCounts vs cloc, scc, and tokei", "url": "https://octocounts.com/docs/octocounts-vs-cloc" },
-          { "@type": "ListItem", "position": 10, "name": "OctoCounts vs tokei", "url": "https://octocounts.com/docs/octocounts-vs-tokei" },
-          { "@type": "ListItem", "position": 11, "name": "OctoCounts vs scc", "url": "https://octocounts.com/docs/octocounts-vs-scc" },
-          { "@type": "ListItem", "position": 12, "name": "GitHub Language Bar Alternative: Real Line Counts", "url": "https://octocounts.com/docs/github-language-bar-alternative" },
-          { "@type": "ListItem", "position": 13, "name": "How many lines of code? The largest codebases, counted", "url": "https://octocounts.com/docs/largest-codebases" },
-          { "@type": "ListItem", "position": 14, "name": "How Filtering Changes SLOC Counts: 10-Repository Study", "url": "https://octocounts.com/research" },
-          { "@type": "ListItem", "position": 15, "name": "OctoCounts Methodology", "url": "https://octocounts.com/docs/methodology" },
-          { "@type": "ListItem", "position": 16, "name": "SLOC Glossary", "url": "https://octocounts.com/docs/glossary" },
-          { "@type": "ListItem", "position": 17, "name": "OctoCounts FAQ", "url": "https://octocounts.com/docs/faq" },
-          { "@type": "ListItem", "position": 18, "name": "OctoCounts API Docs", "url": "https://octocounts.com/docs/api" },
-          { "@type": "ListItem", "position": 19, "name": "OctoCounts CLI: count lines of code from a terminal", "url": "https://octocounts.com/docs/cli" },
-          { "@type": "ListItem", "position": 20, "name": "OctoCounts GitHub Action: comment SLOC changes on pull requests", "url": "https://octocounts.com/docs/github-action" },
-          { "@type": "ListItem", "position": 21, "name": "OctoCounts MCP server: line counts for AI coding assistants", "url": "https://octocounts.com/docs/mcp-server" },
-          { "@type": "ListItem", "position": 22, "name": "GitHub Repository Token Counter", "url": "https://octocounts.com/docs/github-token-counter" },
-          { "@type": "ListItem", "position": 23, "name": "Codebase Cost Estimator (COCOMO)", "url": "https://octocounts.com/docs/codebase-cost-estimator" }
-        ]
-      }
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://octocounts.com/#organization",
+          "name": "OctoCounts",
+          "url": "https://octocounts.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+            "width": 512,
+            "height": 512
+          },
+          "sameAs": [
+            "https://github.com/huanglizhuo/OctoCounts",
+            "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+            "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+            "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+            "https://www.npmjs.com/package/octocounts",
+            "https://www.npmjs.com/package/octocounts-mcp",
+            "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+            "https://github.com/marketplace/actions/octocounts-sloc-diff",
+            "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+            "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+            "https://cursor.directory/mcp/octocounts-mcp",
+            "https://alternativeto.net/software/octocounts/about/"
+          ]
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://octocounts.com/docs#breadcrumb",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "OctoCounts", "item": "https://octocounts.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://octocounts.com/docs" }
+          ]
+        },
+        {
+          "@type": "CollectionPage",
+          "@id": "https://octocounts.com/docs#webpage",
+          "name": "OctoCounts guides: counting lines of code in GitHub repositories",
+          "description": "Every OctoCounts guide in one place: count lines of code in a GitHub repository, compare SLOC tools, read the counting methodology, and use the API.",
+          "url": "https://octocounts.com/docs",
+          "inLanguage": "en",
+          "datePublished": "2026-10-29",
+          "dateModified": "2026-12-20",
+          "publisher": { "@id": "https://octocounts.com/#organization" },
+          "breadcrumb": { "@id": "https://octocounts.com/docs#breadcrumb" },
+          "mainEntity": {
+            "@type": "ItemList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "How to count lines of code in a GitHub repository", "url": "https://octocounts.com/docs/count-lines-of-code-github" },
+              { "@type": "ListItem", "position": 2, "name": "Count lines of code without cloning the repository", "url": "https://octocounts.com/docs/count-lines-without-cloning" },
+              { "@type": "ListItem", "position": 3, "name": "Can the GitHub API count lines of code?", "url": "https://octocounts.com/docs/github-api-count-lines" },
+              { "@type": "ListItem", "position": 4, "name": "GitHub repo size checker: check before cloning", "url": "https://octocounts.com/docs/github-repository-size-checker" },
+              { "@type": "ListItem", "position": 5, "name": "tokei online: run tokei on GitHub repositories", "url": "https://octocounts.com/docs/tokei-online" },
+              { "@type": "ListItem", "position": 6, "name": "GitHub SLOC Counter Guide", "url": "https://octocounts.com/docs/github-sloc-counter" },
+              { "@type": "ListItem", "position": 7, "name": "Best SLOC Counter Tools Compared", "url": "https://octocounts.com/docs/best-sloc-counter-tools" },
+              { "@type": "ListItem", "position": 8, "name": "tokei vs cloc vs scc: which line counter?", "url": "https://octocounts.com/docs/tokei-vs-cloc-vs-scc" },
+              { "@type": "ListItem", "position": 9, "name": "OctoCounts vs cloc, scc, and tokei", "url": "https://octocounts.com/docs/octocounts-vs-cloc" },
+              { "@type": "ListItem", "position": 10, "name": "OctoCounts vs tokei", "url": "https://octocounts.com/docs/octocounts-vs-tokei" },
+              { "@type": "ListItem", "position": 11, "name": "OctoCounts vs scc", "url": "https://octocounts.com/docs/octocounts-vs-scc" },
+              { "@type": "ListItem", "position": 12, "name": "GitHub Language Bar Alternative: Real Line Counts", "url": "https://octocounts.com/docs/github-language-bar-alternative" },
+              { "@type": "ListItem", "position": 13, "name": "How many lines of code? The largest codebases, counted", "url": "https://octocounts.com/docs/largest-codebases" },
+              { "@type": "ListItem", "position": 14, "name": "How Filtering Changes SLOC Counts: 10-Repository Study", "url": "https://octocounts.com/research" },
+              { "@type": "ListItem", "position": 15, "name": "OctoCounts Methodology", "url": "https://octocounts.com/docs/methodology" },
+              { "@type": "ListItem", "position": 16, "name": "SLOC Glossary", "url": "https://octocounts.com/docs/glossary" },
+              { "@type": "ListItem", "position": 17, "name": "OctoCounts FAQ", "url": "https://octocounts.com/docs/faq" },
+              { "@type": "ListItem", "position": 18, "name": "OctoCounts API Docs", "url": "https://octocounts.com/docs/api" },
+              { "@type": "ListItem", "position": 19, "name": "OctoCounts CLI: count lines of code from a terminal", "url": "https://octocounts.com/docs/cli" },
+              { "@type": "ListItem", "position": 20, "name": "OctoCounts GitHub Action: comment SLOC changes on pull requests", "url": "https://octocounts.com/docs/github-action" },
+              { "@type": "ListItem", "position": 21, "name": "OctoCounts MCP server: line counts for AI coding assistants", "url": "https://octocounts.com/docs/mcp-server" },
+              { "@type": "ListItem", "position": 22, "name": "GitHub Repository Token Counter", "url": "https://octocounts.com/docs/github-token-counter" },
+              { "@type": "ListItem", "position": 23, "name": "Codebase Cost Estimator (COCOMO)", "url": "https://octocounts.com/docs/codebase-cost-estimator" }
+            ]
+          }
+        }
+      ]
     }
     </script>
     <script type="module" src="/analytics.js"></script>
@@ -102,7 +129,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / Docs</nav>
     <main>
-      <p class="meta">Updated December 9, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 20, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts guides: counting lines of code in GitHub repositories</h1>
       <p class="answer">OctoCounts is a free SLOC counter for public GitHub repositories. These guides explain how to count lines of code in a GitHub repository with or without cloning it, how tokei, cloc, scc, and GitHub's language bar differ, how OctoCounts counts and how to cite its numbers, and how to use its API, README badges, and browser extension.</p>
 
@@ -163,6 +190,11 @@
         <li><a href="/zh/docs/mcp-server" hreflang="zh-Hans" lang="zh-Hans">OctoCounts MCP server：为 AI 编程助手提供代码行数统计</a></li>
         <li><a href="/zh/docs/github-action" hreflang="zh-Hans" lang="zh-Hans">OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化</a></li>
         <li><a href="/zh/docs/best-sloc-counter-tools" hreflang="zh-Hans" lang="zh-Hans">代码行数（SLOC）统计工具对比</a></li>
+        <li><a href="/zh/docs/tokei-vs-cloc-vs-scc" hreflang="zh-Hans" lang="zh-Hans">tokei vs cloc vs scc：如何选择代码行数统计工具</a></li>
+        <li><a href="/zh/docs/largest-codebases" hreflang="zh-Hans" lang="zh-Hans">大型开源代码库有多少行代码？实测汇总</a></li>
+        <li><a href="/zh/docs/api" hreflang="zh-Hans" lang="zh-Hans">OctoCounts API 文档</a></li>
+        <li><a href="/zh/docs/github-token-counter" hreflang="zh-Hans" lang="zh-Hans">GitHub 仓库 Token 估算指南</a></li>
+        <li><a href="/zh/docs/codebase-cost-estimator" hreflang="zh-Hans" lang="zh-Hans">代码库成本估算器（COCOMO）</a></li>
       </ul>
 
       <nav aria-label="Related OctoCounts pages"><ul>

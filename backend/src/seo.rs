@@ -643,6 +643,48 @@ pub const CORE_SITEMAP_MIN_STARS: i64 = 1_000;
 /// filtering out near-empty shells and doc-only placeholder repos even when starred.
 pub const CORE_SITEMAP_MIN_CODE_LINES: i64 = 500;
 
+/// Repositories in the curated `/compare/*` registry, mirrored from
+/// `frontend/functions/compare-registry.js` (kept inside `backend/src/` so the
+/// Docker build context stays scoped to `backend/`). Can be extended at runtime
+/// via the comma-separated `CURATED_COMPARE_REPOS` environment variable.
+fn curated_compare_repos() -> &'static std::collections::HashSet<String> {
+    static SET: OnceLock<std::collections::HashSet<String>> = OnceLock::new();
+    SET.get_or_init(|| {
+        let mut set: std::collections::HashSet<String> =
+            include_str!("curated_compare_repos.txt")
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty() && !line.starts_with('#'))
+                .map(str::to_ascii_lowercase)
+                .collect();
+        if let Ok(extra) = std::env::var("CURATED_COMPARE_REPOS") {
+            for item in extra.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+                set.insert(item.to_ascii_lowercase());
+            }
+        }
+        set
+    })
+}
+
+pub(crate) fn is_curated_compare_repo(owner: &str, repo: &str) -> bool {
+    curated_compare_repos().contains(&format!("{owner}/{repo}").to_ascii_lowercase())
+}
+
+fn github_slug_from_public_path(public_path: &str) -> Option<(&str, &str)> {
+    let rest = public_path.strip_prefix("/github/")?;
+    let (owner, repo) = rest.split_once('/')?;
+    (!owner.is_empty() && !repo.is_empty() && !repo.contains('/')).then_some((owner, repo))
+}
+
+/// Aligned with the edge's `isLowStarTail` rule (`frontend/functions/[[path]].js`):
+/// a GitHub report joins the core tier when it meets both the star and code-line
+/// floors, OR when it anchors the curated `/compare/*` registry.
+pub(crate) fn is_core_report(owner: &str, repo: &str, stars: Option<i64>, total_code: i64) -> bool {
+    (stars.is_some_and(|stars| stars >= CORE_SITEMAP_MIN_STARS)
+        && total_code >= CORE_SITEMAP_MIN_CODE_LINES)
+        || is_curated_compare_repo(owner, repo)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SitemapTier {
@@ -687,10 +729,22 @@ impl SitemapInventory {
         }
         let ordered: Vec<usize> = eligible.values().copied().collect();
         let (core, tail): (Vec<usize>, Vec<usize>) = ordered.iter().copied().partition(|&i| {
-            raw[i]
-                .stars
-                .is_some_and(|stars| stars >= CORE_SITEMAP_MIN_STARS)
-                && raw[i].total.code >= CORE_SITEMAP_MIN_CODE_LINES
+            let entry = &raw[i];
+            match entry
+                .loc
+                .strip_prefix("https://octocounts.com")
+                .and_then(github_slug_from_public_path)
+            {
+                Some((owner, repo)) => {
+                    is_core_report(owner, repo, entry.stars, entry.total.code)
+                }
+                None => {
+                    entry
+                        .stars
+                        .is_some_and(|stars| stars >= CORE_SITEMAP_MIN_STARS)
+                        && entry.total.code >= CORE_SITEMAP_MIN_CODE_LINES
+                }
+            }
         });
         let mut shards = Vec::new();
         for (tier, members) in [(SitemapTier::Core, &core), (SitemapTier::Tail, &tail)] {
@@ -744,13 +798,13 @@ impl SitemapInventory {
     }
 
     fn rotating(&self, day: u64) -> Vec<&SitemapEntry> {
-        let count = self.ordered.len();
+        let count = self.core.len();
         if count == 0 {
             return Vec::new();
         }
         let start = (day % count as u64) as usize * ROTATING_LINKS % count;
         (0..count.min(ROTATING_LINKS))
-            .map(|i| &self.raw[self.ordered[(start + i) % count]])
+            .map(|i| &self.raw[self.core[(start + i) % count]])
             .collect()
     }
 }
@@ -906,7 +960,15 @@ fn sitemap_shards_cover_eligible_urls_once() {
         .all(|pair| inventory.raw[pair[0]].loc < inventory.raw[pair[1]].loc));
     assert_eq!(
         inventory.rotating(1)[0].loc,
-        inventory.raw[inventory.ordered[64]].loc
+        inventory.raw[inventory.core[64]].loc
+    );
+    let rotating = inventory.rotating(1);
+    assert_eq!(rotating.len(), ROTATING_LINKS);
+    assert!(
+        rotating.iter().all(|entry| entry
+            .stars
+            .is_some_and(|s| s >= CORE_SITEMAP_MIN_STARS)),
+        "rotating hub links must only point to core reports"
     );
 
     // Tiers: every eligible report lands in exactly one tier, core first.
@@ -949,11 +1011,12 @@ fn sitemap_shards_cover_eligible_urls_once() {
     );
 }
 
-/// Below the star floor, below the code-line floor, or with no star count, a report is long tail.
+/// Below the star floor, below the code-line floor, or with no star count, a report is long tail
+/// unless it belongs to the curated `/compare/*` registry.
 #[test]
 fn sitemap_tier_follows_the_star_floor() {
-    let entry = |name: &str, stars: Option<i64>, code: i64| SitemapEntry {
-        loc: format!("https://octocounts.com/github/o/{name}"),
+    let entry = |owner: &str, name: &str, stars: Option<i64>, code: i64| SitemapEntry {
+        loc: format!("https://octocounts.com/github/{owner}/{name}"),
         lastmod: "2026-11-01".into(),
         total: SitemapTotals {
             files: 9,
@@ -964,20 +1027,24 @@ fn sitemap_tier_follows_the_star_floor() {
     };
     let inventory = SitemapInventory::new(vec![
         entry(
+            "o",
             "at-floor",
             Some(CORE_SITEMAP_MIN_STARS),
             CORE_SITEMAP_MIN_CODE_LINES,
         ),
         entry(
+            "o",
             "below-floor",
             Some(CORE_SITEMAP_MIN_STARS - 1),
             CORE_SITEMAP_MIN_CODE_LINES,
         ),
-        entry("no-count", None, CORE_SITEMAP_MIN_CODE_LINES),
-        entry("low-code", Some(50_000), CORE_SITEMAP_MIN_CODE_LINES - 1),
-        entry("huge", Some(i64::MAX), CORE_SITEMAP_MIN_CODE_LINES * 10),
+        entry("o", "no-count", None, CORE_SITEMAP_MIN_CODE_LINES),
+        entry("o", "low-code", Some(50_000), CORE_SITEMAP_MIN_CODE_LINES - 1),
+        entry("o", "huge", Some(i64::MAX), CORE_SITEMAP_MIN_CODE_LINES * 10),
+        // Curated compare repo below code/star floor still joins core.
+        entry("Laravel", "Laravel", None, 100),
     ]);
-    assert_eq!(inventory.core.len(), 2);
+    assert_eq!(inventory.core.len(), 3);
     assert_eq!(inventory.tail.len(), 3);
     assert_eq!(
         inventory
@@ -985,8 +1052,18 @@ fn sitemap_tier_follows_the_star_floor() {
             .iter()
             .map(|shard| (shard.tier, shard.urls))
             .collect::<Vec<_>>(),
-        [(SitemapTier::Core, 2), (SitemapTier::Tail, 3)]
+        [(SitemapTier::Core, 3), (SitemapTier::Tail, 3)]
     );
+    // Rotating links only include core reports.
+    let rotating: Vec<&str> = inventory.rotating(0).iter().map(|e| e.loc.as_str()).collect();
+    assert_eq!(rotating.len(), 3);
+    assert!(rotating.contains(&"https://octocounts.com/github/Laravel/Laravel"));
+    assert!(rotating.contains(&"https://octocounts.com/github/o/at-floor"));
+    assert!(rotating.contains(&"https://octocounts.com/github/o/huge"));
+
+    // Tail-only inventory produces no rotating hub links.
+    let tail_only = SitemapInventory::new(vec![entry("o", "no-count", None, 1_000)]);
+    assert!(tail_only.rotating(0).is_empty());
 }
 
 #[test]
@@ -1415,8 +1492,13 @@ fn seo_report_response_headers(
 ) -> HeaderMap {
     let mut headers = seo_report_cache_headers();
     let indexable = !ref_scoped && total_files >= MIN_INDEXABLE_REPORT_FILES;
-    let core = stars.is_some_and(|stars| stars >= CORE_SITEMAP_MIN_STARS)
-        && total_code >= CORE_SITEMAP_MIN_CODE_LINES as usize;
+    let core = match github_slug_from_public_path(public_path) {
+        Some((owner, repo)) => is_core_report(owner, repo, stars, total_code as i64),
+        None => {
+            stars.is_some_and(|stars| stars >= CORE_SITEMAP_MIN_STARS)
+                && total_code >= CORE_SITEMAP_MIN_CODE_LINES as usize
+        }
+    };
     match crate::index_policy::report_canonical_link(public_path, indexable && core) {
         Some(link) => {
             headers.insert(header::LINK, link);
@@ -2079,6 +2161,22 @@ mod tests {
             );
             assert!(thin.get(header::LINK).is_none());
         }
+
+        // Curated compare repo below code/star floors stays canonical (core).
+        let curated = seo_report_response_headers(
+            "/github/laravel/laravel",
+            MIN_INDEXABLE_REPORT_FILES,
+            None,
+            100,
+            false,
+        );
+        assert_eq!(
+            curated
+                .get(header::LINK)
+                .and_then(|value| value.to_str().ok()),
+            Some("<https://octocounts.com/github/laravel/laravel>; rel=\"canonical\"")
+        );
+        assert!(curated.get(&X_ROBOTS_TAG).is_none());
 
         // GitLab rows have no HTML page on the site, so they stay noindex
         // whatever their tier.

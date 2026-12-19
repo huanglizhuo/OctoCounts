@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { onRequest } from "../functions/[[path]].js";
-import { languageHubModel, languageLeaderboardModel } from "../functions/language-pages.js";
+import { languageHubModel, languageLeaderboardModel, languageLeaderboardPath } from "../functions/language-pages.js";
 
 const shell = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
@@ -230,7 +230,7 @@ test("a language leaderboard names its repositories, its rule and its largest me
   const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
   assert.ok(description.length <= 160, description);
   assert.match(description, /rust-lang\/rust leads with 2,306,821 code lines/);
-  const ogImage = "https://api.octocounts.com/og/language/rust";
+  const ogImage = "https://api.test/og/language/rust";
   const ogImageAlt = "Rust — Largest GitHub Repositories: 187 repositories indexed. Top repositories: rust-lang/rust, tokio-rs/tokio.";
   assert.ok(html.includes(`<meta property="og:image" content="${ogImage}" />`));
   assert.ok(html.includes(`<meta name="twitter:image" content="${ogImage}" />`));
@@ -343,4 +343,24 @@ test("leaderboard titles and descriptions stay inside search snippets", () => {
   assert.ok(!long.description.includes("leads with"), "the leader is dropped before the description would truncate");
   const short = languageLeaderboardModel(rustPage, index);
   assert.equal(short.title, "Rust repositories by lines of code | OctoCounts");
+});
+
+test("languageLeaderboardPath resolves expanded fallback languages and cached dynamic slugs", () => {
+  for (const [language, expected] of [
+    ["Scala", "/languages/scala"],
+    ["Elixir", "/languages/elixir"],
+    ["Haskell", "/languages/haskell"],
+    ["Objective-C", "/languages/objective-c"],
+    ["SQL", "/languages/sql"],
+    ["Nix", "/languages/nix"],
+    ["Lua", "/languages/lua"],
+    ["Zig", "/languages/zig"],
+    ["Dart", "/languages/dart"],
+  ]) {
+    assert.equal(languageLeaderboardPath(language), expected, language);
+  }
+  assert.equal(languageLeaderboardPath("Clojure"), null);
+  assert.equal(languageLeaderboardPath("Clojure", new Set(["clojure"])), "/languages/clojure");
+  assert.equal(languageLeaderboardPath("Clojure", ["clojure"]), "/languages/clojure");
+  assert.equal(languageLeaderboardPath("Scala", new Set(["rust"])), null);
 });

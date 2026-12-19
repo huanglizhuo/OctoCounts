@@ -1,6 +1,6 @@
 // Shared by the edge response and the hydrated report; use only displayed report facts.
 import { primaryLanguage } from "./report-copy.js";
-import { languageLeaderboardPath } from "./language-pages.js";
+import { languageLeaderboardPath } from "./language-path.js";
 
 /// The Organization's logo, as the homepage graph defines it (frontend/
 /// index.html): an ImageObject with real dimensions, not a bare URL, so
@@ -15,9 +15,26 @@ export const ORGANIZATION_LOGO = {
   height: 512,
 };
 
-export function reportJsonLd(report) {
+/// Official package and third-party profiles that describe this same product;
+/// mirrored by the Organization node in index.html and reused across edge schemas.
+export const ORGANIZATION_SAME_AS = [
+  "https://github.com/huanglizhuo/OctoCounts",
+  "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+  "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+  "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+  "https://www.npmjs.com/package/octocounts",
+  "https://www.npmjs.com/package/octocounts-mcp",
+  "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+  "https://github.com/marketplace/actions/octocounts-sloc-diff",
+  "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+  "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+  "https://cursor.directory/mcp/octocounts-mcp",
+  "https://alternativeto.net/software/octocounts/about/",
+];
+
+export function reportJsonLd(report, knownLanguageSlugs) {
   const primary = primaryLanguage(report.languages, report.total?.code);
-  const languagePath = primary?.programming ? languageLeaderboardPath(primary.name) : null;
+  const languagePath = primary?.programming ? languageLeaderboardPath(primary.name, knownLanguageSlugs) : null;
   const parentBreadcrumb = languagePath
     ? { "@type": "ListItem", position: 2, name: `${primary.name} repositories`, item: `https://octocounts.com${languagePath}` }
     : { "@type": "ListItem", position: 2, name: "GitHub reports", item: "https://octocounts.com/recent" };
@@ -47,6 +64,7 @@ export function reportJsonLd(report) {
           name: "OctoCounts",
           url: "https://octocounts.com/",
           logo: ORGANIZATION_LOGO,
+          sameAs: ORGANIZATION_SAME_AS,
         },
         isBasedOn: { "@id": `${report.canonicalUrl}#source` },
         distribution: {

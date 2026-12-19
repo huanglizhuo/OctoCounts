@@ -38,7 +38,7 @@ tokei is a fast, open-source code statistics tool written in Rust that counts fi
 
 ## cloc
 
-[cloc](https://github.com/AlDanial/cloc) (Count Lines of Code) is an open-source command-line tool written in Perl that counts blank lines, comment lines, and physical lines of source code in many programming languages. It is one of the oldest widely used counters and is a common baseline for comparing code-counting results. Like tokei, it classifies lines with language-specific rules, so its figures may differ slightly from other tools on ambiguous lines. OctoCounts uses tokei rather than cloc, but the reported metrics map one-to-one, so cloc output for the same tree is a reasonable cross-check.
+[cloc](https://github.com/AlDanial/cloc) (Count Lines of Code) is an open-source command-line tool written in Perl that counts blank lines, comment lines, and physical lines of source code in many programming languages. Released in 2006, it is one of the longest-running CLI counters and is commonly used as a baseline for cross-checking code-counting results. Like tokei, it classifies lines with language-specific rules, so its figures may differ slightly from other tools on ambiguous lines. OctoCounts uses tokei rather than cloc, but the reported metrics map one-to-one, so cloc output for the same tree is a reasonable cross-check.
 
 ## scc
 

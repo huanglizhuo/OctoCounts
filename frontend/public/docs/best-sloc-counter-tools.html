@@ -75,7 +75,10 @@
         "@id": "https://github.com/huanglizhuo",
         "name": "huanglizhuo",
         "url": "https://github.com/huanglizhuo",
-        "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
       },
       "publisher": {
         "@type": "Organization",
@@ -87,12 +90,29 @@
           "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
           "width": 512,
           "height": 512
-        }
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
       },
       "mainEntityOfPage": "https://octocounts.com/docs/best-sloc-counter-tools",
       "speakable": {
         "@type": "SpeakableSpecification",
-        "cssSelector": ["h1", ".answer"]
+        "cssSelector": [
+          "h1",
+          ".answer"
+        ]
       }
     }
     </script>
@@ -204,7 +224,7 @@
         <span class="best-for">Best for: fast local or private counts, CI pipelines</span>
         <p>tokei is an open-source, Rust-based command-line counter with parallel file processing and support for many languages. It's the counting engine OctoCounts itself uses. Run it directly against any local checkout, public or private, with no network dependency.</p>
         <div class="pros-cons">
-          <div><strong>Pros</strong>Very fast · works on private repos · no network required · widely used as a library inside other tools</div>
+          <div><strong>Pros</strong>Compiled Rust binary using parallel file walking · works on private repos · no network required · available as a Rust library crate</div>
           <div><strong>Cons</strong>Requires installing a Rust binary or crate · no built-in report sharing or hosting · results aren't reproducible across machines without pinning the tokei version</div>
         </div>
         <p>tokei has no official web interface. OctoCounts runs tokei online, free, at commit-pinned URLs &mdash; see the <a href="/docs/tokei-online">tokei online guide</a> if you want tokei's numbers for a public GitHub repository without installing anything.</p>
@@ -215,7 +235,7 @@
         <span class="best-for">Best for: the language and file-format coverage</span>
         <p>cloc has been counting lines of code since 2006 and supports many languages and legacy file formats. Check its published language list against your files; speed and parser coverage depend on the tool version and source tree, so this page does not rank the tools by either measure.</p>
         <div class="pros-cons">
-          <div><strong>Pros</strong>Broad language support · two decades of edge-case fixes · well documented, widely trusted</div>
+          <div><strong>Pros</strong>Broad language support · two decades of edge-case fixes · documented language definitions and diff mode</div>
           <div><strong>Cons</strong>Performance depends on the repository and tool version · the source distribution requires Perl (the Windows executable does not) · no hosted/shareable report format</div>
         </div>
       </div>

@@ -1,5 +1,15 @@
 # OctoCounts Extension
 
+Browser extension that adds a live SLOC (Source Lines of Code) card directly inside public GitHub repository sidebars — files, total lines, code, comments, blanks, and language count without cloning.
+
+Install from the official stores:
+
+- [Chrome Web Store](https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj)
+- [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim)
+- [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/)
+
+Public repository analysis requires no account or token. On Chrome, the extension offers optional GitHub OAuth login (`public_repo` scope); the returned login and token are stored locally until logout. See [Privacy](https://octocounts.com/privacy) for full data-handling details.
+
 ## How releases work
 
 Versions are defined in one place: `package.json`. The build injects the version everywhere else automatically — you never edit the manifest files or the popup HTML directly.

@@ -28,15 +28,15 @@ OctoCounts is not a replacement for every SLOC workflow. This page explains how 
 
 ## cloc
 
-[cloc](https://github.com/AlDanial/cloc) is a mature command-line tool written in Perl. It counts blank, comment, and code lines across hundreds of languages and is widely used in CI pipelines and audits.
+[cloc](https://github.com/AlDanial/cloc) is a mature command-line tool written in Perl. It counts blank, comment, and code lines across hundreds of languages and supports CI pipelines, CSV/JSON/Markdown output, and tree diffing.
 
 - **Best for:** local files, directories, archives, and CI scripts; the source distribution uses Perl, while the Windows executable is standalone.
-- **Strengths:** extremely broad language support, battle-tested, easy to run in CI.
+- **Strengths:** broad language coverage, two decades of released fixes, built-in `--diff` mode, easy to run in CI.
 - **Trade-off:** the input must be available locally as files, a directory, or an archive; share the output yourself.
 
 ## tokei
 
-[tokei](https://github.com/XAMPPRocky/tokei) is a fast, Rust-based line counter. It is the same engine OctoCounts runs on the server. tokei is a great choice when you want speed and accuracy on a local machine.
+[tokei](https://github.com/XAMPPRocky/tokei) is a compiled Rust line counter with parallel file traversal. It is the same engine OctoCounts runs on the server, so running it locally matches OctoCounts' parser when you use the same version and exclusions.
 
 - **Best for:** fast local counting, especially on large repositories.
 - **Strengths:** Rust performance, clean output, 200+ languages.

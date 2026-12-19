@@ -56,6 +56,7 @@
   <body>
     <main class="page">
       <nav><a href="/">← Home</a> <a href="/privacy">Privacy</a></nav>
+      <p style="font-size: 12px; opacity: 0.85;">Updated December 20, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>Contact</h1>
 
       <h2>Bug Reports &amp; Feature Requests</h2>
@@ -87,33 +88,61 @@
       <p>OctoCounts is open source. Contributions welcome.</p>
       <p><a href="https://github.com/huanglizhuo/OctoCounts">github.com/huanglizhuo/OctoCounts</a></p>
 
+      <h2>Editorial &amp; Correction Policy</h2>
+      <p>To understand how counting rules, tool comparisons, and research datasets are verified, versioned, and corrected, see the <a href="/about#editorial-policy">Editorial &amp; Correction Policy</a> on the About page.</p>
+
       <h2>Author</h2>
       <p>Built by <a href="https://github.com/huanglizhuo">huanglizhuo</a>. You can also find me on <a href="https://x.com/huang4fun">X (Twitter)</a>.</p>
     </main>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "OctoCounts", "item": "https://octocounts.com/" },
-        { "@type": "ListItem", "position": 2, "name": "Contact", "item": "https://octocounts.com/contact" }
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://octocounts.com/#organization",
+          "name": "OctoCounts",
+          "url": "https://octocounts.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+            "width": 512,
+            "height": 512
+          },
+          "sameAs": [
+            "https://github.com/huanglizhuo/OctoCounts",
+            "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+            "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+            "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+            "https://www.npmjs.com/package/octocounts",
+            "https://www.npmjs.com/package/octocounts-mcp",
+            "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+            "https://github.com/marketplace/actions/octocounts-sloc-diff",
+            "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+            "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+            "https://cursor.directory/mcp/octocounts-mcp",
+            "https://alternativeto.net/software/octocounts/about/"
+          ]
+        },
+        {
+          "@type": "ContactPage",
+          "@id": "https://octocounts.com/contact#webpage",
+          "name": "Contact OctoCounts",
+          "description": "Contact the OctoCounts maintainer: report bugs, request features, or ask questions via GitHub issues.",
+          "url": "https://octocounts.com/contact",
+          "dateModified": "2026-12-20",
+          "mainEntity": { "@id": "https://octocounts.com/#organization" },
+          "breadcrumb": { "@id": "https://octocounts.com/contact#breadcrumb" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://octocounts.com/contact#breadcrumb",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "OctoCounts", "item": "https://octocounts.com/" },
+            { "@type": "ListItem", "position": 2, "name": "Contact", "item": "https://octocounts.com/contact" }
+          ]
+        }
       ]
-    }
-    </script>
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "ContactPage",
-      "name": "Contact OctoCounts",
-      "description": "Contact the OctoCounts maintainer: report bugs, request features, or ask questions via GitHub issues.",
-      "url": "https://octocounts.com/contact",
-      "dateModified": "2026-11-24",
-      "mainEntity": {
-        "@type": "Organization",
-        "@id": "https://octocounts.com/#organization",
-        "name": "OctoCounts",
-        "url": "https://octocounts.com/"
-      }
     }
     </script>
   </body>

@@ -70,7 +70,7 @@ analyze_repo 返回一个仓库或 ref 的行数。compare_repos 分析两个仓
 
 - [OctoCounts CLI：在终端统计 SLOC](https://octocounts.com/zh/docs/cli)
 - [GitHub Action：在拉取请求中评论 SLOC 差异](https://octocounts.com/zh/docs/github-action)
-- [OctoCounts API 文档](https://octocounts.com/docs/api)
+- [OctoCounts API 文档](https://octocounts.com/zh/docs/api)
 - [OctoCounts 统计方法](https://octocounts.com/zh/docs/methodology)
 - [全部 OctoCounts 指南](https://octocounts.com/docs)
 - [English version](https://octocounts.com/docs/mcp-server)

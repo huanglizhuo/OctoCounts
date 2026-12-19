@@ -1,6 +1,6 @@
 # OctoCounts 常见问题
 
-更新于 2026-12-16 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-20 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts 是免费的公开 GitHub 仓库代码行数统计工具。它不克隆仓库，而是将所选分支、标签或提交 SHA 解析为确定的提交，下载对应源码归档，使用 [tokei](https://github.com/XAMPPRocky/tokei) 统计文件数量、总行数、代码行、注释行、空白行及按语言汇总，并可导出纯文本、JSON 或 PNG 卡片。
 
@@ -60,7 +60,7 @@ OctoCounts 报告绝对计数而非百分比。GitHub 语言条显示每种语�
 
 ### 与本地运行 tokei 或 cloc 有何不同？
 
-OctoCounts 下载压缩归档而非完整克隆，无需本地安装，按提交 SHA 缓存报告，提供可分享的报告链接、README 徽章、API、CLI 和 GitHub Action。如需分析私有仓库或自定义分析，本地运行 tokei 或 cloc 仍是最佳选择。详见 OctoCounts vs cloc 和 tokei（英文）。
+OctoCounts 下载压缩归档而非完整克隆，无需本地安装，按提交 SHA 缓存报告，提供可分享的报告链接、README 徽章、可嵌入的 SLOC 历史图表（`/chart/:owner/:repo.svg`）、API、CLI、MCP server 和 GitHub Action。如需分析私有仓库或自定义分析，本地运行 tokei 或 cloc 仍是最佳选择。详见 [OctoCounts vs cloc 和 tokei（英文）](https://octocounts.com/docs/octocounts-vs-cloc)。
 
 ### 什么是缓存报告？
 
@@ -82,7 +82,7 @@ OctoCounts 下载压缩归档而非完整克隆，无需本地安装，按提交
 
 ### 有 API 或 CLI 吗？
 
-有。OctoCounts API 是公开的 HTTP 接口，用于不克隆公开 GitHub 仓库就能统计代码行数；端点覆盖发起 SLOC 分析、获取缓存报告、检查单个分析任务和生成 README 徽章。网页的 compare 和 diff URL 格式也记录在 API 文档（英文）中。除了 API，OctoCounts 还提供 CLI（通过 npm 的 npx octocounts 运行）、MCP server（让 AI 助手在对话中获取 SLOC 数据）和 GitHub Action（在 pull request 上评论规模变化）。全部无需注册或登录。
+有。OctoCounts API 是公开的 HTTP 接口，用于不克隆公开 GitHub 仓库就能统计代码行数；端点覆盖发起 SLOC 分析、获取缓存报告、检查单个分析任务、生成 README 徽章以及渲染可嵌入的 SLOC 历史图表 SVG（`/chart/:owner/:repo.svg`）。网页的 compare 和 diff URL 格式也记录在 [API 文档](https://octocounts.com/zh/docs/api)中。除了 API，OctoCounts 还提供 [CLI](https://octocounts.com/zh/docs/cli)（通过 npm 的 `npx octocounts` 运行）、[MCP server](https://octocounts.com/zh/docs/mcp-server)（让 AI 助手在对话中获取 SLOC 数据）和 [GitHub Action](https://octocounts.com/zh/docs/github-action)（在 pull request 上评论规模变化）。全部无需注册或登录。
 
 ### 可以在 CI 或 GitHub Actions 中使用吗？
 
@@ -102,8 +102,17 @@ OctoCounts 由 huanglizhuo 构建和维护，他还编写了浏览器扩展和 R
 
 ## 相关资源
 
-- [中文 SLOC 使用指南](https://octocounts.com/zh/docs/github-sloc-counter)
-- [中文计数方法与引用规则](https://octocounts.com/zh/docs/methodology)
 - [中文首页](https://octocounts.com/zh)
-- [English FAQ](https://octocounts.com/docs/faq)
+- [GitHub 代码行数统计使用指南](https://octocounts.com/zh/docs/github-sloc-counter)
+- [计数方法与引用规则](https://octocounts.com/zh/docs/methodology)
+- [SLOC 统计工具对比](https://octocounts.com/zh/docs/best-sloc-counter-tools)
+- [tokei vs cloc vs scc 对比](https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc)
+- [大型开源代码库实测行数](https://octocounts.com/zh/docs/largest-codebases)
+- [OctoCounts API 文档](https://octocounts.com/zh/docs/api)
+- [OctoCounts CLI 指南](https://octocounts.com/zh/docs/cli)
+- [MCP server 指南](https://octocounts.com/zh/docs/mcp-server)
+- [GitHub Action 指南](https://octocounts.com/zh/docs/github-action)
+- [GitHub 仓库 Token 估算指南](https://octocounts.com/zh/docs/github-token-counter)
+- [代码库成本估算器（COCOMO）](https://octocounts.com/zh/docs/codebase-cost-estimator)
+- [English FAQ（英文）](https://octocounts.com/docs/faq)
 - [项目源码](https://github.com/huanglizhuo/OctoCounts)

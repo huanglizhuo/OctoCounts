@@ -199,16 +199,29 @@ fn spawn_indexnow_core_task(store: Store, indexnow: Option<IndexNowService>) {
             let ran = store
                 .run_if_due("indexnow-core", Duration::from_secs(86_400), || async {
                     let submission = indexnow.prepare_core_urls(BUILD).await?;
-                    let fingerprint = submission.fingerprint.clone();
-                    let task = format!("indexnow-core:{fingerprint}");
-                    let submitted = store.run_once(&task, || async {
-                        let count = submission.submit(&indexnow).await?;
-                        tracing::info!(count, %fingerprint, "IndexNow core sitemap change submitted");
-                        Ok(())
-                    }).await?;
-                    if !submitted {
-                        tracing::debug!(%fingerprint, "IndexNow core sitemaps unchanged; submission skipped");
+                    let previous = store.indexnow_sitemap_lastmods().await?;
+                    let changed = submission.changed_urls(&previous);
+                    if changed.is_empty() {
+                        let next_state = submission.lastmod_state();
+                        if next_state != previous {
+                            store.save_indexnow_sitemap_lastmods(&next_state).await?;
+                        }
+                        tracing::debug!(
+                            fingerprint = %submission.fingerprint,
+                            discovered = submission.discovered(),
+                            "IndexNow core sitemaps unchanged; submission skipped"
+                        );
+                        return Ok(());
                     }
+                    let (submitted, next_state) =
+                        submission.submit_incremental(&indexnow, &previous).await?;
+                    store.save_indexnow_sitemap_lastmods(&next_state).await?;
+                    tracing::info!(
+                        submitted,
+                        total = next_state.len(),
+                        fingerprint = %submission.fingerprint,
+                        "IndexNow incremental core sitemap change submitted"
+                    );
                     Ok(())
                 })
                 .await;
@@ -641,10 +654,10 @@ mod tests {
         assert_eq!(body, index_policy::ROBOTS_TXT);
     }
 
-    /// Through the production stack (middleware included): a badge is
-    /// noindex, a saved report's JSON is left index-neutral.
+    /// Through the production stack (middleware included): both badges and
+    /// saved report JSON carry `X-Robots-Tag: noindex`.
     #[tokio::test]
-    async fn production_stack_tags_badges_and_leaves_saved_report_json_alone() {
+    async fn production_stack_tags_badges_and_saved_report_json_noindex() {
         let app = apply_middleware(
             Router::new()
                 .route("/badge/{owner}/{repo}", get(|| async { "<svg/>" }))
@@ -652,7 +665,7 @@ mod tests {
         );
         for (uri, expected) in [
             ("/badge/octo/count", Some("noindex")),
-            ("/api/reports/abc", None),
+            ("/api/reports/abc", Some("noindex")),
         ] {
             let response = app
                 .clone()

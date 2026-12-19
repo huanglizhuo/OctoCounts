@@ -68,16 +68,13 @@ pub fn apply(path: &str, status: axum::http::StatusCode, headers: &mut HeaderMap
 ///
 /// `None` means the middleware leaves the response alone:
 /// - the infrastructure routes (robots.txt, health, readiness);
-/// - a saved report's JSON (`/api/reports/:id`), which Dataset markup names
-///   as its download and which therefore stays index-neutral;
 /// - the SEO report JSON, whose handler knows the repository and states the
 ///   HTML page as its canonical, or `noindex` for a thin or ref-scoped report.
 pub fn robots_tag_for(path: &str) -> Option<&'static str> {
     if path == "/robots.txt" || path == "/healthz" || path == "/readyz" {
         return None;
     }
-    let saved_report_json = path.starts_with("/api/reports/") && !path.ends_with(".svg");
-    if saved_report_json || path == "/api/seo/report" {
+    if path == "/api/seo/report" {
         return None;
     }
     let machine_readable = path.starts_with("/api/")
@@ -145,6 +142,7 @@ mod tests {
             "/chart/o/r",
             "/badge/o/r/branch/main?lang=rust",
             "/og/github/o/r",
+            "/api/reports/abc",
             "/api/reports/abc/badge.svg",
             "/internal/stats",
         ] {
@@ -154,7 +152,6 @@ mod tests {
             "/robots.txt",
             "/healthz",
             "/readyz",
-            "/api/reports/abc",
             "/api/seo/report",
             "/",
             "/docs/api",

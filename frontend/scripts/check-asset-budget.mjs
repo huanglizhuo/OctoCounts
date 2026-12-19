@@ -42,7 +42,10 @@ const pages = [
   ["home", ["index.html", "src/BrowserExtensionSection.tsx"], 169],
   ["home zh", ["index.html", "src/BrowserExtensionSection.tsx", "src/locales/zh.json"], 182],
   ["report", ["index.html", "src/report/Share.tsx", "src/report/Insights.tsx", "src/report/SimilarRepos.tsx", "src/report/GrowthSection.tsx"], 200],
-  ["tools", ["index.html", "src/pages/marketing.tsx"], 177],
+  // Adding six curated comparisons and the expanded Organization.sameAs list
+  // nudged the /compare tools chunk by ~0.4 KiB gzip; home dropped 4.8 KiB
+  // after splitting languageLeaderboardPath out of language-pages.js.
+  ["tools", ["index.html", "src/pages/marketing.tsx"], 178],
 ];
 for (const [name, entries, jsKiB] of pages) {
   let js = 0, css = 0;

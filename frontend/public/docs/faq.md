@@ -1,6 +1,6 @@
 # OctoCounts FAQ
 
-Updated November 25, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 20, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code lines, comments, blanks, and per-language totals without cloning: the requested branch, tag, or commit SHA is resolved to an exact commit and counted with [tokei](https://github.com/XAMPPRocky/tokei), an open-source Rust line counter. No account is required, private repositories are not supported, and results can be exported as plain text, JSON, or a PNG card.
 
@@ -68,7 +68,7 @@ OctoCounts differs from GitHub's language bar by reporting absolute counts inste
 
 ### How is OctoCounts different from running tokei or cloc locally?
 
-OctoCounts downloads a compressed archive instead of doing a full git clone, requires no local installation, caches reports by commit SHA, and provides shareable report URLs, README badges, an API, a CLI, and a GitHub Action. For private repositories or custom analysis, running tokei or cloc locally is still the best option. See [OctoCounts vs cloc and tokei](https://octocounts.com/docs/octocounts-vs-cloc).
+OctoCounts downloads a compressed archive instead of doing a full git clone, requires no local installation, caches reports by commit SHA, and provides shareable report URLs, README badges, embeddable SLOC history charts (`/chart/:owner/:repo.svg`), an API, a CLI, an MCP server, and a GitHub Action. For private repositories or custom analysis, running tokei or cloc locally is still the best option. See [OctoCounts vs cloc and tokei](https://octocounts.com/docs/octocounts-vs-cloc).
 
 ### What is a cached report?
 
@@ -90,7 +90,7 @@ No. OctoCounts analyzes public repositories and stores only aggregated statistic
 
 ### Is there an API or CLI?
 
-The OctoCounts API is a public HTTP interface for counting source lines of code in public GitHub repositories without cloning them. Endpoints cover starting a SLOC analysis, fetching cached reports, checking individual analysis jobs, and generating README badges. The web compare and diff URL formats are also documented in the [API docs](https://octocounts.com/docs/api). Beyond the API, OctoCounts ships a [CLI](https://octocounts.com/docs/cli) that runs through Node.js and npm via `npx octocounts`, an [MCP server](https://octocounts.com/docs/mcp-server) so AI assistants can pull SLOC data during conversations, and a [GitHub Action](https://octocounts.com/docs/github-action) that comments size deltas on pull requests. All of it requires no account or sign-up.
+The OctoCounts API is a public HTTP interface for counting source lines of code in public GitHub repositories without cloning them. Endpoints cover starting a SLOC analysis, fetching cached reports, checking individual analysis jobs, generating README badges, and rendering embeddable SLOC History Chart SVGs (`/chart/:owner/:repo.svg`). The web compare and diff URL formats are also documented in the [API docs](https://octocounts.com/docs/api). Beyond the API, OctoCounts ships a [CLI](https://octocounts.com/docs/cli) that runs through Node.js and npm via `npx octocounts`, an [MCP server](https://octocounts.com/docs/mcp-server) so AI assistants can pull SLOC data during conversations, and a [GitHub Action](https://octocounts.com/docs/github-action) that comments size deltas on pull requests. All of it requires no account or sign-up.
 
 ### Can I use OctoCounts in CI or GitHub Actions?
 

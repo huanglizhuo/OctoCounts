@@ -68,7 +68,10 @@
         "@id": "https://github.com/huanglizhuo",
         "name": "huanglizhuo",
         "url": "https://github.com/huanglizhuo",
-        "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
       },
       "publisher": {
         "@type": "Organization",
@@ -80,12 +83,29 @@
           "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
           "width": 512,
           "height": 512
-        }
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
       },
       "mainEntityOfPage": "https://octocounts.com/docs/count-lines-of-code-github",
       "speakable": {
         "@type": "SpeakableSpecification",
-        "cssSelector": ["h1", ".answer"]
+        "cssSelector": [
+          "h1",
+          ".answer"
+        ]
       }
     }
     </script>
@@ -151,14 +171,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "OctoCounts validates the public repository URL and resolves the requested branch, tag, or commit SHA. The backend downloads a source archive for that exact ref instead of cloning full git history. The extracted source tree is counted with tokei. Dependency, build, documentation, test and generated directories such as .git, node_modules, target, docs, tests, and generated are excluded by default. The report is cached by repository, commit SHA, tokei version, and analysis options. For the full counting policy, cache key, exclusions, limitations, and citation format, see the OctoCounts methodology. For measured examples of how the exclusion options change the reported numbers, see the pilot study on SLOC filtering effects. Agent-readable context is also available in /llms.txt and /llms-full.txt."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "What do the reported metrics mean?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Metric Meaning Files Source files detected by language rules. Total lines Code lines + comment lines + blank lines. Code lines Executable or meaningful source lines after language parsing. Comments Line and block comments recognized by the language parser. Blanks Whitespace-only lines. Languages Detected programming languages and file types, sorted by code lines. Each metric is defined precisely in the SLOC glossary."
           }
         },
         {

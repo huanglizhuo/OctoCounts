@@ -55,7 +55,7 @@ jobs:
 
 ## 要求与范围
 
-Action 适用于公开 GitHub 仓库，不支持私有仓库或源码上传，也不需要 OctoCounts 账户。工作流需要 `pull-requests: write` 权限才能发布评论。统计遵循[统计方法](https://octocounts.com/zh/docs/methodology)中的规则，底层端点见 [API 文档](https://octocounts.com/docs/api)。
+Action 适用于公开 GitHub 仓库，不支持私有仓库或源码上传，也不需要 OctoCounts 账户。工作流需要 `pull-requests: write` 权限才能发布评论。统计遵循[统计方法](https://octocounts.com/zh/docs/methodology)中的规则，底层端点见 [API 文档](https://octocounts.com/zh/docs/api)。
 
 ## GitHub Action 常见问题
 
@@ -83,7 +83,7 @@ Action 适用于公开 GitHub 仓库，不支持私有仓库或源码上传，�
 
 - [OctoCounts CLI：在终端统计 SLOC](https://octocounts.com/zh/docs/cli)
 - [面向 AI 编程助手的 MCP server](https://octocounts.com/zh/docs/mcp-server)
-- [OctoCounts API 文档](https://octocounts.com/docs/api)
+- [OctoCounts API 文档](https://octocounts.com/zh/docs/api)
 - [OctoCounts 统计方法](https://octocounts.com/zh/docs/methodology)
 - [全部 OctoCounts 指南](https://octocounts.com/docs)
 - [English version](https://octocounts.com/docs/github-action)

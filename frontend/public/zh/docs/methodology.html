@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>OctoCounts 代码行数统计方法与规则</title>
-    <meta name="description" content="了解 OctoCounts 如何使用 tokei 统计代码行数：提交 SHA、源码归档、目录排除、.gitattributes 声明、缓存规则、版本比较和结果引用。" />
+    <title>OctoCounts 代码行数统计方法与规则 | OctoCounts</title>
+    <meta name="description" content="详解 OctoCounts 如何使用 tokei 统计公开 GitHub 仓库代码行数：提交 SHA 锁定、源码归档下载、默认 18 个排除目录、.gitattributes 声明、缓存键与复现引用格式。" />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="https://octocounts.com/zh/docs/methodology" />
     <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/docs/methodology.md" />
@@ -55,37 +55,54 @@
       }
     </style>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "TechArticle",
-  "image": "https://octocounts.com/og-image.jpg",
-  "@id": "https://octocounts.com/zh/docs/methodology#article",
-  "headline": "OctoCounts 代码行数统计方法与规则",
-  "description": "了解 OctoCounts 如何使用 tokei 统计代码行数：提交 SHA、源码归档、目录排除、.gitattributes 声明、缓存规则、版本比较和结果引用。",
-  "inLanguage": "zh-Hans",
-  "datePublished": "2026-10-18",
-  "dateModified": "2026-11-24",
-  "author": {
-    "@type": "Person",
-    "@id": "https://github.com/huanglizhuo",
-    "name": "huanglizhuo",
-    "url": "https://github.com/huanglizhuo",
-    "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
-  },
-  "publisher": {
-    "@type": "Organization",
-    "@id": "https://octocounts.com/#organization",
-    "name": "OctoCounts",
-    "url": "https://octocounts.com/",
-    "logo": {
-      "@type": "ImageObject",
-      "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
-      "width": 512,
-      "height": 512
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "image": "https://octocounts.com/og-image.jpg",
+      "@id": "https://octocounts.com/zh/docs/methodology#article",
+      "headline": "OctoCounts 代码行数统计方法与规则",
+      "description": "了解 OctoCounts 如何使用 tokei 统计代码行数：提交 SHA、源码归档、目录排除、.gitattributes 声明、缓存规则、版本比较和结果引用。",
+      "inLanguage": "zh-Hans",
+      "datePublished": "2026-10-18",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Person",
+        "@id": "https://github.com/huanglizhuo",
+        "name": "huanglizhuo",
+        "url": "https://github.com/huanglizhuo",
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://octocounts.com/#organization",
+        "name": "OctoCounts",
+        "url": "https://octocounts.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
+      },
+      "mainEntityOfPage": "https://octocounts.com/zh/docs/methodology"
     }
-  },
-  "mainEntityOfPage": "https://octocounts.com/zh/docs/methodology"
-}
     </script>
     <script type="application/ld+json">
 {
@@ -137,14 +154,6 @@
             "@type": "Answer",
             "text": "报告表示下载到的源码归档在指定引擎和有效规则下的计数，不包含被过滤文件、不可用源码或完整 Git 历史。不同提交、引擎版本或过滤规则的结果可能不同，比较和引用时必须说明这些条件。"
           }
-        },
-        {
-          "@type": "Question",
-          "name": "如何比较报告和版本差异？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "比较和差异工具会检查策略版本、tokei 版本以及实际生效的规则。相同的声明模式仍会应用各仓库自己的声明，因此跨仓库比较也需要理解各自的内容范围。 版本差异表示两个已统计源码树的净变化：head 减去 base。这不是 Git diff 的新增行或删除行。百分比以 base 为基数；base 为零且 head 为正数时显示新增。不要用净行数变化直接推断开发者工作量。"
-          }
         }
       ]
     }
@@ -155,7 +164,7 @@
     <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> · <a href="/zh/docs/github-sloc-counter">SLOC 使用指南</a> · <a href="/zh/docs/methodology">计数方法</a> · <a href="/docs/methodology" hreflang="en" lang="en">English</a></nav>
     <main>
       <h1>OctoCounts 代码行数统计方法与规则</h1>
-      <p>更新于 2026-11-24 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p>更新于 2026-12-20 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <p>OctoCounts 将公开 GitHub 仓库的分支、标签或提交解析为确定的提交 SHA，下载对应源码归档，再使用 <a href="https://github.com/XAMPPRocky/tokei">tokei</a> 按语言统计文件、代码行、注释行和空白行。缓存键包含仓库、提交 SHA、tokei 版本及分析选项。复现或比较结果时，必须同时保留输入版本和实际统计规则。</p>
       <p>规范页面：https://octocounts.com/zh/docs/methodology</p>
       <p><a href="https://octocounts.com/zh">中文首页</a> · <a href="https://octocounts.com/zh/docs/github-sloc-counter">SLOC 使用指南</a> · <a href="https://octocounts.com/docs/methodology">English version</a> · <a href="https://octocounts.com/zh/docs/methodology.md">Markdown 版本</a></p>
@@ -219,7 +228,22 @@ vendor</code></pre>
       <h3>OctoCounts 的结果是否准确？</h3>
       <p>报告表示下载到的源码归档在指定引擎和有效规则下的计数，不包含被过滤文件、不可用源码或完整 Git 历史。不同提交、引擎版本或过滤规则的结果可能不同，比较和引用时必须说明这些条件。</p>
       <h2>相关资源</h2>
-      <ul><li><a href="https://octocounts.com/zh/docs/github-sloc-counter">中文 SLOC 使用指南</a></li><li><a href="https://octocounts.com/zh">开始分析公开仓库</a></li><li><a href="https://octocounts.com/docs/api">API 文档（英文）</a></li><li><a href="https://github.com/huanglizhuo/OctoCounts">项目源码</a></li></ul>
+      <ul>
+        <li><a href="/zh">中文首页：分析公开仓库</a></li>
+        <li><a href="/zh/docs/github-sloc-counter">GitHub 代码行数统计使用指南</a></li>
+        <li><a href="/zh/docs/faq">常见问题</a></li>
+        <li><a href="/zh/docs/best-sloc-counter-tools">SLOC 统计工具对比</a></li>
+        <li><a href="/zh/docs/tokei-vs-cloc-vs-scc">tokei vs cloc vs scc 对比</a></li>
+        <li><a href="/zh/docs/largest-codebases">大型开源代码库实测行数</a></li>
+        <li><a href="/zh/docs/api">OctoCounts API 文档</a></li>
+        <li><a href="/zh/docs/cli">OctoCounts CLI 指南</a></li>
+        <li><a href="/zh/docs/mcp-server">MCP server 指南</a></li>
+        <li><a href="/zh/docs/github-action">GitHub Action 指南</a></li>
+        <li><a href="/zh/docs/github-token-counter">GitHub 仓库 Token 估算指南</a></li>
+        <li><a href="/zh/docs/codebase-cost-estimator">代码库成本估算器（COCOMO）</a></li>
+        <li><a href="/docs/methodology" hreflang="en" lang="en">English version（英文）</a></li>
+        <li><a href="https://github.com/huanglizhuo/OctoCounts">项目源码</a></li>
+      </ul>
     </main>
   </body>
 </html>

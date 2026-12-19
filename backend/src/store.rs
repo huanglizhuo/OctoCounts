@@ -690,6 +690,12 @@ impl Store {
         )
         .execute(&self.pool)
         .await?;
+        // Last submitted `<lastmod>` per core-sitemap URL for incremental IndexNow runs.
+        sqlx::query(
+            "CREATE TABLE IF NOT EXISTS indexnow_sitemap_state (id SMALLINT PRIMARY KEY, lastmods JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL)",
+        )
+        .execute(&self.pool)
+        .await?;
 
         sqlx::query("CREATE INDEX IF NOT EXISTS idx_sloc_live_latest_cover ON sloc_snapshots(provider,owner,repo,snapshot_date DESC) INCLUDE(commit_sha) WHERE superseded_at IS NULL")
             .execute(&self.pool).await?;
@@ -832,6 +838,31 @@ impl Store {
                 .fetch_optional(&self.pool)
                 .await?;
         Ok(row.map(|(stats,)| stats.0))
+    }
+
+    pub async fn indexnow_sitemap_lastmods(
+        &self,
+    ) -> anyhow::Result<std::collections::BTreeMap<String, String>> {
+        let row: Option<(sqlx::types::Json<std::collections::BTreeMap<String, String>>,)> =
+            sqlx::query_as("SELECT lastmods FROM indexnow_sitemap_state WHERE id = 1")
+                .fetch_optional(&self.pool)
+                .await?;
+        Ok(row.map(|(map,)| map.0).unwrap_or_default())
+    }
+
+    pub async fn save_indexnow_sitemap_lastmods(
+        &self,
+        lastmods: &std::collections::BTreeMap<String, String>,
+    ) -> anyhow::Result<()> {
+        sqlx::query(
+            "INSERT INTO indexnow_sitemap_state (id, lastmods, updated_at) VALUES (1, $1, $2) \
+             ON CONFLICT (id) DO UPDATE SET lastmods = EXCLUDED.lastmods, updated_at = EXCLUDED.updated_at",
+        )
+        .bind(sqlx::types::Json(lastmods))
+        .bind(Utc::now())
+        .execute(&self.pool)
+        .await?;
+        Ok(())
     }
 
     /// Adds the materialized statistics columns, the trigger that keeps them in
