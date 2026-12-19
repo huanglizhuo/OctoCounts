@@ -1,12 +1,14 @@
-# GitHub Trending daily snapshot generated 2026-12-18T08:09:34.670Z
-openai/plugins
+# GitHub Trending daily snapshot generated 2026-12-19T07:50:32.292Z
 mattpocock/skills
-shanraisshan/claude-code-best-practice
+Leonxlnx/cinetic
+openai/plugins
+php/php-src
 google-gemini/gemini-skills
-danieldaeschle/rusty-teams
-gofiber/fiber
 commaai/openpilot
-aquasecurity/trivy
-Zaneris/passenger
-BitterSecurity/Decepticon
+shanraisshan/claude-code-best-practice
 obra/superpowers
+unitycatalog/unitycatalog
+fastrepl/anarlog
+aquasecurity/trivy
+vllm-project/vllm-ascend
+NVIDIA/physicsnemo

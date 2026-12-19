@@ -1,18 +1,52 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-18T08:09:34.670Z",
-  "date": "2026-12-18",
+  "generatedAt": "2026-12-19T07:50:32.292Z",
+  "date": "2026-12-19",
   "repositories": [
     {
       "rank": 1,
+      "owner": "mattpocock",
+      "name": "skills",
+      "fullName": "mattpocock/skills",
+      "description": "Skills for Real Engineers. Straight from my .agents directory.",
+      "language": "Shell",
+      "starsToday": 1243,
+      "totalStars": 352347,
+      "htmlUrl": "https://github.com/mattpocock/skills",
+      "publicPath": "/github/mattpocock/skills",
+      "sloc": {
+        "code": 1962,
+        "generatedAt": "2026-12-19T07:50:06.295Z",
+        "reportId": "bdd2927ba6974af4df5445f4ccfaeb62f0f2696e085de3eef799278b33295a18"
+      }
+    },
+    {
+      "rank": 2,
+      "owner": "Leonxlnx",
+      "name": "cinetic",
+      "fullName": "Leonxlnx/cinetic",
+      "description": "Cinematic launch films and motion design from code, directed by your coding agent.",
+      "language": "TypeScript",
+      "starsToday": 677,
+      "totalStars": 4363,
+      "htmlUrl": "https://github.com/Leonxlnx/cinetic",
+      "publicPath": "/github/Leonxlnx/cinetic",
+      "sloc": {
+        "code": 68129,
+        "generatedAt": "2026-12-18T23:02:24.848Z",
+        "reportId": "4472a9cfc810b4cb64b1325d5cf4e194008e1e8d506064219bb920b9dd78eb8f"
+      }
+    },
+    {
+      "rank": 3,
       "owner": "openai",
       "name": "plugins",
       "fullName": "openai/plugins",
       "description": "OpenAI Plugins",
       "language": "JavaScript",
-      "starsToday": 1248,
-      "totalStars": 11646,
+      "starsToday": 1136,
+      "totalStars": 12122,
       "htmlUrl": "https://github.com/openai/plugins",
       "publicPath": "/github/openai/plugins",
       "sloc": {
@@ -22,99 +56,48 @@
       }
     },
     {
-      "rank": 2,
-      "owner": "mattpocock",
-      "name": "skills",
-      "fullName": "mattpocock/skills",
-      "description": "Skills for Real Engineers. Straight from my .agents directory.",
-      "language": "Shell",
-      "starsToday": 1347,
-      "totalStars": 351274,
-      "htmlUrl": "https://github.com/mattpocock/skills",
-      "publicPath": "/github/mattpocock/skills",
-      "sloc": {
-        "code": 1952,
-        "generatedAt": "2026-12-18T08:08:45.104Z",
-        "reportId": "57b5135c65db8b1dc55a3434955d146e92de32893540796008fe2eed5ce9bd8d"
-      }
-    },
-    {
-      "rank": 3,
-      "owner": "shanraisshan",
-      "name": "claude-code-best-practice",
-      "fullName": "shanraisshan/claude-code-best-practice",
-      "description": "from vibe coding to agentic engineering - practice makes claude perfect",
-      "language": "HTML",
-      "starsToday": 1265,
-      "totalStars": 72886,
-      "htmlUrl": "https://github.com/shanraisshan/claude-code-best-practice",
-      "publicPath": "/github/shanraisshan/claude-code-best-practice",
-      "sloc": {
-        "code": 10789,
-        "generatedAt": "2026-12-18T08:08:50.579Z",
-        "reportId": "7354cb0a3aa63e1af92a9b1a63aac9564fb725e9859ccf7e850948f002cae3de"
-      }
-    },
-    {
       "rank": 4,
+      "owner": "php",
+      "name": "php-src",
+      "fullName": "php/php-src",
+      "description": "The PHP Interpreter",
+      "language": "C",
+      "starsToday": 24,
+      "totalStars": 42009,
+      "htmlUrl": "https://github.com/php/php-src",
+      "publicPath": "/github/php/php-src",
+      "sloc": {
+        "code": 1814205,
+        "generatedAt": "2026-12-19T07:50:14.391Z",
+        "reportId": "f7f821fa0cc9d881c9c3dd42fd20cb31ef9a0b82d006348b8ae33d3f54dfbb23"
+      }
+    },
+    {
+      "rank": 5,
       "owner": "google-gemini",
       "name": "gemini-skills",
       "fullName": "google-gemini/gemini-skills",
       "description": "Skills for the Gemini API, SDK and model/agent interactions",
       "language": "Python",
-      "starsToday": 265,
-      "totalStars": 6223,
+      "starsToday": 718,
+      "totalStars": 6708,
       "htmlUrl": "https://github.com/google-gemini/gemini-skills",
       "publicPath": "/github/google-gemini/gemini-skills",
       "sloc": {
         "code": 1228,
-        "generatedAt": "2026-12-18T08:08:50.806Z",
-        "reportId": "d5977dcb10f6b8a9ef95c13af54afce6b0e748ed4e50413a9059f1974c9e4b38"
-      }
-    },
-    {
-      "rank": 5,
-      "owner": "danieldaeschle",
-      "name": "rusty-teams",
-      "fullName": "danieldaeschle/rusty-teams",
-      "description": "A fast, native Microsoft Teams chat client.",
-      "language": "Rust",
-      "starsToday": 670,
-      "totalStars": 3147,
-      "htmlUrl": "https://github.com/danieldaeschle/rusty-teams",
-      "publicPath": "/github/danieldaeschle/rusty-teams",
-      "sloc": {
-        "code": 401658,
-        "generatedAt": "2026-12-18T08:08:55.808Z",
-        "reportId": "f2730890fe8f5575e0881077c7db0ce89fd86dda3f223f7c6d1574940a5b9877"
+        "generatedAt": "2026-12-19T07:50:14.881Z",
+        "reportId": "472031f929e97e821eb61faea5464feb822dc76fb0fc57fe8b64470951b81bb7"
       }
     },
     {
       "rank": 6,
-      "owner": "gofiber",
-      "name": "fiber",
-      "fullName": "gofiber/fiber",
-      "description": "⚡️ Express inspired web framework written in Go",
-      "language": "Go",
-      "starsToday": 385,
-      "totalStars": 41050,
-      "htmlUrl": "https://github.com/gofiber/fiber",
-      "publicPath": "/github/gofiber/fiber",
-      "sloc": {
-        "code": 196603,
-        "generatedAt": "2026-12-18T08:08:56.744Z",
-        "reportId": "8a7edfe0cf5003722db2693473c403b68b5580e4b920e364dbee6b0eee14d33f"
-      }
-    },
-    {
-      "rank": 7,
       "owner": "commaai",
       "name": "openpilot",
       "fullName": "commaai/openpilot",
       "description": "openpilot is an operating system for robotics. Currently, it upgrades the driver assistance system on 300+ supported cars.",
       "language": "Python",
-      "starsToday": 218,
-      "totalStars": 65546,
+      "starsToday": 719,
+      "totalStars": 65934,
       "htmlUrl": "https://github.com/commaai/openpilot",
       "publicPath": "/github/commaai/openpilot",
       "sloc": {
@@ -124,14 +107,82 @@
       }
     },
     {
+      "rank": 7,
+      "owner": "shanraisshan",
+      "name": "claude-code-best-practice",
+      "fullName": "shanraisshan/claude-code-best-practice",
+      "description": "from vibe coding to agentic engineering - practice makes claude perfect",
+      "language": "HTML",
+      "starsToday": 1184,
+      "totalStars": 73795,
+      "htmlUrl": "https://github.com/shanraisshan/claude-code-best-practice",
+      "publicPath": "/github/shanraisshan/claude-code-best-practice",
+      "sloc": {
+        "code": 10789,
+        "generatedAt": "2026-12-19T07:50:24.252Z",
+        "reportId": "e54a4e8a45a67fe527ef129607fe7c019d43e6cc9c1f2de1b5264c4622401084"
+      }
+    },
+    {
       "rank": 8,
+      "owner": "obra",
+      "name": "superpowers",
+      "fullName": "obra/superpowers",
+      "description": "An agentic skills framework & software development methodology that works.",
+      "language": "Shell",
+      "starsToday": 712,
+      "totalStars": 340569,
+      "htmlUrl": "https://github.com/obra/superpowers",
+      "publicPath": "/github/obra/superpowers",
+      "sloc": {
+        "code": 3052,
+        "generatedAt": "2026-12-15T21:36:17.963Z",
+        "reportId": "4633d5aa83baed5b10aaf0004f862b4ca12dff14ab9bf0b2226939c2983951ff"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "unitycatalog",
+      "name": "unitycatalog",
+      "fullName": "unitycatalog/unitycatalog",
+      "description": "Open, Multi-modal Catalog for Data & AI",
+      "language": "Java",
+      "starsToday": 68,
+      "totalStars": 4126,
+      "htmlUrl": "https://github.com/unitycatalog/unitycatalog",
+      "publicPath": "/github/unitycatalog/unitycatalog",
+      "sloc": {
+        "code": 94141,
+        "generatedAt": "2026-12-19T07:50:32.102Z",
+        "reportId": "7c50ef5d3bc03e31471b19d99c8b658fd52519b59c4373c258e390bd868263fc"
+      }
+    },
+    {
+      "rank": 10,
+      "owner": "fastrepl",
+      "name": "anarlog",
+      "fullName": "fastrepl/anarlog",
+      "description": "Open-source, local-first AI notepad for private meetings. Bot-free, local SQLite, BYOK & native Rust/GPUI alternative to Granola.",
+      "language": "Rust",
+      "starsToday": 24,
+      "totalStars": 10716,
+      "htmlUrl": "https://github.com/fastrepl/anarlog",
+      "publicPath": "/github/fastrepl/anarlog",
+      "sloc": {
+        "code": 1634772,
+        "generatedAt": "2026-12-19T07:51:39.938Z",
+        "reportId": "6eb91d6ef525000e90dee3060588fa7fdda655f4888b75baf6631c4345054e6f"
+      }
+    },
+    {
+      "rank": 11,
       "owner": "aquasecurity",
       "name": "trivy",
       "fullName": "aquasecurity/trivy",
       "description": "Find vulnerabilities, misconfigurations, secrets, SBOM in containers, Kubernetes, code repositories, clouds and more",
       "language": "Go",
-      "starsToday": 369,
-      "totalStars": 40925,
+      "starsToday": 323,
+      "totalStars": 41166,
       "htmlUrl": "https://github.com/aquasecurity/trivy",
       "publicPath": "/github/aquasecurity/trivy",
       "sloc": {
@@ -141,54 +192,37 @@
       }
     },
     {
-      "rank": 9,
-      "owner": "Zaneris",
-      "name": "passenger",
-      "fullName": "Zaneris/passenger",
-      "description": "A free, open-source IDE for C# and .NET on Windows, macOS and Linux: step back debugging, Hot Reload, a CPU and memory profiler, database tools, live XAML previews, Godot games, Aspire and containers, and tools your AI coding agent can use.",
-      "language": "C#",
-      "starsToday": 386,
-      "totalStars": 2238,
-      "htmlUrl": "https://github.com/Zaneris/passenger",
-      "publicPath": "/github/Zaneris/passenger",
-      "sloc": {
-        "code": 809414,
-        "generatedAt": "2026-12-18T08:09:14.304Z",
-        "reportId": "d64b29a83fb18eec6846bba7a4230b40cf0339985130669478e8afc40e5e28ca"
-      }
-    },
-    {
-      "rank": 10,
-      "owner": "BitterSecurity",
-      "name": "Decepticon",
-      "fullName": "BitterSecurity/Decepticon",
-      "description": "Autonomous Hacking Agent for Red Team",
+      "rank": 12,
+      "owner": "vllm-project",
+      "name": "vllm-ascend",
+      "fullName": "vllm-project/vllm-ascend",
+      "description": "Community maintained hardware plugin for vLLM on Huawei Ascend",
       "language": "Python",
-      "starsToday": 1419,
-      "totalStars": 19490,
-      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
-      "publicPath": "/github/BitterSecurity/Decepticon",
+      "starsToday": 22,
+      "totalStars": 3531,
+      "htmlUrl": "https://github.com/vllm-project/vllm-ascend",
+      "publicPath": "/github/vllm-project/vllm-ascend",
       "sloc": {
-        "code": 226693,
-        "generatedAt": "2026-12-18T08:09:17.273Z",
-        "reportId": "f07677cf0a21b7799acff3fc36cc1fb7cf04cd940fe6475d0aa9cd7b4caa6535"
+        "code": 651975,
+        "generatedAt": "2026-12-19T07:50:39.282Z",
+        "reportId": "3478f38e4be533bd5caaed4bdd98dc6e9cf30819f238e98983764536458fbf14"
       }
     },
     {
-      "rank": 11,
-      "owner": "obra",
-      "name": "superpowers",
-      "fullName": "obra/superpowers",
-      "description": "An agentic skills framework & software development methodology that works.",
-      "language": "Shell",
-      "starsToday": 571,
-      "totalStars": 340004,
-      "htmlUrl": "https://github.com/obra/superpowers",
-      "publicPath": "/github/obra/superpowers",
+      "rank": 13,
+      "owner": "NVIDIA",
+      "name": "physicsnemo",
+      "fullName": "NVIDIA/physicsnemo",
+      "description": "PhysicsNeMo is an open-source framework for researching, implementing, training, and deploying state-of-the-art Physics-AI models",
+      "language": "Python",
+      "starsToday": 38,
+      "totalStars": 3895,
+      "htmlUrl": "https://github.com/NVIDIA/physicsnemo",
+      "publicPath": "/github/NVIDIA/physicsnemo",
       "sloc": {
-        "code": 3052,
-        "generatedAt": "2026-12-15T21:36:17.963Z",
-        "reportId": "4633d5aa83baed5b10aaf0004f862b4ca12dff14ab9bf0b2226939c2983951ff"
+        "code": 408846,
+        "generatedAt": "2026-12-19T07:51:05.106Z",
+        "reportId": "2bf2a60e0a1ae2682714d2b0620c1fea00641d9894086d65805e131a8905f6e5"
       }
     }
   ]
