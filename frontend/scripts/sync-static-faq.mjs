@@ -26,14 +26,43 @@ export function plainText(html) {
 
 export function visibleFaqs(html) {
   const body = html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)?.[1] ?? html;
-  const headings = [...body.matchAll(/<h[1-4]\b[^>]*>[\s\S]*?<\/h[1-4]>/gi)];
+  const sectionMatch = body.match(/<section\b[^>]*\bdata-faq\b[^>]*>([\s\S]*?)<\/section>/i);
+  let scope = body;
+  let headingTagPattern = /<h[2-4]\b[^>]*>[\s\S]*?<\/h[2-4]>/gi;
+
+  if (sectionMatch) {
+    scope = sectionMatch[1];
+  } else {
+    const h2s = [...body.matchAll(/<h2\b[^>]*>[\s\S]*?<\/h2>/gi)];
+    const faqHeading = h2s.find((h) => /Frequently Asked Questions|\bFAQ\b|常见问题/i.test(plainText(h[0])));
+    if (faqHeading) {
+      const start = faqHeading.index + faqHeading[0].length;
+      const nextH2 = h2s.find((h) => h.index > faqHeading.index);
+      scope = body.slice(start, nextH2 ? nextH2.index : undefined);
+      headingTagPattern = /<h[34]\b[^>]*>[\s\S]*?<\/h[34]>/gi;
+    }
+  }
+
+  const headings = [...scope.matchAll(headingTagPattern)];
   const faqs = headings.flatMap((heading) => {
     const name = plainText(heading[0]);
     if (!/[?？]$/.test(name)) return [];
-    const end = body.slice(heading.index + heading[0].length).search(/<h[1-4]\b/i);
     const answerStart = heading.index + heading[0].length;
-    const answerHtml = body.slice(answerStart, end < 0 ? undefined : answerStart + end)
-      .split(/<nav\b|<footer\b|<\/main>|<p><a href="\/">Back to OctoCounts/i)[0];
+    const end = scope.slice(answerStart).search(/<h[1-4]\b|<nav\b|<footer\b|<\/main>|<\/section>|<p><a href="\/">Back to OctoCounts/i);
+    let answerHtml = scope.slice(answerStart, end < 0 ? undefined : answerStart + end);
+    const hasHeavyBlock = /<(?:table|pre)\b/i.test(answerHtml);
+    if (hasHeavyBlock) {
+      const proseOnly = plainText(
+        answerHtml
+          .replace(/<table\b[\s\S]*?<\/table>/gi, " ")
+          .replace(/<pre\b[\s\S]*?<\/pre>/gi, " "),
+      );
+      const rawText = plainText(answerHtml);
+      if (!proseOnly || proseOnly.length < rawText.length * 0.5) return [];
+      answerHtml = answerHtml
+        .replace(/^\s*(?:<(?:table|pre)\b[\s\S]*?<\/(?:table|pre)>\s*)+/i, "")
+        .replace(/(?:\s*<(?:table|pre)\b[\s\S]*?<\/(?:table|pre)>)\s*$/i, "");
+    }
     const answer = plainText(answerHtml);
     return answer ? [{ name, answer }] : [];
   });
@@ -42,21 +71,37 @@ export function visibleFaqs(html) {
 
 function synchronizedHtml(html) {
   const faqs = visibleFaqs(html);
+  const byName = new Map(faqs.map((faq) => [faq.name, faq.answer]));
   let changed = false;
   const output = html.replace(/(<script\b[^>]*type=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script>)/gi, (match, open, source, close) => {
     let schema;
     try { schema = JSON.parse(source); } catch { return match; }
-    if (schema["@type"] !== "FAQPage") return match;
-    const byName = new Map(faqs.map((faq) => [faq.name, faq.answer]));
-    for (const question of schema.mainEntity ?? []) {
-      const answer = byName.get(question.name);
-      if (!answer) throw new Error(`FAQPage question is not visible: ${question.name}`);
-      question.acceptedAnswer.text = answer;
-    }
-    const known = new Set((schema.mainEntity ?? []).map((question) => question.name));
-    for (const faq of faqs) {
-      if (known.has(faq.name)) continue;
-      schema.mainEntity.push({ "@type": "Question", name: faq.name, acceptedAnswer: { "@type": "Answer", text: faq.answer } });
+    const syncFaqNode = (node) => {
+      const next = [];
+      const seen = new Set();
+      for (const question of node.mainEntity ?? []) {
+        const answer = byName.get(question.name);
+        if (!answer) continue;
+        next.push({
+          ...question,
+          acceptedAnswer: { ...(question.acceptedAnswer ?? { "@type": "Answer" }), "@type": "Answer", text: answer },
+        });
+        seen.add(question.name);
+      }
+      for (const faq of faqs) {
+        if (seen.has(faq.name)) continue;
+        next.push({ "@type": "Question", name: faq.name, acceptedAnswer: { "@type": "Answer", text: faq.answer } });
+      }
+      node.mainEntity = next;
+    };
+    if (schema["@type"] === "FAQPage") {
+      syncFaqNode(schema);
+    } else if (Array.isArray(schema["@graph"])) {
+      const faqNodes = schema["@graph"].filter((node) => node && node["@type"] === "FAQPage");
+      if (!faqNodes.length) return match;
+      faqNodes.forEach(syncFaqNode);
+    } else {
+      return match;
     }
     const serialized = JSON.stringify(schema, null, 2).replace(/\n/g, "\n    ");
     const replacement = `${open}\n    ${serialized}\n    ${close}`;

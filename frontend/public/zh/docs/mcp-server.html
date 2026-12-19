@@ -55,32 +55,61 @@
       }
     </style>
     <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "TechArticle",
-  "@id": "https://octocounts.com/zh/docs/mcp-server#article",
-  "image": "https://octocounts.com/og-image.jpg",
-  "headline": "OctoCounts MCP server：为 AI 编程助手提供代码行数统计",
-  "description": "通过 npx octocounts-mcp 为 Claude、Cursor 等 MCP 客户端添加 analyze_repo 和 compare_repos，统计并比较公开 GitHub 仓库代码行数。",
-  "inLanguage": "zh-Hans",
-  "datePublished": "2026-12-08",
-  "dateModified": "2026-12-08",
-  "author": { "@type": "Person", "@id": "https://github.com/huanglizhuo", "name": "huanglizhuo", "url": "https://github.com/huanglizhuo", "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"] },
-  "publisher": {
-    "@type": "Organization",
-    "@id": "https://octocounts.com/#organization",
-    "name": "OctoCounts",
-    "url": "https://octocounts.com/",
-    "logo": {
-      "@type": "ImageObject",
-      "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
-      "width": 512,
-      "height": 512
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "@id": "https://octocounts.com/zh/docs/mcp-server#article",
+      "image": "https://octocounts.com/og-image.jpg",
+      "headline": "OctoCounts MCP server：为 AI 编程助手提供代码行数统计",
+      "description": "通过 npx octocounts-mcp 为 Claude、Cursor 等 MCP 客户端添加 analyze_repo 和 compare_repos，统计并比较公开 GitHub 仓库代码行数。",
+      "inLanguage": "zh-Hans",
+      "datePublished": "2026-12-08",
+      "dateModified": "2026-12-08",
+      "author": {
+        "@type": "Person",
+        "@id": "https://github.com/huanglizhuo",
+        "name": "huanglizhuo",
+        "url": "https://github.com/huanglizhuo",
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://octocounts.com/#organization",
+        "name": "OctoCounts",
+        "url": "https://octocounts.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
+      },
+      "mainEntityOfPage": "https://octocounts.com/zh/docs/mcp-server",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".answer"
+        ]
+      }
     }
-  },
-  "mainEntityOfPage": "https://octocounts.com/zh/docs/mcp-server",
-  "speakable": { "@type": "SpeakableSpecification", "cssSelector": ["h1", ".answer"] }
-}
     </script>
     <script type="application/ld+json">
 {
@@ -138,14 +167,6 @@
             "@type": "Answer",
             "text": "不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计，只有统计数值会返回客户端。"
           }
-        },
-        {
-          "@type": "Question",
-          "name": "如何向客户端添加 OctoCounts MCP server？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "在 Claude、Cursor 或其他 MCP 客户端的配置中注册 server： { \"mcpServers\": { \"octocounts\": { \"command\": \"npx\", \"args\": [\"-y\", \"octocounts-mcp\"] } } } 如果不使用 npm 包，而是从 OctoCounts 仓库的本地检出运行，请将 command 设为 node，将 args 指向该检出中的 mcp/src/index.js；API 不在默认地址时，还需设置 OCTOCOUNTS_API_BASE。"
-          }
         }
       ]
     }
@@ -196,7 +217,7 @@
       <nav aria-label="相关页面"><ul>
         <li><a href="/zh/docs/cli">OctoCounts CLI：在终端统计 SLOC</a></li>
         <li><a href="/zh/docs/github-action">GitHub Action：在拉取请求中评论 SLOC 差异</a></li>
-        <li><a href="/docs/api">OctoCounts API 文档</a></li>
+        <li><a href="/zh/docs/api">OctoCounts API 文档</a></li>
         <li><a href="/zh/docs/methodology">OctoCounts 统计方法</a></li>
         <li><a href="/docs">全部 OctoCounts 指南</a></li>
         <li><a href="/docs/mcp-server" hreflang="en" lang="en">English version</a></li>

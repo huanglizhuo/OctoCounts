@@ -35,8 +35,12 @@ OctoCounts is open source. Contributions welcome.
 
 [github.com/huanglizhuo/OctoCounts](https://github.com/huanglizhuo/OctoCounts)
 
+## Editorial & Correction Policy
+
+To understand how counting rules, tool comparisons, and research datasets are verified, versioned, and corrected, see the [Editorial & Correction Policy](https://octocounts.com/about#editorial-policy) on the About page.
+
 ## Author
 
 Built by [huanglizhuo](https://github.com/huanglizhuo). You can also find me on [X (Twitter)](https://x.com/huang4fun).
 
-Last updated November 24, 2026.
+Updated December 20, 2026.

@@ -1,6 +1,6 @@
 # OctoCounts CLI：在终端统计代码行数
 
-更新于 2026-12-08 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-20 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 `npx octocounts` 可以在终端统计公开 GitHub 仓库的源代码行数（SLOC）。它把仓库提交给 OctoCounts API，等待分析完成，然后按语言输出文件数、总行数、代码行、注释行和空白行；使用 `--json` 可输出完整 JSON 报告。除 Node.js 外无需安装其他工具，仓库不会被克隆，已有匹配缓存的报告可以直接复用。
 
@@ -37,13 +37,13 @@ CLI 与 OctoCounts 的所有入口使用同一默认统计口径：排除文档�
 
 ## CLI 如何处理失败
 
-请求最多进行三次安全的临时故障重试，总时限为五分钟。只有服务器在提交分析前明确拒绝请求时，分析请求才会重试，避免意外重复分析同一仓库。任务超时时，错误信息会保留任务 ID 和恢复 URL。公开 API 会限制单个 IP 地址可启动的分析数量，具体限制见 [API 文档](https://octocounts.com/docs/api)。
+请求最多进行三次安全的临时故障重试，总时限为五分钟。只有服务器在提交分析前明确拒绝请求时，分析请求才会重试，避免意外重复分析同一仓库。任务超时时，错误信息会保留任务 ID 和恢复 URL。公开 API 会限制单个 IP 地址可启动的分析数量，具体限制见 [API 文档](https://octocounts.com/zh/docs/api)。
 
 ## 应该选择 CLI、网页、API、Action 还是 MCP server？
 
 - 当脚本、终端或 CI 任务需要通过标准输出获取行数时，使用 **CLI**。
 - 需要可分享报告、README 徽章和并排比较时，使用[网页应用](https://octocounts.com/)。
-- 编写自己的客户端时，使用 [API](https://octocounts.com/docs/api)。
+- 编写自己的客户端时，使用 [API](https://octocounts.com/zh/docs/api)。
 - 需要在拉取请求中评论行数变化时，使用 [GitHub Action](https://octocounts.com/zh/docs/github-action)。
 - 需要让 AI 编程助手自行查询计数时，使用 [MCP server](https://octocounts.com/zh/docs/mcp-server)。
 
@@ -71,7 +71,7 @@ CLI 与 OctoCounts 的所有入口使用同一默认统计口径：排除文档�
 
 ## 相关页面
 
-- [OctoCounts API 文档](https://octocounts.com/docs/api)
+- [OctoCounts API 文档](https://octocounts.com/zh/docs/api)
 - [GitHub Action：在拉取请求中评论 SLOC 差异](https://octocounts.com/zh/docs/github-action)
 - [面向 AI 编程助手的 MCP server](https://octocounts.com/zh/docs/mcp-server)
 - [OctoCounts 统计方法](https://octocounts.com/zh/docs/methodology)

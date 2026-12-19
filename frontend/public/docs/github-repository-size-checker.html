@@ -68,7 +68,10 @@
         "@id": "https://github.com/huanglizhuo",
         "name": "huanglizhuo",
         "url": "https://github.com/huanglizhuo",
-        "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
       },
       "publisher": {
         "@type": "Organization",
@@ -80,12 +83,29 @@
           "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
           "width": 512,
           "height": 512
-        }
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
       },
       "mainEntityOfPage": "https://octocounts.com/docs/github-repository-size-checker",
       "speakable": {
         "@type": "SpeakableSpecification",
-        "cssSelector": ["h1", ".answer"]
+        "cssSelector": [
+          "h1",
+          ".answer"
+        ]
       }
     }
     </script>
@@ -143,22 +163,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "On October 7, 2026, the GitHub REST API reported torvalds/linux with a size field of 6,401,075 KB, about 6.1 GB. OctoCounts' cached report for the same repository, counted at commit 67f0943b394d on October 5, 2026 with tokei 14.0.0, shows 89,158 files, 42,571,003 total lines, and 32,353,830 code lines across 50 languages, with C the top language at 60.8% of code. The two numbers answer different questions: bytes of history versus lines in one snapshot."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Why check a repository's size before cloning?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Cloning is the most expensive first step in working with an unfamiliar repository, and its cost scales with things you cannot see from the repository page. Four costs are worth predicting: Disk space. A full clone writes both the working tree and a .git directory holding every version of every file in the project's history. Old, active projects can accumulate gigabytes of history that remain on disk even after you delete your local branches. Download time. Clone transfer is proportional to the packed history plus the checkout. On a metered or slow connection, discovering that a repository is gigabytes only after the clone stalls is the exact situation a size check prevents. CI minutes. Pipelines that clone from scratch on every run pay the same cost repeatedly. Knowing whether a repository is tens of megabytes or several gigabytes decides between a full clone, a shallow clone, or a cached archive download. Day-to-day git speed. Large histories make git status, git log, and garbage collection slower over time. Size is a long-term tax, not just a one-time download."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Which check should I use?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Scenario Best check Quick byte-size check, nothing installed, nothing on disk GitHub REST API size field How much source code does it have, before cloning anything OctoCounts no-clone SLOC report Build the code today without downloading history git clone --depth 1 Will this repository stress git tooling or hosting limits git-sizer on a full clone Count lines in a checkout already on your machine tokei, cloc, or scc Shareable, citable source-size numbers for a report or PR OctoCounts (commit-pinned URL, badges, API) Bottom line: decide what \"size\" you mean before checking. Bytes before cloning come from the API's size field or a shallow clone; lines of code before cloning come from an OctoCounts report; structural git-health warnings come from git-sizer after a full clone. The torvalds/linux pair above — about 6.1 GB of repository versus 32,353,830 code lines in one snapshot — is the clearest reminder that the answers are different numbers about different things."
           }
         }
       ]

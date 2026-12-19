@@ -32,6 +32,7 @@ Optional inputs:
 - `head-ref`: defaults to `pull_request.head.sha`.
 - `api-base`: defaults to `https://api.octocounts.com`.
 - `comment`: set to `false` to print the markdown without writing a PR comment.
+- `respect-gitattributes`: apply repository `linguist-generated` and `linguist-vendored` declarations to both refs (defaults to `"false"`).
 
 Local smoke test:
 

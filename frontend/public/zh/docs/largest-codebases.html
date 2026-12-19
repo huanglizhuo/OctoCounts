@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>大型开源代码库有多少行代码？实测汇总 | OctoCounts</title>
+    <meta name="description" content="Linux 内核、Firefox、LLVM、TensorFlow、Godot、Kubernetes、PostgreSQL 与 git 有多少行代码？固定提交的 tokei 实测归档数据，注明统计范围、排除规则与 CC BY 4.0 数据许可。" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="https://octocounts.com/zh/docs/largest-codebases" />
+    <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/docs/largest-codebases.md" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/docs/largest-codebases" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/docs/largest-codebases" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/docs/largest-codebases" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="大型开源代码库有多少行代码？实测汇总 | OctoCounts" />
+    <meta property="og:description" content="Linux、Firefox、LLVM、TensorFlow、Godot、Kubernetes、PostgreSQL 和 git 的固定提交代码行数实测归档。" />
+    <meta property="og:url" content="https://octocounts.com/zh/docs/largest-codebases" />
+    <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="大型开源代码库有多少行代码？实测汇总 | OctoCounts" />
+    <meta name="twitter:description" content="八个知名开源代码库在固定提交下的统一口径代码行数实测。" />
+    <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { max-width: 920px; margin: 40px auto; padding: 0 20px 56px; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2328; background: #ffffff; overflow-x: hidden; }
+      nav, .meta, .note { color: #57606a; }
+      h1, h2, h3 { line-height: 1.2; color: #111827; }
+      h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: 0; margin: 0 0 16px; }
+      h2 { font-size: 1.45rem; margin: 36px 0 12px; }
+      h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+      a { color: #0969da; }
+      code, pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+      code { padding: 1px 5px; overflow-wrap: anywhere; }
+      pre { max-width: 100%; padding: 14px; overflow: auto; }
+      pre code { overflow-wrap: normal; }
+      table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 18px 0; display: block; overflow-x: auto; }
+      th, td { border: 1px solid #d0d7de; padding: 10px; text-align: left; vertical-align: top; }
+      th { background: #f6f8fa; }
+      .note { border-left: 4px solid #1a7f37; padding: 12px 14px; background: #f6f8fa; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #e6edf3; background: #0d1117; }
+        h1, h2, h3 { color: #f0f6fc; }
+        nav, .meta, .note { color: #8b949e; }
+        code, pre, th, .note { background: #161b22; border-color: #30363d; }
+        td, th { border-color: #30363d; }
+        a { color: #58a6ff; }
+      }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "@id": "https://octocounts.com/zh/docs/largest-codebases#article",
+      "image": "https://octocounts.com/og-image.jpg",
+      "headline": "大型开源代码库有多少行代码？实测汇总",
+      "description": "Linux 内核、Firefox、LLVM、TensorFlow、Godot、Kubernetes、PostgreSQL 与 git 有多少行代码？固定提交的 tokei 实测归档数据，注明统计范围、排除规则与 CC BY 4.0 数据许可。",
+      "inLanguage": "zh-Hans",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Person",
+        "@id": "https://github.com/huanglizhuo",
+        "name": "huanglizhuo",
+        "url": "https://github.com/huanglizhuo",
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://octocounts.com/#organization",
+        "name": "OctoCounts",
+        "url": "https://octocounts.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
+      },
+      "mainEntityOfPage": "https://octocounts.com/zh/docs/largest-codebases",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", ".answer"]
+      }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "OctoCounts 中文首页", "item": "https://octocounts.com/zh" },
+        { "@type": "ListItem", "position": 2, "name": "指南", "item": "https://octocounts.com/docs" },
+        { "@type": "ListItem", "position": 3, "name": "大型开源代码库有多少行代码？实测汇总", "item": "https://octocounts.com/zh/docs/largest-codebases" }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Dataset",
+      "@id": "https://octocounts.com/docs/largest-codebases#november-2026",
+      "name": "2026 年 11 月八个公开代码库行数实测数据集",
+      "description": "使用 tokei 15.0.0 在固定提交下测得的八个公开 GitHub 仓库归档报告，每个 JSON 文件均记录代码行、总行数、文件数及实际生效的统计规则。",
+      "url": "https://octocounts.com/zh/docs/largest-codebases#november-2026",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "isAccessibleForFree": true,
+      "creator": {
+        "@type": "Organization",
+        "@id": "https://octocounts.com/#organization",
+        "name": "OctoCounts",
+        "url": "https://octocounts.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
+      },
+      "temporalCoverage": "2026-11-16/2026-11-19",
+      "datePublished": "2026-11-19",
+      "variableMeasured": ["code lines", "total lines", "files", "top language", "commit SHA"]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Linux 内核有多少行代码？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在提交 4405c18c95d2 下，Linux 内核共包含 90,082 个文件、43,225,049 总行数，其中代码行 32,874,442 行。OctoCounts 于 2026-11-18 使用 tokei 15.0.0 按规范规则排除测试、文档和生成目录后测得该数值。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Firefox 有多少行代码？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在提交 615217b20e60 下，Firefox 共包含 141,084 个文件、35,510,054 总行数，其中代码行 24,785,548 行。OctoCounts 于 2026-11-19 使用 tokei 15.0.0 按规范规则排除测试、文档和生成目录后测得该数值。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "史上最大的代码库是哪个？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "没有可验证的唯一答案。“最大”取决于统计范围（是否只算代码行、是否包含注释与空白、是否包含生成代码或第三方依赖），而许多超大型系统（汽车电子平台、电信交换机、大型闭源 SaaS 单体仓库）并不公开。在公开 GitHub 仓库中，Linux 内核是最常被引用的大型项目。想查看 OctoCounts 持续更新的实测大型仓库排名，请参阅巨型仓库榜单（Hall of Monoliths）。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "为什么不同网站给出的同一仓库行数不一致？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "比较行数时必须记录四个要素：工具（wc -l 计算全部换行，而 cloc、tokei、scc 会按各自的语言数据库拆分代码、注释和空白）、选项（过滤规则会显著改变总量）、提交（默认分支每天变化，不写 SHA 无法固定对象）和日期。因此可引用的写法是：工具 + 版本 + 选项 + 提交 + 日期。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "代码行数越多说明质量越差吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是。在 2026 年 11 月的实测中，PostgreSQL 平均每个文件有 395 行代码，注释占总行数的 30.4%；Kubernetes 平均每个文件 265 行代码，代码占比 80.5%；Linux 内核平均每个文件 365 行代码。规模只是规划、预算和审计前的参考输入，不是对工程质量的评判。"
+          }
+        }
+      ]
+    }
+    </script>
+    <script type="module" src="/analytics.js"></script>
+  </head>
+  <body>
+    <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / 大型代码库实测 · <a href="/docs/largest-codebases" hreflang="en" lang="en">English</a></nav>
+    <main>
+      <p class="meta">更新于 2026-12-20 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <h1>大型开源代码库有多少行代码？实测汇总</h1>
+      <p>本页收录的两份带日期实测数据集均以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 许可公开发布；OctoCounts 源代码仍采用 MIT 许可。</p>
+
+      <h2 id="november-2026">2026 年 11 月实测归档</h2>
+      <p class="answer">在 2026-11-19 归档的八个公开仓库中，Linux 内核的代码行数最多（32,874,442 行），其次是 Firefox（24,785,548 行）。所有报告均使用 <code>tokei 15.0.0</code>，并应用规范的测试、文档和生成目录排除规则。每份 JSON 下载文件都保留了完整提交 SHA、报告 ID、引擎版本、统计数值与实际生效的过滤规则。</p>
+      <table>
+        <thead>
+          <tr><th>仓库</th><th>代码行</th><th>总行数</th><th>文件数</th><th>测量日期（UTC）</th><th>归档报告</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>torvalds/linux</td><td>32,874,442</td><td>43,225,049</td><td>90,082</td><td>2026-11-18</td><td><a href="/research/largest-codebases-2026-11-19/torvalds--linux.json">4405c18c95d2 JSON</a></td></tr>
+          <tr><td>mozilla-firefox/firefox</td><td>24,785,548</td><td>35,510,054</td><td>141,084</td><td>2026-11-19</td><td><a href="/research/largest-codebases-2026-11-19/mozilla-firefox--firefox.json">615217b20e60 JSON</a></td></tr>
+          <tr><td>llvm/llvm-project</td><td>8,450,443</td><td>11,746,025</td><td>37,957</td><td>2026-11-19</td><td><a href="/research/largest-codebases-2026-11-19/llvm--llvm-project.json">bdb0780cba67 JSON</a></td></tr>
+          <tr><td>tensorflow/tensorflow</td><td>5,321,972</td><td>7,057,944</td><td>24,620</td><td>2026-11-19</td><td><a href="/research/largest-codebases-2026-11-19/tensorflow--tensorflow.json">525639d3073e JSON</a></td></tr>
+          <tr><td>godotengine/godot</td><td>4,237,947</td><td>5,955,195</td><td>11,441</td><td>2026-11-18</td><td><a href="/research/largest-codebases-2026-11-19/godotengine--godot.json">b070e63b161a JSON</a></td></tr>
+          <tr><td>kubernetes/kubernetes</td><td>4,053,589</td><td>5,034,325</td><td>15,288</td><td>2026-11-19</td><td><a href="/research/largest-codebases-2026-11-19/kubernetes--kubernetes.json">9a2fac740d0b JSON</a></td></tr>
+          <tr><td>postgres/postgres</td><td>1,637,547</td><td>2,941,781</td><td>4,145</td><td>2026-11-19</td><td><a href="/research/largest-codebases-2026-11-19/postgres--postgres.json">2c077c7d602d JSON</a></td></tr>
+          <tr><td>git/git</td><td>1,159,073</td><td>1,625,723</td><td>3,575</td><td>2026-11-16</td><td><a href="/research/largest-codebases-2026-11-19/git--git.json">e1ec09b23c8e JSON</a></td></tr>
+        </tbody>
+      </table>
+
+      <h2>2026 年 10 月历史数据</h2>
+      <p>以下数据由 OctoCounts 使用 <code>tokei 14.0.0</code> 在默认分支固定提交上测得（排除测试、文档与生成目录）。历史表格保留了当时的提交前缀和日期；点击仓库链接会打开实时报告，数值可能随新提交变化。也可以下载<a href="/research/largest-codebases-2026-10-15.json">10 月历史表格 JSON</a>（注意：该早期导出未包含原始报告 ID 和完整生效规则）。</p>
+      <table>
+        <thead>
+          <tr><th>仓库</th><th>代码行</th><th>总行数</th><th>文件数</th><th>占比最高语言（占代码行）</th><th>测量日期与提交</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><a href="/github/torvalds/linux">torvalds/linux</a></td><td>32,360,324</td><td>42,580,025</td><td>89,182</td><td>C (60.8%)</td><td>2026-10-14 @ <code>4056b3c9d3c9</code></td></tr>
+          <tr><td><a href="/github/mozilla-firefox/firefox">mozilla-firefox/firefox</a></td><td>24,586,522</td><td>35,250,721</td><td>140,115</td><td>C++ (22.8%)</td><td>2026-10-14 @ <code>3934f7874da5</code></td></tr>
+          <tr><td><a href="/github/llvm/llvm-project">llvm/llvm-project</a></td><td>8,307,824</td><td>11,548,761</td><td>37,002</td><td>C++ (67.2%)</td><td>2026-10-14 @ <code>5ef967a9c367</code></td></tr>
+          <tr><td><a href="/github/tensorflow/tensorflow">tensorflow/tensorflow</a></td><td>5,130,571</td><td>6,835,039</td><td>24,256</td><td>C++ (56.2%)</td><td>2026-10-14 @ <code>7bef9ab9883d</code></td></tr>
+          <tr><td><a href="/github/godotengine/godot">godotengine/godot</a></td><td>4,120,690</td><td>5,787,909</td><td>11,416</td><td>C++ (34.5%)</td><td>2026-10-14 @ <code>5ec712e220b7</code></td></tr>
+          <tr><td><a href="/github/kubernetes/kubernetes">kubernetes/kubernetes</a></td><td>3,901,619</td><td>4,848,892</td><td>14,992</td><td>Go (65.9%)</td><td>2026-10-14 @ <code>633270dea2b1</code></td></tr>
+          <tr><td><a href="/github/postgres/postgres">postgres/postgres</a></td><td>1,631,788</td><td>2,930,756</td><td>4,132</td><td>C (59.4%)</td><td>2026-10-14 @ <code>eab68b1be6aa</code></td></tr>
+          <tr><td><a href="/github/git/git">git/git</a></td><td>1,148,625</td><td>1,613,277</td><td>3,554</td><td>PO File (31.0%)*</td><td>2026-10-10 @ <code>a018953688f1</code></td></tr>
+        </tbody>
+      </table>
+      <p>* <code>git/git</code> 中占比最高的“语言”是翻译目录（<code>.po</code> 文件），说明 SLOC 工具会忠实统计解析器识别到的文本格式；按编程语言看，C 仍是最大组成部分。</p>
+
+      <h2>常见问题</h2>
+      <h3>Linux 内核有多少行代码？</h3>
+      <p>在提交 4405c18c95d2 下，Linux 内核共包含 90,082 个文件、43,225,049 总行数，其中代码行 32,874,442 行。OctoCounts 于 2026-11-18 使用 tokei 15.0.0 按规范规则排除测试、文档和生成目录后测得该数值。</p>
+      <h3>Firefox 有多少行代码？</h3>
+      <p>在提交 615217b20e60 下，Firefox 共包含 141,084 个文件、35,510,054 总行数，其中代码行 24,785,548 行。OctoCounts 于 2026-11-19 使用 tokei 15.0.0 按规范规则排除测试、文档和生成目录后测得该数值。</p>
+      <h3>史上最大的代码库是哪个？</h3>
+      <p>没有可验证的唯一答案。“最大”取决于统计范围（是否只算代码行、是否包含注释与空白、是否包含生成代码或第三方依赖），而许多超大型系统（汽车电子平台、电信交换机、大型闭源 SaaS 单体仓库）并不公开。在公开 GitHub 仓库中，Linux 内核是最常被引用的大型项目。想查看 OctoCounts 持续更新的实测大型仓库排名，请参阅<a href="/hall-of-monoliths">巨型仓库榜单（Hall of Monoliths）</a>。</p>
+      <h3>为什么不同网站给出的同一仓库行数不一致？</h3>
+      <p>比较行数时必须记录四个要素：工具（wc -l 计算全部换行，而 cloc、tokei、scc 会按各自的语言数据库拆分代码、注释和空白）、选项（过滤规则会显著改变总量）、提交（默认分支每天变化，不写 SHA 无法固定对象）和日期。因此可引用的写法是：工具 + 版本 + 选项 + 提交 + 日期。</p>
+      <h3>代码行数越多说明质量越差吗？</h3>
+      <p>不是。在 2026 年 11 月的实测中，PostgreSQL 平均每个文件有 395 行代码，注释占总行数的 30.4%；Kubernetes 平均每个文件 265 行代码，代码占比 80.5%；Linux 内核平均每个文件 365 行代码。规模只是规划、预算和审计前的参考输入，不是对工程质量的评判。</p>
+
+      <h2>数据许可与引用</h2>
+      <p>2026 年 11 月实测归档（<code>tokei 15.0.0</code>，含完整提交 SHA 与生效规则）与 2026 年 10 月历史表格（<code>tokei 14.0.0</code>）均以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。2026 年 11 月数据集 BibTeX 引用如下：</p>
+      <pre><code>@dataset{octocounts2026largest,
+  author    = {{OctoCounts}},
+  title     = {November 2026 line counts of eight public codebases},
+  year      = {2026},
+  month     = nov,
+  date      = {2026-11-19},
+  publisher = {OctoCounts},
+  license   = {CC-BY-4.0},
+  url       = {https://octocounts.com/docs/largest-codebases\#november-2026},
+  note      = {Eight public GitHub repositories measured at pinned commits with tokei 15.0.0 under canonical directory exclusions; JSON reports include full commit SHAs and effective counting rules.}
+}</code></pre>
+
+      <nav aria-label="相关页面"><ul>
+        <li><a href="/hall-of-monoliths">Hall of Monoliths：持续更新的大型仓库榜单</a></li>
+        <li><a href="/zh/docs/tokei-vs-cloc-vs-scc">tokei vs cloc vs scc 对比</a></li>
+        <li><a href="/zh/docs/methodology">OctoCounts 统计方法与规则</a></li>
+        <li><a href="/research" hreflang="en" lang="en">10 仓库过滤规则实测研究（英文）</a></li>
+        <li><a href="/zh/docs/github-token-counter">GitHub 仓库 Token 估算指南</a></li>
+        <li><a href="/zh/docs/codebase-cost-estimator">代码库成本估算器（COCOMO）</a></li>
+        <li><a href="/zh/docs/faq">常见问题</a></li>
+        <li><a href="/docs/largest-codebases" hreflang="en" lang="en">English version（英文）</a></li>
+      </ul></nav>
+    </main>
+  </body>
+</html>

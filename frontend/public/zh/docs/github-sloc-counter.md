@@ -49,7 +49,7 @@ OctoCounts 为 tokei 提供在线入口，适合无需安装命令行工具就�
 
 [徽章工具](https://octocounts.com/badges) 可生成用于 README 的代码行数、文件数等徽章。固定模式引用已保存的报告，实时模式跟随所选 ref 更新；不同展示入口的缓存刷新时间可能不同。
 
-脚本集成可使用 `POST /api/analyze` 发起任务，轮询任务状态，再读取 `/api/reports/{reportId}`。请按服务端返回的任务和报告标识继续请求，处理失败、限流和过期结果。请求字段及响应格式以 [API 文档（英文）](https://octocounts.com/docs/api) 为准。
+脚本集成可使用 `POST /api/analyze` 发起任务，轮询任务状态，再读取 `/api/reports/{reportId}`。请按服务端返回的任务和报告标识继续请求，处理失败、限流和过期结果。请求字段及响应格式以 [API 文档](https://octocounts.com/zh/docs/api) 为准。
 
 页面可导出 JSON、文本和 PNG。需要长期引用统计数据时，应保留 JSON 或文本，同时记录提交 SHA、引擎版本、生成时间和 countingPolicy；PNG 适合展示，但不应代替完整数据留档。
 
@@ -83,7 +83,7 @@ OctoCounts 为 tokei 提供在线入口，适合无需安装命令行工具就�
 
 - [中文计数方法：过滤规则、复现与引用](https://octocounts.com/zh/docs/methodology)
 - [统计工具对比（英文）](https://octocounts.com/docs/best-sloc-counter-tools)
-- [tokei、cloc 与 scc 的区别（英文）](https://octocounts.com/docs/tokei-vs-cloc-vs-scc)
+- [tokei、cloc 与 scc 的区别](https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc)
 - [代码行数与仓库体积（英文）](https://octocounts.com/docs/github-repository-size-checker)
 - [过滤规则对结果的试点研究（英文）](https://octocounts.com/research)
 - [完整英文指南及专题文档索引](https://octocounts.com/docs/github-sloc-counter)

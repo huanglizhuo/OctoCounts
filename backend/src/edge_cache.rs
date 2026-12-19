@@ -83,9 +83,17 @@ pub async fn tag_response(request: Request, next: Next) -> Response {
             .get("cache-tag")
             .and_then(|h| h.to_str().ok())
             .unwrap_or("");
-        let value =
-            HeaderValue::from_str(format!("octo-api,{tag},{dependencies}").trim_end_matches(','))
-                .expect("hex cache tag");
+        let mut parts = vec!["octo-api".to_string(), tag];
+        for dep in dependencies
+            .split(',')
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            if !parts.iter().any(|existing| existing == dep) {
+                parts.push(dep.to_string());
+            }
+        }
+        let value = HeaderValue::from_str(&parts.join(",")).expect("hex cache tag");
         response.headers_mut().insert("cache-tag", value);
     }
     response

@@ -68,6 +68,15 @@ pub struct CachedRelated {
     pub cache_tag: HeaderValue,
 }
 
+/// Cached latest OG PNG response metadata so repeat requests preserve the
+/// cache-tag header and fallback short TTL without re-querying Postgres.
+#[derive(Clone)]
+pub struct CachedOgPng {
+    pub png: Bytes,
+    pub cache_tag: Option<HeaderValue>,
+    pub is_fallback: bool,
+}
+
 /// Shared `/api/seo/languages` index: both the pre-serialized JSON bytes for
 /// `/api/seo/languages` and the structured `LanguageIndex` so
 /// `/api/seo/language/:slug` resolves slugs from memory instead of re-querying
@@ -112,7 +121,7 @@ pub struct AppCaches {
     /// Short-lived repo/compare -> latest OG PNG shortcut so repeat OG image
     /// requests avoid hitting Postgres for the report summary on every hit.
     /// Invalidated when reports change.
-    pub og_latest: Cache<String, Bytes>,
+    pub og_latest: Cache<String, CachedOgPng>,
     /// Rendered badge SVGs for mutable refs (default branch / branch), keyed by
     /// `owner:repo:ref:badge_type:lang`. Short TTL because the underlying report
     /// can change under the same key.

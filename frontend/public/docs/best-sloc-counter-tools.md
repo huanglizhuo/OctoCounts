@@ -32,7 +32,7 @@ OctoCounts is a free web app and browser extension that counts files, total line
 
 tokei is an open-source, Rust-based command-line counter with parallel file processing and support for many languages. It's the counting engine OctoCounts itself uses. Run it directly against any local checkout, public or private, with no network dependency.
 
-- **Pros:** Very fast, works on private repos, no network required, widely used as a library inside other tools
+- **Pros:** Compiled Rust binary using parallel file walking, works on private repos, no network required, available as a Rust library crate
 - **Cons:** Requires installing a Rust binary or crate, no built-in report sharing or hosting, results aren't reproducible across machines without pinning the tokei version
 
 tokei has no official web interface. OctoCounts runs tokei online, free, at commit-pinned URLs — see the [tokei online guide](https://octocounts.com/docs/tokei-online) if you want tokei's numbers for a public GitHub repository without installing anything.
@@ -43,7 +43,7 @@ tokei has no official web interface. OctoCounts runs tokei online, free, at comm
 
 cloc has been counting lines of code since 2006 and supports many languages and legacy file formats. Check its published language list against your files; speed and parser coverage depend on the tool version and source tree, so this page does not rank the tools by either measure.
 
-- **Pros:** Broad language support, two decades of edge-case fixes, well documented and widely trusted
+- **Pros:** Broad language support, two decades of edge-case fixes, documented language definitions and diff mode
 - **Cons:** Performance depends on the repository and tool version, the source distribution requires Perl (the Windows executable does not), no hosted/shareable report format
 
 ### scc

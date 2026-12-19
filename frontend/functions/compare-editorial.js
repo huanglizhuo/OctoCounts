@@ -360,7 +360,7 @@ export const COMPARE_EDITORIAL = {
   },
   "prettier-vs-eslint": {
     scope:
-      "Repository layout before counting filters: prettier/prettier is the Prettier repository — the opinionated code formatter and its bundled language support — while eslint/eslint is the ESLint core linter; ESLint's large rule/plugin ecosystem mostly lives in separate repositories, as do Prettier's standalone plugins. The contains are therefore comparable as core-tooling source trees, taken on the dates shown in the methodology line.",
+      "Repository layout before counting filters: prettier/prettier is the Prettier repository — the opinionated code formatter and its bundled language support — while eslint/eslint is the ESLint core linter; ESLint's large rule/plugin ecosystem mostly lives in separate repositories, as do Prettier's standalone plugins. The counts are therefore comparable as core-tooling source trees, taken on the dates shown in the methodology line.",
     insights: [
       "Both repositories are implemented predominantly in JavaScript, per the per-language tables; the contrast on the page is one of codebase size, not of implementation approach.",
       "Prettier's repository carries a substantial share of formatter support for many languages, while ESLint's core is scoped to JavaScript-family linting with an extension API — so part of the size difference reflects how much language coverage each core chooses to own.",
@@ -914,21 +914,6 @@ export const COMPARE_EDITORIAL = {
     sources: [
       { label: "gin-gonic/gin repository", url: "https://github.com/gin-gonic/gin" },
       { label: "labstack/echo repository", url: "https://github.com/labstack/echo" },
-    ],
-    verifiedAt: "2026-09-16",
-  },
-  "fiber-vs-gin": {
-    scope:
-      "Repository layout before counting filters: gofiber/fiber is the Fiber repository: a Go web framework built on the fasthttp HTTP engine (a separate dependency, not part of this count), with in-tree middleware and tests. gin-gonic/gin is the Gin repository — a Go web framework built on Go's standard net/http facilities, also with in-tree middleware and tests. Both are Go web-framework cores of the same kind, counted on the dates in the methodology line.",
-    insights: [
-      "Each per-language table is essentially one row of Go: both frameworks are implemented in their entirety in Go, so this comparison reads as two same-language, same-purpose trees measured side by side.",
-      "Both repositories include their middleware collections in the core repo rather than in separate ones, so each total reflects the framework plus the commonly shipped middleware surface, not the routing core alone.",
-    ],
-    caution:
-      "Framework source size says nothing about request throughput or latency: Fiber's and Gin's runtime behavior is shaped by the HTTP engine underneath them (fasthttp versus the standard library), and neither engine's code appears in these counts.",
-    sources: [
-      { label: "gofiber/fiber repository", url: "https://github.com/gofiber/fiber" },
-      { label: "gin-gonic/gin repository", url: "https://github.com/gin-gonic/gin" },
     ],
     verifiedAt: "2026-09-16",
   },
@@ -1656,5 +1641,95 @@ export const COMPARE_EDITORIAL = {
       { label: "gofiber/fiber repository", url: "https://github.com/gofiber/fiber" },
     ],
     verifiedAt: "2026-12-09",
+  },
+  "pytorch-vs-jax": {
+    scope:
+      "Repository layout before counting filters: pytorch/pytorch is the PyTorch repository, combining a Python frontend, C++ and CUDA runtime and kernel layers (ATen, TorchInductor, compiler tooling), and extensive tests. jax-ml/jax is the JAX repository, containing its Python transformation APIs, jaxlib build/binding code, tests, and documentation; the underlying XLA compiler lives in a separate repository (openxla/xla).",
+    insights: [
+      "The repository boundaries differ substantially: PyTorch houses much of its native runtime and kernel implementation in-tree, whereas JAX delegates a large portion of compilation and hardware execution to the external XLA repository.",
+      "Reading the per-language breakdown alongside the totals shows how much native systems code sits inside each repository versus in upstream dependencies.",
+    ],
+    caution:
+      "These counts do not measure training throughput, memory usage, hardware support, or model quality. External compiler trees such as XLA are not included in JAX's measured count.",
+    sources: [
+      { label: "pytorch/pytorch repository", url: "https://github.com/pytorch/pytorch" },
+      { label: "jax-ml/jax repository", url: "https://github.com/jax-ml/jax" },
+    ],
+    verifiedAt: "2026-12-19",
+  },
+  "sqlite-vs-duckdb": {
+    scope:
+      "Repository layout before counting filters: sqlite/sqlite is the official GitHub mirror of the SQLite embedded relational database, written in C with build scripts, extensions, and tests. duckdb/duckdb is the DuckDB embedded analytical database repository, written primarily in C++ with in-tree extensions, client bindings, and test suites. Both are embedded database engines, though they target different query workloads (transactional vs analytical).",
+    insights: [
+      "Both repositories package a self-contained embedded database engine rather than a standalone server daemon. Their language breakdowns reflect C on the SQLite side and C++ on the DuckDB side.",
+      "Repository layout differs in what surrounds the core engine: generated amalgamation artifacts, bindings, and in-tree extensions vary between the two trees depending on the counting rules and snapshot date.",
+    ],
+    caution:
+      "Source-tree size does not measure query latency, analytical throughput, storage compression, or compiled binary size. Compare the two engines using benchmarks matched to your workload.",
+    sources: [
+      { label: "sqlite/sqlite repository (GitHub mirror)", url: "https://github.com/sqlite/sqlite" },
+      { label: "duckdb/duckdb repository", url: "https://github.com/duckdb/duckdb" },
+    ],
+    verifiedAt: "2026-12-19",
+  },
+  "zig-vs-rust": {
+    scope:
+      "Repository layout before counting filters: ziglang/zig is the Zig language repository, containing the compiler, standard library, build system, and test suites. rust-lang/rust is the Rust repository, containing the compiler (rustc), standard library, bundled tools, documentation, and a large test suite. Both are systems-language toolchain monorepos; LLVM itself lives in a separate repository (llvm/llvm-project) for both.",
+    insights: [
+      "Both trees pair compiler implementation code with their language standard libraries, making this a category-aligned toolchain comparison. The language tables reflect each project's self-hosting and supporting scripts.",
+      "Differences in bundled tools, test organization, and C/C++ support code contribute directly to the gap between the two totals.",
+    ],
+    caution:
+      "Compiler repository size says nothing about compile speed, runtime performance, language ergonomics, or binary footprint. Neither count includes the external LLVM backend tree.",
+    sources: [
+      { label: "ziglang/zig repository", url: "https://github.com/ziglang/zig" },
+      { label: "rust-lang/rust repository", url: "https://github.com/rust-lang/rust" },
+    ],
+    verifiedAt: "2026-12-19",
+  },
+  "pnpm-vs-bun": {
+    scope:
+      "Repository layout before counting filters: pnpm/pnpm is the pnpm package manager monorepo, written predominantly in TypeScript across its CLI, resolver, store, and workspace packages. oven-sh/bun is the Bun all-in-one JavaScript toolkit repository, written predominantly in Zig with C++ components and vendored third-party code, covering a runtime, bundler, test runner, and package manager.",
+    insights: [
+      "The two repositories cover different scopes of responsibility: pnpm focuses on package management, while Bun combines package management with a JavaScript runtime, bundler, and test runner.",
+      "Implementation languages and vendored dependencies also diverge, so the per-language breakdown is essential context before reading the headline totals.",
+    ],
+    caution:
+      "Repository size does not measure dependency install speed, disk usage, or lockfile compatibility. The difference in totals reflects product scope and language choice rather than runtime efficiency.",
+    sources: [
+      { label: "pnpm/pnpm repository", url: "https://github.com/pnpm/pnpm" },
+      { label: "oven-sh/bun repository", url: "https://github.com/oven-sh/bun" },
+    ],
+    verifiedAt: "2026-12-19",
+  },
+  "biome-vs-oxc": {
+    scope:
+      "Repository layout before counting filters: biomejs/biome is the Biome toolchain repository (formatter, linter, parsers, and CLI), written predominantly in Rust. oxc-project/oxc is the Oxc (Oxidation Compiler) monorepo containing Rust crates for parsing, linting, formatting, transformation, and minification. Both are Rust-based JavaScript/TypeScript toolchain repositories.",
+    insights: [
+      "Both projects organize modular Rust crates inside a single workspace, so their per-language tables are similarly centered on Rust with test fixtures and configuration files alongside.",
+      "Scope still differs across sub-tools: each repository includes the specific toolchain components maintained in-tree on the snapshot date shown above.",
+    ],
+    caution:
+      "Line counts do not measure parsing speed, lint rule accuracy, formatting parity, or ecosystem maturity. Use these figures to inspect toolchain source scope only.",
+    sources: [
+      { label: "biomejs/biome repository", url: "https://github.com/biomejs/biome" },
+      { label: "oxc-project/oxc repository", url: "https://github.com/oxc-project/oxc" },
+    ],
+    verifiedAt: "2026-12-19",
+  },
+  "tauri-vs-wails": {
+    scope:
+      "Repository layout before counting filters: tauri-apps/tauri is the Tauri desktop framework core repository (Rust runtime, IPC/process layer, and CLI tooling). wailsapp/wails is the Wails desktop framework repository (Go runtime, frontend bindings, CLI, and templates). Both delegate rendering to the operating system's webview rather than bundling a browser engine in-tree.",
+    insights: [
+      "This is a closely matched category comparison: both repositories provide the native shell and JS/native bridge over system webviews, using Rust in Tauri and Go in Wails.",
+      "Neither count includes the operating system webview or third-party dependencies, so the language tables reflect each framework's own runtime and CLI code.",
+    ],
+    caution:
+      "Framework repository size does not predict the size, startup time, or memory usage of a compiled desktop application; those depend on the application code, webview implementation, and build options.",
+    sources: [
+      { label: "tauri-apps/tauri repository", url: "https://github.com/tauri-apps/tauri" },
+      { label: "wailsapp/wails repository", url: "https://github.com/wailsapp/wails" },
+    ],
+    verifiedAt: "2026-12-19",
   },
 };

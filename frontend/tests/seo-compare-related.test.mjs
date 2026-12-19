@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { onRequest } from "../functions/[[path]].js";
-import { adjacentComparisons } from "../functions/compare-registry.js";
+import { adjacentComparisons, COMPARE_REGISTRY, comparisonsForLanguage } from "../functions/compare-registry.js";
+import { COMPARE_EDITORIAL } from "../functions/compare-editorial.js";
 
 const shell = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
@@ -105,4 +106,44 @@ test("the client compare page renders the related comparisons from its model", a
   const page = await readFile(new URL("../src/pages/marketing.tsx", import.meta.url), "utf8");
   assert.match(page, /relatedComparisons\?: Array<\{ slug: string; name: string \}>;/);
   assert.match(page, /\{model\.relatedComparisons\?\.length \? \([\s\S]*?<a href=\{`\/compare\/\$\{entry\.slug\}`\}>\{entry\.name\}: lines of code compared<\/a>/);
+});
+
+test("compare registry deduplicates gin-vs-fiber, fixes language maps, and includes 6 new comparisons with editorial", () => {
+  const slugs = new Set(COMPARE_REGISTRY.map(entry => entry.slug));
+  assert.equal(slugs.has("fiber-vs-gin"), false);
+  assert.equal(COMPARE_EDITORIAL["fiber-vs-gin"], undefined);
+  assert.equal(slugs.has("gin-vs-fiber"), true);
+  assert.ok(COMPARE_EDITORIAL["gin-vs-fiber"]);
+
+  for (const slug of ["pytorch-vs-jax", "sqlite-vs-duckdb", "zig-vs-rust", "pnpm-vs-bun", "biome-vs-oxc", "tauri-vs-wails"]) {
+    assert.ok(slugs.has(slug), `${slug} in COMPARE_REGISTRY`);
+    const ed = COMPARE_EDITORIAL[slug];
+    assert.ok(ed, `${slug} in COMPARE_EDITORIAL`);
+    assert.ok(ed.scope.length > 40, slug);
+    assert.ok(ed.insights.length > 0, slug);
+    assert.ok(ed.caution.length > 20, slug);
+    assert.ok(ed.sources.length >= 2, slug);
+    assert.match(ed.verifiedAt, /^\d{4}-\d{2}-\d{2}$/, slug);
+  }
+
+  const go = comparisonsForLanguage("Go").map(e => e.slug);
+  assert.ok(!go.includes("deno-vs-node"));
+  assert.ok(!go.includes("supabase-vs-appwrite"));
+  assert.ok(!go.includes("fiber-vs-gin"));
+  assert.ok(go.includes("gin-vs-fiber"));
+  assert.ok(go.includes("tauri-vs-wails"));
+
+  const rust = comparisonsForLanguage("Rust").map(e => e.slug);
+  assert.ok(!rust.includes("clickhouse-vs-duckdb"));
+  assert.ok(!rust.includes("redis-vs-valkey"));
+  assert.ok(rust.includes("zig-vs-rust"));
+  assert.ok(rust.includes("biome-vs-oxc"));
+  assert.ok(rust.includes("tauri-vs-wails"));
+
+  const ruby = comparisonsForLanguage("Ruby").map(e => e.slug);
+  assert.ok(!ruby.includes("laravel-vs-django"));
+
+  const shellLang = comparisonsForLanguage("Shell").map(e => e.slug);
+  assert.ok(!shellLang.includes("deno-vs-node"));
+  assert.ok(!shellLang.includes("bun-vs-node"));
 });

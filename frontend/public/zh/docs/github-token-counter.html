@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GitHub 仓库 Token 估算指南：代码行转 LLM 上下文 | OctoCounts</title>
+    <meta name="description" content="基于固定提交的 GitHub 代码行数估算大语言模型（LLM）token 用量与上下文窗口匹配度，附计算规则、边界说明和真实开源仓库示例。" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="https://octocounts.com/zh/docs/github-token-counter" />
+    <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/docs/github-token-counter.md" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/docs/github-token-counter" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/docs/github-token-counter" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/docs/github-token-counter" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="GitHub 仓库 Token 估算指南 | OctoCounts" />
+    <meta property="og:description" content="根据实测代码行数估算公开 GitHub 仓库的 LLM token 占用和上下文窗口容量。" />
+    <meta property="og:url" content="https://octocounts.com/zh/docs/github-token-counter" />
+    <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GitHub 仓库 Token 估算指南 | OctoCounts" />
+    <meta name="twitter:description" content="基于固定提交代码行数的公开 GitHub 仓库 token 估算方法。" />
+    <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { max-width: 920px; margin: 40px auto; padding: 0 20px 56px; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2328; background: #ffffff; overflow-x: hidden; }
+      nav, .meta, .note { color: #57606a; }
+      h1, h2, h3 { line-height: 1.2; color: #111827; }
+      h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: 0; margin: 0 0 16px; }
+      h2 { font-size: 1.45rem; margin: 36px 0 12px; }
+      h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+      a { color: #0969da; }
+      code, pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+      code { padding: 1px 5px; overflow-wrap: anywhere; }
+      pre { max-width: 100%; padding: 14px; overflow: auto; }
+      pre code { overflow-wrap: normal; }
+      table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 18px 0; display: block; overflow-x: auto; }
+      th, td { border: 1px solid #d0d7de; padding: 10px; text-align: left; vertical-align: top; }
+      th { background: #f6f8fa; }
+      .note { border-left: 4px solid #1a7f37; padding: 12px 14px; background: #f6f8fa; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #e6edf3; background: #0d1117; }
+        h1, h2, h3 { color: #f0f6fc; }
+        nav, .meta, .note { color: #8b949e; }
+        code, pre, th, .note { background: #161b22; border-color: #30363d; }
+        td, th { border-color: #30363d; }
+        a { color: #58a6ff; }
+      }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "@id": "https://octocounts.com/zh/docs/github-token-counter#article",
+      "image": "https://octocounts.com/og-image.jpg",
+      "headline": "GitHub 仓库 Token 估算指南",
+      "description": "基于固定提交的 GitHub 代码行数估算大语言模型（LLM）token 用量与上下文窗口匹配度，附计算规则、边界说明和真实开源仓库示例。",
+      "inLanguage": "zh-Hans",
+      "datePublished": "2026-12-20",
+      "dateModified": "2026-12-20",
+      "author": {
+        "@type": "Person",
+        "@id": "https://github.com/huanglizhuo",
+        "name": "huanglizhuo",
+        "url": "https://github.com/huanglizhuo",
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://octocounts.com/#organization",
+        "name": "OctoCounts",
+        "url": "https://octocounts.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
+      },
+      "mainEntityOfPage": "https://octocounts.com/zh/docs/github-token-counter",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", ".answer"]
+      }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "OctoCounts 中文首页", "item": "https://octocounts.com/zh" },
+        { "@type": "ListItem", "position": 2, "name": "指南", "item": "https://octocounts.com/docs" },
+        { "@type": "ListItem", "position": 3, "name": "GitHub 仓库 Token 估算指南", "item": "https://octocounts.com/zh/docs/github-token-counter" }
+      ]
+    }
+    </script>
+    <script type="module" src="/analytics.js"></script>
+  </head>
+  <body>
+    <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / Token 估算 · <a href="/docs/github-token-counter" hreflang="en" lang="en">English</a></nav>
+    <main>
+      <p class="meta">更新于 2026-12-20 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <h1>GitHub 仓库 Token 估算指南</h1>
+      <p class="answer">估算一个 GitHub 仓库大约包含多少 LLM token，可以先取实测<strong>代码行数（code lines）</strong>并乘以 10 作为粗略规划值。OctoCounts 基于公开仓库的确定提交统计代码行数，让估算有可复现的输入，而不是凭印象猜测。例如，60,000 行代码的仓库估算起点约为 600,000 个 token。这不是精确的分词器结果：标识符命名、注释、空白、语言语法和具体分词器都会影响真实数值。建议用它做上下文窗口规划和检索方案设计，在设置硬性上限前再用目标模型的分词器测量代表性文件。将仓库链接粘贴到 <a href="/zh">OctoCounts 分析器</a>，即可获得固定提交的代码行数与 token 估算。</p>
+      <p class="note">经验公式：<strong>估算 token 数 = 统计代码行数 × 10</strong>。这是规划用的启发式估算，不是特定模型的精确分词保证。</p>
+
+      <h2>如何估算一个仓库的 token 数量</h2>
+      <ol>
+        <li>打开 <a href="/zh">OctoCounts 仓库分析器</a>，粘贴一个公开的 GitHub 仓库 URL。</li>
+        <li>估算源码提示词体积时，使用报告中的<strong>代码行（code lines）</strong>，而非总行数（总行数还包含注释与空白行）。</li>
+        <li>将代码行数乘以 10。例如，84,659 行代码对应的估算值为 846,590 个 token。</li>
+        <li>将估算结果与目标模型的上下文窗口对比，同时为系统提示、检索片段、工具输出和模型回复预留空间。</li>
+      </ol>
+      <p>每份 OctoCounts 报告在 HTML 页面和 Markdown 版本中都会显示估算 token 数及上下文窗口适配说明。若要评估两个依赖项，可先在<a href="/compare">仓库对比工具</a>中查看它们的实测规模，再估算提示词容量。</p>
+
+      <h2>估算方法与适用边界</h2>
+      <p>该启发式方法按每行统计代码约 10 个 token 计算。OctoCounts 在固定提交的源码归档上运行 tokei；规范公开选项默认排除文档、测试和生成目录，因此报告反映的是规范源码范围，而非 Git 仓库中的每一个文件。保留在报告中的数据格式和文本文件，其分词密度可能与编程语言明显不同。</p>
+      <ul>
+        <li><strong>不是精确分词结果：</strong>BPE 等分词器在不同模型和不同编程语言上的切分结果各不相同。</li>
+        <li><strong>不等于仓库归档体积：</strong>二进制资源、模型权重、图片和被排除目录不会计入 token 估算。</li>
+        <li><strong>不等于可直接塞入提示词的总量：</strong>当估算值超过可用上下文窗口时，需要依赖仓库索引、文件筛选、分块和检索（RAG）。</li>
+        <li><strong>不是永久不变的实时值：</strong>默认分支会随新提交变化。记录估算结果时，请一并保存提交 SHA。</li>
+      </ul>
+
+      <h2>真实公开仓库示例</h2>
+      <p>以下数据来自 OctoCounts 在规范公开选项下的实测报告。React、Vue、Vite 和 Linux 测量于 2026-12-07；Kubernetes 测量于 2026-11-24。表中 token 值为代码行数 × 10 的启发式估算，而非实际调用分词器的结果。</p>
+      <table>
+        <thead>
+          <tr><th>仓库</th><th>代码行数</th><th>估算 token 数</th><th>统计提交</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><a href="/github/react/react">react/react</a></td><td>367,003</td><td>3,670,030</td><td><code>2b2d8c5b601a</code></td></tr>
+          <tr><td><a href="/github/vuejs/core">vuejs/core</a></td><td>61,603</td><td>616,030</td><td><code>5cef53d1a8de</code></td></tr>
+          <tr><td><a href="/github/vitejs/vite">vitejs/vite</a></td><td>84,659</td><td>846,590</td><td><code>1bec96efa727</code></td></tr>
+          <tr><td><a href="/github/torvalds/linux">torvalds/linux</a></td><td>32,913,553</td><td>329,135,530</td><td><code>36727e33dc6a</code></td></tr>
+          <tr><td><a href="/github/kubernetes/kubernetes">kubernetes/kubernetes</a></td><td>4,080,874</td><td>40,808,740</td><td><code>eb180eecb22e</code></td></tr>
+        </tbody>
+      </table>
+      <p>上表说明了为什么即便中等规模的仓库，也可能超出单次提示词的上下文窗口。这并不意味着必须把所有源码放进同一个 prompt；合理做法是按任务需求检索相关文件。</p>
+
+      <h2>上下文窗口规划建议</h2>
+      <p>请将 128K、200K 以及 1M–2M token 窗口视为整个请求的总上限，而不是仓库代码独享的额度。系统指令、用户消息、检索片段、工具定义（schema）、中间输出以及模型回复都会共享同一预算。当估算值接近窗口上限时，务必使用目标模型的分词器校验并留出余量。对于更大型的代码库，应优先采用文件级检索或代码索引，而非单纯依赖更大的标称窗口。</p>
+
+      <nav aria-label="相关页面"><ul>
+        <li><a href="/zh">OctoCounts 中文首页：分析公开 GitHub 仓库</a></li>
+        <li><a href="/compare">并排对比两个仓库</a></li>
+        <li><a href="/zh/docs/codebase-cost-estimator">代码库成本估算器（COCOMO）</a></li>
+        <li><a href="/zh/docs/methodology">OctoCounts 统计方法与规则</a></li>
+        <li><a href="/zh/docs/largest-codebases">大型开源代码库实测行数</a></li>
+        <li><a href="/zh/docs/api">OctoCounts API 文档</a></li>
+        <li><a href="/zh/docs/mcp-server">MCP server 指南</a></li>
+        <li><a href="/zh/docs/faq">常见问题</a></li>
+        <li><a href="/docs/github-token-counter" hreflang="en" lang="en">English version（英文）</a></li>
+      </ul></nav>
+    </main>
+  </body>
+</html>

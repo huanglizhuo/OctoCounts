@@ -1,6 +1,8 @@
 # How many lines of code? The largest codebases, counted
 
-Updated November 21, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 20, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+
+Both dated measurement archives on this page are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source code remains licensed under MIT.
 
 ## November 2026 measurements
 
@@ -74,6 +76,24 @@ For a November figure, cite the archived JSON report in its table row. For an Oc
 Use the same engine and effective counting rules, then preserve the exported reports. The new ten-repository study compares test, documentation, generated-directory and repository-declaration filters at a fixed commit per project. It provides full raw evidence for those projects; it does not repair missing provenance in this page’s older eight-repository table or establish a universal test-code percentage.
 
 [Read the October 27, 2026 study and download its raw reports](https://octocounts.com/research#cross-language-2026-10-27).
+
+## Data license and citation
+
+Both the November 2026 archive (`tokei 15.0.0`, full commit SHAs and effective rules) and the October 2026 historical table (`tokei 14.0.0`) are public datasets released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Copy-ready BibTeX for the November 2026 dataset:
+
+```
+@dataset{octocounts2026largest,
+  author    = {{OctoCounts}},
+  title     = {November 2026 line counts of eight public codebases},
+  year      = {2026},
+  month     = nov,
+  date      = {2026-11-19},
+  publisher = {OctoCounts},
+  license   = {CC-BY-4.0},
+  url       = {https://octocounts.com/docs/largest-codebases\#november-2026},
+  note      = {Eight public GitHub repositories measured at pinned commits with tokei 15.0.0 under canonical directory exclusions; JSON reports include full commit SHAs and effective counting rules.}
+}
+```
 
 ## Related OctoCounts pages
 

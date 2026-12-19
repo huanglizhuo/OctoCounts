@@ -68,7 +68,7 @@ for (const file of copyFiles) {
 // without a published reproducible experiment (facts.performanceClaims).
 const forbidden = [
   { pattern: /per-language totals in a few seconds|can swing totals by 20(?:-|–|&ndash;)50%/i, reason: "latency needs cache/queue conditions; filtering percentages must name the measured sample" },
-  { pattern: /AI-Usage: search-allowed, training-permitted/i, reason: "default training-use signal is no, with an explicit GPTBot exception; crawl access is separate" },
+  { pattern: /AI-Usage: search-allowed, training-permitted/i, reason: "use the current open Content-Signal wording (search=yes,ai-input=yes,ai-train=yes) from robots.txt rather than the legacy AI-Usage phrase" },
   { pattern: /same URL and ref always produce the same count|regardless of branch movement|相同的链接和引用总是产生相同的计数|不受分支移动影响/i, reason: "reproducibility requires the same commit, engine and effective counting rules; live refs may move" },
   { pattern: /gitlab/i, reason: "all GitLab support and copy was removed from the public product on 2026-09-08; re-adding any mention needs an explicit product decision" },
   { pattern: /10[-–]50\s?x/i, reason: "unsupported size/speed multiplier (see product-facts.json performanceClaims)" },

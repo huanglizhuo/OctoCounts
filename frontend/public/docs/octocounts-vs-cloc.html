@@ -68,7 +68,10 @@
         "@id": "https://github.com/huanglizhuo",
         "name": "huanglizhuo",
         "url": "https://github.com/huanglizhuo",
-        "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
       },
       "publisher": {
         "@type": "Organization",
@@ -80,12 +83,29 @@
           "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
           "width": 512,
           "height": 512
-        }
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
       },
       "mainEntityOfPage": "https://octocounts.com/docs/octocounts-vs-cloc",
       "speakable": {
         "@type": "SpeakableSpecification",
-        "cssSelector": ["h1", ".answer"]
+        "cssSelector": [
+          "h1",
+          ".answer"
+        ]
       }
     }
     </script>
@@ -135,22 +155,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Use OctoCounts when you want a quick, shareable report without installing anything, when you need a README badge, or when you want to compare repositories in a browser. Use cloc, tokei, or scc locally for private repositories or custom analysis."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Is there a cloc alternative that needs no install and no clone?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "For public GitHub repositories, OctoCounts is that alternative — it produces cloc-style code/comment/blank breakdowns from a URL. If you already think in cloc commands, the habits map directly: cloc habit OctoCounts equivalent cloc . in a checkout Paste the repository URL into the web app — no checkout step at all cloc --exclude-dir=node_modules Dependency, build, documentation, test and generated folders (node_modules, target, dist, docs, tests, generated, …) are excluded by default; custom ignores are part of the analysis options cloc --include-lang=Rust The per-language table is always shown; badges take ?lang=Rust for a single-language count cloc --json Export a report as JSON, or fetch it via the API cloc --vcs=git Counts the source archive after filtering; this is not a Git-tracked-files mode Pasting cloc output into a PR or issue Every report has a stable URL, a PNG card, and a copyable citation — the methodology page shows the citation format What cloc still does better: private repositories, offline environments, --diff between two local trees, and its language database. For other tool-to-tool trade-offs, see the dedicated tokei vs cloc vs scc comparison."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Which one should I use?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Scenario Recommended tool Quick public-repo size check in a browser OctoCounts README badge that updates from a live report OctoCounts Comparing two public repositories side by side OctoCounts /compare Private repository or sensitive code tokei, cloc, or scc locally CI pipeline with custom rules tokei, cloc, or scc Need complexity estimates or duplicate-file filtering scc Coverage for unusual languages cloc Local counting on large codebases tokei or scc Bottom line: OctoCounts is the right choice when you want a fast, shareable, no-install SLOC report for a public GitHub repository. For private code, offline environments, or highly customized analysis, run tokei, cloc, or scc locally."
           }
         }
       ]
@@ -212,15 +216,15 @@
       </ul>
 
       <h2>cloc</h2>
-      <p><a href="https://github.com/AlDanial/cloc">cloc</a> is a mature command-line tool written in Perl. It counts blank, comment, and code lines across hundreds of languages and is widely used in CI pipelines and audits.</p>
+      <p><a href="https://github.com/AlDanial/cloc">cloc</a> is a mature command-line tool written in Perl. It counts blank, comment, and code lines across hundreds of languages and supports CI pipelines, CSV/JSON/Markdown output, and tree diffing.</p>
       <ul>
         <li><strong>Best for:</strong> local files, directories, archives, and CI scripts; the source distribution uses Perl, while the Windows executable is standalone.</li>
-        <li><strong>Strengths:</strong> extremely broad language support, battle-tested, easy to run in CI.</li>
+        <li><strong>Strengths:</strong> broad language coverage, two decades of released fixes, built-in <code>--diff</code> mode, easy to run in CI.</li>
         <li><strong>Trade-off:</strong> the input must be available locally as files, a directory, or an archive; share the output yourself.</li>
       </ul>
 
       <h2>tokei</h2>
-      <p><a href="https://github.com/XAMPPRocky/tokei">tokei</a> is a fast, Rust-based line counter. It is the same engine OctoCounts runs on the server. tokei is a great choice when you want speed and accuracy on a local machine.</p>
+      <p><a href="https://github.com/XAMPPRocky/tokei">tokei</a> is a compiled Rust line counter with parallel file traversal. It is the same engine OctoCounts runs on the server, so running it locally matches OctoCounts' parser when you use the same version and exclusions.</p>
       <ul>
         <li><strong>Best for:</strong> fast local counting, especially on large repositories.</li>
         <li><strong>Strengths:</strong> Rust performance, clean output, 200+ languages.</li>

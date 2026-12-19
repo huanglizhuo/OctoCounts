@@ -1,0 +1,48 @@
+cff-version: 1.2.0
+message: "If you use OctoCounts software or its public SLOC datasets, please cite them as below."
+type: software
+title: "OctoCounts: GitHub SLOC Counter"
+abstract: "Free source lines of code (SLOC) counter for public GitHub repositories. Downloads a commit-pinned source archive without cloning, runs tokei under canonical default exclusions (docs, tests, and generated directories excluded), caches results, and serves reports via web app, browser extensions, CLI, MCP server, GitHub Action, README badges, SLOC History SVG charts, and API."
+authors:
+  - name: "huanglizhuo"
+    alias: "huanglizhuo"
+    website: "https://github.com/huanglizhuo"
+repository-code: "https://github.com/huanglizhuo/OctoCounts"
+url: "https://octocounts.com/"
+license: MIT
+date-released: "2026-12-20"
+keywords:
+  - sloc
+  - lines-of-code
+  - github
+  - tokei
+  - code-metrics
+  - mcp
+  - readme-badge
+  - llm-tokens
+references:
+  - type: dataset
+    title: "How Filtering Changes SLOC Counts: 10-Repository Study"
+    authors:
+      - name: "OctoCounts"
+    date-released: "2026-10-27"
+    license: CC-BY-4.0
+    license-url: "https://creativecommons.org/licenses/by/4.0/"
+    url: "https://octocounts.com/research#cross-language-2026-10-27"
+    notes: "50 SLOC counts across 10 repositories at one pinned commit each, collected with tokei-14.0.0. Dataset SHA-256: 03dc0f9f6a0896bad5cb2bb25edd0ffcd7f067ce777b7fe2847d06488339ba34"
+  - type: dataset
+    title: "Largest Open-Source Codebases — November 2026 Measurements"
+    authors:
+      - name: "OctoCounts"
+    date-released: "2026-11-19"
+    license: CC-BY-4.0
+    license-url: "https://creativecommons.org/licenses/by/4.0/"
+    url: "https://octocounts.com/docs/largest-codebases#november-2026"
+    notes: "Eight major repositories measured with tokei 15.0.0 under canonical default exclusions with full commit SHAs and archived JSON reports."
+  - type: dataset
+    title: "OctoCounts Public Growth Stats"
+    authors:
+      - name: "OctoCounts"
+    license: CC-BY-4.0
+    license-url: "https://creativecommons.org/licenses/by/4.0/"
+    url: "https://octocounts.com/stats"

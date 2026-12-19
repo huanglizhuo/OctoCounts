@@ -55,69 +55,73 @@
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "AboutPage",
-      "name": "About OctoCounts",
-      "description": "About OctoCounts, a free source lines of code counter for public GitHub repositories.",
-      "url": "https://octocounts.com/about",
-      "datePublished": "2026-08-29",
-      "dateModified": "2026-12-08",
-      "mainEntity": {
-        "@type": "Organization",
-        "@id": "https://octocounts.com/#organization",
-        "name": "OctoCounts",
-        "url": "https://octocounts.com/",
-        "logo": {
-          "@type": "ImageObject",
-          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
-          "width": 512,
-          "height": 512
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://octocounts.com/#organization",
+          "name": "OctoCounts",
+          "url": "https://octocounts.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+            "width": 512,
+            "height": 512
+          },
+          "founder": { "@id": "https://github.com/huanglizhuo" },
+          "sameAs": [
+            "https://github.com/huanglizhuo/OctoCounts",
+            "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+            "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+            "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+            "https://www.npmjs.com/package/octocounts",
+            "https://www.npmjs.com/package/octocounts-mcp",
+            "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+            "https://github.com/marketplace/actions/octocounts-sloc-diff",
+            "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+            "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+            "https://cursor.directory/mcp/octocounts-mcp",
+            "https://alternativeto.net/software/octocounts/about/"
+          ]
         },
-        "founder": { "@id": "https://github.com/huanglizhuo" },
-        "sameAs": [
-          "https://github.com/huanglizhuo/OctoCounts",
-          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
-          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
-          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
-          "https://www.npmjs.com/package/octocounts",
-          "https://www.npmjs.com/package/octocounts-mcp",
-          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
-          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
-          "https://cursor.directory/mcp/octocounts-mcp",
-          "https://alternativeto.net/software/octocounts/about/"
-        ]
-      }
-    }
-    </script>
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "OctoCounts", "item": "https://octocounts.com/" },
-        { "@type": "ListItem", "position": 2, "name": "About", "item": "https://octocounts.com/about" }
+        {
+          "@type": "Person",
+          "@id": "https://github.com/huanglizhuo",
+          "name": "huanglizhuo",
+          "url": "https://github.com/huanglizhuo",
+          "sameAs": [
+            "https://github.com/huanglizhuo",
+            "https://x.com/huang4fun"
+          ],
+          "knowsAbout": [
+            "source lines of code",
+            "code metrics",
+            "tokei",
+            "developer tools",
+            "Rust",
+            "TypeScript"
+          ],
+          "jobTitle": "Software Developer"
+        },
+        {
+          "@type": "AboutPage",
+          "@id": "https://octocounts.com/about#webpage",
+          "name": "About OctoCounts",
+          "description": "About OctoCounts, a free source lines of code counter for public GitHub repositories.",
+          "url": "https://octocounts.com/about",
+          "datePublished": "2026-08-29",
+          "dateModified": "2026-12-20",
+          "mainEntity": { "@id": "https://octocounts.com/#organization" },
+          "breadcrumb": { "@id": "https://octocounts.com/about#breadcrumb" }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://octocounts.com/about#breadcrumb",
+          "itemListElement": [
+            { "@type": "ListItem", "position": 1, "name": "OctoCounts", "item": "https://octocounts.com/" },
+            { "@type": "ListItem", "position": 2, "name": "About", "item": "https://octocounts.com/about" }
+          ]
+        }
       ]
-    }
-    </script>
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Person",
-      "@id": "https://github.com/huanglizhuo",
-      "name": "huanglizhuo",
-      "url": "https://github.com/huanglizhuo",
-      "sameAs": [
-        "https://github.com/huanglizhuo",
-        "https://x.com/huang4fun"
-      ],
-      "knowsAbout": [
-        "source lines of code",
-        "code metrics",
-        "tokei",
-        "developer tools",
-        "Rust",
-        "TypeScript"
-      ],
-      "jobTitle": "Software Developer"
     }
     </script>
     <script type="module" src="/analytics.js"></script>
@@ -125,7 +129,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / About</nav>
     <main>
-      <p class="meta">Updated December 8, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 20, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>About OctoCounts</h1>
       <p class="note">OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code, comments, blanks, and per-language totals without cloning.</p>
 
@@ -150,8 +154,17 @@
       <h2>Data licensing</h2>
       <p>OctoCounts public statistics and research datasets—including data from <a href="/research">/research</a>, <a href="/stats">/stats</a>, <a href="/docs/largest-codebases">/docs/largest-codebases</a>, and public report summaries—are released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Source code remains licensed under MIT.</p>
 
+      <h2 id="editorial-policy">Editorial &amp; Correction Policy</h2>
+      <p>OctoCounts publishes counting rules, tool comparisons, and dated research datasets with an explicit audit trail:</p>
+      <ul>
+        <li><strong>Counting rules and engine versions.</strong> Documentation states the pinned <code>tokei</code> version and the effective directory-exclusion policy. When an engine upgrade or rule change alters counts, the <a href="/docs/methodology">methodology page</a> records the change and its date.</li>
+        <li><strong>Research datasets.</strong> Archived studies on <a href="/research">/research</a> and <a href="/docs/largest-codebases">/docs/largest-codebases</a> remain pinned to their recorded commit SHAs, engine versions, and collection dates. New measurements are added as separate dated archives rather than silently overwriting historical rows.</li>
+        <li><strong>Tool comparisons.</strong> Descriptions of third-party tools (such as <code>tokei</code>, <code>cloc</code>, and <code>scc</code>) rely on upstream documentation and verifiable technical traits rather than unmeasured speed rankings or subjective claims.</li>
+        <li><strong>Corrections.</strong> To report a factual error, outdated command, or counting discrepancy, open an issue on <a href="https://github.com/huanglizhuo/OctoCounts/issues">GitHub Issues</a> with the page URL, repository commit SHA, and reproduction details. Confirmed fixes update both the HTML page and its Markdown twin alongside the page's visible update date and JSON-LD <code>dateModified</code>.</li>
+      </ul>
+
       <h2>Maintainer</h2>
-      <p>I'm <a href="https://github.com/huanglizhuo">huanglizhuo</a>, the developer behind OctoCounts. I also built <a href="https://echopod.clothpath.com/">EchoPod</a>, an app for learning languages with podcasts. You can also find me on <a href="https://x.com/huang4fun">X (Twitter)</a>.</p>
+      <p>I'm <a href="https://github.com/huanglizhuo">huanglizhuo</a>, the independent software developer who built and maintains OctoCounts—covering the Rust counting backend, Cloudflare Workers edge rendering, TypeScript frontend, browser extensions, CLI, GitHub Action, MCP server, documentation, and archived measurement datasets. I also built <a href="https://echopod.clothpath.com/">EchoPod</a>, an app for learning languages with podcasts. All product source code, issue triage, and documentation edits are tracked publicly in the <a href="https://github.com/huanglizhuo/OctoCounts">OctoCounts repository</a>. You can also find me on <a href="https://x.com/huang4fun">X (Twitter)</a>.</p>
 
       <h2>Contact</h2>
       <p>For bug reports, feature requests, or questions, please open an issue on <a href="https://github.com/huanglizhuo/OctoCounts/issues">GitHub Issues</a>. The <a href="/contact">contact page</a> lists what to include so a report can be acted on quickly.</p>

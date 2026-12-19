@@ -49,6 +49,8 @@ test("Organization and extension identities form one consistent entity graph", a
     "https://www.npmjs.com/package/octocounts",
     "https://www.npmjs.com/package/octocounts-mcp",
     "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+    "https://github.com/marketplace/actions/octocounts-sloc-diff",
+    "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
     "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
     "https://cursor.directory/mcp/octocounts-mcp",
     "https://alternativeto.net/software/octocounts/about/",
@@ -82,11 +84,14 @@ test("every static TechArticle has image and publisher logo; English articles ha
   files.push("public/zh/docs/github-sloc-counter.html", "public/zh/docs/methodology.html", "public/zh/docs/faq.html", "public/zh/docs/cli.html", "public/zh/docs/mcp-server.html", "public/zh/docs/github-action.html", "public/zh/docs/best-sloc-counter-tools.html", "public/research.html");
   assert.equal(files.length, 30);
   for (const file of files) {
-    const article = schemaNodes(await readFile(new URL(file, ROOT), "utf8")).find((node) => node["@type"] === "TechArticle");
+    const nodes = schemaNodes(await readFile(new URL(file, ROOT), "utf8"));
+    const byId = new Map(nodes.filter((node) => node["@id"] && node["@type"]).map((node) => [node["@id"], node]));
+    const article = nodes.find((node) => node["@type"] === "TechArticle");
     assert.equal(article.image, "https://octocounts.com/og-image.jpg", file);
+    const publisher = article.publisher?.["@type"] ? article.publisher : byId.get(article.publisher?.["@id"]);
     // The publisher logo is an ImageObject with explicit dimensions — the
     // same node the homepage graph and the edge functions inline.
-    assert.deepEqual(article.publisher.logo, {
+    assert.deepEqual(publisher?.logo, {
       "@type": "ImageObject",
       url: "https://octocounts.com/favicons/web-app-manifest-512x512.png",
       width: 512,
@@ -100,6 +105,7 @@ test("every static TechArticle has image and publisher logo; English articles ha
 });
 
 test("Chinese developer-tool guides have complete metadata, mirrors and reciprocal links", async () => {
+  const manifest = JSON.parse(await readFile(new URL("content/content-manifest.json", ROOT), "utf8"));
   for (const slug of ["cli", "mcp-server", "github-action", "best-sloc-counter-tools"]) {
     const englishUrl = `https://octocounts.com/docs/${slug}`;
     const chineseUrl = `https://octocounts.com/zh/docs/${slug}`;
@@ -120,7 +126,7 @@ test("Chinese developer-tool guides have complete metadata, mirrors and reciproc
     assert.equal(article["@id"], `${chineseUrl}#article`, slug);
     assert.equal(article.inLanguage, "zh-Hans", slug);
     assert.equal(article.datePublished, "2026-12-08", slug);
-    assert.equal(article.dateModified, "2026-12-08", slug);
+    assert.equal(article.dateModified, manifest.pages[chineseUrl], slug);
     assert.equal(article.mainEntityOfPage, chineseUrl, slug);
     const breadcrumbs = nodes.find((node) => node["@type"] === "BreadcrumbList");
     assert.deepEqual(breadcrumbs.itemListElement.map((item) => item.item), ["https://octocounts.com/zh", chineseUrl], slug);
@@ -317,7 +323,7 @@ test("Trending SSR uses a bounded dynamic OG card from the validated snapshot", 
   const response = await onRequest(context("/trending", { "/github-trending.json": JSON.stringify(snapshot) }));
   assert.equal(response.status, 200);
   const html = await response.text();
-  const expected = new URL("https://api.octocounts.com/og/trending");
+  const expected = new URL("https://api.test/og/trending");
   expected.searchParams.set("date", snapshot.date);
   expected.searchParams.set("count", "4");
   expected.searchParams.set("top", "octo/repo-1,octo/repo-2,octo/repo-3");
@@ -346,7 +352,26 @@ test("Explore mixed-language SSR stays noindex and editorial has no empty insigh
 test("robots.txt opens ai-train=yes across major AI crawlers", async () => {
   const robots = await readFile(new URL("public/robots.txt", ROOT), "utf8");
   assert.doesNotMatch(robots, /ai-train=no/);
-  for (const bot of ["*", "GPTBot", "ClaudeBot", "Google-Extended", "Applebot-Extended", "Bytespider"]) {
+  for (const bot of [
+    "*",
+    "GPTBot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "ClaudeBot",
+    "Claude-SearchBot",
+    "Claude-User",
+    "anthropic-ai",
+    "PerplexityBot",
+    "Perplexity-User",
+    "Google-Extended",
+    "Applebot",
+    "Applebot-Extended",
+    "CCBot",
+    "Bytespider",
+    "Meta-ExternalAgent",
+    "Amazonbot",
+    "DuckAssistBot",
+  ]) {
     const escaped = bot.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const group = robots.match(new RegExp(`User-agent: ${escaped}\\n([\\s\\S]*?)(?:\\n\\s*\\n|$)`));
     assert.ok(group, `${bot} group exists`);

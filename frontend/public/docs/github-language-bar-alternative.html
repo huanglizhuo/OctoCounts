@@ -68,7 +68,10 @@
         "@id": "https://github.com/huanglizhuo",
         "name": "huanglizhuo",
         "url": "https://github.com/huanglizhuo",
-        "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
       },
       "publisher": {
         "@type": "Organization",
@@ -80,12 +83,29 @@
           "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
           "width": 512,
           "height": 512
-        }
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
       },
       "mainEntityOfPage": "https://octocounts.com/docs/github-language-bar-alternative",
       "speakable": {
         "@type": "SpeakableSpecification",
-        "cssSelector": ["h1", ".answer"]
+        "cssSelector": [
+          "h1",
+          ".answer"
+        ]
       }
     }
     </script>
@@ -111,14 +131,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "GitHub's language bar shows the percentage of a repository's bytes attributed to each detected language, not lines of code, not files, and not a code/comment/blank breakdown. A repository that is 80% JavaScript by bytes could still have more actual lines of Python if the Python files are terser or more heavily commented. The bar also excludes files GitHub's Linguist classifies as vendored, generated, or documentation, which can shift the percentages away from what a contributor would experience reading the codebase."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How is OctoCounts different from the GitHub language bar?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "OctoCounts reports files, total lines, code lines, comment lines, and blank lines per language, pinned to a specific commit, instead of a single byte-based percentage bar. It downloads the repository's source archive, runs tokei, and returns numbers you can sort, export, badge, or cite, rather than a fixed-width colored bar with no underlying counts. GitHub language bar OctoCounts What it measures Percentage of bytes per language Files, total lines, code, comments, blanks per language Commit pinning Reflects the default branch tip only Pinned to a specific branch, tag, or commit SHA Exportable No Plain text, JSON, or a shareable PNG card Badge for a README Not available Live SLOC badges Where it appears Repository page sidebar only GitHub sidebar (via extension) and a standalone web report"
           }
         },
         {

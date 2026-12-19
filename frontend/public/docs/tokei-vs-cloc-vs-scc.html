@@ -8,12 +8,15 @@
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="https://octocounts.com/docs/tokei-vs-cloc-vs-scc" />
     <link rel="alternate" type="text/markdown" href="https://octocounts.com/docs/tokei-vs-cloc-vs-scc.md" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/docs/tokei-vs-cloc-vs-scc" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/docs/tokei-vs-cloc-vs-scc" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
     <meta property="og:type" content="article" />
     <meta property="og:site_name" content="OctoCounts" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="tokei vs cloc vs scc: Which Line Counter? | OctoCounts" />
-    <meta property="og:description" content="A side-by-side comparison of the three most popular open-source line counters: tokei, cloc, and scc — languages, speed, output, extras, and picking between them." />
+    <meta property="og:description" content="A side-by-side comparison of three open-source line counters: tokei, cloc, and scc — languages, speed profile, output formats, extras, and picking between them." />
     <meta property="og:url" content="https://octocounts.com/docs/tokei-vs-cloc-vs-scc" />
     <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -22,7 +25,7 @@
     <meta property="og:image:alt" content="OctoCounts source line count report preview" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="tokei vs cloc vs scc: Which Line Counter? | OctoCounts" />
-    <meta name="twitter:description" content="The three most popular open-source SLOC counters, compared side by side." />
+    <meta name="twitter:description" content="Three open-source SLOC counters (tokei, cloc, and scc) compared side by side." />
     <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="OctoCounts source line count report preview" />
     <style>
@@ -68,7 +71,10 @@
         "@id": "https://github.com/huanglizhuo",
         "name": "huanglizhuo",
         "url": "https://github.com/huanglizhuo",
-        "sameAs": ["https://github.com/huanglizhuo", "https://x.com/huang4fun"]
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
       },
       "publisher": {
         "@type": "Organization",
@@ -80,12 +86,29 @@
           "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
           "width": 512,
           "height": 512
-        }
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
       },
       "mainEntityOfPage": "https://octocounts.com/docs/tokei-vs-cloc-vs-scc",
       "speakable": {
         "@type": "SpeakableSpecification",
-        "cssSelector": ["h1", ".answer"]
+        "cssSelector": [
+          "h1",
+          ".answer"
+        ]
       }
     }
     </script>
@@ -105,14 +128,6 @@
       "@context": "https://schema.org",
       "@type": "FAQPage",
       "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is the difference between tokei, cloc, and scc?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "tokei cloc scc Written in Rust Perl Go Counts code, comments, blanks per language code, comments, blanks per language code, comments, blanks per language Extras compact terminal output, JSON via serde, configuration file broad language coverage, --diff between two trees, many export formats (CSV, JSON, markdown, …) cyclomatic complexity, COCOMO effort/cost estimates, duplicate-file filtering, byte estimates Speed profile measure on your tree (Rust) measure on your tree (Perl) measure on your tree (Go) Typical install cargo install tokei, brew, package managers cpan/brew/apt packaging of the Perl script go install, brew, release binaries Private repos Yes (local checkout) Yes (local checkout) Yes (local checkout) Shareable web reports No No No All three run on Linux, macOS, and Windows, and all three read a local checkout — none of them talks to a hosted repository by URL."
-          }
-        },
         {
           "@type": "Question",
           "name": "Which is faster: tokei, cloc, or scc?",
@@ -142,15 +157,7 @@
           "name": "Which line counter should you use?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Scenario Pick Fast, clean counting of a local checkout or CI step tokei Rare languages, or diffing two trees with --diff cloc Counts plus complexity, COCOMO, or duplicate-file filtering scc Public GitHub repo, no install, shareable commit-pinned report OctoCounts (runs tokei server-side) Private or sensitive code tokei, cloc, or scc locally Bottom line: for local counting the three tools overlap far more than they differ — pick by extras (scc), language coverage and diffing (cloc), or output formats and configuration (tokei). When the tree is a public GitHub repository and the goal is a number you can share and cite, running tokei online through OctoCounts skips the install and pins the result to a commit."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "tokei vs cloc vs scc: which line counter?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "tokei, cloc, and scc are three open-source line counters, and all three split a local source tree into code, comment, and blank lines. The differences: tokei (Rust) is built for fast counting with compact output; cloc (Perl) has a long history and a diff mode; scc (Go) adds cyclomatic complexity estimates, COCOMO effort projections, and duplicate-file filtering on top of the counts."
+            "text": "Bottom line: for local counting the three tools overlap far more than they differ — pick by extras (scc), language coverage and diffing (cloc), or output formats and configuration (tokei). When the tree is a public GitHub repository and the goal is a number you can share and cite, running tokei online through OctoCounts skips the install and pins the result to a commit."
           }
         }
       ]

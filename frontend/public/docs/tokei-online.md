@@ -6,7 +6,7 @@ tokei is a fast, open-source line counter written in Rust — but it is a comman
 
 ## What is tokei?
 
-tokei is an open-source source-line counter maintained at [github.com/XAMPPRocky/tokei](https://github.com/XAMPPRocky/tokei). It counts files, code lines, comment lines, and blank lines per programming language, and it is widely used because it is fast and recognizes hundreds of languages. It normally runs as a command-line tool on a checkout of code that already exists on your machine. OctoCounts uses tokei as its counting engine, so the numbers you get from the web app are tokei's numbers, produced by the same engine the CLI uses.
+tokei is an open-source source-line counter maintained at [github.com/XAMPPRocky/tokei](https://github.com/XAMPPRocky/tokei). It is written in Rust, uses parallel file traversal, counts files, code lines, comment lines, and blank lines per programming language, and recognizes over a hundred languages. It normally runs as a command-line tool on a checkout of code that already exists on your machine. OctoCounts uses tokei as its counting engine, so the numbers you get from the web app are tokei's numbers, produced by the same engine the CLI uses.
 
 ## How do I run tokei online without installing it?
 

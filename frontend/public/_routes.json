@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": [
+    "/assets/*",
+    "/fonts/*",
+    "/favicons/*",
+    "/og-image.jpg",
+    "/octocounts-dark-card-320.webp",
+    "/octocounts-dark-card-480.webp",
+    "/octocounts-dark-card-768.webp",
+    "/octocounts-dark-card.webp",
+    "/octocounts-light-card-320.webp",
+    "/octocounts-light-card-480.webp",
+    "/octocounts-light-card-768.webp",
+    "/octocounts-light-card.webp",
+    "/octocounts-logo-96.webp"
+  ]
+}

@@ -1,6 +1,6 @@
 import { renderExplore, explorePreloads, validateExploreList, validateExploreStats } from "../.generated/explore-ssr.js";
 import { trendingSloc, trendingReportPath, trendingIsStale, validateTrendingSnapshot } from "./trending-sloc.js";
-import { ORGANIZATION_LOGO, reportJsonLd } from "./report-schema.js";
+import { ORGANIZATION_LOGO, ORGANIZATION_SAME_AS, reportJsonLd } from "./report-schema.js";
 import { CORE_REPORT_INDEX_MIN_STARS, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, MIN_RELATED_PEER_CODE_LINES, primaryLanguage, primaryLanguagePhrase, readableDate, reportCapsuleText, reportFaq, reportHistorySummaryText, reportInsightsText, reportPageDescription, reportPageTitle, reportSourceLinks, reportTokenEstimateText } from "./report-copy.js";
 import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, STATS_DESCRIPTION, STATS_TITLE, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt, trendingTopRepositories } from "./explore-meta.js";
 import { comparePolicies } from "./counting-policy.js";
@@ -23,14 +23,20 @@ const BOOT_SCRIPT_HASH = "'sha256-cUb4cG0I0zII/ydovMhfvhN9lTf2aiIrmHz0WH4vz80='"
 // Per-URL content lastmod, mirroring frontend/content/content-manifest.json
 // (seo.test.mjs asserts the two stay in sync). A date moves ONLY when that
 // page's content really changes — never blanket-refresh all of them (SG-07).
+const ZH_DOC_PAGES = new Set(["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools", "github-token-counter", "codebase-cost-estimator", "largest-codebases", "api", "tokei-vs-cloc-vs-scc"]);
 const STATIC_SITEMAP_ENTRIES = [
-  { loc: "https://octocounts.com/zh/docs/cli", lastmod: "2026-12-08" },
+  { loc: "https://octocounts.com/zh/docs/cli", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/zh/docs/mcp-server", lastmod: "2026-12-08" },
   { loc: "https://octocounts.com/zh/docs/github-action", lastmod: "2026-12-08" },
-  { loc: "https://octocounts.com/zh/docs/best-sloc-counter-tools", lastmod: "2026-12-08" },
-  { loc: "https://octocounts.com/zh/docs/methodology", lastmod: "2026-11-24" },
+  { loc: "https://octocounts.com/zh/docs/best-sloc-counter-tools", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/methodology", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/zh/docs/github-sloc-counter", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/zh/docs/faq", lastmod: "2026-12-16" },
+  { loc: "https://octocounts.com/zh/docs/faq", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/github-token-counter", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/codebase-cost-estimator", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/largest-codebases", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/api", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/zh", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/compare", lastmod: "2026-12-16" },
@@ -42,7 +48,7 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/hall-of-monoliths", lastmod: "2026-11-03" },
   { loc: "https://octocounts.com/badges", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/extension", lastmod: "2026-11-01" },
-  { loc: "https://octocounts.com/docs", lastmod: "2026-12-09" },
+  { loc: "https://octocounts.com/docs", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/docs/github-token-counter", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/docs/codebase-cost-estimator", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/docs/github-sloc-counter", lastmod: "2026-11-24" },
@@ -52,7 +58,7 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/docs/github-action", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/docs/methodology", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/docs/glossary", lastmod: "2026-11-05" },
-  { loc: "https://octocounts.com/docs/faq", lastmod: "2026-11-25" },
+  { loc: "https://octocounts.com/docs/faq", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/docs/octocounts-vs-cloc", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/docs/github-language-bar-alternative", lastmod: "2026-11-05" },
   { loc: "https://octocounts.com/docs/best-sloc-counter-tools", lastmod: "2026-11-24" },
@@ -64,11 +70,11 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/docs/count-lines-without-cloning", lastmod: "2026-10-27" },
   { loc: "https://octocounts.com/docs/github-api-count-lines", lastmod: "2026-11-05" },
   { loc: "https://octocounts.com/docs/tokei-vs-cloc-vs-scc", lastmod: "2026-11-05" },
-  { loc: "https://octocounts.com/docs/largest-codebases", lastmod: "2026-11-21" },
-  { loc: "https://octocounts.com/research", lastmod: "2026-11-21" },
-  { loc: "https://octocounts.com/about", lastmod: "2026-12-08" },
+  { loc: "https://octocounts.com/docs/largest-codebases", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/research", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/about", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/privacy", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/contact", lastmod: "2026-11-24" },
+  { loc: "https://octocounts.com/contact", lastmod: "2026-12-20" },
 ];
 
 // llms.txt / llms-full.txt are intentionally absent from every XML sitemap:
@@ -143,60 +149,81 @@ function acceptsMarkdownOverHtml(acceptHeader) {
 
 async function routeRequest(context) {
   const url = new URL(context.request.url);
-  if (url.hostname === "www.octocounts.com") {
-    // One hop fixes everything the apex path itself would fix later: the
-    // hostname plus any duplicate slashes, trailing slash, or .html suffix —
-    // www.example.com/about/ used to burn two redirects (apex, then slash).
-    const target = new URL(url);
+  // Canonical URL normalization in one hop: apex host, clean slashes, strip
+  // page=1, collapse .html / /home / /home-zh / /index, normalize homepage ?lng,
+  // lowercase /languages/* slugs, and 301 legacy comparison aliases.
+  const target = new URL(url);
+  let redirectStatus = 308;
+  let shouldRedirect = false;
+
+  if (target.hostname === "www.octocounts.com") {
     target.hostname = "octocounts.com";
-    if (target.pathname !== "/" && (target.pathname.endsWith("/") || target.pathname.includes("//"))) {
-      target.pathname = target.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
-    }
-    if (target.pathname.endsWith(".html") && target.pathname !== "/404.html" && !target.pathname.startsWith("/github/")) {
-      const stripped = target.pathname.slice(0, -5);
-      if (stripped === "/home") target.pathname = "/";
-      else if (stripped === "/home-zh") {
-        target.pathname = "/zh";
-        target.searchParams.delete("lng");
-      } else target.pathname = stripped === "/index" ? "/" : stripped;
-    }
-    if (url.searchParams.get("page") === "1") target.searchParams.delete("page");
-    return Response.redirect(target, 308);
+    shouldRedirect = true;
   }
-  if (url.searchParams.get("page") === "1") {
-    const target = new URL(url);
+  if (target.searchParams.get("page") === "1") {
     target.searchParams.delete("page");
-    if (target.pathname !== "/" && (target.pathname.endsWith("/") || target.pathname.includes("//"))) {
-      target.pathname = target.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
-    }
-    return Response.redirect(target, 308);
+    shouldRedirect = true;
   }
   // The launch kit is an internal repository resource. Preserve a legacy
   // language query while directing both historic public paths to the stable
   // extension section in one hop, including a trailing slash.
-  if (["/launch-kit", "/launch-kit/", "/launch-kit.html"].includes(url.pathname)) {
-    const target = new URL("/#extension", url.origin);
-    target.search = url.search;
-    return Response.redirect(target, 308);
+  if (["/launch-kit", "/launch-kit/", "/launch-kit.html"].includes(target.pathname)) {
+    const launchTarget = new URL("/#extension", target.origin);
+    launchTarget.search = target.search;
+    return Response.redirect(launchTarget, 308);
   }
-
-  // Every canonical URL on this site is extensionless and slash-free (see
-  // STATIC_SITEMAP_ENTRIES and every canonical: below). Without this, dynamic
-  // routes like /github/:owner/:repo/ and /compare/:slug/ served 200s instead
-  // of redirecting, leaving duplicate crawlable URLs with only a soft
-  // rel=canonical signal; static routes 404'd instead, inconsistently. A
-  // single hard redirect here covers both.
-  if (url.pathname !== "/" && (url.pathname.endsWith("/") || url.pathname.includes("//"))) {
-    const target = new URL(url);
-    target.pathname = url.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
-    return Response.redirect(target, 308);
+  if (target.pathname !== "/" && (target.pathname.endsWith("/") || target.pathname.includes("//"))) {
+    target.pathname = target.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
+    shouldRedirect = true;
   }
-  // Pages also exposes .html assets without their extension.
-  if (["/home", "/home-zh", "/index"].includes(url.pathname)) {
-    const target = new URL(url);
-    target.pathname = url.pathname === "/home-zh" || url.searchParams.get("lng") === "zh" ? "/zh" : "/";
+  if (target.pathname.endsWith(".html") && target.pathname !== "/404.html" && !target.pathname.startsWith("/github/")) {
+    const stripped = target.pathname.slice(0, -5);
+    if (stripped === "/home") target.pathname = "/";
+    else if (stripped === "/home-zh") {
+      target.pathname = "/zh";
+      target.searchParams.delete("lng");
+    } else target.pathname = stripped === "/index" ? "/" : stripped;
+    shouldRedirect = true;
+  }
+  if (["/home", "/home-zh", "/index"].includes(target.pathname)) {
+    target.pathname = target.pathname === "/home-zh" || target.searchParams.get("lng") === "zh" ? "/zh" : "/";
     target.searchParams.delete("lng");
-    return Response.redirect(target, 308);
+    shouldRedirect = true;
+  }
+  const legacyQueryReport = legacyQueryReportPath(target);
+  if (legacyQueryReport) {
+    return Response.redirect(new URL(legacyQueryReport, target.origin), 308);
+  }
+  if (target.pathname === "/" && target.searchParams.get("lng") === "zh") {
+    target.pathname = "/zh";
+    target.searchParams.delete("lng");
+    shouldRedirect = true;
+  } else if (target.pathname === "/" && target.searchParams.get("lng") === "en") {
+    target.searchParams.delete("lng");
+    shouldRedirect = true;
+  } else if (target.pathname === "/zh" && target.searchParams.get("lng") === "zh") {
+    target.searchParams.delete("lng");
+    shouldRedirect = true;
+  } else if (target.pathname === "/zh" && target.searchParams.get("lng") === "en") {
+    target.pathname = "/";
+    target.searchParams.delete("lng");
+    shouldRedirect = true;
+  }
+  if (target.pathname.startsWith(`${LANGUAGES_PATH}/`)) {
+    const lowerPath = target.pathname.toLowerCase();
+    if (target.pathname !== lowerPath) {
+      target.pathname = lowerPath;
+      shouldRedirect = true;
+    }
+  }
+  const compareAliasMatch = target.pathname.match(/^\/compare\/([^/]+?)(\.md)?$/i);
+  if (compareAliasMatch && compareAliasMatch[1].toLowerCase() === "fiber-vs-gin") {
+    target.pathname = `/compare/gin-vs-fiber${compareAliasMatch[2] ? ".md" : ""}`;
+    redirectStatus = 301;
+    shouldRedirect = true;
+  }
+  if (shouldRedirect) {
+    return Response.redirect(target, redirectStatus);
   }
   // A trailing .md suffix selects the markdown twin of the same page
   // (/github/o/r.md, /compare/x-vs-y.md, /docs/methodology.md, ...); route
@@ -213,37 +240,6 @@ async function routeRequest(context) {
   const markdownRequested = routePath !== url.pathname || url.searchParams.get("format") === "md"
     || acceptsMarkdownOverHtml(context.request.headers.get("accept"));
   // Canonical URLs serve the same indexable HTML to every user agent.
-
-  const legacyQueryReport = legacyQueryReportPath(url);
-  if (legacyQueryReport) {
-    return Response.redirect(new URL(legacyQueryReport, url.origin), 308);
-  }
-
-  if (url.pathname === "/" && url.searchParams.get("lng") === "zh") {
-    const target = new URL(url);
-    target.pathname = "/zh";
-    target.searchParams.delete("lng");
-    return Response.redirect(target, 308);
-  }
-
-  // Static HTML assets are canonically served extensionless — same defect
-  // class as the trailing-slash rule above: a 200 at /about.html leaves a
-  // duplicate crawlable URL behind only a soft rel=canonical. 308 every
-  // .html path to its extensionless form. 404.html is excluded: it is the
-  // platform error document, not a canonical page. The prerendered home
-  // assets are internal deployment files: /home and /home-zh have no
-  // extensionless page of their own, so they redirect to the real canonical
-  // URLs (the Chinese homepage lives at /zh).
-  if (url.pathname.endsWith(".html") && url.pathname !== "/404.html" && parts[0] !== "github") {
-    const target = new URL(url);
-    const stripped = url.pathname.slice(0, -5);
-    if (stripped === "/home") target.pathname = "/";
-    else if (stripped === "/home-zh") {
-      target.pathname = "/zh";
-      target.searchParams.delete("lng");
-    } else target.pathname = stripped === "/index" ? "/" : stripped;
-    return Response.redirect(target, 308);
-  }
 
   const legacyReport = LEGACY_REPORT_REDIRECTS[parts.slice(0, 3).join("/").toLowerCase()];
   if (legacyReport && routePath === url.pathname && !url.searchParams.has("reportId")) {
@@ -399,7 +395,7 @@ async function routeRequest(context) {
     return embedPageResponse(context, parts);
   }
 
-  // The three docs articles are static HTML; their markdown twins are
+  // Docs articles (DOC_MARKDOWN_PAGES) are static HTML; their markdown twins are
   // pre-generated files in public/docs/. Served through the function (rather
   // than relying on the bare .md asset) so ?format=md and explicit
   // requests get a guaranteed text/markdown type and the /docs/* cache policy.
@@ -421,7 +417,7 @@ async function routeRequest(context) {
 
   if (parts[0] === "zh") {
     if (parts.length === 2 && parts[1] === "llms.txt") return withHtmlSecurity(await context.env.ASSETS.fetch(context.request));
-    if (parts.length !== 3 || parts[1] !== "docs" || !["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools"].includes(parts[2])) {
+    if (parts.length !== 3 || parts[1] !== "docs" || !ZH_DOC_PAGES.has(parts[2])) {
       return notFoundResponse();
     }
     if (markdownRequested) return docsMarkdownResponse(context, parts[2], { locale: "zh" });
@@ -667,14 +663,15 @@ async function reportResponse(context, route, options = {}) {
   // Writes purge repository tags; template deployments purge octo-html.
   const cacheControl = "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600";
   const dependencyTags = (await Promise.all([report, ...relatedReports].map(r => repositoryCacheTag(r.provider || "github", r.owner, r.repo)))).join(",");
+  const knownLanguageSlugs = cachedLanguageSlugs(context);
   if (options.markdown) {
-    const response = markdownResponse(reportMarkdown(report, relatedReports), report.isSnapshot ? "private, no-store" : cacheControl, options);
+    const response = markdownResponse(reportMarkdown(report, relatedReports, knownLanguageSlugs), report.isSnapshot ? "private, no-store" : cacheControl, options);
     response.headers.set("cache-tag", dependencyTags);
     response.headers.set("server-timing", serverTiming(spans));
     return response;
   }
   const renderStarted = Date.now();
-  const html = injectReport(await indexPromise, report, apiBase(context), relatedReports);
+  const html = injectReport(await indexPromise, report, apiBase(context), relatedReports, knownLanguageSlugs);
   spans.render = Date.now() - renderStarted;
   if (report.isSnapshot) {
     return htmlResponse(html, "private, no-store", {});
@@ -710,7 +707,7 @@ async function reportResponse(context, route, options = {}) {
 /// Markdown twin of injectReport: same report payload, same facts, serialized
 /// as headings, a pipe table, FAQ, and absolute internal links so the text is
 /// quotable without the surrounding page.
-function reportMarkdown(report, relatedReports = []) {
+function reportMarkdown(report, relatedReports = [], knownLanguageSlugs) {
   const table = [
     "| Language | Files | Lines | Code | Comments | Blanks |",
     "| --- | ---: | ---: | ---: | ---: | ---: |",
@@ -724,7 +721,7 @@ function reportMarkdown(report, relatedReports = []) {
     .join("\n\n");
   const relatedCompare = reportComparisons(report);
   const primary = primaryLanguage(report.languages, report.total?.code);
-  const leaderboardPath = primary ? languageLeaderboardPath(primary.name) : null;
+  const leaderboardPath = primary ? languageLeaderboardPath(primary.name, knownLanguageSlugs) : null;
   const links = [
     "- [Recently analyzed repositories](https://octocounts.com/recent)",
     "- [Popular SLOC reports](https://octocounts.com/popular)",
@@ -868,10 +865,14 @@ async function listPageResponse(context, kind, url, options = {}) {
       && (report.languages === undefined || (Array.isArray(report.languages) && report.languages.every((row) => typeof row?.name === "string" && Number.isSafeInteger(row?.stats?.code) && row.stats.code >= 0))))) {
     return collectionUnavailableResponse(context, new URL(pageMeta.canonical).pathname, pageMeta.title, options);
   }
-  // Page >1 is noindex,follow; pairing that with a canonical back to page 1
-  // sends conflicting signals (Google: pick one). A self-referencing
-  // canonical with the page parameter keeps the URL shape unambiguous.
-  const canonical = page === "1" ? pageMeta.canonical : `${pageMeta.canonical}?page=${encodeURIComponent(page)}`;
+  // Page >1 or ?lng=zh is noindex,follow; pairing that with a canonical back to
+  // the indexable English page 1 sends conflicting signals (Google: pick one).
+  // A self-referencing canonical keeps the URL shape unambiguous.
+  const isZh = url.searchParams.get("lng") === "zh";
+  const canonicalParams = new URLSearchParams();
+  if (page !== "1") canonicalParams.set("page", page);
+  if (isZh) canonicalParams.set("lng", "zh");
+  const canonical = canonicalParams.size ? `${pageMeta.canonical}?${canonicalParams}` : pageMeta.canonical;
   if (page !== "1" && payload.reports.length === 0) {
     if (options.markdown) return notFoundResponse("There are no reports on this page. Browse https://octocounts.com" + new URL(pageMeta.canonical).pathname + ".\n", true);
     return htmlResponse(injectHeadAndNoscript(index, {
@@ -905,11 +906,11 @@ async function listPageResponse(context, kind, url, options = {}) {
       title,
       description,
       canonical,
-      robots: url.searchParams.get("lng") === "zh" ? "noindex,follow" : page === "1" ? "index,follow,max-image-preview:large,max-snippet:-1" : "noindex,follow,max-image-preview:large",
+      robots: isZh ? "noindex,follow" : page === "1" ? "index,follow,max-image-preview:large,max-snippet:-1" : "noindex,follow,max-image-preview:large",
       ogImage: "https://octocounts.com/og-image.jpg",
-      // The .md twin is the first page's serialization; deeper pages are
-      // noindex anyway and keep a self-referencing canonical only.
-      mdAlternate: page === "1" ? `${pageMeta.canonical}.md` : undefined,
+      // The .md twin is the first page's serialization; deeper or localized
+      // pages are noindex anyway and keep a self-referencing canonical only.
+      mdAlternate: page === "1" && !isZh ? `${pageMeta.canonical}.md` : undefined,
       jsonLd: {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
@@ -917,7 +918,7 @@ async function listPageResponse(context, kind, url, options = {}) {
         name: title,
         description,
         url: canonical,
-        inLanguage: "en",
+        inLanguage: explore.locale === "zh" ? "zh-Hans" : "en",
         publisher: { "@id": ORGANIZATION_ID },
         isPartOf: { "@id": "https://octocounts.com/#website" },
         breadcrumb: breadcrumbItemList(pageMeta.breadcrumbLabel, pageMeta.canonical),
@@ -1034,25 +1035,28 @@ async function trendingPageResponse(context, options = {}) {
     "octocounts-trending-data": snapshot, "octocounts-more-reports": rotating,
   });
 
+  const isZh = new URL(context.request.url).searchParams.get("lng") === "zh";
+  const canonical = isZh ? "https://octocounts.com/trending?lng=zh" : "https://octocounts.com/trending";
+
   return htmlResponse(
     injectHeadAndNoscript(index, {
       title,
       description,
-      canonical: "https://octocounts.com/trending",
-      robots: new URL(context.request.url).searchParams.get("lng") === "zh" ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1",
-      ogImage: trendingOgImage(snapshot),
+      canonical,
+      robots: isZh ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1",
+      ogImage: trendingOgImage(snapshot, apiBase(context)),
       ogImageAlt: trendingOgImageAlt(snapshot),
       explore: explore.locale,
       extraHead: `${explore.head}<link rel="alternate" type="application/rss+xml" title="${escapeAttr(title)}" href="https://octocounts.com/trending.xml" />`,
-      mdAlternate: "https://octocounts.com/trending.md",
+      mdAlternate: isZh ? undefined : "https://octocounts.com/trending.md",
       jsonLd: {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
         "@id": "https://octocounts.com/trending#webpage",
         name: title,
         description,
-        url: "https://octocounts.com/trending",
-        inLanguage: "en",
+        url: canonical,
+        inLanguage: explore.locale === "zh" ? "zh-Hans" : "en",
         // Publisher is a bare @id reference to the Organization the homepage
         // defines — attribution without re-inlining a second copy of the
         // entity on every daily page (H4). The object shape (not a bare
@@ -1195,23 +1199,26 @@ async function statsPageResponse(context, options = {}) {
   const description = STATS_DESCRIPTION;
   const explore = await exploreMarkup(context, { "octocounts-stats-data": stats });
 
+  const isZh = new URL(context.request.url).searchParams.get("lng") === "zh";
+  const canonical = isZh ? "https://octocounts.com/stats?lng=zh" : "https://octocounts.com/stats";
+
   return htmlResponse(
     injectHeadAndNoscript(index, {
       title,
       description,
-      canonical: "https://octocounts.com/stats",
-      robots: new URL(context.request.url).searchParams.get("lng") === "zh" ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1",
+      canonical,
+      robots: isZh ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1",
       ogImage: "https://octocounts.com/og-image.jpg",
-      mdAlternate: "https://octocounts.com/stats.md",
+      mdAlternate: isZh ? undefined : "https://octocounts.com/stats.md",
       // breadcrumb is a WebPage property, so the page node carries it and the
       // Dataset rides along as its main entity.
       jsonLd: {
         "@context": "https://schema.org",
         "@type": "WebPage",
         "@id": "https://octocounts.com/stats#webpage",
-        url: "https://octocounts.com/stats",
+        url: canonical,
         name: title,
-        inLanguage: "en",
+        inLanguage: explore.locale === "zh" ? "zh-Hans" : "en",
         publisher: { "@id": ORGANIZATION_ID },
         isPartOf: { "@id": "https://octocounts.com/#website" },
         breadcrumb: breadcrumbItemList("Site stats", "https://octocounts.com/stats"),
@@ -1231,7 +1238,7 @@ async function statsPageResponse(context, options = {}) {
           // The stats dashboard shipped on 2026-07-10 (backend fd456cb, edge
           // function 82ed24a); the API exposes no earlier creation timestamp.
           datePublished: "2026-07-10",
-          creator: { "@type": "Organization", "@id": ORGANIZATION_ID, name: "OctoCounts", url: "https://octocounts.com/", logo: ORGANIZATION_LOGO },
+          creator: { "@type": "Organization", "@id": ORGANIZATION_ID, name: "OctoCounts", url: "https://octocounts.com/", logo: ORGANIZATION_LOGO, sameAs: ORGANIZATION_SAME_AS },
           measurementTechnique: "Aggregate public OctoCounts report activity",
           variableMeasured: ["reports", "repositories", "lines", "languages", "sources"],
         },
@@ -1430,7 +1437,7 @@ async function embedPageResponse(context, parts) {
       bodyContent: `<section><h1>${escapeHtml(fullName)} SLOC card</h1><p>Loading the embeddable OctoCounts card… <a href="${escapeAttr(reportPath)}">Open the full ${escapeHtml(fullName)} SLOC report</a>.</p></section>`,
     }),
     "public, s-maxage=300, stale-while-revalidate=600",
-    { frameable: true }
+    { frameable: true, varyAccept: false }
   );
 }
 
@@ -1604,18 +1611,7 @@ const PERSON_ID = "https://github.com/huanglizhuo";
 // so the version is mirrored here; seo-markdown-parity.test.mjs asserts this
 // constant equals extension/package.json's version so it can never drift.
 const EXTENSION_VERSION = "0.5.4";
-// Official package and third-party profiles that describe this same product;
-// mirrored by the Organization node in index.html.
-const ORGANIZATION_SAME_AS = [
-  "https://github.com/huanglizhuo/OctoCounts",
-  ...EXTENSION_STORES.map((store) => store.url),
-  "https://www.npmjs.com/package/octocounts",
-  "https://www.npmjs.com/package/octocounts-mcp",
-  "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
-  "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
-  "https://cursor.directory/mcp/octocounts-mcp",
-  "https://alternativeto.net/software/octocounts/about/",
-];
+// ORGANIZATION_LOGO and ORGANIZATION_SAME_AS are imported from report-schema.js.
 const PERSON_SAME_AS = [PERSON_ID, "https://x.com/huang4fun"];
 
 const EXTENSION_CONTENT = {
@@ -1859,7 +1855,7 @@ async function homePageResponse(context, options = {}) {
   if (isZh) {
     return new Response("中文页面暂时不可用，请稍后重试。", {
       status: 503,
-      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "retry-after": "60" },
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store", "retry-after": "60", ...securityHeaders() },
     });
   }
   // Degraded path (a deploy somehow missing its prerendered assets): the
@@ -2471,7 +2467,7 @@ function injectCuratedCompare(index, model) {
     <li><a href="${escapeAttr(model.left.publicPath)}">${escapeHtml(model.left.repoFullName)} SLOC report</a></li>
     <li><a href="${escapeAttr(model.right.publicPath)}">${escapeHtml(model.right.repoFullName)} SLOC report</a></li>
     <li><a href="${escapeAttr(model.interactiveHref)}">Compare ${escapeHtml(model.left.repoFullName)} and ${escapeHtml(model.right.repoFullName)} interactively</a></li>
-    ${[model.left, model.right].filter((side) => side.snapshotUrl).map((side) => `<li><a href="${escapeAttr(side.snapshotUrl)}">${escapeHtml(side.repoFullName)} saved report</a></li>`).join("")}
+    ${[model.left, model.right].filter((side) => side.snapshotUrl).map((side) => `<li><a href="${escapeAttr(side.snapshotUrl)}" rel="nofollow">${escapeHtml(side.repoFullName)} saved report</a></li>`).join("")}
   </ul><p>${escapeHtml(model.capsuleText)}</p><p>${escapeHtml(model.definitionText)}</p><p>${escapeHtml(model.policyText)}</p><p>${escapeHtml(model.retentionText)}</p><p>${escapeHtml(model.disclaimerText)}</p>${compareFaqHtml(model.faq)}${relatedComparisonsHtml(model.relatedComparisons)}${internalLinks}</section>`;
 
   const html = injectHeadAndNoscript(index, {
@@ -2697,7 +2693,7 @@ async function languagePageResponse(context, slug, options = {}) {
     description: model.description,
     canonical: `https://octocounts.com${path}`,
     robots: "index,follow,max-image-preview:large,max-snippet:-1",
-    ogImage: model.kind === "leaderboard" ? `${API_BASE}/og/language/${encodeURIComponent(model.slug)}` : "https://octocounts.com/og-image.jpg",
+    ogImage: model.kind === "leaderboard" ? `${apiBase(context)}/og/language/${encodeURIComponent(model.slug)}` : "https://octocounts.com/og-image.jpg",
     ogImageAlt: model.kind === "leaderboard" ? languageOgImageAlt(model) : undefined,
     jsonLd: languagePageJsonLd(model),
     mdAlternate: `https://octocounts.com${path}.md`,
@@ -2934,6 +2930,12 @@ async function fetchLanguageIndex(context) {
   }
 }
 
+function cachedLanguageSlugs(context) {
+  const cached = envScratchMap(context.env).get("languages:index");
+  if (!cached || Date.now() - cached.at >= LANGUAGE_INDEX_TTL_MS) return undefined;
+  return new Set(cached.index.languages.map((entry) => entry.slug));
+}
+
 const LANGUAGE_INDEX_TTL_MS = 15 * 60_000;
 
 function sitemapUnavailableResponse() {
@@ -3053,7 +3055,7 @@ function staticLanguageAlternates(loc) {
     // Reciprocity: the zh homepage's own sitemap entry must also carry the
     // en/x-default back-links, or the pair is one-directional.
     ["https://octocounts.com/zh", "https://octocounts.com/"],
-    ...["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools"].flatMap((slug) => [
+    ...[...ZH_DOC_PAGES].flatMap((slug) => [
       [`https://octocounts.com/docs/${slug}`, `https://octocounts.com/zh/docs/${slug}`],
       [`https://octocounts.com/zh/docs/${slug}`, `https://octocounts.com/docs/${slug}`],
     ]),
@@ -3243,7 +3245,7 @@ function reportComparisons(report) {
   return relatedComparisons(report.repoFullName, primaryLanguage(report.languages, report.total?.code)?.name);
 }
 
-function injectReport(index, report, apiBaseUrl, relatedReports = []) {
+function injectReport(index, report, apiBaseUrl, relatedReports = [], knownLanguageSlugs) {
   const lead = `<p>${escapeHtml(reportLeadText(report))}</p>`;
   const rows = report.languages
     .map(
@@ -3259,7 +3261,7 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
   // led by the comparisons this repository itself appears in.
   const relatedCompare = reportComparisons(report);
   const primary = primaryLanguage(report.languages, report.total?.code);
-  const leaderboardPath = primary ? languageLeaderboardPath(primary.name) : null;
+  const leaderboardPath = primary ? languageLeaderboardPath(primary.name, knownLanguageSlugs) : null;
   const leaderboardHtml = leaderboardPath && primary
     ? `<li><a href="${leaderboardPath}">Largest ${escapeHtml(primary.name)} repositories by lines of code</a></li>`
     : "";
@@ -3316,8 +3318,8 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
     : "";
   // Visible breadcrumb mirroring reportJsonLd's BreadcrumbList: home, the
   // primary language's leaderboard (or the recent-reports hub), the repo.
-  const breadcrumbParent = primary?.programming && languageLeaderboardPath(primary.name)
-    ? { name: `${primary.name} repositories`, href: languageLeaderboardPath(primary.name) }
+  const breadcrumbParent = primary?.programming && leaderboardPath
+    ? { name: `${primary.name} repositories`, href: leaderboardPath }
     : { name: "GitHub reports", href: "/recent" };
   const table = `<section>${ssrBreadcrumbNav([
     { name: "OctoCounts", href: "/" },
@@ -3354,7 +3356,7 @@ function injectReport(index, report, apiBaseUrl, relatedReports = []) {
     robots: report.isSnapshot || report.refKind === "commit" || isLowStarTail ? "noindex,follow" : "index,follow,max-image-preview:large,max-snippet:-1",
     ogImage: ogImageUrl,
     ogImageAlt: report.isSnapshot ? "OctoCounts" : report.citation,
-    jsonLd: reportJsonLd(report),
+    jsonLd: reportJsonLd(report, knownLanguageSlugs),
     mdAlternate: `${report.canonicalUrl}${report.isSnapshot ? "&" : "?"}format=md`,
     extraHead: `<script type="application/json" id="octocounts-report-summary">${escapeScriptJson(jsonSummary)}</script>`,
     bodyContent: table + `<p>${escapeHtml(reportLanguageLine(report))} Generated on <time datetime="${escapeAttr(isoMilliseconds(report.generatedAt))}">${escapeHtml(readableDate(report.generatedAt))}</time>.</p><section><h2>Counting rules and retention</h2><p>${escapeHtml(reportPolicyText(report))}</p><p>Saved reports remain subject to cache cleanup and replacement. Export the JSON or text for durable citation; live repository URLs can change.</p></section>` + reportReproduceHtml(report) + faqHtml + similarReposHtml + growthSsrHtml + internalLinks,
@@ -3400,7 +3402,7 @@ function reportLeadText(report) {
 /// explicitly and never fall back to claiming a default configuration.
 function reportReproduceHtml(report) {
   if (report.snapshotUrl) {
-    return `<section><h2>Reproduce this report</h2><p><a href="${escapeAttr(report.snapshotUrl)}">Reproduce this exact report and configuration</a>.</p></section>`;
+    return `<section><h2>Reproduce this report</h2><p><a href="${escapeAttr(report.snapshotUrl)}" rel="nofollow">Reproduce this exact report and configuration</a>.</p></section>`;
   }
   return `<section><h2>Reproduce this report</h2><p>Configuration unknown; this report predates option tracking.</p></section>`;
 }
@@ -3497,7 +3499,7 @@ async function growthPageResponse(context, owner, repo) {
     jsonLd: null,
     bodyContent: `<section><h1>${escapeHtml(fullName)} — code growth</h1><p>Animated growth replay for the ${escapeHtml(fullName)} repository. Open this page with JavaScript enabled to watch the code city build, or see the <a href="${escapeAttr(reportUrl)}">full SLOC report</a>.</p></section>`,
   });
-  return htmlResponse(html, "public, max-age=60", {});
+  return htmlResponse(html, "public, max-age=60", { varyAccept: false });
 }
 
 // Every replacement below is a function, never a string: String.replace reads
@@ -3639,6 +3641,8 @@ function htmlResponse(html, cacheControl, options) {
     ?? (typeof html === "string" ? html.match(/<link rel="alternate" type="text\/markdown" href="([^"]+)" \/>/i)?.[1]?.replace(/&amp;/g, "&") : undefined);
   if (mdAlternate) {
     headers.Link = `<${mdAlternate}>; rel="alternate"; type="text/markdown"`;
+  }
+  if (mdAlternate || options?.varyAccept !== false) {
     headers.Vary = "Accept";
   }
   // status is set only by the missing-report fallback (404); every other

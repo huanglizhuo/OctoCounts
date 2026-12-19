@@ -48,6 +48,26 @@ node mcp/src/index.js
 
 The server speaks MCP over stdio with newline-delimited JSON-RPC messages (one JSON object per line).
 
+### Streamable HTTP transport
+
+The package also ships a stateless Streamable HTTP entrypoint (`octocounts-mcp-http`, `src/http.js`):
+
+```bash
+# Via npx
+npx -y --package=octocounts-mcp octocounts-mcp-http
+
+# Or from a local checkout
+npm run serve
+```
+
+It listens on `http://<OCTOCOUNTS_HTTP_HOST>:<OCTOCOUNTS_HTTP_PORT>/mcp` (defaults: `0.0.0.0` and `3000`) and handles `POST /mcp` JSON-RPC requests (`GET` and `DELETE` return `405`).
+
+## Links
+
+- [MCP server guide](https://octocounts.com/docs/mcp-server)
+- [Glama listing](https://glama.ai/mcp/servers/huanglizhuo/OctoCounts)
+- [Cursor Directory listing](https://cursor.directory/mcp/octocounts-mcp)
+
 ## License
 
 MIT

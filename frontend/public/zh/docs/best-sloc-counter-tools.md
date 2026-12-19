@@ -1,6 +1,6 @@
 # 代码行数（SLOC）统计工具对比
 
-更新于 2026-12-08 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-20 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts 是面向公开 GitHub 仓库的免费 SLOC 统计工具，也是本文比较的六种工具之一。它在下载的源码归档上运行 tokei，而不是执行 git clone，按语言统计文件数、总行数、代码行、注释和空白行，并返回固定到提交的可分享报告。tokei、cloc、scc、sloccount 和 GitHub 语言条采用不同的规模衡量方式，适合不同工作流。
 
@@ -94,13 +94,20 @@ sloccount 是早期 SLOC 统计工具之一，历史可追溯到 2000 年代初�
 ## 相关页面
 
 - [OctoCounts 首页：统计公开 GitHub 仓库](https://octocounts.com/zh)
-- [tokei、cloc 与 scc 对比](https://octocounts.com/docs/tokei-vs-cloc-vs-scc)
-- [OctoCounts 与 cloc、scc、tokei 对比](https://octocounts.com/docs/octocounts-vs-cloc)
-- [OctoCounts 与 tokei 对比](https://octocounts.com/docs/octocounts-vs-tokei)
-- [OctoCounts 与 scc 对比](https://octocounts.com/docs/octocounts-vs-scc)
-- [GitHub 仓库规模检查](https://octocounts.com/docs/github-repository-size-checker)
-- [GitHub 语言条替代方案](https://octocounts.com/docs/github-language-bar-alternative)
+- [tokei、cloc 与 scc 对比](https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc)
+- [大型开源代码库实测行数](https://octocounts.com/zh/docs/largest-codebases)
+- [OctoCounts API 文档](https://octocounts.com/zh/docs/api)
+- [OctoCounts CLI 指南](https://octocounts.com/zh/docs/cli)
+- [MCP server 指南](https://octocounts.com/zh/docs/mcp-server)
+- [GitHub Action 指南](https://octocounts.com/zh/docs/github-action)
+- [GitHub 仓库 Token 估算指南](https://octocounts.com/zh/docs/github-token-counter)
+- [代码库成本估算器（COCOMO）](https://octocounts.com/zh/docs/codebase-cost-estimator)
+- [OctoCounts 与 cloc、scc、tokei 对比（英文）](https://octocounts.com/docs/octocounts-vs-cloc)
+- [OctoCounts 与 tokei 对比（英文）](https://octocounts.com/docs/octocounts-vs-tokei)
+- [OctoCounts 与 scc 对比（英文）](https://octocounts.com/docs/octocounts-vs-scc)
+- [GitHub 仓库规模检查（英文）](https://octocounts.com/docs/github-repository-size-checker)
+- [GitHub 语言条替代方案（英文）](https://octocounts.com/docs/github-language-bar-alternative)
 - [统计方法](https://octocounts.com/zh/docs/methodology)
 - [常见问题](https://octocounts.com/zh/docs/faq)
 - [README GitHub SLOC 徽章](https://octocounts.com/badges)
-- [English version](https://octocounts.com/docs/best-sloc-counter-tools)
+- [English version（英文）](https://octocounts.com/docs/best-sloc-counter-tools)

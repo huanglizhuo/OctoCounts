@@ -1,5 +1,7 @@
 import type { Report } from "../src/types";
 
+export declare const ORGANIZATION_SAME_AS: readonly string[];
+
 export function reportJsonLd(report: Pick<Report, "generatedAt" | "analysisKey" | "commitSha" | "refName" | "languages" | "total"> & Partial<Pick<Report, "tokeiVersion" | "countingPolicy">> & {
   canonicalUrl: string;
   repoFullName: string;
@@ -12,4 +14,4 @@ export function reportJsonLd(report: Pick<Report, "generatedAt" | "analysisKey" 
   requestedRef?: string;
   refKind?: "tree" | "commit";
   languageCount?: number;
-}): Record<string, unknown>;
+}, knownLanguageSlugs?: ReadonlySet<string> | readonly string[]): Record<string, unknown>;
