@@ -1,14 +1,15 @@
-# GitHub Trending daily snapshot generated 2026-12-19T07:50:32.292Z
-mattpocock/skills
+# GitHub Trending daily snapshot generated 2026-12-20T08:02:34.196Z
+google/GNM
 Leonxlnx/cinetic
-openai/plugins
-php/php-src
-google-gemini/gemini-skills
+sickn33/agentic-awesome-skills
+HiveForensics-AI/knolo-core
+mattpocock/skills
 commaai/openpilot
-shanraisshan/claude-code-best-practice
-obra/superpowers
-unitycatalog/unitycatalog
 fastrepl/anarlog
-aquasecurity/trivy
-vllm-project/vllm-ascend
 NVIDIA/physicsnemo
+antirez/ds4
+0x4m4/hexstrike-ai
+seemoo-lab/openhaystack
+immich-app/immich
+google-gemini/gemini-skills
+HKUDS/Vibe-Trading
