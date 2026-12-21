@@ -1,15 +1,14 @@
-# GitHub Trending daily snapshot generated 2026-12-20T08:02:34.196Z
+# GitHub Trending daily snapshot generated 2026-12-21T08:49:28.551Z
 google/GNM
-Leonxlnx/cinetic
-sickn33/agentic-awesome-skills
 HiveForensics-AI/knolo-core
-mattpocock/skills
-commaai/openpilot
-fastrepl/anarlog
-NVIDIA/physicsnemo
+Leonxlnx/cinetic
+ag-ui-protocol/ag-ui
+1jehuang/jcode
 antirez/ds4
-0x4m4/hexstrike-ai
-seemoo-lab/openhaystack
+sickn33/agentic-awesome-skills
+google-research/harness2
+SnailSploit/Claude-Red
+fastrepl/anarlog
 immich-app/immich
-google-gemini/gemini-skills
-HKUDS/Vibe-Trading
+openhackai/OpenHack
+debpalash/VoiceStudio
