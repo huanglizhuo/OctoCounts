@@ -1,18 +1,21 @@
-# GitHub Trending daily snapshot generated 2026-12-22T08:49:30.479Z
-sickn33/agentic-awesome-skills
-Leonxlnx/cinetic
+# GitHub Trending daily snapshot generated 2026-12-23T08:43:57.066Z
+NVIDIA/NOCA
 google/GNM
-openhackai/OpenHack
-debpalash/VoiceStudio
-fastrepl/anarlog
+deepseek-ai/3FS
+google/skills
+sickn33/agentic-awesome-skills
 HKUDS/Vibe-Trading
 NVIDIA/garak
-scenario-labs/skills
-affaan-m/ECC
-1jehuang/jcode
-HuskerMinion/techo5
-HiveForensics-AI/knolo-core
-anomalyco/rune
-deepseek-ai/3FS
-ZhuLinsen/daily_stock_analysis
+google-research/harness2
+alibaba/open-code-review
+openhackai/OpenHack
 MengTo/Skills
+1jehuang/jcode
+twbs/bootstrap
+nextlevelbuilder/ui-ux-pro-max-skill
+fastrepl/anarlog
+earendil-works/pi
+Jakubantalik/transitions.dev
+vitejs/vite
+Leonxlnx/cinetic
+hacksider/Deep-Live-Cam
