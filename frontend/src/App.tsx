@@ -604,17 +604,11 @@ export function App() {
           {runActive ? <Loader2 className="spin" size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
           {t("hero.analyze")}
         </button>
-        <button
-          type="button"
-          className="copybtn input-cancel-btn"
-          onClick={() => reset()}
-          disabled={!runActive}
-          style={{ visibility: runActive ? "visible" : "hidden" }}
-          tabIndex={runActive ? 0 : -1}
-          aria-hidden={!runActive}
-        >
-          {t("runner.cancel")}
-        </button>
+        {runActive ? (
+          <button type="button" className="copybtn input-cancel-btn" onClick={() => reset()}>
+            {t("runner.cancel")}
+          </button>
+        ) : null}
       </form>
       <div ref={analysisOptionsRef}>
         <AnalysisOptionsPanel key={optionsPanelKey} options={analysisOptions} setOptions={setAnalysisOptions} hidePresets={isReportRoute} />

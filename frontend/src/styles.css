@@ -2400,10 +2400,6 @@ footer a:focus-visible {
     min-height: 44px;
   }
 
-  .input-row > .input-cancel-btn[aria-hidden="true"] {
-    display: none;
-  }
-
   .analysis-options-grid {
     grid-template-columns: 1fr;
   }
@@ -3950,13 +3946,27 @@ button.expand::before {
 .analysis-options-wrap {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px 14px;
+  margin-top: 10px;
 }
 
 .analysis-options-wrap > .analysis-options {
   flex: 1 1 auto;
+  margin-top: 0;
+}
+
+.input-cancel-btn {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .input-cancel-btn {
+      opacity: 0;
+    }
+  }
 }
 
 .analysis-options-wrap > .analysis-options[open] {
