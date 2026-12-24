@@ -120,6 +120,27 @@ body {
   overflow-x: clip;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+a,
+[role="button"],
+summary,
+.chip {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"],
+summary,
+.chip {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 body {
   font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 15px;
@@ -241,9 +262,14 @@ body {
   text-decoration: none;
 }
 
-.brand:hover .brand-name,
 .brand:focus-visible .brand-name {
   color: var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover .brand-name {
+    color: var(--accent);
+  }
 }
 
 .brand:focus-visible {
@@ -304,10 +330,12 @@ body {
     box-shadow var(--duration-fast) var(--ease-out);
 }
 
-.github-link:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: var(--active-shadow);
+@media (hover: hover) and (pointer: fine) {
+  .github-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: var(--active-shadow);
+  }
 }
 
 .github-link:active {
@@ -361,8 +389,8 @@ body {
     transform: scale(1);
   }
   50% {
-    opacity: .65;
-    transform: scale(1.25);
+    opacity: .8;
+    transform: scale(1.12);
   }
 }
 
@@ -384,10 +412,12 @@ body {
     transform var(--duration-fast) var(--ease-out);
 }
 
-.theme-toggle:hover {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  }
 }
 
 .theme-toggle:active {
@@ -519,8 +549,10 @@ section {
   text-decoration-thickness: .08em;
   text-underline-offset: .15em;
 }
-.subtitle a:hover {
-  text-decoration-thickness: .14em;
+@media (hover: hover) and (pointer: fine) {
+  .subtitle a:hover {
+    text-decoration-thickness: .14em;
+  }
 }
 
 .input-row {
@@ -624,23 +656,27 @@ a.btn {
   background: color-mix(in srgb, var(--bg-2) 80%, transparent);
 }
 
-.secondary-install:hover {
-  color: var(--bg);
-  background: var(--accent);
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .secondary-install:hover {
+    color: var(--bg);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
 }
 
 html[data-scheme="paper"] .btn {
   color: var(--accent-ink);
 }
 
-.btn:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--accent) 90%, white);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 26%, transparent) inset;
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 90%, white);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--fg) 26%, transparent) inset;
+  }
 }
 
 .btn:active {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.98);
 }
 
 .btn:disabled {
@@ -654,9 +690,24 @@ html[data-scheme="paper"] .btn {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: spin-fade 1.2s ease-in-out infinite;
+  }
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@keyframes spin-fade {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
   }
 }
 
@@ -691,8 +742,10 @@ html[data-scheme="paper"] .btn {
   padding: 8px 12px;
 }
 
-.analysis-options summary:hover {
-  color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .analysis-options summary:hover {
+    color: var(--accent);
+  }
 }
 
 .analysis-options .options-reset {
@@ -828,10 +881,12 @@ html[data-scheme="paper"] .btn {
     background var(--duration-fast) var(--ease-out);
 }
 
-.analysis-toggles label:hover {
-  color: var(--fg);
-  border-color: var(--rule);
-  background: color-mix(in srgb, var(--accent) 5%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .analysis-toggles label:hover {
+    color: var(--fg);
+    border-color: var(--rule);
+    background: color-mix(in srgb, var(--accent) 5%, transparent);
+  }
 }
 
 .analysis-toggles input[type="checkbox"] {
@@ -858,8 +913,9 @@ html[data-scheme="paper"] .btn {
   height: 8px;
   background: currentColor;
   clip-path: polygon(0 42%, 38% 72%, 100% 0, 100% 34%, 40% 100%, 0 68%);
-  transform: scale(0);
-  transition: transform var(--duration-fast) var(--ease-out);
+  transform: scale(0.75);
+  opacity: 0;
+  transition: transform var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
 }
 
 .analysis-toggles input[type="checkbox"]:checked {
@@ -869,6 +925,7 @@ html[data-scheme="paper"] .btn {
 
 .analysis-toggles input[type="checkbox"]:checked::before {
   transform: scale(1);
+  opacity: 1;
 }
 
 .analysis-toggles input[type="checkbox"]:focus-visible {
@@ -966,10 +1023,16 @@ html[data-scheme="paper"] .btn {
     var(--panel);
 }
 
-.report-index-link:hover,
 .report-index-link:focus-visible {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .report-index-link:hover {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 7%, var(--panel));
+  }
 }
 
 .report-index-link:focus-visible {
@@ -990,14 +1053,16 @@ html[data-scheme="paper"] .btn {
     transform var(--duration-fast) var(--ease-out);
 }
 
-.quick-rows .chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+@media (hover: hover) and (pointer: fine) {
+  .quick-rows .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  }
 }
 
 .quick-rows .chip:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.98);
 }
 
 .chip .k {
@@ -1067,14 +1132,55 @@ html[data-scheme="paper"] .btn {
   border: 1px solid transparent;
 }
 
-.runner-github-link:hover {
-  color: var(--accent);
-  border-color: var(--rule);
+@media (hover: hover) and (pointer: fine) {
+  .runner-github-link:hover {
+    color: var(--accent);
+    border-color: var(--rule);
+  }
 }
 
 .runner-meta time {
   border-bottom: 1px dashed var(--rule-2);
   cursor: help;
+}
+
+.runner-time-btn {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  min-height: 32px;
+  margin-block: -6px;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: var(--fg-dim);
+  border-bottom: 1px dashed var(--rule-2);
+  cursor: pointer;
+}
+
+.runner-time-btn time {
+  border-bottom: 0;
+  cursor: inherit;
+}
+
+@media (pointer: coarse), (max-width: 720px) {
+  .runner-time-btn {
+    min-height: 44px;
+    margin-block: -12px;
+  }
+}
+
+.runner-time-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .runner-time-btn:hover {
+    color: var(--accent);
+  }
 }
 
 .progress {
@@ -1353,6 +1459,7 @@ html[data-scheme="paper"] .btn {
 
 .table-wrap {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .table-wrap.compact {
@@ -1416,8 +1523,10 @@ table.report th {
   transition: color var(--duration-fast) var(--ease-out);
 }
 
-.sort-btn:hover {
-  color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .sort-btn:hover {
+    color: var(--accent);
+  }
 }
 
 table.report th.lang .sort-btn {
@@ -1425,8 +1534,10 @@ table.report th.lang .sort-btn {
   justify-content: flex-start;
 }
 
-table.report th:hover {
-  color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  table.report th:hover {
+    color: var(--accent);
+  }
 }
 
 table.report th .arr {
@@ -1448,12 +1559,26 @@ table.report th.lang {
   z-index: 3;
 }
 
-table.report tr.lang-row.expandable {
-  cursor: pointer;
+table.report tr.lang-row td {
+  transition: background-color 120ms ease;
 }
 
-table.report tr.lang-row:hover td {
-  background: color-mix(in srgb, var(--accent) 4%, var(--bg-2));
+@media (hover: hover) and (pointer: fine) {
+  table.report tr.lang-row:hover td {
+    background: color-mix(in srgb, var(--accent) 4%, var(--bg-2));
+  }
+}
+
+tr.file-row {
+  transition: opacity 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    tr.file-row {
+      opacity: 0;
+    }
+  }
 }
 
 table.report tr.file-row td {
@@ -1503,6 +1628,10 @@ table.report tr.totals td.lang {
   color: var(--fg-mute);
   padding: 0;
   cursor: pointer;
+}
+
+.expand svg {
+  transition: transform 150ms var(--ease-out);
 }
 
 /* Visible breadcrumbs on dynamic SSR pages and the Explore tree, mirroring
@@ -1651,6 +1780,10 @@ table.report tr.totals td.lang {
   padding: var(--space-3) var(--space-4);
 }
 
+.report-actions .report-action-copy {
+  min-width: 100px;
+}
+
 .report-actions .copy-feedback,
 .report-actions .export-failed-note {
   color: var(--fg-dim);
@@ -1667,6 +1800,15 @@ table.report tr.totals td.lang {
 
 .actions-menu {
   position: relative;
+}
+
+.actions-menu-chevron {
+  transition: transform 150ms var(--ease-out);
+}
+
+.actions-menu[open] > summary .actions-menu-chevron,
+.actions-menu > summary[aria-expanded="true"] .actions-menu-chevron {
+  transform: rotate(180deg);
 }
 
 /* The summary is a copybtn with its own chevron; suppress the native
@@ -1692,6 +1834,8 @@ table.report tr.totals td.lang {
   border-radius: 6px;
   background: var(--panel);
   box-shadow: var(--terminal-shadow);
+  transform-origin: top right;
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
 }
 
 /* On narrow screens the actions row wraps and the More button lands at the
@@ -1703,6 +1847,7 @@ table.report tr.totals td.lang {
     left: 0;
     right: auto;
     max-width: calc(100vw - 28px);
+    transform-origin: top left;
   }
 }
 
@@ -1713,8 +1858,10 @@ table.report tr.totals td.lang {
   border-color: transparent;
 }
 
-.actions-menu-popover .copybtn:hover {
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+@media (hover: hover) and (pointer: fine) {
+  .actions-menu-popover .copybtn:hover {
+    background: color-mix(in srgb, var(--accent) 6%, transparent);
+  }
 }
 
 /* Sticky variant keeps the copy action compact. */
@@ -1741,8 +1888,10 @@ table.report tr.totals td.lang {
   transition: background var(--duration-fast) var(--ease-out);
 }
 
-.trust-details div:hover {
-  background: var(--panel-hi);
+@media (hover: hover) and (pointer: fine) {
+  .trust-details div:hover {
+    background: var(--panel-hi);
+  }
 }
 
 .trust-details span {
@@ -1780,14 +1929,16 @@ table.report tr.totals td.lang {
     transform var(--duration-fast) var(--ease-out);
 }
 
-.copybtn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+@media (hover: hover) and (pointer: fine) {
+  .copybtn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 6%, var(--panel));
+  }
 }
 
 .copybtn:active:not(:disabled) {
-  transform: translateY(1px);
+  transform: translateY(1px) scale(0.98);
 }
 
 .copybtn:disabled {
@@ -2035,10 +2186,16 @@ footer a {
   white-space: nowrap;
 }
 
-footer a:hover,
 footer a:focus-visible {
   text-decoration: underline;
   text-underline-offset: .15em;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: .15em;
+  }
 }
 
 .footer-meta {
@@ -2090,8 +2247,10 @@ footer a:focus-visible {
   min-height: 44px;
 }
 
-.lang-btn:hover {
-  color: var(--fg-dim);
+@media (hover: hover) and (pointer: fine) {
+  .lang-btn:hover {
+    color: var(--fg-dim);
+  }
 }
 
 .lang-btn[aria-current="true"] {
@@ -2239,6 +2398,10 @@ footer a:focus-visible {
   .input-row > .copybtn {
     grid-column: 1 / -1;
     min-height: 44px;
+  }
+
+  .input-row > .input-cancel-btn[aria-hidden="true"] {
+    display: none;
   }
 
   .analysis-options-grid {
@@ -2425,43 +2588,6 @@ footer a:focus-visible {
   }
 }
 
-/* Touch: remove hover effects that get stuck on tap */
-@media (hover: none) {
-  .github-link:hover {
-    border-color: var(--rule);
-    color: var(--fg-dim);
-  }
-
-  .copybtn:hover {
-    border-color: var(--rule);
-    color: var(--fg-dim);
-  }
-
-  .chip:hover,
-  .quick-rows .chip:hover {
-    border-color: var(--rule);
-    color: var(--fg-dim);
-  }
-
-  .theme-toggle:hover {
-    color: var(--fg-dim);
-    border-color: var(--rule);
-    background: color-mix(in srgb, var(--panel) 88%, transparent);
-  }
-
-  table.report th:hover {
-    color: var(--fg-mute);
-  }
-
-  table.report tr.lang-row:hover td {
-    background: var(--bg-2);
-  }
-
-  table.report tr.lang-row:hover td.lang {
-    background: var(--bg-2);
-  }
-}
-
 /* Use cases grid (reuses .how/.step layout) */
 .how .step h3 {
   margin: 0 0 6px;
@@ -2510,6 +2636,7 @@ section[id],
   align-items: center;
   gap: 14px;
   padding: 6px max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
+  padding-top: max(6px, env(safe-area-inset-top, 0px));
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--rule);
@@ -2759,8 +2886,10 @@ td.lang .row-share {
   text-decoration: none;
 }
 
-.trending-row:hover {
-  background: var(--panel);
+@media (hover: hover) and (pointer: fine) {
+  .trending-row:hover {
+    background: var(--panel);
+  }
 }
 
 .trending-row:focus-visible {
@@ -2972,8 +3101,10 @@ td.lang .row-share {
   box-shadow: var(--terminal-shadow);
 }
 
-.developer-tool:hover {
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
+@media (hover: hover) and (pointer: fine) {
+  .developer-tool:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
+  }
 }
 
 .developer-tool p {
@@ -3096,6 +3227,7 @@ td.lang .row-share {
   max-width: 100%;
   margin: var(--space-4, 1rem) 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-collapse: collapse;
   font-size: 0.95em;
   font-variant-numeric: tabular-nums;
@@ -3154,12 +3286,23 @@ td.lang .row-share {
   border-radius: 6px;
   background: var(--panel);
   box-shadow: var(--terminal-shadow);
+  transform-origin: top left;
+  transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .topbar-popover { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    .actions-menu-popover { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  }
 }
 .topbar-popover a { color: var(--fg-dim); padding: 6px 8px; text-decoration: none; white-space: nowrap; }
 /* Store links in the Install menu render icon + label via the shared
    StoreLink (no JSX space); keep the gap here instead. */
 .topbar-popover a svg { margin-right: 6px; }
-.topbar-nav a:hover, .topbar-menu summary:hover, .topbar-popover a:hover { color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .topbar-nav a:hover, .topbar-menu summary:hover, .topbar-popover a:hover { color: var(--accent); }
+}
 /* Install is a regular menu item now (T7: one primary CTA per screen): same
    shape as the other menus, marked only by a small accent dot. */
 .topbar-install > summary {
@@ -3168,7 +3311,9 @@ td.lang .row-share {
   color: var(--fg-dim);
   background: color-mix(in srgb, var(--panel) 88%, transparent);
 }
-.topbar-install > summary:hover { color: var(--accent); border-color: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .topbar-install > summary:hover { color: var(--accent); border-color: var(--accent); }
+}
 .install-dot {
   width: 6px;
   height: 6px;
@@ -3340,13 +3485,22 @@ td.lang .row-share {
   text-underline-offset: .18em;
 }
 
-.samples-row .chip:hover,
 .samples-row .chip:active:not(:disabled) {
   color: var(--accent);
   border-color: transparent;
   background: none;
   text-decoration-color: var(--accent);
   transform: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .samples-row .chip:hover {
+    color: var(--accent);
+    border-color: transparent;
+    background: none;
+    text-decoration-color: var(--accent);
+    transform: none;
+  }
 }
 
 .samples-row .chip + .chip::before {
@@ -3564,6 +3718,7 @@ button.expand::before {
     left: 0;
     right: 0;
     max-height: min(72vh, 560px);
+    max-height: min(72dvh, 560px);
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -3819,6 +3974,23 @@ button.expand::before {
   margin: 8px 0 4px;
 }
 
+.profile-preset-desc {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--fg-dim);
+  line-height: 1.4;
+  min-height: 1.4em;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+@media (max-width: 720px) {
+  .profile-preset-desc {
+    display: none;
+  }
+}
+
 .profile-switcher-label {
   font-size: var(--text-xs);
   color: var(--fg-mute);
@@ -3850,9 +4022,11 @@ button.expand::before {
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
-.profile-pill:hover:not(:disabled) {
-  color: var(--fg);
-  background: var(--bg-3);
+@media (hover: hover) and (pointer: fine) {
+  .profile-pill:hover:not(:disabled) {
+    color: var(--fg);
+    background: var(--bg-3);
+  }
 }
 
 .profile-pill.active {
@@ -3938,7 +4112,22 @@ button.expand::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .profile-pill {
+  .profile-pill,
+  .actions-menu-chevron,
+  .expand svg {
     transition: none;
+  }
+
+  .analysis-toggles input[type="checkbox"]::before,
+  .analysis-toggles input[type="checkbox"]:checked::before {
+    transform: none;
+    transition: opacity var(--duration-fast) ease;
+  }
+
+  .btn:active,
+  .copybtn:active:not(:disabled),
+  .quick-rows .chip:active:not(:disabled),
+  .samples-row .chip:active:not(:disabled) {
+    transform: none;
   }
 }

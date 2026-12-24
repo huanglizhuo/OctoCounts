@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AnalysisOptions } from "./types";
 
@@ -112,6 +112,7 @@ export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAn
     setOptions(defaults);
   };
   const activePreset = detectAnalysisPreset(options);
+  const presetDescPrefix = useId();
   const selectPreset = (presetId: NamedAnalysisPresetId) => {
     const next = { ...ANALYSIS_PRESETS[presetId] };
     setIgnoredDirsDraft("");
@@ -130,7 +131,7 @@ export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAn
                 type="button"
                 className={`profile-pill ${activePreset === presetId ? "active" : ""}`}
                 aria-pressed={activePreset === presetId}
-                title={t(`analysisOptions.presets.${presetId}.desc`)}
+                aria-describedby={`${presetDescPrefix}-${presetId}`}
                 onClick={() => selectPreset(presetId)}
               >
                 {t(`analysisOptions.presets.${presetId}.label`)}
@@ -140,6 +141,12 @@ export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAn
               <span className="profile-pill active custom-badge">{t("analysisOptions.presets.custom.label")}</span>
             ) : null}
           </div>
+          <p className="profile-preset-desc">{activePreset !== "custom" ? t(`analysisOptions.presets.${activePreset}.desc`) : ""}</p>
+          {NAMED_ANALYSIS_PRESETS.map((presetId) => (
+            <span key={presetId} id={`${presetDescPrefix}-${presetId}`} className="visually-hidden">
+              {t(`analysisOptions.presets.${presetId}.desc`)}
+            </span>
+          ))}
         </div>
       )}
       <details className="analysis-options">

@@ -131,7 +131,8 @@
     "mountFailReport": "Informar de esto",
     "mountFailViewIssue": "Ver el informe existente",
     "mountFailCopy": "Copiar diagnóstico",
-    "mountFailCopied": "Copiado"
+    "mountFailCopied": "Copiado",
+    "dismissError": "Descartar error"
   },
   "error": {
     "privateRepo": "Los repositorios privados no están admitidos.",

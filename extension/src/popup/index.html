@@ -72,7 +72,7 @@
       <div class="error-hd">
         <svg class="error-ic" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8zm7.25-3.25a.75.75 0 011.5 0v4.5a.75.75 0 01-1.5 0v-4.5zM8 12a1 1 0 110-2 1 1 0 010 2z"/></svg>
         <span class="error-title" id="errorTitle"></span>
-        <button id="errorDismiss" class="icon-btn" aria-label="Dismiss error">
+        <button id="errorDismiss" class="icon-btn" type="button" aria-label="Dismiss error">
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3.72 3.72a.75.75 0 011.06 0L8 6.94l3.22-3.22a.75.75 0 111.06 1.06L9.06 8l3.22 3.22a.75.75 0 11-1.06 1.06L8 9.06l-3.22 3.22a.75.75 0 01-1.06-1.06L6.94 8 3.72 4.78a.75.75 0 010-1.06z"/></svg>
         </button>
       </div>
@@ -83,7 +83,7 @@
         <span id="errorTime" class="error-time"></span>
       </div>
       <pre id="errorDetail" class="error-detail" hidden></pre>
-      <button id="errorToggleDetail" class="link-btn" hidden></button>
+      <button id="errorToggleDetail" type="button" class="link-btn" aria-expanded="false" aria-controls="errorDetail" hidden></button>
     </div>
 
     <!-- Behavior -->

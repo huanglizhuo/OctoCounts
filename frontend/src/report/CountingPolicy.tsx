@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ANALYSIS_PRESETS, detectAnalysisPreset, NAMED_ANALYSIS_PRESETS } from "../AnalysisOptionsPanel";
 import type { NamedAnalysisPresetId } from "../AnalysisOptionsPanel";
@@ -23,6 +24,7 @@ export function CountingPolicyCard({
   const attributes = policy?.repositoryAttributes;
   const timestamp = new Date(report.generatedAt).toISOString().slice(0, 19).replace("T", " ");
   const activePreset = detectAnalysisPreset(report.analysisOptions);
+  const presetDescPrefix = useId();
   // isWorking never fires during a preserveReport recount (runnerStatus
   // keeps answering "cached" against the preserved report), so the busy
   // signal is the pending profile itself.
@@ -48,7 +50,7 @@ export function CountingPolicyCard({
                 className={`profile-pill ${activePreset === presetId ? "active" : ""} ${recounting && pendingProfile === presetId ? "pending" : ""}`}
                 aria-pressed={activePreset === presetId}
                 disabled={recounting || activePreset === presetId}
-                title={t(`analysisOptions.presets.${presetId}.desc`)}
+                aria-describedby={`${presetDescPrefix}-${presetId}`}
                 onClick={() => onSelectProfile({ ...ANALYSIS_PRESETS[presetId] })}
               >
                 {t(`analysisOptions.presets.${presetId}.label`)}
@@ -58,6 +60,12 @@ export function CountingPolicyCard({
               <span className="profile-pill active custom-badge">{t("analysisOptions.presets.custom.label")}</span>
             ) : null}
           </div>
+          <p className="profile-preset-desc">{activePreset !== "custom" ? t(`analysisOptions.presets.${activePreset}.desc`) : ""}</p>
+          {NAMED_ANALYSIS_PRESETS.map((presetId) => (
+            <span key={presetId} id={`${presetDescPrefix}-${presetId}`} className="visually-hidden">
+              {t(`analysisOptions.presets.${presetId}.desc`)}
+            </span>
+          ))}
           {/* The visible run surface for a preserveReport recount: the report
               on screen is the old one until the new result lands, so the
               pills alone would look simply stuck. */}

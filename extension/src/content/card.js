@@ -2,7 +2,7 @@ import cardCss from '../styles/card.css?inline';
 import { t } from '../i18n/index.js';
 import { formatNumber, formatCompact, formatPercent, escapeHtml } from '../shared/format.js';
 import { buildBarItems, languageColor } from '../shared/chart.js';
-import { mountPanel, unmountPanel } from './panel.js';
+import { mountPanel, unmountPanel, isPanelOpen } from './panel.js';
 import { getTheme, observeTheme } from './theme.js';
 import { getAuthState } from '../shared/github-auth.js';
 import { errorMessage } from '../shared/errors.js';
@@ -30,6 +30,7 @@ let _pollOperation = 0;
 let _deadlineTimer = null;
 let _generation = 0;
 let _cardHost = null;
+let _pollSettle = null;
 
 // Remove a card host, running any theme-listener cleanup registered on it.
 function teardownCardHost(host) {
@@ -85,10 +86,10 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
   }
 
   function retry() {
-    if (_generation !== gen) return;
+    if (_generation !== gen) return Promise.resolve({ ok: false, cancelled: true });
     _lastError = null;
-    renderLoading(showCard(), ctx, selectProfile);
-    run(true);
+    renderLoading(showCard(), ctx, 'analyzing', selectProfile);
+    return run(true);
   }
 
   function selectProfile(nextProfile) {
@@ -103,13 +104,13 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
     ctx.onProfileChange?.(normalized);
     chrome.runtime.sendMessage({ type: 'SET_PROFILE', profile: normalized }).catch(() => {});
     _lastError = null;
-    renderLoading(showCard(), ctx, selectProfile);
+    renderLoading(showCard(), ctx, 'analyzing', selectProfile);
     run(false);
   }
 
   function run(force) {
     _analyzing = !root;
-    startAnalysis({
+    return startAnalysis({
       owner, repo, ref, profile: ctx.profile, forceRefresh: force,
       onStatus: status => {
         const el = root?.querySelector('.oc-status');
@@ -132,14 +133,14 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
         saveError(error, owner, repo);
         if (root || force) renderError(showCard(), error, ctx, retry, selectProfile);
       },
-    });
+    }).then(outcome => (_generation !== gen ? { ok: false, cancelled: true } : outcome));
   }
 
   if (previousError) {
     _lastError = previousError;
     renderError(showCard(), previousError, ctx, retry, selectProfile);
   } else if (autoAnalyze || forceRefresh) {
-    if (!silentUntilSuccess) renderLoading(showCard(), ctx, selectProfile);
+    if (!silentUntilSuccess) renderLoading(showCard(), ctx, 'analyzing', selectProfile);
     run(forceRefresh);
   } else {
     renderIdle(showCard(), retry, cardTitle);
@@ -189,11 +190,48 @@ function header(rightHTML = '', cardTitle = '') {
     </div>`;
 }
 
+// Identify a focused card control by stable identity before innerHTML swaps
+// replace the node, so keyboard focus survives state transitions.
+function captureFocusKey(root) {
+  const active = root.getRootNode?.()?.activeElement || document.activeElement;
+  if (!active || !root.contains(active)) return null;
+  if (active.classList.contains('oc-profile-btn') && active.dataset.profile) {
+    return `.oc-profile-btn[data-profile="${active.dataset.profile}"]`;
+  }
+  for (const cls of ['oc-refresh-btn', 'oc-open-panel-btn', 'oc-err-retry', 'oc-err-details', 'oc-count-btn', 'oc-lang-more']) {
+    if (active.classList.contains(cls)) return `.${cls}`;
+  }
+  return null;
+}
+
+function restoreFocusKey(root, focusKey) {
+  if (!focusKey || isPanelOpen()) return;
+  root.querySelector(focusKey)?.focus?.({ preventScroll: true });
+}
+
+// Carries a focused control key across a loading skeleton that does not
+// contain that control (e.g. the refresh button while refreshing).
+const _pendingFocusKeys = new WeakMap();
+
+function carryOrRestoreFocus(root, focusKey, settlePending) {
+  const targetExists = Boolean(focusKey && root.querySelector(focusKey));
+  if (settlePending || targetExists || !focusKey) {
+    _pendingFocusKeys.delete(root);
+    restoreFocusKey(root, focusKey);
+  } else {
+    _pendingFocusKeys.set(root, focusKey);
+  }
+}
+
 function renderIdle(root, onCount, cardTitle = '') {
+  const focusKey = _pendingFocusKeys.get(root) || captureFocusKey(root);
+  _pendingFocusKeys.delete(root);
+  root.style.minHeight = '';
   root.innerHTML = `<div class="oc-wrap">
     ${header(`<button class="oc-count-btn">${t('card.countSloc')}</button>`, cardTitle)}
   </div>`;
   root.querySelector('.oc-count-btn').addEventListener('click', onCount);
+  restoreFocusKey(root, focusKey);
 }
 
 function skelLangRow(nameWidth) {
@@ -227,6 +265,14 @@ function readGhLanguageCount(languagesSection) {
 // profile can be switched out of directly from the error surface.
 function renderLoading(root, ctx = {}, status = 'analyzing', onSelectProfile) {
   const cardTitle = ctx.cardTitle || '';
+  const focusKey = captureFocusKey(root) || _pendingFocusKeys.get(root);
+  const prevHeight = root.getBoundingClientRect?.().height || 0;
+  // Hold the previous card height through the skeleton so refresh does not
+  // collapse the card and push GitHub's sidebar sections up and back down.
+  root.style.minHeight = prevHeight > 0 ? `${Math.round(prevHeight)}px` : '';
+  // Keep an already-rendered star-history chart in place during refresh; repos
+  // without one keep an empty wrapper (still :empty / display:none).
+  const prevStarHistory = root.querySelector('.oc-star-history-wrap')?.innerHTML || '';
   const rawCount = readGhLanguageCount(ctx.languagesSection) ?? SKEL_DEFAULT;
   const count    = Math.min(rawCount, SKEL_MAX);
   const hasMore  = rawCount > SKEL_MAX;
@@ -258,12 +304,18 @@ function renderLoading(root, ctx = {}, status = 'analyzing', onSelectProfile) {
     <div class="oc-skel oc-skel--bar"></div>
     <div class="oc-lang-list">${langRows}</div>
     <div class="oc-status" role="status" aria-live="polite">${t('card.' + status)}</div>
-  </div>`;
+  </div>
+  <div class="oc-star-history-wrap">${prevStarHistory}</div>`;
 
   bindProfileBar(root, onSelectProfile);
+  carryOrRestoreFocus(root, focusKey, false);
 }
 
 function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile, gen) {
+  const focusKey = _pendingFocusKeys.get(root) || captureFocusKey(root);
+  _pendingFocusKeys.delete(root);
+  const prevDirs = root.querySelector('.oc-dirs-wrap')?.innerHTML || '';
+  const prevStarHistory = root.querySelector('.oc-star-history-wrap')?.innerHTML || '';
   const { owner, repo, ref, shadow, replaceGhLanguages, cardTitle = '', profile = 'standard' } = ctx;
   const theme = getTheme();
   const total = report.total;
@@ -290,7 +342,7 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
         <span class="oc-sg-label">${t('card.lines')}</span>
       </div>
       <div class="oc-sg-cell" title="${t('card.comments')}: ${formatNumber(total.comments)} · ${formatPercent(total.comments, total.lines)}">
-        <span class="oc-sg-val">${formatCompact(total.comments)}</span>
+        <span class="oc-sg-val"><span aria-hidden="true">${formatCompact(total.comments)}</span><span class="oc-sr-only">${formatNumber(total.comments)}</span></span>
         <span class="oc-sg-label">${t('card.comments')}</span>
       </div>
     </div>`;
@@ -304,18 +356,25 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
     ${statsHTML}
     ${buildStackedBarHTML(report, theme)}
     ${langListHTML}
-    <div class="oc-dirs-wrap"></div>
+    <div class="oc-dirs-wrap">${prevDirs}</div>
   </div>
-  <div class="oc-star-history-wrap"></div>`;
+  <div class="oc-star-history-wrap">${prevStarHistory}</div>`;
+  root.style.minHeight = '';
 
   maybeRenderTopDirectories(root, report, ctx, gen);
-  maybeRenderStarHistory(root, owner, repo);
+  maybeRenderStarHistory(root, owner, repo, gen);
 
   bindProfileBar(root, onSelectProfile);
 
   const onForceRefresh = () => {
-    unmountPanel();
-    onRefresh();
+    return Promise.resolve()
+      .then(() => onRefresh?.())
+      .then(result => {
+        if (result?.ok && result.report) return result.report;
+        if (result?.cancelled) return null;
+        unmountPanel();
+        return null;
+      });
   };
   const openPanel = () => mountPanel({ report, owner, repo, theme: getTheme(), onForceRefresh });
 
@@ -343,25 +402,28 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
 
   const cardHost = shadow.host.closest('[data-octocount-card]');
   cardHost.setAttribute('data-state', 'completed');
-  cardHost.style.cursor = 'pointer';
   cardHost.setAttribute('role', 'region');
   cardHost.setAttribute('aria-label', t('card.openPanel'));
   cardHost.removeAttribute('tabindex');
   if (cardHost._ocListener) cardHost.removeEventListener('click', cardHost._ocListener);
   const onCardClick = e => {
-    const origin = e.composedPath()[0];
+    const origin = e.composedPath?.()?.[0] || e.target;
     if (origin?.closest?.('button, a, input, select, textarea')) return;
+    if (typeof window !== 'undefined' && window.getSelection?.()?.toString()?.trim()) return;
     openPanel();
   };
   cardHost._ocListener = onCardClick;
   cardHost.addEventListener('click', onCardClick);
 
+  restoreFocusKey(root, focusKey);
   if (replaceGhLanguages) hideGhLanguagesSection(ctx.languagesSection);
 }
 
 // Inline error state: the card stays in place with a retry action instead of
 // silently disappearing from the sidebar.
 function renderError(root, error, ctx, onRetry, onSelectProfile) {
+  const focusKey = _pendingFocusKeys.get(root) || captureFocusKey(root);
+  _pendingFocusKeys.delete(root);
   const { cardTitle = '', shadow, profile = 'standard' } = ctx;
   const code = error?.code || 'unknown';
   const message = errorMessage(error);
@@ -412,6 +474,9 @@ function renderError(root, error, ctx, onRetry, onSelectProfile) {
     detailsBtn.setAttribute('aria-expanded', String(show));
     detailsBtn.textContent = show ? t('card.error.hideDetails') : t('card.error.clickDetails');
   });
+
+  root.style.minHeight = '';
+  restoreFocusKey(root, focusKey);
 }
 
 async function recordSuccessfulRender() {
@@ -453,16 +518,17 @@ async function maybeTriggerStarHistoryBackfill(owner, repo) {
 // GitHub page itself (not gated behind opening the panel) — styled with the
 // same GitHub-native tokens as the rest of the card via the shared shadow
 // root, so light/dark mode is inherited automatically.
-async function maybeRenderStarHistory(root, owner, repo) {
+async function maybeRenderStarHistory(root, owner, repo, gen) {
   try {
     if (!(await isStarHistoryEnabledFor(owner))) return;
 
     const history = await chrome.runtime.sendMessage({ type: 'FETCH_STAR_HISTORY', owner, repo });
+    if (_generation !== gen) return;
     const points = history?.starPoints ?? [];
     if (points.length < 2) return;
 
     const wrap = root.querySelector('.oc-star-history-wrap');
-    if (wrap) wrap.innerHTML = buildStarHistoryHTML(points);
+    if (wrap && wrap.isConnected !== false) wrap.innerHTML = buildStarHistoryHTML(points);
   } catch (_) {
     // Best-effort: the card already rendered everything else successfully,
     // so a star-history failure should not surface as a visible error.
@@ -473,13 +539,13 @@ function buildStackedBarHTML(report, theme) {
   const items = buildBarItems(report, theme);
   const total = items.reduce((s, i) => s + i.value, 0);
   if (total === 0) {
-    return `<div class="oc-bar"><div class="oc-bar-seg" style="flex:1;background:var(--border)"></div></div>`;
+    return `<div class="oc-bar" aria-hidden="true"><div class="oc-bar-seg" style="flex:1;background:var(--border)"></div></div>`;
   }
   const segs = items.map(item => {
-    const tip = `${item.label}: ${formatPercent(item.value, total)} (${formatNumber(item.value)} code lines)`;
+    const tip = `${item.label}: ${formatPercent(item.value, total)} (${formatNumber(item.value)} ${t('card.code')})`;
     return `<div class="oc-bar-seg" style="flex:${item.value};background:${item.color}" title="${escapeHtml(tip)}"></div>`;
   }).join('');
-  return `<div class="oc-bar">${segs}</div>`;
+  return `<div class="oc-bar" aria-hidden="true">${segs}</div>`;
 }
 
 function buildLangListHTML(report, theme, totalCode) {
@@ -490,7 +556,7 @@ function buildLangListHTML(report, theme, totalCode) {
   const rows = top5.map(lang => {
     const color = languageColor(lang.name, theme);
     const pct = formatPercent(lang.stats.code, totalCode);
-    const tip = `${lang.name}: ${formatNumber(lang.stats.code)} code, ${formatNumber(lang.stats.lines)} lines, ${formatNumber(lang.stats.files)} files`;
+    const tip = `${lang.name}: ${formatNumber(lang.stats.code)} ${t('card.code')}, ${formatNumber(lang.stats.lines)} ${t('card.lines')}, ${formatNumber(lang.stats.files)} ${t('card.files')}`;
     return `<button type="button" class="oc-lang-row oc-lang-clickable" data-lang="${escapeHtml(lang.name)}" title="${escapeHtml(tip)}">
       <span class="oc-lang-dot" style="background:${color}"></span>
       <span class="oc-lang-name">${escapeHtml(lang.name)}</span>
@@ -566,6 +632,9 @@ function stopPolling() {
   if (_deadlineTimer) { clearTimeout(_deadlineTimer); _deadlineTimer = null; }
   if (_pollTimer) { clearTimeout(_pollTimer); _pollTimer = null; }
   _pollStart = null;
+  const settle = _pollSettle;
+  _pollSettle = null;
+  settle?.({ ok: false, cancelled: true });
 }
 
 function pollingInterval(elapsedMs) {
@@ -610,7 +679,7 @@ async function maybeRenderTopDirectories(root, report, ctx, gen) {
   if (!container || !report?.id) return;
   try {
     const res = await chrome.runtime.sendMessage({ type: 'FETCH_REPORT_TREE', reportId: report.id });
-    if (_generation !== gen) return;
+    if (_generation !== gen || container.isConnected === false) return;
     const tree = res?.tree;
     const children = (tree?.root?.children || []).filter(node => !node.isOther && node.path && node.stats?.code > 0);
     if (children.length === 0) return;
@@ -647,62 +716,88 @@ async function maybeRenderTopDirectories(root, report, ctx, gen) {
   } catch (_) {}
 }
 
-async function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, onCompleted, onError, onStatus }) {
+function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, onCompleted, onError, onStatus }) {
   stopPolling();
   const operation = _pollOperation;
   _pollStart = Date.now();
   let jobId;
   const profileField = profile && profile !== 'standard' ? { profile } : {};
-  const handleError = (error) => {
-    if (operation !== _pollOperation) return;
-    stopPolling();
-    const detail = [error.detail || error.message || '', jobId ? `Job ${jobId}: GET /api/jobs/${encodeURIComponent(jobId)}` : '', error.retryAfterMs !== undefined ? `Retry after ${Math.ceil(error.retryAfterMs / 1000)} seconds.` : ''].filter(Boolean).join('\n');
-    onError({ ...error, detail });
-  };
-  _deadlineTimer = setTimeout(() => handleError({ code: 'timeout', message: t('card.error.timedOut') }), POLL_TIMEOUT_MS);
 
-  try {
-    const res = await chrome.runtime.sendMessage({ type: 'ANALYZE', owner, repo, ref, forceRefresh, ...profileField });
-    if (operation !== _pollOperation) return;
-    if (res?.error) { handleError(res.error); return; }
-    if (res?.type === 'CACHED') {
+  // Resolves (never rejects) when analysis finishes, fails, or is superseded
+  // so in-place modal refresh callers can always settle their UI state.
+  return new Promise(resolve => {
+    let settled = false;
+    const settle = outcome => {
+      if (settled) return;
+      settled = true;
+      if (_pollSettle === settle) _pollSettle = null;
+      resolve(outcome);
+    };
+    _pollSettle = settle;
+
+    const handleError = (error) => {
+      if (settled) return;
+      if (operation !== _pollOperation) { settle({ ok: false, cancelled: true }); return; }
+      const errObj = error || { code: 'unknown', message: t('card.error.title') };
+      const detail = [errObj.detail || errObj.message || '', jobId ? `Job ${jobId}: GET /api/jobs/${encodeURIComponent(jobId)}` : '', errObj.retryAfterMs !== undefined ? `Retry after ${Math.ceil(errObj.retryAfterMs / 1000)} seconds.` : ''].filter(Boolean).join('\n');
+      const enriched = { ...errObj, detail };
+      settle({ ok: false, error: enriched });
       stopPolling();
-      onCompleted(res.report, res.cachedAt);
-      return;
-    }
-    if (res?.type !== 'JOB' || !res.jobId) { handleError({ code: 'unknown', message: t('card.error.title') }); return; }
-    jobId = res.jobId;
-    onStatus?.('queued');
+      onError(enriched);
+    };
+    const handleCompleted = (report, cachedAt) => {
+      if (settled) return;
+      settle({ ok: true, report, cachedAt });
+      stopPolling();
+      onCompleted(report, cachedAt);
+    };
 
-    const pollUntilDone = async () => {
-      if (operation !== _pollOperation) return;
-      let poll;
+    _deadlineTimer = setTimeout(() => handleError({ code: 'timeout', message: t('card.error.timedOut') }), POLL_TIMEOUT_MS);
+
+    (async () => {
       try {
-        poll = await chrome.runtime.sendMessage({ type: 'POLL', jobId, owner, repo, ref, ...profileField });
-      } catch (_) {
-        if (operation === _pollOperation) _pollTimer = setTimeout(pollUntilDone, pollingInterval(Date.now() - _pollStart));
-        return;
-      }
-      if (operation !== _pollOperation) return;
-      if (!poll || poll.error) { handleError(poll?.error || { code: 'unknown', message: t('card.error.title') }); return; }
-      if (poll.type === 'PENDING') {
-        if (!POLLABLE_JOB_STATUSES.has(poll.status)) {
-          handleError({ code: 'unknown', message: t('card.error.title') });
+        const res = await chrome.runtime.sendMessage({ type: 'ANALYZE', owner, repo, ref, forceRefresh, ...profileField });
+        if (operation !== _pollOperation) { settle({ ok: false, cancelled: true }); return; }
+        if (res?.error) { handleError(res.error); return; }
+        if (res?.type === 'CACHED') {
+          handleCompleted(res.report, res.cachedAt);
           return;
         }
-        onStatus?.(poll.status === 'queued' ? 'queued' : 'running');
-        _pollTimer = setTimeout(pollUntilDone, pollingInterval(Date.now() - _pollStart));
-      } else if (poll.type === 'FAILED') {
-        handleError(poll.error || { code: 'unknown', message: t('card.error.title') });
-      } else if (poll.type === 'COMPLETED') {
-        stopPolling();
-        onCompleted(poll.report, null);
-      } else {
-        handleError({ code: 'unknown', message: t('card.error.title') });
+        if (res?.type !== 'JOB' || !res.jobId) { handleError({ code: 'unknown', message: t('card.error.title') }); return; }
+        jobId = res.jobId;
+        onStatus?.('queued');
+
+        const pollUntilDone = async () => {
+          if (operation !== _pollOperation) { settle({ ok: false, cancelled: true }); return; }
+          let poll;
+          try {
+            poll = await chrome.runtime.sendMessage({ type: 'POLL', jobId, owner, repo, ref, ...profileField });
+          } catch (_) {
+            if (operation === _pollOperation && !settled) _pollTimer = setTimeout(pollUntilDone, pollingInterval(Date.now() - _pollStart));
+            else settle({ ok: false, cancelled: true });
+            return;
+          }
+          if (operation !== _pollOperation || settled) { settle({ ok: false, cancelled: true }); return; }
+          if (!poll || poll.error) { handleError(poll?.error || { code: 'unknown', message: t('card.error.title') }); return; }
+          if (poll.type === 'PENDING') {
+            if (!POLLABLE_JOB_STATUSES.has(poll.status)) {
+              handleError({ code: 'unknown', message: t('card.error.title') });
+              return;
+            }
+            onStatus?.(poll.status === 'queued' ? 'queued' : 'running');
+            _pollTimer = setTimeout(pollUntilDone, pollingInterval(Date.now() - _pollStart));
+          } else if (poll.type === 'FAILED') {
+            handleError(poll.error || { code: 'unknown', message: t('card.error.title') });
+          } else if (poll.type === 'COMPLETED') {
+            handleCompleted(poll.report, null);
+          } else {
+            handleError({ code: 'unknown', message: t('card.error.title') });
+          }
+        };
+        _pollTimer = setTimeout(pollUntilDone, pollingInterval(0));
+      } catch (err) {
+        handleError({ code: 'unknown', message: err.message || t('card.error.title') });
       }
-    };
-    _pollTimer = setTimeout(pollUntilDone, pollingInterval(0));
-  } catch (err) {
-    handleError({ code: 'unknown', message: err.message || t('card.error.title') });
-  }
+    })();
+  });
 }

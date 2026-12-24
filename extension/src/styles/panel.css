@@ -16,6 +16,17 @@
   background: var(--backdrop-scrim);
   display: flex;
   justify-content: flex-end;
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.oc-backdrop.open {
+  opacity: 1;
+}
+
+.oc-backdrop.closing {
+  opacity: 0;
+  pointer-events: none;
 }
 
 :host {
@@ -29,6 +40,7 @@
   width: 580px;
   max-width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -36,16 +48,28 @@
   font-size: 12px;
   transform: translateX(100%);
   box-shadow: var(--panel-shadow);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .oc-panel {
-    transition: transform 220ms ease-out;
-  }
+  transition: transform 220ms var(--ease-out), opacity 220ms var(--ease-out);
 }
 
 .oc-panel.open {
   transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-panel {
+    transform: none;
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .oc-panel.open {
+    transform: none;
+    opacity: 1;
+  }
+
+  .oc-backdrop {
+    transition: opacity 160ms ease;
+  }
 }
 
 :host([data-theme="dark"]) .oc-panel {
@@ -84,6 +108,7 @@
      second row instead of overflowing the header. */
   flex-wrap: wrap;
   padding: 10px 16px;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
   gap: 6px 12px;
@@ -142,11 +167,6 @@
   transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 
-.oc-pclose:hover {
-  color: var(--fg);
-  background: var(--bg-2);
-}
-
 .oc-pclose:active {
   transform: translateY(1px);
 }
@@ -160,11 +180,6 @@
   transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 
-.oc-popen:hover {
-  color: var(--fg);
-  background: var(--bg-2);
-}
-
 .oc-popen:active {
   transform: translateY(1px);
 }
@@ -173,11 +188,17 @@
 .oc-pclose:focus-visible,
 .oc-popen:focus-visible,
 .oc-export-btn:focus-visible,
-.oc-th-btn:focus-visible,
 .oc-growth-link:focus-visible,
-.oc-growth-close:focus-visible {
+.oc-growth-close:focus-visible,
+.oc-legend-row:focus-visible,
+.oc-donut-arc:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+}
+
+.oc-th-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .oc-summary {
@@ -239,21 +260,15 @@
   flex-shrink: 0;
 }
 
-/* Hover feedback for the donut arcs: the hovered slice thickens slightly so
-   it reads as the legend row it matches; the native <title> on each arc
-   carries the exact numbers. */
+/* Highlight by dimming sibling slices instead of thickening the hovered arc
+   (stroke-width overlaps neighbours and repaints geometry). */
 .oc-donut-arc {
   cursor: default;
+  transition: opacity 120ms var(--ease-out);
 }
 
-.oc-donut-arc:hover {
-  stroke-width: 24;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .oc-donut-arc {
-    transition: stroke-width 100ms var(--ease-out);
-  }
+.oc-donut-arc.oc-dimmed {
+  opacity: 0.45;
 }
 
 .oc-donut-num {
@@ -263,6 +278,15 @@
 
 .oc-donut-sub {
   fill: var(--fg-dim);
+}
+
+.oc-donut-readout {
+  min-height: 2.8em;
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--fg-dim);
+  text-align: center;
 }
 
 .oc-legend {
@@ -280,6 +304,11 @@
   font-size: 11px;
   color: var(--fg-dim);
   min-width: 0;
+  border-radius: 3px;
+}
+
+.oc-legend-row.oc-active .oc-legend-name {
+  font-weight: 600;
 }
 
 .oc-legend-dot {
@@ -322,16 +351,11 @@
   background: var(--bg-2);
   color: var(--fg-dim);
   text-align: right;
-  padding: 6px 10px;
-  cursor: pointer;
+  padding: 0;
   white-space: nowrap;
   border-bottom: 1px solid var(--border);
   user-select: none;
   font-weight: 500;
-}
-
-.oc-table th:first-child {
-  text-align: left;
 }
 
 .oc-table th.active {
@@ -339,18 +363,21 @@
 }
 
 .oc-th-btn {
+  display: block;
+  width: 100%;
   background: none;
   border: none;
-  padding: 0;
+  border-radius: 0;
+  padding: 6px 10px;
   font: inherit;
   color: inherit;
   cursor: pointer;
-  text-align: inherit;
+  text-align: right;
   transition: color 120ms var(--ease-out);
 }
 
-.oc-th-btn:hover {
-  color: var(--fg);
+.oc-table th:first-child .oc-th-btn {
+  text-align: left;
 }
 
 .oc-table td {
@@ -372,10 +399,6 @@
   border-top: 1px solid var(--border);
 }
 
-.oc-table tr:not(.totals):hover td {
-  background: var(--bg-2);
-}
-
 .oc-table td.accent {
   color: var(--accent);
 }
@@ -388,12 +411,14 @@
   flex-wrap: wrap;
   gap: 6px 12px;
   padding: 8px 16px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
 
 .oc-pfooter .left {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -406,6 +431,15 @@
 }
 
 .oc-export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  white-space: nowrap;
+  min-width: 10em;
+  width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -415,10 +449,6 @@
   font-size: 11px;
   font-family: inherit;
   transition: border-color 120ms var(--ease-out), transform 100ms var(--ease-out);
-}
-
-.oc-export-btn:hover {
-  border-color: var(--fg-dim);
 }
 
 .oc-export-btn:active {
@@ -449,11 +479,6 @@
   text-decoration: none;
 }
 
-.oc-growth-link:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
 .oc-growth-link:active {
   opacity: 0.7;
 }
@@ -472,13 +497,42 @@
   transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 
-.oc-growth-close:hover {
-  color: var(--fg);
-  background: var(--bg-2);
-}
-
 .oc-growth-close:active {
   transform: translateY(1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .oc-pclose:hover {
+    color: var(--fg);
+    background: var(--bg-2);
+  }
+
+  .oc-popen:hover {
+    color: var(--fg);
+    background: var(--bg-2);
+  }
+
+  .oc-th-btn:hover {
+    color: var(--fg);
+  }
+
+  .oc-table tr:not(.totals):hover td {
+    background: var(--bg-2);
+  }
+
+  .oc-export-btn:hover {
+    border-color: var(--fg-dim);
+  }
+
+  .oc-growth-link:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  .oc-growth-close:hover {
+    color: var(--fg);
+    background: var(--bg-2);
+  }
 }
 
 @media (max-width: 600px) {

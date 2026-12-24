@@ -77,6 +77,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
   const [exportMount, setExportMount] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
+  const [showFullTime, setShowFullTime] = useState(false);
 
   // A demo Runner presents a trimmed, read-only view of a seeded report. The
   // moment the visitor actually starts an analysis (or one fails) it must
@@ -285,7 +286,15 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
             <span className="runner-meta">
               {report.refName} · {report.commitSha.slice(0, 7)} ·{" "}
               {/* 7-char sha for display only — URLs and exports keep the 12-char form. */}
-              <time dateTime={report.generatedAt} title={liveMeta ? fullTimestamp : undefined}>{liveMeta ? formatRelativeTime(report.generatedAt, i18n.language) : fullTimestamp}</time>
+              <button
+                type="button"
+                className="runner-time-btn"
+                aria-expanded={showFullTime}
+                aria-label={showFullTime ? undefined : fullTimestamp}
+                onClick={() => setShowFullTime((value) => !value)}
+              >
+                <time dateTime={report.generatedAt}>{showFullTime || !liveMeta ? fullTimestamp : formatRelativeTime(report.generatedAt, i18n.language)}</time>
+              </button>
             </span>
           ) : (
             <span>
@@ -318,27 +327,27 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
               exportError={exportError}
               placement="report_actions"
             />
-            <Suspense fallback={null}>
+            <Suspense fallback={<LazySectionFallback minHeight={110} />}>
               <CountingPolicyCard report={report} onEditOptions={onEditOptions} onSelectProfile={onSelectProfile} disabled={isWorking} pendingProfile={pendingProfile} />
             </Suspense>
             <div id="language-breakdown" className="report-anchor">
               <Charts report={report} variant="full" />
             </div>
-            <Suspense fallback={null}>
+            <Suspense fallback={<LazySectionFallback minHeight={520} label={t("structure.loading")} />}>
               <DirectoryStructure report={report} onRerun={onRerun} />
             </Suspense>
-            <Suspense fallback={null}>
+            <Suspense fallback={<LazySectionFallback minHeight={320} />}>
               <ShareSection key={report.id} report={report} />
             </Suspense>
             {/* Summary, Charts and the action bar stay eager: they are the
                 content the visitor is waiting for. Everything below is a
-                below-fold extra in its own Suspense boundary (null fallback —
-                a shared boundary would flash siblings back to the fallback
-                whenever a later chunk resolved). */}
-            <Suspense fallback={null}>
+                below-fold extra in its own Suspense boundary with its own
+                space-reserving fallback (a shared boundary would flash
+                siblings back to the fallback whenever a later chunk resolved). */}
+            <Suspense fallback={<LazySectionFallback minHeight={240} />}>
               <SimilarRepos report={report} />
             </Suspense>
-            <Suspense fallback={null}>
+            <Suspense fallback={<LazySectionFallback minHeight={160} />}>
               <ReportAbout report={report} />
             </Suspense>
             <TechnicalDetails
@@ -359,6 +368,15 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
           </Suspense>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function LazySectionFallback({ minHeight, label }: { minHeight: number; label?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="report-lazy-fallback" style={{ minHeight }} aria-busy="true">
+      <span className="visually-hidden">{label ?? t("embedCard.loading")}</span>
     </div>
   );
 }

@@ -9,7 +9,12 @@ import { observeTheme } from './theme.js';
 let _panelHost = null;
 let _prevFocus = null;
 let _themeCleanup = null;
-let _prevDocOverflow = '';
+let _prevDocOverflow = null;
+let _openRafs = [];
+let _closing = false;
+let _closeTimer = null;
+let _closeEl = null;
+let _closeEnd = null;
 
 // Dismissible star nudge shown in the panel footer. It stays until the user
 // interacts with it once (clicks the link or the × close).
@@ -17,30 +22,88 @@ const STAR_REPO_URL = 'https://github.com/huanglizhuo/OctoCounts';
 const STAR_SUCCESS_COUNT_KEY = 'starPromptSuccessCount';
 const STAR_PROMPT_MIN_SUCCESSES = 4;
 const RATING_PROMPT_MIN_SUCCESSES = 8;
+const TABLE_COLS = ['name', 'files', 'lines', 'code', 'comments', 'blanks'];
+
+const _raf = fn => typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16);
+const _caf = id => typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id);
+
+function _cancelOpenRafs() {
+  for (const id of _openRafs) _caf(id);
+  _openRafs = [];
+}
+
+function _clearCloseWait() {
+  if (_closeTimer !== null) { clearTimeout(_closeTimer); _closeTimer = null; }
+  if (_closeEl && _closeEnd) _closeEl.removeEventListener('transitionend', _closeEnd);
+  _closeEl = null;
+  _closeEnd = null;
+}
+
+function _releaseModalState() {
+  if (_themeCleanup) { _themeCleanup(); _themeCleanup = null; }
+  if (_prevDocOverflow !== null) {
+    document.documentElement.style.overflow = _prevDocOverflow;
+    _prevDocOverflow = null;
+  }
+  document.removeEventListener('keydown', _escHandler, { capture: true });
+  document.removeEventListener('keydown', _trapHandler, { capture: true });
+  if (_prevFocus) {
+    const prev = _prevFocus;
+    _prevFocus = null;
+    if (prev.isConnected !== false) prev.focus?.({ preventScroll: true });
+  }
+}
 
 export function unmountPanel() {
-  if (_panelHost) {
-    _panelHost.remove();
-    _panelHost = null;
+  _closing = false;
+  _cancelOpenRafs();
+  _clearCloseWait();
+  const host = _panelHost;
+  _panelHost = null;
+  if (host) host.remove();
+  _releaseModalState();
+}
+
+function closePanel() {
+  if (!_panelHost || _closing) return;
+  const host = _panelHost;
+  _closing = true;
+  _cancelOpenRafs();
+  _releaseModalState();
+
+  const shadow = host.shadowRoot;
+  const backdrop = shadow?.querySelector('.oc-backdrop');
+  const panel = shadow?.querySelector('.oc-panel');
+  if (!panel?.classList.contains('open')) {
+    unmountPanel();
+    return;
   }
-  _themeCleanup?.();
-  _themeCleanup = null;
-  // Release the page scroll lock taken in mountPanel().
-  document.documentElement.style.overflow = _prevDocOverflow;
-  _prevDocOverflow = '';
-  document.removeEventListener('keydown', _escHandler);
-  document.removeEventListener('keydown', _trapHandler);
-  _prevFocus?.focus();
-  _prevFocus = null;
+
+  backdrop?.classList.remove('open');
+  backdrop?.classList.add('closing');
+  panel.classList.remove('open');
+
+  _closeEnd = e => {
+    if (e.target !== panel) return;
+    if (e.propertyName && e.propertyName !== 'transform' && e.propertyName !== 'opacity') return;
+    unmountPanel();
+  };
+  _closeEl = panel;
+  panel.addEventListener('transitionend', _closeEnd);
+  _closeTimer = setTimeout(unmountPanel, 280);
+}
+
+export function isPanelOpen() {
+  return Boolean(_panelHost?.isConnected && !_closing);
 }
 
 function _escHandler(e) {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || _closing || !_panelHost) return;
   // Consume the keystroke: GitHub registers its own Escape handlers (native
   // dialogs, command palette) and they must not fire simultaneously.
   e.preventDefault();
   e.stopPropagation();
-  unmountPanel();
+  closePanel();
 }
 
 // The panel can open from a button inside the card's Shadow DOM, so the
@@ -55,7 +118,7 @@ function getDeepActiveElement() {
 // Keep Tab/Shift+Tab cycling inside the panel's shadow root while it is open:
 // the panel claims aria-modal, so focus must not escape into the page.
 function _trapHandler(e) {
-  if (e.key !== 'Tab' || !_panelHost?.shadowRoot) return;
+  if (e.key !== 'Tab' || _closing || !_panelHost?.shadowRoot) return;
   const shadow = _panelHost.shadowRoot;
   const focusables = shadow.querySelectorAll('button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])');
   if (focusables.length === 0) return;
@@ -65,11 +128,11 @@ function _trapHandler(e) {
   if (e.shiftKey) {
     if (!active || active === first) {
       e.preventDefault();
-      last.focus();
+      last.focus({ preventScroll: true });
     }
   } else if (!active || active === last) {
     e.preventDefault();
-    first.focus();
+    first.focus({ preventScroll: true });
   }
 }
 
@@ -77,6 +140,9 @@ export function mountPanel({ report, owner, repo, theme, onForceRefresh }) {
   unmountPanel();
 
   _prevFocus = getDeepActiveElement();
+  let currentReport = report;
+  let currentTheme = theme;
+  const sortState = { key: 'code', dir: 'desc' };
 
   // Modal scroll lock: the page behind the panel must not scroll while the
   // dialog is open. The previous value is saved so GitHub's own inline
@@ -84,57 +150,124 @@ export function mountPanel({ report, owner, repo, theme, onForceRefresh }) {
   _prevDocOverflow = document.documentElement.style.overflow;
   document.documentElement.style.overflow = 'hidden';
 
-  _panelHost = document.createElement('div');
-  const shadow = _panelHost.attachShadow({ mode: 'open' });
-  _panelHost.setAttribute('data-theme', theme);
+  const host = document.createElement('div');
+  _panelHost = host;
+  const shadow = host.attachShadow({ mode: 'open' });
+  host.setAttribute('data-theme', theme);
 
   shadow.innerHTML = `<style>${panelCss}</style>${buildPanelHTML(report, theme)}`;
-  document.body.appendChild(_panelHost);
+  document.body.appendChild(host);
+
+  // Focus is usable immediately; .open is added on the next frames so the
+  // slide transition starts from the off-screen position. Every frame checks
+  // the host is still the live panel so a fast close cannot refocus a detached
+  // button after _prevFocus was restored.
+  shadow.querySelector('.oc-pclose')?.focus({ preventScroll: true });
+
+  const raf1 = _raf(() => {
+    _openRafs = _openRafs.filter(id => id !== raf1);
+    if (_panelHost !== host || !host.isConnected || _closing) return;
+    const raf2 = _raf(() => {
+      _openRafs = _openRafs.filter(id => id !== raf2);
+      if (_panelHost !== host || !host.isConnected || _closing) return;
+      shadow.querySelector('.oc-panel')?.classList.add('open');
+      shadow.querySelector('.oc-backdrop')?.classList.add('open');
+    });
+    _openRafs.push(raf2);
+  });
+  _openRafs.push(raf1);
 
   // Follow GitHub theme switches while the panel is open. Donut arc and
   // legend colors are baked into the markup at build time, so the chart
   // region is rebuilt with the new palette; the rest lives in CSS tokens
   // and updates via the data-theme attribute alone.
-  _themeCleanup = observeTheme(_panelHost, nextTheme => {
+  _themeCleanup = observeTheme(host, nextTheme => {
+    currentTheme = nextTheme;
     const donutWrap = shadow.querySelector('.oc-donut-wrap');
-    if (donutWrap) donutWrap.innerHTML = buildDonutHTML(report, nextTheme);
+    if (donutWrap) {
+      donutWrap.innerHTML = buildDonutHTML(currentReport, nextTheme);
+      bindDonut(donutWrap);
+    }
   });
-
-  // Animate open
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      shadow.querySelector('.oc-panel')?.classList.add('open');
-      // Focus close button after animation settles
-      shadow.querySelector('.oc-pclose')?.focus();
-    });
-  });
+  bindDonut(shadow.querySelector('.oc-donut-wrap'));
 
   // Close handlers
-  shadow.querySelector('.oc-pclose').addEventListener('click', unmountPanel);
+  shadow.querySelector('.oc-pclose').addEventListener('click', closePanel);
   shadow.querySelector('.oc-backdrop').addEventListener('click', e => {
-    if (e.target === shadow.querySelector('.oc-backdrop')) unmountPanel();
+    if (!_closing && e.target === shadow.querySelector('.oc-backdrop')) closePanel();
   });
-  document.addEventListener('keydown', _escHandler);
-  document.addEventListener('keydown', _trapHandler);
+  document.addEventListener('keydown', _escHandler, { capture: true });
+  document.addEventListener('keydown', _trapHandler, { capture: true });
 
-  // Export with copy feedback
-  bindCopyBtn(shadow.querySelector('.oc-btn-txt'), textReport(report), t('panel.txt'));
-  bindCopyBtn(shadow.querySelector('.oc-btn-json'), JSON.stringify(report, null, 2), t('panel.json'));
-  bindCopyBtn(shadow.querySelector('.oc-btn-badge'), badgeMarkdown(report), t('panel.badge'));
+  // Export with copy feedback (read currentReport lazily so refreshed data is copied)
+  bindCopyBtn(shadow.querySelector('.oc-btn-txt'), () => textReport(currentReport), t('panel.txt'));
+  bindCopyBtn(shadow.querySelector('.oc-btn-json'), () => JSON.stringify(currentReport, null, 2), t('panel.json'));
+  bindCopyBtn(shadow.querySelector('.oc-btn-badge'), () => badgeMarkdown(currentReport), t('panel.badge'));
 
-  // Force refresh
+  // Force refresh in place: keep header/footer chrome (and focus on the
+  // refresh button) while swapping only the data regions.
   const refreshBtn = shadow.querySelector('.oc-btn-refresh');
   refreshBtn?.addEventListener('click', () => {
+    if (refreshBtn.disabled || _closing || _panelHost !== host) return;
     refreshBtn.disabled = true;
     refreshBtn.textContent = t('panel.refreshing');
-    onForceRefresh?.();
+    Promise.resolve()
+      .then(() => onForceRefresh?.())
+      .then(nextReport => {
+        if (!nextReport || _panelHost !== host || !host.isConnected || _closing) return;
+        currentReport = nextReport;
+        applyReportUpdate(shadow, currentReport, currentTheme, sortState);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (_panelHost !== host || !host.isConnected || !refreshBtn.isConnected) return;
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = t('panel.refresh');
+      });
   });
 
   // Sortable table
-  bindTableSort(shadow, report, theme, 'code', 'desc');
+  bindTableSort(shadow, sortState, () => currentReport, () => currentTheme);
 
   // One-time growth nudge shown after repeated successful use.
   maybeShowGrowthNudge(shadow);
+}
+
+function applyReportUpdate(shadow, report, theme, sortState) {
+  if (!TABLE_COLS.includes(sortState.key)) {
+    sortState.key = 'code';
+    sortState.dir = 'desc';
+  }
+
+  const summary = shadow.querySelector('.oc-summary');
+  if (summary) summary.innerHTML = buildSummaryHTML(report);
+
+  const donutWrap = shadow.querySelector('.oc-donut-wrap');
+  if (donutWrap) {
+    donutWrap.innerHTML = buildDonutHTML(report, theme);
+    bindDonut(donutWrap);
+  }
+
+  const wrap = shadow.querySelector('.oc-table-wrap');
+  if (wrap) {
+    const top = wrap.scrollTop, left = wrap.scrollLeft;
+    wrap.innerHTML = buildTableHTML(report, theme, sortState.key, sortState.dir);
+    wrap.scrollTop = top;
+    wrap.scrollLeft = left;
+  }
+
+  const sha = String(report.commitSha || '').slice(0, 12);
+  const webUrl = reportUrl(report);
+  const prepo = shadow.querySelector('.oc-prepo');
+  if (prepo) prepo.textContent = `${report.repository.owner}/${report.repository.name} @ ${sha}`;
+  const treemapLink = shadow.querySelector('.oc-popen-treemap');
+  if (treemapLink) treemapLink.href = `${webUrl}#directory-structure`;
+  const compareLink = shadow.querySelector('.oc-popen-compare');
+  if (compareLink) compareLink.href = `https://octocounts.com/compare?left=${encodeURIComponent(report.repository.htmlUrl)}`;
+  const openLink = shadow.querySelector('.oc-popen-open');
+  if (openLink) openLink.href = webUrl;
+  const footerRight = shadow.querySelector('.oc-pfooter .right');
+  if (footerRight) footerRight.textContent = `${report.cached ? t('panel.cached') : t('panel.fresh')} · ${report.refName} → ${sha}`;
 }
 
 async function maybeShowGrowthNudge(shadow) {
@@ -151,7 +284,7 @@ async function maybeShowGrowthNudge(shadow) {
 
   const successCount = Number(state[STAR_SUCCESS_COUNT_KEY] || 0);
   const panel = shadow.querySelector('.oc-panel');
-  if (!panel || panel.querySelector('.oc-growth-prompt')) return;
+  if (!panel || !panel.isConnected || panel.querySelector('.oc-growth-prompt')) return;
 
   if (!state.starPromptDismissed && successCount >= STAR_PROMPT_MIN_SUCCESSES) {
     appendGrowthPrompt(panel, {
@@ -210,27 +343,38 @@ function appendGrowthPrompt(panel, { className, linkClassName, closeClassName, h
   panel.appendChild(el);
 }
 
-function bindCopyBtn(btn, data, origLabel) {
-  if (!btn || !data) return;
+function bindCopyBtn(btn, getData, origLabel) {
+  if (!btn) return;
+  let resetTimer = null;
   btn.addEventListener('click', () => {
+    const data = getData();
+    if (!data || !navigator.clipboard?.writeText) return;
     navigator.clipboard.writeText(data).then(() => {
+      if (resetTimer !== null) clearTimeout(resetTimer);
       btn.textContent = t('panel.copied');
-      setTimeout(() => { btn.textContent = origLabel; }, 1500);
-    }).catch(() => {});
+      resetTimer = setTimeout(() => {
+        resetTimer = null;
+        if (btn.isConnected !== false) btn.textContent = origLabel;
+      }, 1500);
+    }).catch(() => {
+      if (resetTimer !== null) { clearTimeout(resetTimer); resetTimer = null; }
+      if (btn.isConnected !== false) btn.textContent = origLabel;
+    });
   });
 }
 
-function buildPanelHTML(report, theme) {
-  const total   = report.total;
-  const sha = report.commitSha.slice(0, 12);
-  const webUrl = reportUrl(report);
-
-  const summaryHTML = ['files', 'lines', 'code', 'comments', 'blanks'].map(k => `
+function buildSummaryHTML(report) {
+  const total = report.total;
+  return ['files', 'lines', 'code', 'comments', 'blanks'].map(k => `
     <div class="oc-sum-cell">
       <span class="oc-sum-val${k === 'code' ? ' accent' : ''}">${formatNumber(total[k])}</span>
       <span class="oc-sum-label">${t('panel.table.' + k)}</span>
     </div>`).join('');
+}
 
+function buildPanelHTML(report, theme) {
+  const sha = String(report.commitSha || '').slice(0, 12);
+  const webUrl = reportUrl(report);
   const cacheInfo = report.cached ? t('panel.cached') : t('panel.fresh');
 
   const logoUrl = chrome.runtime.getURL('icons/icon128.png');
@@ -245,14 +389,14 @@ function buildPanelHTML(report, theme) {
         </div>
         <div class="oc-pheader-right">
           <span class="oc-prepo">${escapeHtml(report.repository.owner)}/${escapeHtml(report.repository.name)} @ ${sha}</span>
-          <a class="oc-popen" href="${webUrl}#directory-structure" target="_blank" rel="noopener noreferrer">${t('panel.treemap')}</a>
-          <a class="oc-popen" href="https://octocounts.com/compare?left=${encodeURIComponent(report.repository.htmlUrl)}" target="_blank" rel="noopener noreferrer">${t('panel.compare')}</a>
-          <a class="oc-popen" href="${webUrl}" target="_blank" rel="noopener noreferrer">${t('panel.open')}</a>
+          <a class="oc-popen oc-popen-treemap" href="${webUrl}#directory-structure" target="_blank" rel="noopener noreferrer">${t('panel.treemap')}</a>
+          <a class="oc-popen oc-popen-compare" href="https://octocounts.com/compare?left=${encodeURIComponent(report.repository.htmlUrl)}" target="_blank" rel="noopener noreferrer">${t('panel.compare')}</a>
+          <a class="oc-popen oc-popen-open" href="${webUrl}" target="_blank" rel="noopener noreferrer">${t('panel.open')}</a>
           <button class="oc-pclose" title="${t('panel.closeTitle')}" aria-label="${t('panel.closeTitle')}">×</button>
         </div>
       </div>
 
-      <div class="oc-summary">${summaryHTML}</div>
+      <div class="oc-summary">${buildSummaryHTML(report)}</div>
 
       <div class="oc-charts">
         <div class="oc-donut-wrap">
@@ -326,14 +470,14 @@ function buildDonutHTML(report, theme) {
   const circ = 2 * Math.PI * r;
 
   let offset = 0;
-  const arcs = sorted.map(lang => {
+  const arcs = sorted.map((lang, idx) => {
     const color = languageColor(lang.name, theme);
     const value = valueOf(lang);
     const frac = total > 0 ? value / total : 0;
     const dash = frac * circ;
     const tip = `${lang.name}: ${formatPercent(value, total)} (${formatNumber(value)} ${metricLabel})`;
-    const svg = `<circle class="oc-donut-arc" cx="${cx}" cy="${cy}" r="${r}" fill="none"
-      stroke="${color}" stroke-width="${strokeW}"
+    const svg = `<circle class="oc-donut-arc" data-idx="${idx}" cx="${cx}" cy="${cy}" r="${r}" fill="none"
+      stroke="${color}" stroke-width="${strokeW}" tabindex="0" role="img" aria-label="${escapeHtml(tip)}"
       stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}"
       stroke-dashoffset="${(-offset).toFixed(2)}"
       transform="rotate(-90 ${cx} ${cy})"><title>${escapeHtml(tip)}</title></circle>`;
@@ -341,10 +485,10 @@ function buildDonutHTML(report, theme) {
     return svg;
   });
 
-  const legend = sorted.map(lang => {
+  const legend = sorted.map((lang, idx) => {
     const color = languageColor(lang.name, theme);
     const pct = formatPercent(valueOf(lang), total);
-    return `<div class="oc-legend-row">
+    return `<div class="oc-legend-row" data-idx="${idx}" tabindex="0">
       <span class="oc-legend-dot" style="background:${color}"></span>
       <span class="oc-legend-name">${escapeHtml(lang.name)}</span>
       <span class="oc-legend-pct">${pct}</span>
@@ -360,11 +504,41 @@ function buildDonutHTML(report, theme) {
       <text x="${cx}" y="${cy + 9}" text-anchor="middle" dominant-baseline="middle"
         class="oc-donut-sub" fill="currentColor" font-size="9">${metricLabel}</text>
     </svg>
+    <div class="oc-donut-readout">&nbsp;</div>
     <div class="oc-legend">${legend}</div>`;
 }
 
+function bindDonut(wrap) {
+  if (!wrap || wrap._ocDonutBound) return;
+  wrap._ocDonutBound = true;
+  const arcs = [...wrap.querySelectorAll('.oc-donut-arc')];
+  const rows = [...wrap.querySelectorAll('.oc-legend-row')];
+  const readout = wrap.querySelector('.oc-donut-readout');
+
+  const highlight = idx => {
+    const key = String(idx);
+    for (const arc of arcs) arc.classList.toggle('oc-dimmed', arc.dataset.idx !== key);
+    for (const row of rows) row.classList.toggle('oc-active', row.dataset.idx === key);
+    const label = arcs.find(arc => arc.dataset.idx === key)?.getAttribute('aria-label');
+    if (readout) readout.textContent = label || '\u00a0';
+  };
+  const clear = () => {
+    for (const arc of arcs) arc.classList.remove('oc-dimmed');
+    for (const row of rows) row.classList.remove('oc-active');
+    if (readout) readout.innerHTML = '&nbsp;';
+  };
+
+  for (const el of [...arcs, ...rows]) {
+    const idx = el.dataset.idx;
+    el.addEventListener('mouseenter', () => highlight(idx));
+    el.addEventListener('mouseleave', clear);
+    el.addEventListener('focus', () => highlight(idx));
+    el.addEventListener('blur', clear);
+  }
+}
+
 function buildTableHTML(report, theme, sortKey, sortDir) {
-  const cols   = ['name', 'files', 'lines', 'code', 'comments', 'blanks'];
+  const cols   = TABLE_COLS;
   const sorted = sortRows(report.languages, sortKey, sortDir);
 
   const headers = cols.map(c => {
@@ -399,26 +573,29 @@ function buildTableHTML(report, theme, sortKey, sortDir) {
     </table>`;
 }
 
-function bindTableSort(shadow, report, theme, initKey, initDir) {
-  let key = initKey, dir = initDir;
+function bindTableSort(shadow, sortState, getReport, getTheme) {
+  const wrap = shadow.querySelector('.oc-table-wrap');
+  if (!wrap || wrap._ocSortBound) return;
+  wrap._ocSortBound = true;
 
-  const onHeaderClick = e => {
-    const th = e.target.closest('th[data-col]');
-    if (!th) return;
+  wrap.addEventListener('click', e => {
+    const btn = e.target.closest('.oc-th-btn');
+    if (!btn) return;
+    const th = btn.closest('th[data-col]');
+    if (!th || !wrap.contains(th)) return;
     const col = th.dataset.col;
-    if (col === key) {
-      dir = dir === 'asc' ? 'desc' : 'asc';
+    if (col === sortState.key) {
+      sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
     } else {
-      key = col;
-      dir = col === 'name' ? 'asc' : 'desc';
+      sortState.key = col;
+      sortState.dir = col === 'name' ? 'asc' : 'desc';
     }
-    const wrap = shadow.querySelector('.oc-table-wrap');
-    wrap.innerHTML = buildTableHTML(report, theme, key, dir);
-    wrap.querySelector('.oc-table thead').addEventListener('click', onHeaderClick);
+    const top = wrap.scrollTop, left = wrap.scrollLeft;
+    wrap.innerHTML = buildTableHTML(getReport(), getTheme(), sortState.key, sortState.dir);
+    wrap.scrollTop = top;
+    wrap.scrollLeft = left;
     // Re-rendering just replaced the focused header button; put focus back on
-    // the new one so keyboard users are not dropped onto <body>.
-    wrap.querySelector(`th[data-col="${col}"] .oc-th-btn`)?.focus();
-  };
-
-  shadow.querySelector('.oc-table thead')?.addEventListener('click', onHeaderClick);
+    // the new one without scrolling the table container back to the top.
+    wrap.querySelector(`th[data-col="${col}"] .oc-th-btn`)?.focus({ preventScroll: true });
+  });
 }

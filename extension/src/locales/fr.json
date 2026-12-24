@@ -131,7 +131,8 @@
     "mountFailReport": "Signaler",
     "mountFailViewIssue": "Voir le signalement existant",
     "mountFailCopy": "Copier le diagnostic",
-    "mountFailCopied": "Copié"
+    "mountFailCopied": "Copié",
+    "dismissError": "Fermer l’erreur"
   },
   "error": {
     "privateRepo": "Les dépôts privés ne sont pas pris en charge.",

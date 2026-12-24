@@ -29,10 +29,12 @@
     border-color var(--duration-fast) var(--ease-out);
 }
 
-.insight-card:hover {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%),
-    var(--panel);
+@media (hover: hover) and (pointer: fine) {
+  .insight-card:hover {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%),
+      var(--panel);
+  }
 }
 
 .insight-card.accent {

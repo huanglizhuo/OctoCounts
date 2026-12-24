@@ -41,5 +41,5 @@ export function Summary({ stats, report, baselineCode }: { stats: Stats; report?
 
 function Metric({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
   const exact = formatNumber(value);
-  return <div className={`cell ${accent ? "accent" : ""}`}><div className="lbl">{label}</div><div className="val" title={exact}>{formatCompactNumber(value)}</div></div>;
+  return <div className={`cell ${accent ? "accent" : ""}`}><div className="lbl">{label}</div><div className="val" aria-hidden="true" title={exact}>{formatCompactNumber(value)}</div><span className="visually-hidden">{exact}</span></div>;
 }

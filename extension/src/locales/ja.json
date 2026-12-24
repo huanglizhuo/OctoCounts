@@ -131,7 +131,8 @@
     "mountFailReport": "この問題を報告",
     "mountFailViewIssue": "既存の報告を見る",
     "mountFailCopy": "診断情報をコピー",
-    "mountFailCopied": "コピーしました"
+    "mountFailCopied": "コピーしました",
+    "dismissError": "エラーを閉じる"
   },
   "error": {
     "privateRepo": "非公開リポジトリはサポートされていません。",

@@ -1,4 +1,4 @@
-import { t } from '../i18n/index.js';
+import { t, getLocale } from '../i18n/index.js';
 import { getSettings } from '../shared/settings.js';
 import { BUILD_INFO } from '../shared/buildInfo.js';
 import { parseRoute, fingerprintHash } from '../content/github-dom.js';
@@ -20,7 +20,9 @@ $('logoMark').src = chrome.runtime.getURL('icons/icon48.png');
 applyTranslations();
 
 function applyTranslations() {
+  document.documentElement.lang = getLocale();
   document.title = t('popup.title');
+  $('errorDismiss').setAttribute('aria-label', t('popup.dismissError'));
 
   $('groupBehaviorLabel').textContent    = t('popup.groupBehavior');
   $('groupAppearanceLabel').textContent  = t('popup.groupAppearance');
@@ -70,7 +72,7 @@ async function load() {
   const sync = await getSettings();
 
   $('silentUntilSuccess').checked = sync.silentUntilSuccess === true;
-  $('cardTitle').value            = sync.cardTitle || '';
+  if (!cardTitleDirty) $('cardTitle').value = sync.cardTitle || '';
   $('cardPlacement').value        = sync.cardPlacement || 'top';
   $('replaceGhLanguages').checked = sync.replaceGhLanguages !== false;
   $('skipForks').checked          = sync.skipForks !== false;
@@ -98,81 +100,116 @@ document.querySelectorAll('input, select, textarea').forEach(el => {
 // window before that blur lands — a typed card title would be lost. A short
 // `input` debounce saves while the user is still typing.
 let cardTitleSaveTimer = null;
+let cardTitleDirty = false;
+
+function flushCardTitleSave() {
+  if (cardTitleSaveTimer === null) return;
+  clearTimeout(cardTitleSaveTimer);
+  cardTitleSaveTimer = null;
+  save().catch(() => {});
+}
+
 $('cardTitle').addEventListener('input', () => {
+  cardTitleDirty = true;
   clearTimeout(cardTitleSaveTimer);
   cardTitleSaveTimer = setTimeout(() => {
     cardTitleSaveTimer = null;
     save().catch(() => {});
   }, 250);
 });
+$('cardTitle').addEventListener('change', flushCardTitleSave);
+document.addEventListener('pagehide', flushCardTitleSave);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushCardTitleSave();
+});
 
-load();
-loadError();
-checkPageStatus();
 initForkSkipBanner();
 initClearCache();
-initGithubAccount();
 setFooterVersion();
+load().catch(() => {});
+
+// Compute initial async states in parallel, then apply banner/card DOM updates
+// in one synchronous commit so settings rows never shift piecemeal mid-click.
+Promise.allSettled([
+  prepareError(),
+  preparePageStatus(),
+  prepareGithubAccount(),
+]).then(results => {
+  for (const result of results) {
+    if (result.status === 'fulfilled') result.value();
+  }
+});
 
 function setFooterVersion() {
   $('footerVersion').textContent = `v${BUILD_INFO.version}`;
 }
 
-async function checkPageStatus() {
+async function prepareWelcomeBanner() {
+  let show = false;
+  try {
+    const { welcomed } = await chrome.storage.local.get('welcomed');
+    show = !welcomed;
+  } catch (_) {}
+  return () => {
+    setTabStatus('idle');
+    if (show) $('welcomeSection').hidden = false;
+  };
+}
+
+async function preparePageStatus() {
   let tab;
   try {
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  } catch (_) { return; }
-  if (!tab?.id) return;
+  } catch (_) { return () => {}; }
+  if (!tab?.id) return () => {};
 
   const isGithubTab = tab.url && tab.url.startsWith('https://github.com/');
-
-  if (!isGithubTab) {
-    setTabStatus('idle');
-    showWelcomeBanner();
-    return;
-  }
+  if (!isGithubTab) return prepareWelcomeBanner();
 
   const status = await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_STATUS' }).catch(() => null);
   if (!status) {
-    setTabStatus('idle');
-    if (isRepoTabUrl(tab.url)) showPageConnectionNotice(tab.id);
-    else showWelcomeBanner();
-    return;
+    if (isRepoTabUrl(tab.url)) {
+      return () => {
+        setTabStatus('idle');
+        showPageConnectionNotice(tab.id);
+      };
+    }
+    return prepareWelcomeBanner();
   }
   if (status.isPrivateRepo) {
-    $('noticeText').textContent = t('popup.privateNotice');
-    $('noticeSection').hidden = false;
-    setTabStatus('private');
-    return;
+    return () => {
+      $('noticeText').textContent = t('popup.privateNotice');
+      $('noticeSection').hidden = false;
+      setTabStatus('private');
+    };
   }
-  if (!status.isRepoPage) {
-    setTabStatus('idle');
-    showWelcomeBanner();
-    return;
-  }
+  if (!status.isRepoPage) return prepareWelcomeBanner();
 
   chrome.storage.local.set({ welcomed: true }).catch(() => {});
-  setTabStatus('active');
-  if (status.owner && status.repo) {
-    await initRepoPill(status.owner, status.repo).catch(() => {});
-  }
+
+  const applyPill = status.owner && status.repo
+    ? await prepareRepoPill(status.owner, status.repo).catch(() => () => {})
+    : () => {};
   // A skipped fork is configured behavior that is otherwise invisible on the page.
-  if (status.mountState === 'skipped_fork') {
-    $('forkSkipSection').hidden = false;
-  }
   // GitHub subfolder pages have no sidebar. Point at the page where the card is.
-  if (status.mountState === 'tree_view' && status.owner && status.repo) {
-    showTreeViewBanner(tab, status.owner, status.repo, status.ref, status.folder);
-  }
   // The detailed analysis error card below reads from lastError.
-  if (status.mountState === 'api_error') {
-    $('noticeText').textContent = t('card.error.title');
-    $('noticeSection').hidden = false;
-  }
-  if (status.mountState === 'mount_failed' || status.mountState === 'visibility_unknown') {
-    await showMountFailure(tab, status.mountState);
-  }
+  const applyMountFailure = status.mountState === 'mount_failed' || status.mountState === 'visibility_unknown'
+    ? await prepareMountFailure(tab, status.mountState)
+    : () => {};
+
+  return () => {
+    setTabStatus('active');
+    applyPill();
+    if (status.mountState === 'skipped_fork') $('forkSkipSection').hidden = false;
+    if (status.mountState === 'tree_view' && status.owner && status.repo) {
+      showTreeViewBanner(tab, status.owner, status.repo, status.ref, status.folder);
+    }
+    if (status.mountState === 'api_error') {
+      $('noticeText').textContent = t('card.error.title');
+      $('noticeSection').hidden = false;
+    }
+    applyMountFailure();
+  };
 }
 
 function showPageConnectionNotice(tabId) {
@@ -203,7 +240,7 @@ function isRepoTabUrl(url) {
 
 /* ── "card did not appear" report ────────────────────────────────────────── */
 
-async function showMountFailure(tab, reason) {
+async function prepareMountFailure(tab, reason) {
   let diagnostics = null;
   try {
     diagnostics = await chrome.tabs.sendMessage(tab.id, { type: 'GET_MOUNT_DIAGNOSTICS' });
@@ -225,40 +262,44 @@ async function showMountFailure(tab, reason) {
 
   const alreadyReported = await isAlreadyReported(hash);
 
-  $('mountFailText').textContent = alreadyReported
-    ? t('popup.mountFailKnown', { hash })
-    : t('popup.mountFail');
+  const text = alreadyReported ? t('popup.mountFailKnown', { hash }) : t('popup.mountFail');
+  const reportLabel = alreadyReported ? t('popup.mountFailViewIssue') : t('popup.mountFailReport');
 
-  detail.textContent = reportText;
-  toggle.textContent = t('popup.showDetails');
-  toggle.addEventListener('click', () => {
-    const wasHidden = detail.hidden;
-    detail.hidden = !wasHidden;
-    toggle.textContent = wasHidden ? t('popup.hideDetails') : t('popup.showDetails');
-    toggle.setAttribute('aria-expanded', String(wasHidden));
-  });
+  return () => {
+    $('mountFailText').textContent = text;
+    detail.textContent = reportText;
+    toggle.textContent = t('popup.showDetails');
+    toggle.addEventListener('click', () => {
+      const wasHidden = detail.hidden;
+      detail.hidden = !wasHidden;
+      toggle.textContent = wasHidden ? t('popup.hideDetails') : t('popup.showDetails');
+      toggle.setAttribute('aria-expanded', String(wasHidden));
+    });
 
-  copy.textContent = t('popup.mountFailCopy');
-  copy.addEventListener('click', () => {
-    navigator.clipboard.writeText(reportText).then(() => {
-      copy.textContent = t('popup.mountFailCopied');
-      setTimeout(() => { copy.textContent = t('popup.mountFailCopy'); }, 1500);
-    }).catch(() => {});
-  });
+    let copyTimer = null;
+    copy.textContent = t('popup.mountFailCopy');
+    copy.addEventListener('click', () => {
+      navigator.clipboard.writeText(reportText).then(() => {
+        copy.textContent = t('popup.mountFailCopied');
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { copy.textContent = t('popup.mountFailCopy'); }, 1500);
+      }).catch(() => {});
+    });
 
-  // Already-reported fingerprints link to the existing thread instead of
-  // inviting a duplicate: one GitHub redesign hits every user at once.
-  report.textContent = alreadyReported ? t('popup.mountFailViewIssue') : t('popup.mountFailReport');
-  report.addEventListener('click', async () => {
-    if (alreadyReported) {
-      chrome.tabs.create({ url: `${ISSUE_SEARCH_URL}?q=${encodeURIComponent(`is:issue ${hash}`)}` });
-      return;
-    }
-    await rememberReported(hash);
-    chrome.tabs.create({ url: buildIssueUrl(hash, reportText) });
-  });
+    // Already-reported fingerprints link to the existing thread instead of
+    // inviting a duplicate: one GitHub redesign hits every user at once.
+    report.textContent = reportLabel;
+    report.addEventListener('click', async () => {
+      if (alreadyReported) {
+        chrome.tabs.create({ url: `${ISSUE_SEARCH_URL}?q=${encodeURIComponent(`is:issue ${hash}`)}` });
+        return;
+      }
+      await rememberReported(hash);
+      chrome.tabs.create({ url: buildIssueUrl(hash, reportText) });
+    });
 
-  section.hidden = false;
+    section.hidden = false;
+  };
 }
 
 function buildReportText({ reason, route, fingerprint, hash }) {
@@ -337,24 +378,26 @@ async function rememberReported(hash) {
   } catch (_) {}
 }
 
-async function initRepoPill(owner, repo) {
+async function prepareRepoPill(owner, repo) {
   const storageKey = `disabled::${owner}/${repo}`;
   const result = await chrome.storage.local.get(storageKey);
   let disabled = result[storageKey] === true;
 
-  const pill = $('tabStatus');
-  pill.disabled = false;
-  renderPillState(pill, disabled);
-
-  pill.addEventListener('click', async () => {
-    disabled = !disabled;
-    if (disabled) {
-      await chrome.storage.local.set({ [storageKey]: true });
-    } else {
-      await chrome.storage.local.remove(storageKey);
-    }
+  return () => {
+    const pill = $('tabStatus');
+    pill.disabled = false;
     renderPillState(pill, disabled);
-  });
+
+    pill.addEventListener('click', async () => {
+      disabled = !disabled;
+      if (disabled) {
+        await chrome.storage.local.set({ [storageKey]: true });
+      } else {
+        await chrome.storage.local.remove(storageKey);
+      }
+      renderPillState(pill, disabled);
+    });
+  };
 }
 
 function renderPillState(pill, disabled) {
@@ -379,54 +422,51 @@ function setTabStatus(state) {
   el.textContent = t(`popup.${key}`);
 }
 
-async function showWelcomeBanner() {
-  try {
-    const { welcomed } = await chrome.storage.local.get('welcomed');
-    if (!welcomed) $('welcomeSection').hidden = false;
-  } catch (_) {}
-}
-
-async function loadError() {
+async function prepareError() {
   const { lastError } = await chrome.storage.local.get('lastError');
-  if (!lastError) return;
+  if (!lastError) return () => {};
 
-  const section = $('errorSection');
+  return () => {
+    const section = $('errorSection');
 
-  $('errorTitle').textContent   = errorMessage(lastError);
-  $('errorRepo').textContent    = `${lastError.owner}/${lastError.repo}`;
-  $('errorMessage').textContent = lastError.message || '';
-  $('errorCode').textContent    = lastError.code ? `code: ${lastError.code}` : '';
+    $('errorTitle').textContent   = errorMessage(lastError);
+    $('errorRepo').textContent    = `${lastError.owner}/${lastError.repo}`;
+    $('errorMessage').textContent = lastError.message || '';
+    $('errorCode').textContent    = lastError.code ? `code: ${lastError.code}` : '';
 
-  if (lastError.timestamp) {
-    $('errorTime').textContent = new Date(lastError.timestamp).toLocaleString();
-  }
+    if (lastError.timestamp) {
+      $('errorTime').textContent = new Date(lastError.timestamp).toLocaleString();
+    }
 
-  const detailEl  = $('errorDetail');
-  const toggleBtn = $('errorToggleDetail');
-  const lines = [];
-  if (lastError.status)  lines.push(`HTTP status: ${lastError.status}`);
-  if (lastError.code)    lines.push(`Code: ${lastError.code}`);
-  if (lastError.message) lines.push(`Message: ${lastError.message}`);
-  if (lastError.detail)  lines.push('', String(lastError.detail).trim());
-  const detailText = lines.join('\n');
+    const detailEl  = $('errorDetail');
+    const toggleBtn = $('errorToggleDetail');
+    const lines = [];
+    if (lastError.status)  lines.push(`HTTP status: ${lastError.status}`);
+    if (lastError.code)    lines.push(`Code: ${lastError.code}`);
+    if (lastError.message) lines.push(`Message: ${lastError.message}`);
+    if (lastError.detail)  lines.push('', String(lastError.detail).trim());
+    const detailText = lines.join('\n');
 
-  if (detailText) {
-    detailEl.textContent    = detailText;
-    toggleBtn.hidden        = false;
-    toggleBtn.textContent   = t('popup.showDetails');
-    toggleBtn.addEventListener('click', () => {
-      const hidden       = detailEl.hidden;
-      detailEl.hidden    = !hidden;
-      toggleBtn.textContent = hidden ? t('popup.hideDetails') : t('popup.showDetails');
+    toggleBtn.setAttribute('aria-expanded', 'false');
+    if (detailText) {
+      detailEl.textContent    = detailText;
+      toggleBtn.hidden        = false;
+      toggleBtn.textContent   = t('popup.showDetails');
+      toggleBtn.addEventListener('click', () => {
+        const wasHidden = detailEl.hidden;
+        detailEl.hidden = !wasHidden;
+        toggleBtn.textContent = wasHidden ? t('popup.hideDetails') : t('popup.showDetails');
+        toggleBtn.setAttribute('aria-expanded', String(wasHidden));
+      });
+    }
+
+    $('errorDismiss').addEventListener('click', async () => {
+      await chrome.storage.local.remove('lastError');
+      section.hidden = true;
     });
-  }
 
-  $('errorDismiss').addEventListener('click', async () => {
-    await chrome.storage.local.remove('lastError');
-    section.hidden = true;
-  });
-
-  section.hidden = false;
+    section.hidden = false;
+  };
 }
 
 /* ── fork-skip banner ────────────────────────────────────────────────────── */
@@ -461,7 +501,7 @@ function showTreeViewBanner(tab, owner, repo, ref = '', folder = '') {
     chrome.runtime
       .sendMessage({ type: 'LOOKUP_FOLDER_STATS', owner, repo, ref, folder })
       .then(match => {
-        if (!match?.stats) return;
+        if (!match?.stats || $('treeViewSection').hidden) return;
         const pct = match.totalCode > 0
           ? `${((match.stats.code / match.totalCode) * 100).toFixed(1)}%`
           : '0%';
@@ -480,49 +520,57 @@ function showTreeViewBanner(tab, owner, repo, ref = '', folder = '') {
 
 /* ── GitHub account (star history login) ─────────────────────────────────── */
 
-async function initGithubAccount() {
-  if (!isLoginSupported()) return; // card stays hidden — see github-auth.js
-  $('githubAccountCard').hidden = false;
+async function prepareGithubAccount() {
+  if (!isLoginSupported()) return () => {}; // card stays hidden — see github-auth.js
 
-  const loginBtn  = $('githubLoginBtn');
-  const logoutBtn = $('githubLogoutBtn');
+  const auth = await getAuthState().catch(() => ({ loggedIn: false, login: null }));
 
-  await renderGithubAccountState();
+  return () => {
+    $('githubAccountCard').hidden = false;
 
-  loginBtn.addEventListener('click', async () => {
-    loginBtn.disabled = true;
-    loginBtn.textContent = t('popup.githubLoggingIn');
-    try {
-      const reply = await chrome.runtime.sendMessage({ type: 'GITHUB_LOGIN' });
-      if (!reply?.login) throw new Error('Login failed');
-      await renderGithubAccountState();
-    } catch (_) {
-      const status = $('githubAccountStatus');
-      status.textContent = t('popup.githubLoginFailed');
-      status.setAttribute('role', 'alert');
-      status.className = 'row-label row-label--err';
-    } finally {
-      loginBtn.disabled = false;
-      loginBtn.textContent = t('popup.githubLogin');
-    }
-  });
+    const loginBtn  = $('githubLoginBtn');
+    const logoutBtn = $('githubLogoutBtn');
 
-  logoutBtn.addEventListener('click', async () => {
-    logoutBtn.disabled = true;
-    try {
-      await chrome.runtime.sendMessage({ type: 'GITHUB_LOGOUT' });
-    } catch (_) {
-      // Storage state is re-read below either way; the button must never be
-      // left disabled because a message round-trip failed.
-    } finally {
-      logoutBtn.disabled = false;
-      await renderGithubAccountState();
-    }
-  });
+    applyGithubAccountState(auth);
+
+    loginBtn.addEventListener('click', async () => {
+      loginBtn.disabled = true;
+      loginBtn.textContent = t('popup.githubLoggingIn');
+      try {
+        const reply = await chrome.runtime.sendMessage({ type: 'GITHUB_LOGIN' });
+        if (!reply?.login) throw new Error('Login failed');
+        await renderGithubAccountState();
+      } catch (_) {
+        const status = $('githubAccountStatus');
+        status.textContent = t('popup.githubLoginFailed');
+        status.setAttribute('role', 'alert');
+        status.className = 'row-label row-label--err';
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = t('popup.githubLogin');
+      }
+    });
+
+    logoutBtn.addEventListener('click', async () => {
+      logoutBtn.disabled = true;
+      try {
+        await chrome.runtime.sendMessage({ type: 'GITHUB_LOGOUT' });
+      } catch (_) {
+        // Storage state is re-read below either way; the button must never be
+        // left disabled because a message round-trip failed.
+      } finally {
+        logoutBtn.disabled = false;
+        await renderGithubAccountState();
+      }
+    });
+  };
 }
 
 async function renderGithubAccountState() {
-  const { loggedIn, login } = await getAuthState();
+  applyGithubAccountState(await getAuthState());
+}
+
+function applyGithubAccountState({ loggedIn, login }) {
   const status = $('githubAccountStatus');
   status.className = 'row-label';
   status.removeAttribute('role');

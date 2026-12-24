@@ -131,7 +131,8 @@
     "mountFailReport": "Report this",
     "mountFailViewIssue": "View existing report",
     "mountFailCopy": "Copy diagnostics",
-    "mountFailCopied": "Copied"
+    "mountFailCopied": "Copied",
+    "dismissError": "Dismiss error"
   },
   "error": {
     "privateRepo": "Private repositories are not supported.",

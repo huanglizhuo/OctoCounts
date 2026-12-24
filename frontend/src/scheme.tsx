@@ -83,6 +83,7 @@ export function SchemeProvider({ children, hydrating = false }: { children: Reac
       }
     }
     document.documentElement.dataset.scheme = scheme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", scheme === "matrix" ? "#050a06" : "#f2eee4");
     persistScheme(scheme);
   }, [scheme]);
 

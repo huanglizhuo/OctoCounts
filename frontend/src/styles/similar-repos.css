@@ -33,9 +33,11 @@
   transition: transform var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
 }
 
-.growth-repo-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
+@media (hover: hover) and (pointer: fine) {
+  .growth-repo-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
+  }
 }
 
 .growth-repo-card strong {

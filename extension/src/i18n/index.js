@@ -26,6 +26,10 @@ function normalizeLocale(raw) {
 const currentLocale = detectLocale();
 const dict = dictionaries[currentLocale] || dictionaries.en;
 
+export function getLocale() {
+  return currentLocale;
+}
+
 export function t(key, vars = {}) {
   const lookup = dictionary => key.split('.').reduce((obj, k) => obj?.[k], dictionary);
   let value = lookup(dict);

@@ -19,7 +19,7 @@ function loadCompareEditorial() {
 }
 
 const API_BASE = "https://api.octocounts.com";
-const BOOT_SCRIPT_HASH = "'sha256-cUb4cG0I0zII/ydovMhfvhN9lTf2aiIrmHz0WH4vz80='";
+const BOOT_SCRIPT_HASH = "'sha256-FicpDD0E+LHnCtkOksH8XSyhcyVf9WTvN8AaGh5KJj8='";
 // Per-URL content lastmod, mirroring frontend/content/content-manifest.json
 // (seo.test.mjs asserts the two stay in sync). A date moves ONLY when that
 // page's content really changes — never blanket-refresh all of them (SG-07).

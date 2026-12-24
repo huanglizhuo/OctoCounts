@@ -4,8 +4,8 @@
 // display to the top languages by code with the tail merged into a clearly
 // labeled Other row — display only: exports, technical details and the full
 // report always see the untruncated report.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { languagePieItems, pieSlices } from "../chartUtils";
 import { formatCompactNumber, formatNumber, formatPercent, languageColor, sortRows, visibleLanguageColor } from "../reportUtils";
@@ -89,32 +89,56 @@ function Donut({ items, total, hovered, onHover }: { items: PieItem[]; total: nu
   const { t } = useTranslation();
   const exactTotal = formatNumber(total);
   const slices = useMemo(() => pieSlices(items), [items]);
-  // The center readout mirrors the hovered/focused slice (name, value,
+  const [pinned, setPinned] = useState<string | null>(null);
+  useEffect(() => {
+    setPinned(null);
+  }, [items]);
+  const effectiveHovered = hovered ?? pinned;
+  // The center readout mirrors the hovered/focused/pinned slice (name, value,
   // share) and falls back to the repo-wide total when nothing is active.
-  const activeItem = hovered ? items.find((item) => item.label === hovered) : undefined;
+  const activeItem = effectiveHovered ? items.find((item) => item.label === effectiveHovered) : undefined;
   const activeValue = activeItem?.value ?? total;
+  const togglePin = (label: string) => setPinned((current) => (current === label ? null : label));
   return (
     <>
-      <div className="donut-wrap" role="img" aria-label={t("charts.languageShare")}>
+      <div
+        className="donut-wrap"
+        role="group"
+        aria-label={`${t("charts.languageShare")} — ${t("charts.totalCodeTooltip", { count: exactTotal })}`}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            setPinned(null);
+            onHover(null);
+          }
+        }}
+      >
         <svg viewBox="-1 -1 2 2" onMouseLeave={() => onHover(null)}>
           {slices.map((slice) => (
             <path
               key={slice.label}
               d={slice.path}
               fill={slice.color}
-              className={hovered && hovered !== slice.label ? "dim" : undefined}
-              /* Hover is mouse-only; focusability gives keyboard visitors the
-                 same slice readout through the center label below. */
+              className={effectiveHovered && effectiveHovered !== slice.label ? "dim" : undefined}
+              role="button"
               tabIndex={0}
-              aria-label={`${slice.label}: ${formatPercent(slice.value, total)}`}
+              aria-pressed={pinned === slice.label}
+              aria-label={`${slice.label}: ${formatPercent(slice.value, total)} · ${formatCompactNumber(slice.value)}`}
               onMouseEnter={() => onHover(slice.label)}
               onFocus={() => onHover(slice.label)}
               onBlur={() => onHover(null)}
+              onClick={() => togglePin(slice.label)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  togglePin(slice.label);
+                }
+              }}
             />
           ))}
           <circle r="0.58" fill="var(--bg-2)" />
         </svg>
-        <div className="donut-center" title={t("charts.totalCodeTooltip", { count: exactTotal })}>
+        <div className="donut-center">
           <span className="mute">{activeItem ? activeItem.label : t("table.code")}</span>
           <strong>{formatCompactNumber(activeValue)}</strong>
           {activeItem ? <em className="donut-center-share">{formatPercent(activeItem.value, total)}</em> : null}
@@ -273,20 +297,36 @@ const LanguageRow = React.memo(function LanguageRow({ row, totalCode, expanded, 
   const hasChildren = row.children.length > 0;
   const expandable = hasChildren && !child;
   const ratioTotal = row.stats.code + row.stats.comments + row.stats.blanks;
-  // The code/comments/blanks proportions moved out of the visual bar into
-  // this tooltip; the bar itself now shows the language's share of the
+  // The code/comments/blanks proportions ride on the expand button as an
+  // accessible description; the bar shows the language's share of the
   // codebase (see below).
+  const ratioId = useId();
   const ratioTitle = `${formatPercent(row.stats.code, ratioTotal)} ${t("table.code")} · ${formatPercent(row.stats.comments, ratioTotal)} ${t("table.comments")} · ${formatPercent(row.stats.blanks, ratioTotal)} ${t("table.blanks")}`;
+  const hasRatio = !child && ratioTotal > 0;
   const languageColorStyle = visibleLanguageColor(languageColor(row.name), scheme);
   return (
     <tr
       className={`${child ? "file-row" : "lang-row"} ${expandable ? "expandable" : ""} ${expanded ? "expanded" : ""} ${highlighted ? "hl-row" : ""}`}
-      title={!child && ratioTotal > 0 ? ratioTitle : undefined}
       onMouseEnter={child ? undefined : () => onHover?.(row.name)}
-      onClick={expandable ? () => onToggle?.(row.name) : undefined}
     >
       <td className="lang">
-        {hasChildren ? <button className="expand" type="button" aria-label={t(expanded ? "table.collapseLanguage" : "table.expandLanguage", { language: row.name })} aria-expanded={Boolean(expanded)} onClick={(e) => { e.stopPropagation(); onToggle?.(row.name); }}>{expanded ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}</button> : <span className="expand-spacer" />}
+        {hasChildren ? (
+          <>
+            <button
+              className="expand"
+              type="button"
+              aria-label={t(expanded ? "table.collapseLanguage" : "table.expandLanguage", { language: row.name })}
+              aria-describedby={hasRatio ? ratioId : undefined}
+              aria-expanded={Boolean(expanded)}
+              onClick={() => onToggle?.(row.name)}
+              onFocus={() => onHover?.(row.name)}
+              onBlur={() => onHover?.(null)}
+            >
+              <ChevronRight size={14} aria-hidden="true" style={{ transform: expanded ? "rotate(90deg)" : undefined }} />
+            </button>
+            {hasRatio ? <span id={ratioId} className="visually-hidden">{ratioTitle}</span> : null}
+          </>
+        ) : <span className="expand-spacer" />}
         <span className="swatch" style={{ color: languageColorStyle }} />
         {row.name}
         {!child && totalCode > 0 ? (

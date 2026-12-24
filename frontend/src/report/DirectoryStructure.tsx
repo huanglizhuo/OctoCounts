@@ -445,6 +445,9 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
             role="group"
             aria-label={t("structure.treemapAria")}
             onMouseLeave={() => setHoveredKey(null)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHoveredKey(null);
+            }}
           >
             {treemapRects.map((rect) => {
               const drillable = canDrillInto(rect.node) && rect.node !== currentNode;
@@ -454,10 +457,10 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
               const share = formatPercent(tileVal, viewTotalMetric);
               const showTitle = rect.w >= 9 && rect.h >= 10;
               const showMeta = rect.w >= 14 && rect.h >= 18;
-              // Small tiles render no visible text at all and the title
-              // tooltip is mouse-only, so the accessible name carries the
-              // full readout: path, metric value, share, and whether the
-              // tile can be opened.
+              // Small drillable tiles render no visible text, so their
+              // accessible name carries path, metric value, share, and the
+              // open action; non-drillable values live in the adjacent table
+              // and the visual inspector on mouse hover.
               const tileAria = `${rect.node.path || rect.node.name} — ${formatNumber(tileVal)} ${metric === "files" ? t("table.files") : t("table.code")} (${share})${drillable ? `, ${t("structure.tileOpens")}` : ""}`;
               const tileStyle: React.CSSProperties = {
                 left: `${rect.x}%`,
@@ -483,18 +486,15 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                 </>
               );
               const tileClass = `treemap-tile ${drillable ? "drillable" : ""} ${isHovered ? "hovered" : ""} ${isDimmed ? "dim" : ""}`;
-              // Drillable tiles are real buttons. Non-drillable leaves and
-              // "Other" buckets have no action, so they render as focusable
-              // role="img" cells wired to the same hover/focus inspector —
-              // keyboard users get the readout without a dead button
-              // announcing itself as clickable.
+              // Drillable tiles are real buttons; non-drillable leaves and
+              // "Other" buckets are plain tiles so Tab skips dead targets
+              // and keyboard visitors use the adjacent table instead.
               return drillable ? (
                 <button
                   key={rect.key}
                   type="button"
                   className={tileClass}
                   style={tileStyle}
-                  title={tileAria}
                   aria-label={tileAria}
                   onMouseEnter={() => setHoveredKey(rect.key)}
                   onFocus={() => setHoveredKey(rect.key)}
@@ -509,21 +509,16 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
               ) : (
                 <div
                   key={rect.key}
-                  role="img"
-                  tabIndex={0}
                   className={tileClass}
                   style={tileStyle}
-                  title={tileAria}
-                  aria-label={tileAria}
                   onMouseEnter={() => setHoveredKey(rect.key)}
-                  onFocus={() => setHoveredKey(rect.key)}
                 >
                   {tileContent}
                 </div>
               );
             })}
           </div>
-          <div className="treemap-inspector" aria-live="polite">
+          <div className="treemap-inspector">
             <div className="inspector-top">
               <span className="inspector-path">
                 <span
@@ -569,7 +564,12 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                 <DirSortHeader label={t("table.files")} column="files" numeric sortKey={sortKey} sortAsc={sortAsc} onToggle={() => toggleSort("files")} />
               </tr>
             </thead>
-            <tbody onMouseLeave={() => setHoveredKey(null)}>
+            <tbody
+              onMouseLeave={() => setHoveredKey(null)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHoveredKey(null);
+              }}
+            >
               {sortedRows.map(({ node, key }) => {
                 const drillable = canDrillInto(node) && node !== currentNode;
                 const isHovered = hoveredKey === key;
@@ -591,6 +591,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                           <button
                             type="button"
                             className="dir-drill-btn"
+                            onFocus={() => setHoveredKey(key)}
                             onClick={() => {
                               setActivePath(node.path);
                               setHoveredKey(null);
@@ -612,6 +613,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                             rel="noreferrer"
                             aria-label={t("structure.openDirOnGithub", { path: node.path })}
                             title={t("structure.openDirOnGithub", { path: node.path })}
+                            onFocus={() => setHoveredKey(key)}
                           >
                             <ExternalLink size={12} aria-hidden="true" />
                           </a>

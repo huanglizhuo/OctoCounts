@@ -115,11 +115,6 @@
   cursor: pointer;
 }
 
-.crumb-up-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
 .crumb-btn {
   appearance: none;
   display: inline-flex;
@@ -133,10 +128,6 @@
   padding: 2px 5px;
   border-radius: 4px;
   cursor: pointer;
-}
-
-.crumb-btn:hover:not(:disabled) {
-  background: var(--bg-3);
 }
 
 .crumb-btn.current {
@@ -197,7 +188,7 @@
   overflow: hidden;
   font-family: inherit;
   cursor: default;
-  transition: opacity 120ms ease, filter 120ms ease, box-shadow 120ms ease;
+  transition: opacity 160ms var(--ease-out, ease-out), filter 120ms ease;
 }
 
 .treemap-tile.drillable {
@@ -206,8 +197,17 @@
 
 .treemap-tile.hovered {
   filter: brightness(1.06);
-  box-shadow: inset 0 0 0 2px var(--fg);
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
   z-index: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .treemap-tile {
+      opacity: 0;
+    }
+  }
 }
 
 .treemap-tile:focus-visible {
@@ -361,10 +361,6 @@
   cursor: pointer;
 }
 
-.directory-table .sort-btn:hover {
-  color: var(--fg);
-}
-
 .directory-table td {
   padding: 7px 10px;
   border-bottom: 1px solid var(--rule-2);
@@ -413,10 +409,6 @@
   text-align: left;
 }
 
-.dir-drill-btn:hover {
-  color: var(--accent);
-}
-
 .dir-leaf-name {
   color: var(--fg-dim);
 }
@@ -427,11 +419,6 @@
   display: inline-flex;
   align-items: center;
   opacity: 0.7;
-}
-
-.dir-ext-link:hover {
-  color: var(--accent);
-  opacity: 1;
 }
 
 .dir-bar-track {
@@ -449,11 +436,52 @@
   border-radius: 2px;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .crumb-up-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .crumb-btn:hover:not(:disabled) {
+    background: var(--bg-3);
+  }
+
+  .directory-table .sort-btn:hover {
+    color: var(--fg);
+  }
+
+  .dir-drill-btn:hover {
+    color: var(--accent);
+  }
+
+  .dir-ext-link:hover {
+    color: var(--accent);
+    opacity: 1;
+  }
+}
+
+@media (pointer: coarse) {
+  .directory-table .sort-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 /* Loading skeleton (prevents CLS while /tree loads) */
 .directory-skeleton .skel-box {
-  background: linear-gradient(90deg, var(--bg-2) 25%, var(--bg-3) 50%, var(--bg-2) 75%);
-  background-size: 200% 100%;
-  animation: dir-skel-shimmer 1.4s ease-in-out infinite;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+
+.directory-skeleton .skel-box::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--bg-3) 50%, transparent 100%);
+  transform: translateX(-100%);
+  pointer-events: none;
 }
 
 .directory-skeleton .skel-table {
@@ -469,18 +497,20 @@
   background: var(--bg-3);
 }
 
-@keyframes dir-skel-shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+@keyframes dir-skel-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .directory-skeleton .skel-box::after {
+    animation: dir-skel-sweep 1.4s linear infinite;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .treemap-tile {
-    transition: none;
-  }
-
-  .directory-skeleton .skel-box {
-    animation: none;
+    transition: opacity 120ms ease;
   }
 }
 

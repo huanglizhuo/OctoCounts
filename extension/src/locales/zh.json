@@ -131,7 +131,8 @@
     "mountFailReport": "报告此问题",
     "mountFailViewIssue": "查看已有报告",
     "mountFailCopy": "复制诊断信息",
-    "mountFailCopied": "已复制"
+    "mountFailCopied": "已复制",
+    "dismissError": "关闭错误提示"
   },
   "error": {
     "privateRepo": "不支持私有仓库。",

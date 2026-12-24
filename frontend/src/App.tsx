@@ -550,13 +550,13 @@ export function App() {
     const panel = analysisOptionsRef.current?.querySelector("details");
     if (panel) panel.open = true;
     // Center the options block first: the page-level .sticky-bar would
-    // otherwise scroll the focused <select> (and the browser's
-    // focus-into-view correction) under it and out of sight.
+    // otherwise scroll the focused <select> under it. preventScroll keeps
+    // native focus-into-view from cancelling or fighting the smooth scroll.
     analysisOptionsRef.current?.scrollIntoView({
       block: "center",
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
-    analysisOptionsRef.current?.querySelector("select")?.focus();
+    analysisOptionsRef.current?.querySelector("select")?.focus({ preventScroll: true });
   };
   const analysisForm = (
     <>
@@ -604,11 +604,17 @@ export function App() {
           {runActive ? <Loader2 className="spin" size={15} aria-hidden="true" /> : <Play size={15} aria-hidden="true" />}
           {t("hero.analyze")}
         </button>
-        {runActive ? (
-          <button type="button" className="copybtn" onClick={() => reset()}>
-            {t("runner.cancel")}
-          </button>
-        ) : null}
+        <button
+          type="button"
+          className="copybtn input-cancel-btn"
+          onClick={() => reset()}
+          disabled={!runActive}
+          style={{ visibility: runActive ? "visible" : "hidden" }}
+          tabIndex={runActive ? 0 : -1}
+          aria-hidden={!runActive}
+        >
+          {t("runner.cancel")}
+        </button>
       </form>
       <div ref={analysisOptionsRef}>
         <AnalysisOptionsPanel key={optionsPanelKey} options={analysisOptions} setOptions={setAnalysisOptions} hidePresets={isReportRoute} />

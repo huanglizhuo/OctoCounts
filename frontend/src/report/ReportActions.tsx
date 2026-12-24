@@ -138,7 +138,7 @@ function ActionMenu({ label, icon, children }: { label: string; icon?: React.Rea
       <summary className="copybtn" aria-expanded={open}>
         {icon}
         <span>{label}</span>
-        <ChevronDown size={12} aria-hidden="true" />
+        <ChevronDown size={12} className="actions-menu-chevron" aria-hidden="true" />
       </summary>
       {/* An activated item collapses the menu so the copy/export feedback
           in the actions row becomes visible; the popover itself is plain

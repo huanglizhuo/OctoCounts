@@ -7,8 +7,7 @@
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1" />
     <meta name="application-name" content="OctoCounts" />
     <meta name="apple-mobile-web-app-title" content="OctoCounts" />
-    <meta name="theme-color" content="#151d1a" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2eee4" />
+    <meta name="theme-color" content="#050a06" />
     <link rel="canonical" href="https://octocounts.com/" />
     <link rel="alternate" type="text/plain" href="https://octocounts.com/llms.txt" title="OctoCounts LLM summary" />
     <link rel="help" href="https://octocounts.com/docs/github-sloc-counter" />
@@ -23,7 +22,7 @@
          hero h1's font-weight:800 sits on the system sans stack), so neither
          the 800 preload nor its face is shipped. -->
     <link rel="preload" as="font" href="/fonts/jetbrains-mono-700-latin.woff2" type="font/woff2" crossorigin />
-    <script>{let t=null;try{t=new URLSearchParams(location.search).get("theme");if(t!=="matrix"&&t!=="paper")t=localStorage.getItem("octocounts.theme")}catch{}document.documentElement.dataset.scheme="matrix"===t||"paper"===t?t:matchMedia("(prefers-color-scheme: dark)").matches?"matrix":"paper"}try{const p=new URLSearchParams(location.search),l=location.pathname==="/zh"?"zh-Hans":location.pathname==="/"?"en":p.get("lng")||localStorage.getItem("i18nextLng")||navigator.language.split("-")[0];if(l)document.documentElement.lang=l}catch{}</script>
+    <script>{let t=null;try{t=new URLSearchParams(location.search).get("theme");if(t!=="matrix"&&t!=="paper")t=localStorage.getItem("octocounts.theme")}catch{}const s="matrix"===t||"paper"===t?t:matchMedia("(prefers-color-scheme: dark)").matches?"matrix":"paper";document.documentElement.dataset.scheme=s;document.querySelector('meta[name="theme-color"]')?.setAttribute("content","matrix"===s?"#050a06":"#f2eee4")}try{const p=new URLSearchParams(location.search),l=location.pathname==="/zh"?"zh-Hans":location.pathname==="/"?"en":p.get("lng")||localStorage.getItem("i18nextLng")||navigator.language.split("-")[0];if(l)document.documentElement.lang=l}catch{}</script>
     <script async src="https://cloud.umami.is/script.js" data-website-id="4f3a87a4-fd4c-4dc5-8959-8fcf93e858c7"></script>
     <!-- Open Graph -->
     <meta property="og:type" content="website" />
