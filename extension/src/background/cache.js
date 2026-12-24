@@ -6,7 +6,7 @@ const PREFIX = 'oc::';
 // Rebuild once for installs whose previous index omitted successful writes.
 const INDEX_KEY = 'oc::__index_v2__';
 
-export { getSettings };
+export { getSettings, getSettingsCached };
 
 const MAX_ENTRIES = 200;
 

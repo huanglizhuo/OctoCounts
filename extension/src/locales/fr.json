@@ -38,7 +38,8 @@
       "tryAgain": "Réessayer",
       "clickDetails": "voir les détails de l'erreur",
       "hideDetails": "masquer les détails de l'erreur"
-    }
+    },
+    "idleHint": "Pas encore en cache pour ce dépôt. Cliquez sur Compter pour analyser."
   },
   "panel": {
     "title": "OctoCounts",
@@ -68,7 +69,15 @@
       "comments": "commentaires",
       "blanks": "blancs",
       "total": "Total"
-    }
+    },
+    "viewLanguages": "Langues",
+    "viewStructure": "Structure",
+    "upLabel": "Parent",
+    "structureLoading": "Chargement de l’arborescence…",
+    "structureUnavailable": "Arborescence indisponible pour ce rapport.",
+    "structureError": "Impossible de charger l’arborescence.",
+    "structureTruncated": "Principaux dossiers affichés (arborescence élaguée).",
+    "vsStandard": "vs Standard"
   },
   "popup": {
     "title": "Paramètres OctoCounts",

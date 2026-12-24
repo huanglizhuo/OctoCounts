@@ -38,7 +38,8 @@
       "tryAgain": "Reintentar",
       "clickDetails": "ver detalles del error",
       "hideDetails": "ocultar los detalles del error"
-    }
+    },
+    "idleHint": "Aún no está en caché. Pulsa Contar para analizar el repositorio."
   },
   "panel": {
     "title": "OctoCounts",
@@ -68,7 +69,15 @@
       "comments": "comentarios",
       "blanks": "en blanco",
       "total": "Total"
-    }
+    },
+    "viewLanguages": "Lenguajes",
+    "viewStructure": "Estructura",
+    "upLabel": "Subir",
+    "structureLoading": "Cargando estructura de directorios…",
+    "structureUnavailable": "Estructura de directorios no disponible para este informe.",
+    "structureError": "No se pudo cargar la estructura de directorios.",
+    "structureTruncated": "Directorios principales mostrados (árbol recortado).",
+    "vsStandard": "vs Standard"
   },
   "popup": {
     "title": "Configuración de OctoCounts",

@@ -128,6 +128,12 @@ function createHarness({ writeText } = {}) {
         async set() {},
         async remove() {},
       },
+      sync: {
+        writes: [],
+        async get() { return {}; },
+        async set(obj) { this.writes.push(obj); },
+        async remove() {},
+      },
       onChanged: { addListener() {} },
     },
   };
@@ -188,6 +194,7 @@ function createHarness({ writeText } = {}) {
 
   return {
     document, window, Event, chrome, api, focusLog, messages, clipboardWrites, rafs,
+    syncWrites: chrome.storage.sync.writes,
     tick, flushRafs, keydown,
     setSelection: text => { selectionText = text; },
     setWriteText: fn => { clipboardImpl = fn; },
@@ -348,12 +355,9 @@ test('panel sort targets buttons with preventScroll, refreshes in place, links d
       { name: 'Go', stats: { code: 200, files: 3, lines: 240, comments: 10, blanks: 30 } },
     ],
   });
-  let releaseRefresh;
+  h.setMessageHandler(msg => (msg.type === 'ANALYZE' ? { type: 'CACHED', report: nextReport } : {}));
   h.api.unmountPanel();
-  h.api.mountPanel({
-    report, owner: 'octo', repo: 'demo', theme: 'dark',
-    onForceRefresh: () => new Promise(resolve => { releaseRefresh = resolve; }),
-  });
+  h.api.mountPanel({ report, owner: 'octo', repo: 'demo', ref: 'main', theme: 'dark' });
   h.flushRafs();
   h.flushRafs();
   const panel = panelShadow(h);
@@ -363,20 +367,24 @@ test('panel sort targets buttons with preventScroll, refreshes in place, links d
   assert.equal(refreshBtn.disabled, true);
   assert.equal(refreshBtn.textContent, en.panel.refreshing);
   assert.ok(panel.host.isConnected);
-  await h.tick();
 
-  releaseRefresh(nextReport);
   await h.tick();
 
   assert.equal(panel.host.isConnected, true, 'refresh keeps modal open');
-  assert.ok(panel.shadow.querySelector('.oc-pheader') === pHeader, 'header not rebuilt')
-  assert.ok(panel.shadow.querySelector('.oc-btn-refresh') === refreshBtn, 'refresh button not rebuilt')
+  assert.ok(panel.shadow.querySelector('.oc-pheader') === pHeader, 'header not rebuilt');
+  assert.ok(panel.shadow.querySelector('.oc-btn-refresh') === refreshBtn, 'refresh button not rebuilt');
   assert.equal(refreshBtn.disabled, false);
   assert.equal(refreshBtn.textContent, en.panel.refresh);
   assert.match(panel.shadow.querySelector('.oc-summary').textContent.replace(/[^0-9]/g, ''), /500/);
   assert.match(panel.shadow.querySelector('.oc-table-wrap').textContent, /Rust/);
   assert.match(panel.shadow.querySelector('.oc-pfooter .right').textContent, /dev\/feature → 999999999999/);
   assert.match(panel.shadow.querySelector('.oc-popen-open').getAttribute('href'), /dev/);
+
+  // Re-rendered donut arcs must be rebound after innerHTML replacement.
+  const newArcs = panel.shadow.querySelectorAll('.oc-donut-arc');
+  newArcs[0].dispatchEvent(new h.Event('mouseenter'));
+  assert.equal(newArcs[1].classList.contains('oc-dimmed'), true, 'donut hover rebound after report update');
+  newArcs[0].dispatchEvent(new h.Event('mouseleave'));
 
   // Copy uses refreshed report.
   panel.shadow.querySelector('.oc-btn-json').click();
@@ -385,10 +393,8 @@ test('panel sort targets buttons with preventScroll, refreshes in place, links d
 
   // Escape during an in-flight refresh is safe; late resolution does not touch a closed modal.
   let lateResolve;
-  h.api.mountPanel({
-    report, owner: 'octo', repo: 'demo', theme: 'dark',
-    onForceRefresh: () => new Promise(resolve => { lateResolve = resolve; }),
-  });
+  h.setMessageHandler(msg => (msg.type === 'ANALYZE' ? new Promise(resolve => { lateResolve = resolve; }) : {}));
+  h.api.mountPanel({ report, owner: 'octo', repo: 'demo', ref: 'main', theme: 'dark' });
   h.flushRafs();
   h.flushRafs();
   const openPanel = panelShadow(h);
@@ -396,41 +402,42 @@ test('panel sort targets buttons with preventScroll, refreshes in place, links d
   await h.tick();
   h.keydown('Escape');
   assert.equal(h.api.isPanelOpen(), false);
-  lateResolve(nextReport);
+  lateResolve({ type: 'CACHED', report: nextReport });
   await h.tick(400);
   assert.equal(openPanel.host.isConnected, false);
 });
 
-test('card guards selection clicks, restores inner focus only, and refreshes modal without closing it', async () => {
+test('card locks Standard, guards selection clicks, and preserves inner focus only', async () => {
   const h = createHarness();
   const grid = h.document.getElementById('grid');
   const nativeLangs = h.document.getElementById('native-langs');
   const reportA = makeReport({ id: 'r1' });
-  const reportB = makeReport({
-    commitSha: 'bbbbbbbbbbbb1111',
-    total: { code: 321, files: 5, lines: 400, comments: 60, blanks: 19 },
-    languages: [{ name: 'Python', stats: { code: 321, files: 5, lines: 400, comments: 60, blanks: 19 } }],
-  });
-  let analyzeCount = 0;
   let nextAnalyze = async () => ({ type: 'CACHED', report: reportA });
+  const cardAnalyzeMessages = [];
   h.setMessageHandler(msg => {
-    if (msg.type === 'GET_SETTINGS') return { showStarHistory: false };
-    if (msg.type === 'ANALYZE') { analyzeCount++; return nextAnalyze(msg); }
+    if (msg.type === 'GET_SETTINGS') return { showStarHistory: false, analysisProfile: 'production' };
+    if (msg.type === 'ANALYZE') { cardAnalyzeMessages.push(msg); return nextAnalyze(msg); }
+    if (msg.type === 'FETCH_REPORT_TREE') return { tree: null };
     return {};
   });
 
   const mounted = h.api.mountCard({
     mount: { grid, languagesSection: nativeLangs, insertBefore: null, strategy: 'test' },
     owner: 'octo', repo: 'demo', ref: 'main', autoAnalyze: true, replaceGhLanguages: false,
+    analysisProfile: 'production',
   });
   assert.ok(mounted === true);
   await h.tick();
 
   const cardHost = h.document.querySelector('[data-octocount-card]');
-  assert.equal(cardHost.getAttribute('data-state'), 'completed')
+  assert.equal(cardHost.getAttribute('data-state'), 'completed');
   assert.ok(cardHost.style.cursor === '');
   const shadow = cardHost.shadowRoot;
-  assert.equal(shadow.querySelector('.oc-bar').getAttribute('aria-hidden'), 'true')
+  assert.equal(shadow.querySelectorAll('.oc-profile-btn').length, 0, 'card no longer renders profile switcher buttons');
+  assert.equal(shadow.querySelector('.oc-scope-tag'), null, 'sidebar card does not show a Standard scope label');
+  assert.ok(cardAnalyzeMessages.every(m => !m.profile || m.profile === 'standard'), 'card always analyzes Standard scope');
+
+  assert.equal(shadow.querySelector('.oc-bar').getAttribute('aria-hidden'), 'true');
   assert.match(shadow.querySelector('.oc-bar-seg').getAttribute('title'), new RegExp('\\(100 ' + en.card.code + '\\)'));
   assert.ok(shadow.querySelector('.oc-sr-only').textContent.includes('25'));
 
@@ -443,29 +450,24 @@ test('card guards selection clicks, restores inner focus only, and refreshes mod
   assert.equal(h.api.isPanelOpen(), true, 'plain card body click opens panel');
   h.api.unmountPanel();
 
-  // Focus inside card survives profile-triggered loading -> completed transitions.
-  const profileBtn = shadow.querySelector('.oc-profile-btn:not(.active)');
-  profileBtn.focus({ preventScroll: true });
-  profileBtn.click();
+  // Focus on refresh button survives loading skeleton -> completed replacement.
+  const refreshBtn = shadow.querySelector('.oc-refresh-btn');
+  refreshBtn.focus({ preventScroll: true });
+  refreshBtn.click();
   await h.tick();
-  assert.ok(shadow.activeElement?.classList.contains('oc-profile-btn') === true, 'loading restores profile focus')
-  assert.ok(shadow.activeElement.dataset.profile === profileBtn.dataset.profile);
-  await h.tick(1500);
-  assert.equal(cardHost.getAttribute('data-state'), 'completed')
-  assert.ok(shadow.activeElement?.classList.contains('oc-profile-btn') === true, 'completed restores profile focus')
+  assert.equal(cardHost.getAttribute('data-state'), 'completed');
+  assert.ok(shadow.activeElement?.classList.contains('oc-refresh-btn') === true, 'completed restores refresh button focus');
 
   // Focus outside card is never stolen.
   const outside = h.document.createElement('button');
   h.document.body.appendChild(outside);
   outside.focus({ preventScroll: true });
   shadow.querySelector('.oc-refresh-btn').click();
-  assert.ok(h.document.activeElement === outside, 'loading does not steal external focus')
   await h.tick();
-  assert.ok(h.document.activeElement === outside, 'completed does not steal external focus')
+  assert.ok(h.document.activeElement === outside, 'completed does not steal external focus');
   assert.equal(cardHost.getAttribute('data-state'), 'completed');
 
-  // In-place modal refresh via real card onForceRefresh.
-  h.api.unmountPanel();
+  // Panel refresh updates only the panel and keeps card Standard data intact.
   shadow.querySelector('.oc-open-panel-btn').click();
   assert.equal(h.api.isPanelOpen(), true);
   const panel = panelShadow(h);
@@ -480,22 +482,188 @@ test('card guards selection clicks, restores inner focus only, and refreshes mod
   assert.equal(panel.shadow.querySelector('.oc-btn-refresh').disabled, true);
   await h.tick();
 
-  assert.equal(h.api.isPanelOpen(), true, 'successful card refresh leaves modal open');
-  assert.equal(panel.host.isConnected, true);
+  assert.equal(h.api.isPanelOpen(), true, 'successful panel refresh keeps modal open');
   assert.equal(panel.shadow.querySelector('.oc-btn-refresh').disabled, false);
-  assert.equal(panel.shadow.querySelector('.oc-btn-refresh').textContent, en.panel.refresh);
   assert.match(panel.shadow.querySelector('.oc-summary').textContent, /777/);
   assert.equal(cardHost.getAttribute('data-state'), 'completed');
-  assert.equal(analyzeCount >= 4, true);
+  assert.match(cardHost.shadowRoot.querySelector('.oc-summary, .oc-stats-grid').textContent, /120/, 'card keeps its Standard totals');
 
-  // Failed refresh switches card to error and closes modal without stuck button.
-  nextAnalyze = async () => ({ error: { code: 'api_error', message: 'boom' } });
+  // Failed panel refresh shows inline error, re-enables button, and never closes modal or breaks card.
+  nextAnalyze = async () => ({ error: { code: 'unknown', message: 'boom' } });
   panel.shadow.querySelector('.oc-btn-refresh').click();
   await h.tick();
-  assert.equal(cardHost.getAttribute('data-state'), 'error');
-  assert.equal(h.api.isPanelOpen(), false);
-  assert.equal(panel.host.isConnected, false);
+  assert.equal(h.api.isPanelOpen(), true, 'failed panel refresh does not close modal');
+  assert.equal(panel.shadow.querySelector('.oc-btn-refresh').disabled, false);
+  assert.ok(panel.shadow.querySelector('.oc-pp-status.error').textContent.length > 0);
+  assert.equal(cardHost.getAttribute('data-state'), 'completed');
 
   h.api.unmountCard();
+  h.api.unmountPanel();
+});
+
+function treeFixture() {
+  const stats = (code, files) => ({ code, files, lines: Math.round(code * 1.4), comments: 10, blanks: 5 });
+  return {
+    totalDirs: 4,
+    maxDepth: 2,
+    truncated: false,
+    root: {
+      name: 'demo', path: '', stats: stats(1000, 20), primaryLanguage: 'JavaScript',
+      languages: [{ name: 'JavaScript', code: 800 }, { name: 'TypeScript', code: 200 }],
+      children: [
+        {
+          name: 'src', path: 'src', stats: stats(700, 12), primaryLanguage: 'JavaScript',
+          languages: [{ name: 'JavaScript', code: 700 }],
+          children: [
+            { name: 'ui', path: 'src/ui', stats: stats(400, 7), primaryLanguage: 'TypeScript', children: [{ name: 'components', path: 'src/ui/components', stats: stats(250, 4), primaryLanguage: 'TypeScript' }] },
+            { name: 'core', path: 'src/core', stats: stats(300, 5), primaryLanguage: 'JavaScript' },
+          ],
+        },
+        { name: 'scripts', path: 'scripts', stats: stats(200, 5), primaryLanguage: 'Shell', children: [
+          { name: 'build', path: 'scripts/build', stats: stats(120, 3), primaryLanguage: 'Shell' },
+          { name: 'ci', path: 'scripts/ci', stats: stats(80, 2), primaryLanguage: 'Shell' },
+        ] },
+        { name: '(files)', path: '', isOther: true, stats: stats(100, 3), primaryLanguage: '' },
+      ],
+    },
+  };
+}
+
+test('panel switches profiles locally with delta, and renders cached tree in Structure view', async () => {
+  const h = createHarness();
+  const stdReport = makeReport({ id: 'r-std', total: { code: 200, files: 4, lines: 300, comments: 60, blanks: 40 } });
+  const prodReport = makeReport({
+    id: 'r-prod',
+    total: { code: 150, files: 3, lines: 200, comments: 30, blanks: 20 },
+    languages: [{ name: 'TypeScript', stats: { code: 150, files: 3, lines: 200, comments: 30, blanks: 20 } }],
+  });
+  const analyzeProfiles = [];
+  const treeRequests = [];
+  h.setMessageHandler(msg => {
+    if (msg.type === 'GET_SETTINGS') return { showStarHistory: false };
+    if (msg.type === 'ANALYZE') {
+      analyzeProfiles.push(msg.profile || 'standard');
+      return { type: 'CACHED', report: msg.profile === 'production' ? prodReport : stdReport };
+    }
+    if (msg.type === 'FETCH_REPORT_TREE') {
+      treeRequests.push(msg.reportId);
+      return { tree: treeFixture() };
+    }
+    return {};
+  });
+
+  const grid = h.document.getElementById('grid');
+  h.api.mountCard({
+    mount: { grid, languagesSection: h.document.getElementById('native-langs'), strategy: 'test' },
+    owner: 'octo', repo: 'demo', ref: 'main', autoAnalyze: true, replaceGhLanguages: false,
+  });
+  await h.tick();
+  await h.tick(50);
+  assert.equal(treeRequests.length, 1, 'card top-directories fetches tree once');
+  assert.equal(h.api.getCardActivity().mounted, true);
+
+  // Card's Treemap link opens drawer directly into Structure using cached tree.
+  const treemapLink = h.document.querySelector('[data-octocount-card]').shadowRoot.querySelector('.oc-treemap-link');
+  assert.ok(treemapLink);
+  treemapLink.dispatchEvent(new h.Event('click', { bubbles: true, cancelable: true }));
+  assert.equal(h.api.isPanelOpen(), true);
+  const { shadow } = panelShadow(h);
+  assert.equal(shadow.querySelector('.oc-structure').hidden, false, 'drawer opens directly into Structure view');
+  assert.equal(shadow.querySelector('.oc-charts').hidden, true);
+  await h.tick();
+  assert.equal(treeRequests.length, 1, 'Structure view reuses cached tree with zero extra requests');
+
+  const drillTiles = shadow.querySelectorAll('button.oc-tile.drillable');
+  assert.ok(drillTiles.length >= 2, 'treemap renders drillable tiles');
+  assert.equal(shadow.querySelectorAll('div.oc-tile[tabindex]').length, 0, 'non-drillable tiles are not tab stops');
+  assert.equal(shadow.querySelector('.oc-tree-inspector').hasAttribute('aria-live'), false);
+
+  // Hover/focus updates inspector and dims siblings; blur/mouseleave clears.
+  const firstTile = drillTiles[0];
+  firstTile.dispatchEvent(new h.Event('mouseenter'));
+  assert.ok(shadow.querySelectorAll('.oc-tile.dim').length > 0);
+  firstTile.dispatchEvent(new h.Event('mouseleave'));
+  assert.equal(shadow.querySelectorAll('.oc-tile.dim').length, 0);
+
+  // Drill into src -> Up / Backspace climbs back.
+  const srcTile = [...shadow.querySelectorAll('button.oc-tile.drillable')].find(t => t.getAttribute('aria-label').startsWith('src '));
+  assert.ok(srcTile);
+  srcTile.click();
+  assert.ok(shadow.querySelector('.oc-tree-up'), 'drill-down shows Up button');
+  const backspace = new h.Event('keydown', { bubbles: true, cancelable: true });
+  backspace.key = 'Backspace';
+  shadow.querySelector('.oc-structure').dispatchEvent(backspace);
+  assert.equal(backspace.defaultPrevented, true);
+  assert.equal(shadow.querySelector('.oc-tree-up'), null, 'Backspace returns to root level');
+
+  // Metric toggle updates pressed state and labels.
+  shadow.querySelector('.oc-metric-btn[data-metric="files"]').click();
+  assert.equal(shadow.querySelector('.oc-metric-btn[data-metric="files"]').getAttribute('aria-pressed'), 'true');
+
+  // Profile switch inside panel updates panel only and never writes sync storage.
+  shadow.querySelector('.oc-pp-btn[data-profile="production"]').click();
+  assert.equal(shadow.querySelector('.oc-pp-btn[data-profile="production"]').disabled, true);
+  await h.tick();
+
+  assert.deepEqual(analyzeProfiles.at(-1), 'production');
+  assert.equal(shadow.querySelector('.oc-pp-btn[data-profile="production"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(shadow.querySelector('.oc-pp-desc').textContent, en.card.profiles.production.title);
+  assert.match(shadow.querySelector('.oc-pp-delta').textContent, /-25\.0%.*Standard/);
+  assert.match(shadow.querySelector('.oc-summary').textContent, /150/);
+  assert.deepEqual(h.syncWrites, [], 'panel profile switching never writes chrome.storage.sync');
+
+  // Structure tree for the new report id is loaded and shown for production.
+  await h.tick();
+  assert.deepEqual(treeRequests, ['r-std', 'r-prod'], 'switching scope loads tree for the new report id');
+
+  // Card behind modal still displays its Standard data and Standard scope tag.
+  const cardShadow = h.document.querySelector('[data-octocount-card]').shadowRoot;
+  assert.equal(cardShadow.querySelector('.oc-scope-tag'), null, 'card still has no scope label');
+  assert.match(cardShadow.querySelector('.oc-stats-grid').textContent, /200/);
+  assert.equal(analyzeProfiles.filter(p => p === 'production').length, 1);
+
+  // Switching back to Languages view restores charts without losing state.
+  shadow.querySelector('.oc-view-btn[data-view="languages"]').click();
+  assert.equal(shadow.querySelector('.oc-charts').hidden, false);
+  assert.equal(shadow.querySelector('.oc-structure').hidden, true);
+
+  h.api.unmountPanel();
+  h.api.unmountCard();
+});
+
+test("panel profile switch auto-promotes analysis_required to a real forceRefresh job and polls to completion", async () => {
+  const h = createHarness();
+  const stdReport = makeReport({ id: "p-std", total: { code: 200, files: 4, lines: 300, comments: 50, blanks: 50 } });
+  const prodReport = makeReport({ id: "p-prod", total: { code: 140, files: 3, lines: 190, comments: 30, blanks: 20 } });
+  const analyzeFlags = [];
+  h.setMessageHandler(msg => {
+    if (msg.type === "ANALYZE") {
+      analyzeFlags.push({ profile: msg.profile || "standard", forceRefresh: msg.forceRefresh });
+      if (msg.profile === "production") {
+        if (!msg.forceRefresh) return { error: { code: "analysis_required", message: "miss" } };
+        return { type: "JOB", jobId: "prod-job" };
+      }
+      return { type: "CACHED", report: stdReport };
+    }
+    if (msg.type === "POLL") return { type: "COMPLETED", report: prodReport };
+    return {};
+  });
+
+  h.api.mountPanel({ report: stdReport, owner: "octo", repo: "demo", ref: "main", theme: "dark" });
+  h.flushRafs();
+  h.flushRafs();
+  const { shadow } = panelShadow(h);
+  shadow.querySelector(".oc-pp-btn[data-profile=production]").click();
+  await h.tick(50);
+  await h.tick(2000);
+
+  assert.deepEqual(analyzeFlags.filter(a => a.profile === "production"), [
+    { profile: "production", forceRefresh: false },
+    { profile: "production", forceRefresh: true },
+  ]);
+  assert.equal(shadow.querySelector(".oc-pp-btn[data-profile=production]").getAttribute("aria-pressed"), "true");
+  assert.equal(shadow.querySelector(".oc-pp-btn[data-profile=production]").disabled, false);
+  assert.match(shadow.querySelector(".oc-summary").textContent, /140/);
+  assert.equal(shadow.querySelector(".oc-pp-status.error") ? false : true, true);
   h.api.unmountPanel();
 });

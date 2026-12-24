@@ -38,7 +38,8 @@
       "tryAgain": "重试",
       "clickDetails": "点击查看错误详情",
       "hideDetails": "收起错误详情"
-    }
+    },
+    "idleHint": "此仓库尚未缓存统计结果，点击统计立即分析。"
   },
   "panel": {
     "title": "OctoCounts",
@@ -68,7 +69,15 @@
       "comments": "注释",
       "blanks": "空行",
       "total": "总计"
-    }
+    },
+    "viewLanguages": "语言分布",
+    "viewStructure": "目录结构",
+    "upLabel": "上一级",
+    "structureLoading": "正在加载目录结构…",
+    "structureUnavailable": "此报告暂无目录结构数据。",
+    "structureError": "目录结构加载失败。",
+    "structureTruncated": "仅展示主要目录（超大目录树已按上限裁剪）。",
+    "vsStandard": "较标准口径"
   },
   "popup": {
     "title": "OctoCounts 设置",

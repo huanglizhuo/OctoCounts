@@ -138,8 +138,7 @@
 .oc-count-btn:focus-visible,
 .oc-lang-clickable:focus-visible,
 .oc-lang-more:focus-visible,
-.oc-link-btn:focus-visible,
-.oc-profile-btn:focus-visible {
+.oc-link-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -147,11 +146,12 @@
 /* ── Count button (idle state) ── */
 .oc-count-btn {
   font-size: 12px;
-  padding: 3px 10px;
-  border: 1px solid var(--border);
+  font-weight: 600;
+  padding: 4px 12px;
+  border: 1px solid var(--accent-btn-bg);
   border-radius: 6px;
-  background: none;
-  color: var(--fg);
+  background: var(--accent-btn-bg);
+  color: var(--accent-btn-fg);
   cursor: pointer;
   font-family: inherit;
   transition: background-color 120ms var(--ease-out), transform 100ms var(--ease-out);
@@ -164,6 +164,13 @@
 .oc-count-btn:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.oc-idle-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-dim);
 }
 
 /* ── 4-column stats grid ── */
@@ -535,40 +542,6 @@ button.oc-lang-row {
   white-space: nowrap;
 }
 
-/* Analysis Profile switcher */
-.oc-profile-bar {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-  padding: 2px;
-  margin: 0 0 10px;
-  background: var(--bg-subtle, rgba(128, 128, 128, 0.1));
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.oc-profile-btn {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--fg-dim);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.4;
-  padding: 3px 6px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-
-.oc-profile-btn.active {
-  background: var(--accent-btn-bg, var(--accent));
-  color: var(--accent-btn-fg, #ffffff);
-  font-weight: 600;
-  cursor: default;
-}
-
 /* Top directories breakdown + Treemap link */
 .oc-dirs {
   margin-top: 12px;
@@ -669,7 +642,7 @@ button.oc-lang-row {
   }
 
   .oc-count-btn:hover {
-    background: var(--bg-2);
+    filter: brightness(1.07);
   }
 
   .oc-lang-clickable:hover .oc-lang-name {
@@ -683,11 +656,6 @@ button.oc-lang-row {
 
   .oc-link-btn:hover {
     opacity: 0.8;
-  }
-
-  .oc-profile-btn:hover:not(.active) {
-    color: var(--fg);
-    background: rgba(128, 128, 128, 0.14);
   }
 
   .oc-treemap-link:hover {
@@ -705,10 +673,6 @@ button.oc-lang-row {
     min-height: 36px;
     padding: 8px 10px;
     justify-content: center;
-  }
-
-  .oc-profile-btn {
-    min-height: 36px;
   }
 
   .oc-count-btn {

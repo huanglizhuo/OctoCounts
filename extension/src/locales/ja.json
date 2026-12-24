@@ -38,7 +38,8 @@
       "tryAgain": "再試行",
       "clickDetails": "エラーの詳細を表示",
       "hideDetails": "エラーの詳細を非表示"
-    }
+    },
+    "idleHint": "このリポジトリは未集計です。カウントをクリックして解析します。"
   },
   "panel": {
     "title": "OctoCounts",
@@ -68,7 +69,15 @@
       "comments": "コメント",
       "blanks": "空行",
       "total": "合計"
-    }
+    },
+    "viewLanguages": "言語",
+    "viewStructure": "構成",
+    "upLabel": "上へ",
+    "structureLoading": "ディレクトリ構成を読み込み中…",
+    "structureUnavailable": "このレポートのディレクトリ構成は利用できません。",
+    "structureError": "ディレクトリ構成の読み込みに失敗しました。",
+    "structureTruncated": "主要ディレクトリのみ表示しています。",
+    "vsStandard": "標準基準との差"
   },
   "popup": {
     "title": "OctoCounts 設定",

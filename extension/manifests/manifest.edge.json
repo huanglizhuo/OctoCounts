@@ -30,7 +30,8 @@
   ],
   "permissions": [
     "storage",
-    "alarms"
+    "alarms",
+    "scripting"
   ],
   "host_permissions": [
     "https://github.com/*",

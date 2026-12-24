@@ -4,7 +4,11 @@ import { formatNumber, formatCompact, formatPercent, textReport, escapeHtml } fr
 import { languageColor } from '../shared/chart.js';
 import { sortRows } from '../shared/sort.js';
 import { BUILD_INFO } from '../shared/buildInfo.js';
+import { ANALYSIS_PROFILES } from '../shared/settings.js';
+import { errorMessage } from '../shared/errors.js';
+import { layoutTreemap, findTrail, nodeMetric, canDrill, nodeKey, inkForColor } from '../shared/treemap.js';
 import { observeTheme } from './theme.js';
+import { loadTree, getCachedTree } from './tree-cache.js';
 
 let _panelHost = null;
 let _prevFocus = null;
@@ -15,6 +19,7 @@ let _closing = false;
 let _closeTimer = null;
 let _closeEl = null;
 let _closeEnd = null;
+let _session = null;
 
 // Dismissible star nudge shown in the panel footer. It stays until the user
 // interacts with it once (clicks the link or the × close).
@@ -23,6 +28,8 @@ const STAR_SUCCESS_COUNT_KEY = 'starPromptSuccessCount';
 const STAR_PROMPT_MIN_SUCCESSES = 4;
 const RATING_PROMPT_MIN_SUCCESSES = 8;
 const TABLE_COLS = ['name', 'files', 'lines', 'code', 'comments', 'blanks'];
+const PANEL_PROFILE_TIMEOUT_MS = 5 * 60 * 1000;
+const PANEL_POLLABLE_STATUSES = new Set(['queued', 'running', 'pending']);
 
 const _raf = fn => typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16);
 const _caf = id => typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame(id) : clearTimeout(id);
@@ -39,7 +46,18 @@ function _clearCloseWait() {
   _closeEnd = null;
 }
 
+function _disposeSession() {
+  if (!_session) return;
+  _session.disposed = true;
+  if (_session.pollTimer !== null) clearTimeout(_session.pollTimer);
+  _session.pollTimer = null;
+  _session.pollWake?.();
+  _session.pollWake = null;
+  _session = null;
+}
+
 function _releaseModalState() {
+  _disposeSession();
   if (_themeCleanup) { _themeCleanup(); _themeCleanup = null; }
   if (_prevDocOverflow !== null) {
     document.documentElement.style.overflow = _prevDocOverflow;
@@ -99,24 +117,17 @@ export function isPanelOpen() {
 
 function _escHandler(e) {
   if (e.key !== 'Escape' || _closing || !_panelHost) return;
-  // Consume the keystroke: GitHub registers its own Escape handlers (native
-  // dialogs, command palette) and they must not fire simultaneously.
   e.preventDefault();
   e.stopPropagation();
   closePanel();
 }
 
-// The panel can open from a button inside the card's Shadow DOM, so the
-// plain document.activeElement is the *host* — pierce into the shadow tree
-// to find the actual button focus should return to on close.
 function getDeepActiveElement() {
   let el = document.activeElement;
   while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
   return el ?? null;
 }
 
-// Keep Tab/Shift+Tab cycling inside the panel's shadow root while it is open:
-// the panel claims aria-modal, so focus must not escape into the page.
 function _trapHandler(e) {
   if (e.key !== 'Tab' || _closing || !_panelHost?.shadowRoot) return;
   const shadow = _panelHost.shadowRoot;
@@ -136,32 +147,53 @@ function _trapHandler(e) {
   }
 }
 
-export function mountPanel({ report, owner, repo, theme, onForceRefresh }) {
+export function mountPanel({ report, owner, repo, ref = '', theme, initialView = 'languages' }) {
   unmountPanel();
 
   _prevFocus = getDeepActiveElement();
-  let currentReport = report;
-  let currentTheme = theme;
-  const sortState = { key: 'code', dir: 'desc' };
+  const session = {
+    host: null,
+    shadow: null,
+    owner,
+    repo,
+    ref: ref || report.refName || '',
+    currentReport: report,
+    currentTheme: theme,
+    currentProfile: 'standard',
+    standardCode: report.total?.code || 0,
+    sortState: { key: 'code', dir: 'desc' },
+    view: initialView === 'structure' ? 'structure' : 'languages',
+    loading: false,
+    loadingProfile: '',
+    loadError: '',
+    loadSeq: 0,
+    pollTimer: null,
+    pollWake: null,
+    disposed: false,
+    structure: {
+      reportId: '',
+      tree: null,
+      status: 'idle',
+      activePath: '',
+      metric: 'code',
+      seq: 0,
+    },
+  };
+  _session = session;
 
-  // Modal scroll lock: the page behind the panel must not scroll while the
-  // dialog is open. The previous value is saved so GitHub's own inline
-  // styling (if any) is restored intact on close.
   _prevDocOverflow = document.documentElement.style.overflow;
   document.documentElement.style.overflow = 'hidden';
 
   const host = document.createElement('div');
+  session.host = host;
   _panelHost = host;
   const shadow = host.attachShadow({ mode: 'open' });
+  session.shadow = shadow;
   host.setAttribute('data-theme', theme);
 
   shadow.innerHTML = `<style>${panelCss}</style>${buildPanelHTML(report, theme)}`;
   document.body.appendChild(host);
 
-  // Focus is usable immediately; .open is added on the next frames so the
-  // slide transition starts from the off-screen position. Every frame checks
-  // the host is still the live panel so a fast close cannot refocus a detached
-  // button after _prevFocus was restored.
   shadow.querySelector('.oc-pclose')?.focus({ preventScroll: true });
 
   const raf1 = _raf(() => {
@@ -177,21 +209,17 @@ export function mountPanel({ report, owner, repo, theme, onForceRefresh }) {
   });
   _openRafs.push(raf1);
 
-  // Follow GitHub theme switches while the panel is open. Donut arc and
-  // legend colors are baked into the markup at build time, so the chart
-  // region is rebuilt with the new palette; the rest lives in CSS tokens
-  // and updates via the data-theme attribute alone.
   _themeCleanup = observeTheme(host, nextTheme => {
-    currentTheme = nextTheme;
+    session.currentTheme = nextTheme;
     const donutWrap = shadow.querySelector('.oc-donut-wrap');
     if (donutWrap) {
-      donutWrap.innerHTML = buildDonutHTML(currentReport, nextTheme);
+      donutWrap.innerHTML = buildDonutHTML(session.currentReport, nextTheme);
       bindDonut(donutWrap);
     }
+    if (session.view === 'structure') renderStructure(session);
   });
   bindDonut(shadow.querySelector('.oc-donut-wrap'));
 
-  // Close handlers
   shadow.querySelector('.oc-pclose').addEventListener('click', closePanel);
   shadow.querySelector('.oc-backdrop').addEventListener('click', e => {
     if (!_closing && e.target === shadow.querySelector('.oc-backdrop')) closePanel();
@@ -199,38 +227,448 @@ export function mountPanel({ report, owner, repo, theme, onForceRefresh }) {
   document.addEventListener('keydown', _escHandler, { capture: true });
   document.addEventListener('keydown', _trapHandler, { capture: true });
 
-  // Export with copy feedback (read currentReport lazily so refreshed data is copied)
-  bindCopyBtn(shadow.querySelector('.oc-btn-txt'), () => textReport(currentReport), t('panel.txt'));
-  bindCopyBtn(shadow.querySelector('.oc-btn-json'), () => JSON.stringify(currentReport, null, 2), t('panel.json'));
-  bindCopyBtn(shadow.querySelector('.oc-btn-badge'), () => badgeMarkdown(currentReport), t('panel.badge'));
+  bindCopyBtn(shadow.querySelector('.oc-btn-txt'), () => textReport(session.currentReport), t('panel.txt'));
+  bindCopyBtn(shadow.querySelector('.oc-btn-json'), () => JSON.stringify(session.currentReport, null, 2), t('panel.json'));
+  bindCopyBtn(shadow.querySelector('.oc-btn-badge'), () => badgeMarkdown(session.currentReport), t('panel.badge'));
 
-  // Force refresh in place: keep header/footer chrome (and focus on the
-  // refresh button) while swapping only the data regions.
-  const refreshBtn = shadow.querySelector('.oc-btn-refresh');
-  refreshBtn?.addEventListener('click', () => {
-    if (refreshBtn.disabled || _closing || _panelHost !== host) return;
-    refreshBtn.disabled = true;
-    refreshBtn.textContent = t('panel.refreshing');
-    Promise.resolve()
-      .then(() => onForceRefresh?.())
-      .then(nextReport => {
-        if (!nextReport || _panelHost !== host || !host.isConnected || _closing) return;
-        currentReport = nextReport;
-        applyReportUpdate(shadow, currentReport, currentTheme, sortState);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (_panelHost !== host || !host.isConnected || !refreshBtn.isConnected) return;
-        refreshBtn.disabled = false;
-        refreshBtn.textContent = t('panel.refresh');
-      });
+  shadow.querySelector('.oc-btn-refresh')?.addEventListener('click', () => {
+    loadPanelReport(session, session.currentProfile, { forceRefresh: true });
   });
 
-  // Sortable table
-  bindTableSort(shadow, sortState, () => currentReport, () => currentTheme);
+  shadow.querySelectorAll('.oc-pp-btn').forEach(btn => {
+    btn.addEventListener('click', () => loadPanelReport(session, btn.dataset.profile));
+  });
 
-  // One-time growth nudge shown after repeated successful use.
+  shadow.querySelector('.oc-popen-structure')?.addEventListener('click', () => applyView(session, 'structure'));
+  shadow.querySelectorAll('.oc-view-btn').forEach(btn => {
+    btn.addEventListener('click', () => applyView(session, btn.dataset.view));
+  });
+
+  shadow.querySelectorAll('.oc-metric-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      session.structure.metric = btn.dataset.metric === 'files' ? 'files' : 'code';
+      renderStructure(session);
+    });
+  });
+
+  const structureRoot = shadow.querySelector('.oc-structure');
+  structureRoot?.addEventListener('keydown', e => {
+    if (e.key !== 'Backspace' || session.view !== 'structure' || !session.structure.activePath) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    e.preventDefault();
+    navigateUp(session);
+  });
+
+  bindTableSort(shadow, session.sortState, () => session.currentReport, () => session.currentTheme);
+  renderProfileChrome(session);
+  applyView(session, session.view);
+
   maybeShowGrowthNudge(shadow);
+}
+
+function isSessionAlive(session, seq) {
+  return !session.disposed
+    && _panelHost === session.host
+    && session.host.isConnected
+    && seq === session.loadSeq;
+}
+
+function renderProfileChrome(session) {
+  const shadow = session.shadow;
+  const displayedProfile = session.currentProfile;
+  shadow.querySelectorAll('.oc-pp-btn').forEach(btn => {
+    const id = btn.dataset.profile;
+    btn.disabled = session.loading;
+    btn.classList.toggle('active', id === displayedProfile);
+    btn.classList.toggle('pending', session.loading && id === session.loadingProfile);
+    btn.setAttribute('aria-pressed', String(id === displayedProfile));
+  });
+
+  const desc = shadow.querySelector('.oc-pp-desc');
+  if (desc) desc.textContent = t(`card.profiles.${displayedProfile}.title`);
+
+  const deltaEl = shadow.querySelector('.oc-pp-delta');
+  if (deltaEl) {
+    const code = session.currentReport?.total?.code;
+    if (displayedProfile !== 'standard' && session.standardCode > 0 && typeof code === 'number') {
+      const pct = ((code - session.standardCode) / session.standardCode) * 100;
+      deltaEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% ${t('panel.vsStandard')}`;
+    } else {
+      deltaEl.textContent = '';
+    }
+  }
+
+  const status = shadow.querySelector('.oc-pp-status');
+  if (status) {
+    status.textContent = session.loadError || (session.loading ? t('panel.refreshing') : '');
+    status.classList.toggle('error', Boolean(session.loadError));
+  }
+
+  const refreshBtn = shadow.querySelector('.oc-btn-refresh');
+  if (refreshBtn) {
+    refreshBtn.disabled = session.loading;
+    refreshBtn.textContent = session.loading ? t('panel.refreshing') : t('panel.refresh');
+  }
+
+  shadow.querySelector('.oc-panel')?.classList.toggle('loading', session.loading);
+}
+
+function panelPollDelay(elapsedMs) {
+  if (elapsedMs < 5_000) return 1_200;
+  if (elapsedMs < 30_000) return 2_500;
+  return 5_000;
+}
+
+async function sendAnalyze(session, profile, forceRefresh) {
+  return chrome.runtime.sendMessage({
+    type: 'ANALYZE',
+    owner: session.owner,
+    repo: session.repo,
+    ref: session.ref,
+    forceRefresh,
+    profile,
+  });
+}
+
+async function requestPanelReport(session, profile, forceRefresh, isAlive) {
+  let first;
+  if (!forceRefresh) {
+    first = await sendAnalyze(session, profile, false);
+    if (!isAlive()) return null;
+    // Panel profile switch is an explicit user request: on a lookup cache miss
+    // automatically promote to a real analysis instead of leaving a 404 state.
+    if (first?.error?.code === 'analysis_required') {
+      first = await sendAnalyze(session, profile, true);
+    } else if (first?.error) {
+      throw first.error;
+    }
+  } else {
+    first = await sendAnalyze(session, profile, true);
+  }
+  if (!isAlive()) return null;
+  if (first?.error) throw first.error;
+  if (first?.type === 'CACHED' && first.report) return first.report;
+  if (!first?.jobId) throw { message: t('card.error.title') };
+
+  const jobId = first.jobId;
+  const startedAt = Date.now();
+  while (isAlive() && Date.now() - startedAt < PANEL_PROFILE_TIMEOUT_MS) {
+    const delay = panelPollDelay(Date.now() - startedAt);
+    await new Promise(resolve => {
+      session.pollTimer = setTimeout(() => {
+        session.pollTimer = null;
+        session.pollWake = null;
+        resolve();
+      }, delay);
+      session.pollWake = resolve;
+    });
+    if (!isAlive()) return null;
+
+    const poll = await chrome.runtime.sendMessage({
+      type: 'POLL',
+      jobId,
+      owner: session.owner,
+      repo: session.repo,
+      ref: session.ref,
+      profile,
+    });
+    if (!isAlive()) return null;
+    if (poll?.error) throw poll.error;
+    if (poll?.type === 'COMPLETED' && poll.report) return poll.report;
+    if (poll?.type === 'FAILED') throw poll.error || { message: t('card.error.title') };
+    if (poll?.type !== 'PENDING' || !PANEL_POLLABLE_STATUSES.has(poll.status)) {
+      throw { message: t('card.error.title') };
+    }
+  }
+  if (!isAlive()) return null;
+  throw { code: 'timeout', message: t('card.error.timedOut') };
+}
+
+async function loadPanelReport(session, profile, { forceRefresh = false } = {}) {
+  if (!ANALYSIS_PROFILES.includes(profile) || session.disposed || session.loading) return;
+  if (!forceRefresh && profile === session.currentProfile) return;
+
+  const seq = ++session.loadSeq;
+  session.loading = true;
+  session.loadingProfile = profile;
+  session.loadError = '';
+  renderProfileChrome(session);
+  const shadow = session.shadow;
+  const isAlive = () => isSessionAlive(session, seq);
+
+  try {
+    const report = await requestPanelReport(session, profile, forceRefresh, isAlive);
+    if (!isAlive() || !report) return;
+    session.currentReport = report;
+    if (profile === 'standard') session.standardCode = report.total?.code || session.standardCode;
+    session.currentProfile = profile;
+    applyReportUpdate(shadow, report, session.currentTheme, session.sortState);
+
+    session.structure.activePath = '';
+    session.structure.tree = null;
+    session.structure.reportId = '';
+    session.structure.status = 'idle';
+    session.structure.seq++;
+    if (session.view === 'structure') ensureTreeLoaded(session);
+  } catch (error) {
+    if (!isAlive()) return;
+    session.loadError = errorMessage(error);
+  } finally {
+    if (isAlive()) {
+      session.loading = false;
+      session.loadingProfile = '';
+      renderProfileChrome(session);
+    }
+  }
+}
+
+function applyView(session, view) {
+  session.view = view === 'structure' ? 'structure' : 'languages';
+  const shadow = session.shadow;
+  const charts = shadow.querySelector('.oc-charts');
+  const structure = shadow.querySelector('.oc-structure');
+  if (charts) charts.hidden = session.view !== 'languages';
+  if (structure) structure.hidden = session.view !== 'structure';
+  shadow.querySelectorAll('.oc-view-btn').forEach(btn => {
+    const active = btn.dataset.view === session.view;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  if (session.view === 'structure') ensureTreeLoaded(session);
+}
+
+function ensureTreeLoaded(session, forceReload = false) {
+  const st = session.structure;
+  const reportId = session.currentReport?.id;
+  if (!reportId) {
+    st.tree = null;
+    st.reportId = '';
+    st.status = 'unavailable';
+    renderStructure(session);
+    return;
+  }
+
+  if (!forceReload && st.reportId === reportId && (st.status === 'ready' || st.status === 'unavailable')) {
+    renderStructure(session);
+    return;
+  }
+
+  const cached = !forceReload ? getCachedTree(reportId) : null;
+  if (cached?.root) {
+    st.reportId = reportId;
+    st.tree = cached;
+    st.status = 'ready';
+    renderStructure(session);
+    return;
+  }
+
+  const seq = ++st.seq;
+  st.reportId = reportId;
+  st.status = 'loading';
+  renderStructure(session);
+  loadTree(reportId)
+    .then(tree => {
+      if (session.disposed || st.seq !== seq || session.currentReport?.id !== reportId) return;
+      st.tree = tree;
+      st.status = tree?.root ? 'ready' : 'unavailable';
+      renderStructure(session);
+    })
+    .catch(() => {
+      if (session.disposed || st.seq !== seq || session.currentReport?.id !== reportId) return;
+      st.status = 'error';
+      renderStructure(session);
+    });
+}
+
+function repoDirUrl(session, dirPath) {
+  const base = String(session.currentReport?.repository?.htmlUrl || `https://github.com/${session.owner}/${session.repo}`).replace(/\/+$/, '');
+  const ref = encodeURIComponent(session.currentReport?.refName || session.ref || session.currentReport?.commitSha || 'HEAD');
+  if (!dirPath) return `${base}/tree/${ref}`;
+  return `${base}/tree/${ref}/${String(dirPath).split('/').map(encodeURIComponent).join('/')}`;
+}
+
+function treeInspectorHTML(session, node, viewTotal, metricLabel) {
+  const st = session.structure;
+  const metricValue = nodeMetric(node, st.metric);
+  const share = formatPercent(metricValue, viewTotal);
+  const langs = (node.languages || []).slice(0, 3);
+  const langBits = langs.map(l => `<span class="oc-tree-lang">${escapeHtml(l.name)} ${formatPercent(l.code || 0, Math.max(node.stats?.code || 0, 1))}</span>`).join('');
+  return `<div class="oc-ti-top">
+      <code class="oc-ti-path" title="${escapeHtml(node.path || node.name)}">${escapeHtml(node.path || node.name)}</code>
+      <span class="oc-ti-val">${formatNumber(metricValue)} ${escapeHtml(metricLabel)} · ${share}</span>
+    </div>
+    ${langBits ? `<div class="oc-ti-langs">${langBits}</div>` : ''}`;
+}
+
+function renderStructure(session) {
+  const shadow = session.shadow;
+  const st = session.structure;
+  const rootEl = shadow.querySelector('.oc-structure');
+  if (!rootEl || rootEl.hidden) return;
+
+  shadow.querySelectorAll('.oc-metric-btn').forEach(btn => {
+    const active = btn.dataset.metric === st.metric;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  const crumbs = shadow.querySelector('.oc-tree-crumbs');
+  const note = shadow.querySelector('.oc-tree-note');
+  const canvas = shadow.querySelector('.oc-tree-canvas');
+  const inspector = shadow.querySelector('.oc-tree-inspector');
+  const list = shadow.querySelector('.oc-tree-list');
+  if (!crumbs || !canvas || !inspector || !list || !note) return;
+
+  if (st.status !== 'ready' || !st.tree?.root) {
+    crumbs.innerHTML = `<span class="oc-crumb-current">${escapeHtml(`${session.owner}/${session.repo}`)}</span>`;
+    note.textContent = st.status === 'loading'
+      ? t('panel.structureLoading')
+      : st.status === 'error'
+        ? t('panel.structureError')
+        : t('panel.structureUnavailable');
+    note.classList.toggle('error', st.status === 'error');
+    canvas.innerHTML = st.status === 'error'
+      ? `<button type="button" class="oc-tree-retry">${escapeHtml(t('card.error.tryAgain'))}</button>`
+      : '';
+    canvas.querySelector('.oc-tree-retry')?.addEventListener('click', () => ensureTreeLoaded(session, true));
+    inspector.innerHTML = '';
+    list.innerHTML = '';
+    return;
+  }
+
+  note.classList.remove('error');
+  const trail = findTrail(st.tree.root, st.activePath);
+  const currentNode = trail[trail.length - 1] || st.tree.root;
+  const parentNode = trail.length > 1 ? trail[trail.length - 2] : null;
+  const metricLabel = st.metric === 'files' ? t('card.files') : t('card.code');
+  const viewTotal = Math.max(nodeMetric(currentNode, st.metric), 1);
+
+  const upHTML = parentNode
+    ? `<button type="button" class="oc-tree-up" title="${escapeHtml(t('panel.upLabel'))}">↑ ${escapeHtml(t('panel.upLabel'))}</button>`
+    : '';
+  const crumbHTML = trail.map((node, idx) => {
+    const isLast = idx === trail.length - 1;
+    const sep = idx > 0 ? '<span class="oc-crumb-sep">›</span>' : '';
+    const name = idx === 0 ? (node.name || session.owner + '/' + session.repo) : node.name;
+    return `${sep}<button type="button" class="oc-crumb-btn${isLast ? ' current' : ''}" data-path="${escapeHtml(node.path || '')}"${isLast ? ' disabled' : ''}>${escapeHtml(name)}</button>`;
+  }).join('');
+  crumbs.innerHTML = `${upHTML}${crumbHTML}<a class="oc-crumb-gh" href="${escapeHtml(repoDirUrl(session, currentNode.path || ''))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(t('panel.open'))}">↗</a>`;
+
+  const goTo = path => drillStructureTo(session, path);
+
+  crumbs.querySelector('.oc-tree-up')?.addEventListener('click', () => goTo(parentNode?.path || ''));
+  crumbs.querySelectorAll('.oc-crumb-btn:not(.current)').forEach(btn => {
+    btn.addEventListener('click', () => goTo(btn.dataset.path || ''));
+  });
+
+  note.textContent = st.tree.truncated ? t('panel.structureTruncated') : '';
+
+  const rawChildren = currentNode.children?.length ? currentNode.children : [currentNode];
+  const entries = rawChildren.map((node, index) => ({
+    node,
+    key: nodeKey(node, index),
+    value: nodeMetric(node, st.metric),
+    color: node.isOther
+      ? (session.currentTheme === 'light' ? '#8c959f' : '#6e7681')
+      : languageColor(node.primaryLanguage || '', session.currentTheme),
+  }));
+  for (const e of entries) e.ink = inkForColor(e.color);
+
+  const rects = layoutTreemap(entries);
+  const rectByKey = new Map(rects.map(r => [r.key, r]));
+  const entryByKey = new Map(entries.map(e => [e.key, e]));
+
+  const tilesHTML = rects.map(rect => {
+    const drillable = canDrill(rect.node);
+    const share = formatPercent(rect.value, viewTotal);
+    const aria = `${rect.node.path || rect.node.name} — ${formatNumber(rect.value)} ${metricLabel} (${share})`;
+    const showTitle = rect.w >= 11 && rect.h >= 12;
+    const showMeta = rect.w >= 15 && rect.h >= 22;
+    const inner = `${showTitle ? `<span class="oc-tile-label">${escapeHtml(rect.node.name)}${drillable ? '<span class="oc-tile-mark">▸</span>' : ''}</span>` : ''}${showMeta ? `<span class="oc-tile-meta">${formatCompact(rect.value)} · ${share}</span>` : ''}`;
+    const style = `left:${rect.x.toFixed(3)}%;top:${rect.y.toFixed(3)}%;width:${rect.w.toFixed(3)}%;height:${rect.h.toFixed(3)}%;background-color:${rect.color};color:${rect.ink}`;
+    return drillable
+      ? `<button type="button" class="oc-tile drillable" data-key="${escapeHtml(rect.key)}" style="${style}" aria-label="${escapeHtml(aria)}">${inner}</button>`
+      : `<div class="oc-tile" data-key="${escapeHtml(rect.key)}" style="${style}" aria-hidden="true">${inner}</div>`;
+  }).join('');
+  canvas.innerHTML = tilesHTML;
+
+  const listEntries = [...entries].sort((a, b) => b.value - a.value);
+  const rowsHTML = listEntries.map(entry => {
+    const drillable = canDrill(entry.node);
+    const pct = formatPercent(entry.value, viewTotal);
+    const nameInner = `<span class="oc-trow-dot" style="background:${entry.color}"></span><span class="oc-trow-label">${escapeHtml(entry.node.name)}${drillable ? ' ›' : ''}</span>`;
+    const nameHTML = drillable
+      ? `<button type="button" class="oc-trow-btn" data-key="${escapeHtml(entry.key)}">${nameInner}</button>`
+      : `<span class="oc-trow-leaf">${nameInner}</span>`;
+    return `<div class="oc-trow" data-key="${escapeHtml(entry.key)}">
+      <div class="oc-trow-main">${nameHTML}<span class="oc-trow-vals">${formatCompact(entry.value)} · ${pct}</span></div>
+      <span class="oc-trow-bar"><i style="width:${Math.min(100, Math.max(2, (entry.value / viewTotal) * 100)).toFixed(2)}%;background:${entry.color}"></i></span>
+    </div>`;
+  }).join('');
+  list.innerHTML = rowsHTML;
+
+  const defaultInspector = () => { inspector.innerHTML = treeInspectorHTML(session, currentNode, viewTotal, metricLabel); };
+  const highlight = key => {
+    canvas.querySelectorAll('.oc-tile').forEach(tile => {
+      const on = tile.dataset.key === key;
+      tile.classList.toggle('hovered', on);
+      tile.classList.toggle('dim', !on);
+    });
+    list.querySelectorAll('.oc-trow').forEach(row => {
+      row.classList.toggle('active', row.dataset.key === key);
+    });
+    const entry = entryByKey.get(key);
+    if (entry) inspector.innerHTML = treeInspectorHTML(session, entry.node, viewTotal, metricLabel);
+  };
+  const clearHighlight = () => {
+    canvas.querySelectorAll('.oc-tile').forEach(tile => {
+      tile.classList.remove('hovered', 'dim');
+    });
+    list.querySelectorAll('.oc-trow.active').forEach(row => row.classList.remove('active'));
+    defaultInspector();
+  };
+
+  canvas.querySelectorAll('.oc-tile').forEach(tile => {
+    const key = tile.dataset.key;
+    tile.addEventListener('mouseenter', () => highlight(key));
+    tile.addEventListener('focus', () => highlight(key));
+    tile.addEventListener('mouseleave', clearHighlight);
+    tile.addEventListener('blur', clearHighlight);
+    if (rectByKey.get(key)?.node && canDrill(entryByKey.get(key)?.node)) {
+      tile.addEventListener('click', () => goTo(entryByKey.get(key).node.path || ''));
+    }
+  });
+
+  list.querySelectorAll('.oc-trow').forEach(row => {
+    const key = row.dataset.key;
+    row.addEventListener('mouseenter', () => highlight(key));
+    row.addEventListener('mouseleave', clearHighlight);
+  });
+  list.querySelectorAll('.oc-trow-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const entry = entryByKey.get(btn.dataset.key);
+      if (entry) goTo(entry.node.path || '');
+    });
+  });
+
+  defaultInspector();
+}
+
+function drillStructureTo(session, path) {
+  session.structure.activePath = path || '';
+  renderStructure(session);
+  const shadow = session.shadow;
+  const listEl = shadow.querySelector('.oc-tree-list');
+  if (listEl) listEl.scrollTop = 0;
+  (shadow.querySelector('.oc-tree-up') || shadow.querySelector('.oc-view-btn[data-view="structure"]'))?.focus({ preventScroll: true });
+}
+
+function navigateUp(session) {
+  if (!session.structure.tree?.root) return;
+  const trail = findTrail(session.structure.tree.root, session.structure.activePath);
+  const parent = trail.length > 1 ? trail[trail.length - 2] : null;
+  drillStructureTo(session, parent?.path || '');
 }
 
 function applyReportUpdate(shadow, report, theme, sortState) {
@@ -260,8 +698,6 @@ function applyReportUpdate(shadow, report, theme, sortState) {
   const webUrl = reportUrl(report);
   const prepo = shadow.querySelector('.oc-prepo');
   if (prepo) prepo.textContent = `${report.repository.owner}/${report.repository.name} @ ${sha}`;
-  const treemapLink = shadow.querySelector('.oc-popen-treemap');
-  if (treemapLink) treemapLink.href = `${webUrl}#directory-structure`;
   const compareLink = shadow.querySelector('.oc-popen-compare');
   if (compareLink) compareLink.href = `https://octocounts.com/compare?left=${encodeURIComponent(report.repository.htmlUrl)}`;
   const openLink = shadow.querySelector('.oc-popen-open');
@@ -376,8 +812,11 @@ function buildPanelHTML(report, theme) {
   const sha = String(report.commitSha || '').slice(0, 12);
   const webUrl = reportUrl(report);
   const cacheInfo = report.cached ? t('panel.cached') : t('panel.fresh');
-
   const logoUrl = chrome.runtime.getURL('icons/icon128.png');
+  const pills = ANALYSIS_PROFILES.map(id => {
+    const active = id === 'standard';
+    return `<button type="button" class="oc-pp-btn${active ? ' active' : ''}" data-profile="${id}" aria-pressed="${active}">${escapeHtml(t(`card.profiles.${id}.label`))}</button>`;
+  }).join('');
 
   return `
   <div class="oc-backdrop">
@@ -389,14 +828,28 @@ function buildPanelHTML(report, theme) {
         </div>
         <div class="oc-pheader-right">
           <span class="oc-prepo">${escapeHtml(report.repository.owner)}/${escapeHtml(report.repository.name)} @ ${sha}</span>
-          <a class="oc-popen oc-popen-treemap" href="${webUrl}#directory-structure" target="_blank" rel="noopener noreferrer">${t('panel.treemap')}</a>
+          <button type="button" class="oc-popen oc-popen-structure" title="${escapeHtml(t('panel.viewStructure'))}">${escapeHtml(t('panel.treemap'))}</button>
           <a class="oc-popen oc-popen-compare" href="https://octocounts.com/compare?left=${encodeURIComponent(report.repository.htmlUrl)}" target="_blank" rel="noopener noreferrer">${t('panel.compare')}</a>
           <a class="oc-popen oc-popen-open" href="${webUrl}" target="_blank" rel="noopener noreferrer">${t('panel.open')}</a>
           <button class="oc-pclose" title="${t('panel.closeTitle')}" aria-label="${t('panel.closeTitle')}">×</button>
         </div>
       </div>
 
+      <div class="oc-panel-profiles">
+        <div class="oc-pp-top">
+          <div class="oc-pp-pills" role="group" aria-label="${escapeHtml(t('card.profilesAria'))}">${pills}</div>
+          <span class="oc-pp-delta"></span>
+        </div>
+        <div class="oc-pp-desc">${escapeHtml(t('card.profiles.standard.title'))}</div>
+        <div class="oc-pp-status" role="status" aria-live="polite"></div>
+      </div>
+
       <div class="oc-summary">${buildSummaryHTML(report)}</div>
+
+      <div class="oc-view-bar" role="group" aria-label="${escapeHtml(t('panel.viewStructure'))}">
+        <button type="button" class="oc-view-btn active" data-view="languages" aria-pressed="true">${escapeHtml(t('panel.viewLanguages'))}</button>
+        <button type="button" class="oc-view-btn" data-view="structure" aria-pressed="false">${escapeHtml(t('panel.viewStructure'))}</button>
+      </div>
 
       <div class="oc-charts">
         <div class="oc-donut-wrap">
@@ -405,6 +858,20 @@ function buildPanelHTML(report, theme) {
         <div class="oc-table-wrap">
           ${buildTableHTML(report, theme, 'code', 'desc')}
         </div>
+      </div>
+
+      <div class="oc-structure" hidden>
+        <div class="oc-tree-toolbar">
+          <nav class="oc-tree-crumbs" aria-label="${escapeHtml(t('panel.viewStructure'))}"></nav>
+          <div class="oc-tree-metric" role="group" aria-label="${escapeHtml(t('card.code'))}">
+            <button type="button" class="oc-metric-btn active" data-metric="code" aria-pressed="true">${escapeHtml(t('card.code'))}</button>
+            <button type="button" class="oc-metric-btn" data-metric="files" aria-pressed="false">${escapeHtml(t('card.files'))}</button>
+          </div>
+        </div>
+        <div class="oc-tree-note"></div>
+        <div class="oc-tree-canvas" role="group" aria-label="${escapeHtml(t('panel.viewStructure'))}"></div>
+        <div class="oc-tree-inspector"></div>
+        <div class="oc-tree-list"></div>
       </div>
 
       <div class="oc-pfooter">
@@ -457,9 +924,6 @@ function looksLikeCommit(ref) {
 }
 
 function buildDonutHTML(report, theme) {
-  // Slices follow stats.code — the same metric as the sidebar card's stacked
-  // bar and the table's default sort — so all three views agree. stats.lines
-  // is only a fallback for reports whose code totals are all zero.
   const codeTotal = report.languages.reduce((s, l) => s + (l.stats.code || 0), 0);
   const useCode = codeTotal > 0;
   const valueOf = lang => (useCode ? (lang.stats.code || 0) : (lang.stats.lines || 0));
@@ -509,8 +973,7 @@ function buildDonutHTML(report, theme) {
 }
 
 function bindDonut(wrap) {
-  if (!wrap || wrap._ocDonutBound) return;
-  wrap._ocDonutBound = true;
+  if (!wrap) return;
   const arcs = [...wrap.querySelectorAll('.oc-donut-arc')];
   const rows = [...wrap.querySelectorAll('.oc-legend-row')];
   const readout = wrap.querySelector('.oc-donut-readout');
@@ -594,8 +1057,6 @@ function bindTableSort(shadow, sortState, getReport, getTheme) {
     wrap.innerHTML = buildTableHTML(getReport(), getTheme(), sortState.key, sortState.dir);
     wrap.scrollTop = top;
     wrap.scrollLeft = left;
-    // Re-rendering just replaced the focused header button; put focus back on
-    // the new one without scrolling the table container back to the top.
     wrap.querySelector(`th[data-col="${col}"] .oc-th-btn`)?.focus({ preventScroll: true });
   });
 }

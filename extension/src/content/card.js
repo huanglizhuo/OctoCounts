@@ -6,8 +6,8 @@ import { mountPanel, unmountPanel, isPanelOpen } from './panel.js';
 import { getTheme, observeTheme } from './theme.js';
 import { getAuthState } from '../shared/github-auth.js';
 import { errorMessage } from '../shared/errors.js';
-import { ANALYSIS_PROFILES, normalizeProfile } from '../shared/settings.js';
 import { buildStarHistoryHTML } from './star-chart.js';
+import { loadTree } from './tree-cache.js';
 
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 const STAR_SUCCESS_COUNT_KEY = 'starPromptSuccessCount';
@@ -31,6 +31,7 @@ let _deadlineTimer = null;
 let _generation = 0;
 let _cardHost = null;
 let _pollSettle = null;
+let _lastCountedReportId = null;
 
 // Remove a card host, running any theme-listener cleanup registered on it.
 function teardownCardHost(host) {
@@ -59,7 +60,10 @@ export function unmountCard() {
  * looks for the sidebar itself, and no longer retries on its own. Retrying is
  * the content entry point's job so there is exactly one retry mechanism.
  */
-export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 'top', replaceGhLanguages = true, forceRefresh = false, silentUntilSuccess = false, cardTitle = '', analysisProfile = 'standard', previousError = null, onProfileChange = null }) {
+// The sidebar card always counts under the Standard scope so its numbers match
+// GitHub's language bar, README badges and default web reports. Other scopes
+// are explored inside the detail panel without disturbing the card.
+export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 'top', replaceGhLanguages = true, forceRefresh = false, silentUntilSuccess = false, cardTitle = '', previousError = null }) {
   if (!mount?.grid) return false;
 
   unmountCard();
@@ -71,8 +75,6 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
     ref,
     replaceGhLanguages,
     cardTitle,
-    profile: normalizeProfile(analysisProfile),
-    onProfileChange,
     languagesSection: mount.languagesSection,
   };
   let root;
@@ -88,30 +90,14 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
   function retry() {
     if (_generation !== gen) return Promise.resolve({ ok: false, cancelled: true });
     _lastError = null;
-    renderLoading(showCard(), ctx, 'analyzing', selectProfile);
+    renderLoading(showCard(), ctx, 'analyzing');
     return run(true);
-  }
-
-  function selectProfile(nextProfile) {
-    if (_generation !== gen) return;
-    const normalized = normalizeProfile(nextProfile);
-    if (normalized === ctx.profile) return;
-    ctx.profile = normalized;
-    // Keep the content entry point's memoized settings in sync, so the
-    // chrome.storage.onChanged listener this write triggers can tell a
-    // card-initiated profile switch apart from an external settings change
-    // and does not tear the card down to re-run the same analysis.
-    ctx.onProfileChange?.(normalized);
-    chrome.runtime.sendMessage({ type: 'SET_PROFILE', profile: normalized }).catch(() => {});
-    _lastError = null;
-    renderLoading(showCard(), ctx, 'analyzing', selectProfile);
-    run(false);
   }
 
   function run(force) {
     _analyzing = !root;
     return startAnalysis({
-      owner, repo, ref, profile: ctx.profile, forceRefresh: force,
+      owner, repo, ref, profile: 'standard', forceRefresh: force,
       onStatus: status => {
         const el = root?.querySelector('.oc-status');
         if (el) el.textContent = t('card.' + status);
@@ -120,7 +106,7 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
         if (_generation !== gen) return;
         _analyzing = false;
         chrome.storage.local.remove('lastError').catch(() => {});
-        renderCompleted(showCard(), report, cachedAt, ctx, retry, selectProfile, gen);
+        renderCompleted(showCard(), report, cachedAt, ctx, retry, gen);
       },
       onError: error => {
         if (_generation !== gen) return;
@@ -131,16 +117,16 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
         }
         _lastError = error;
         saveError(error, owner, repo);
-        if (root || force) renderError(showCard(), error, ctx, retry, selectProfile);
+        if (root || force) renderError(showCard(), error, ctx, retry);
       },
     }).then(outcome => (_generation !== gen ? { ok: false, cancelled: true } : outcome));
   }
 
   if (previousError) {
     _lastError = previousError;
-    renderError(showCard(), previousError, ctx, retry, selectProfile);
+    renderError(showCard(), previousError, ctx, retry);
   } else if (autoAnalyze || forceRefresh) {
-    if (!silentUntilSuccess) renderLoading(showCard(), ctx, 'analyzing', selectProfile);
+    if (!silentUntilSuccess) renderLoading(showCard(), ctx, 'analyzing');
     run(forceRefresh);
   } else {
     renderIdle(showCard(), retry, cardTitle);
@@ -195,9 +181,6 @@ function header(rightHTML = '', cardTitle = '') {
 function captureFocusKey(root) {
   const active = root.getRootNode?.()?.activeElement || document.activeElement;
   if (!active || !root.contains(active)) return null;
-  if (active.classList.contains('oc-profile-btn') && active.dataset.profile) {
-    return `.oc-profile-btn[data-profile="${active.dataset.profile}"]`;
-  }
   for (const cls of ['oc-refresh-btn', 'oc-open-panel-btn', 'oc-err-retry', 'oc-err-details', 'oc-count-btn', 'oc-lang-more']) {
     if (active.classList.contains(cls)) return `.${cls}`;
   }
@@ -226,11 +209,24 @@ function carryOrRestoreFocus(root, focusKey, settlePending) {
 function renderIdle(root, onCount, cardTitle = '') {
   const focusKey = _pendingFocusKeys.get(root) || captureFocusKey(root);
   _pendingFocusKeys.delete(root);
+  const cardHost = root.getRootNode?.()?.host;
+  if (cardHost) {
+    cardHost.setAttribute('data-state', 'idle');
+    cardHost.style.cursor = '';
+    cardHost.setAttribute('role', 'region');
+    cardHost.setAttribute('aria-label', t('card.countSloc'));
+    if (cardHost._ocListener) cardHost.removeEventListener('click', cardHost._ocListener);
+    cardHost._ocListener = null;
+  }
   root.style.minHeight = '';
   root.innerHTML = `<div class="oc-wrap">
     ${header(`<button class="oc-count-btn">${t('card.countSloc')}</button>`, cardTitle)}
+    <p class="oc-idle-hint">${escapeHtml(t('card.idleHint'))}</p>
   </div>`;
-  root.querySelector('.oc-count-btn').addEventListener('click', onCount);
+  root.querySelector('.oc-count-btn').addEventListener('click', e => {
+    e.stopPropagation();
+    onCount();
+  });
   restoreFocusKey(root, focusKey);
 }
 
@@ -263,7 +259,7 @@ function readGhLanguageCount(languagesSection) {
 // The profile bar renders in loading and error states too, not just on a
 // completed card: the layout never jumps between states, and a failing
 // profile can be switched out of directly from the error surface.
-function renderLoading(root, ctx = {}, status = 'analyzing', onSelectProfile) {
+function renderLoading(root, ctx = {}, status = 'analyzing') {
   const cardTitle = ctx.cardTitle || '';
   const focusKey = captureFocusKey(root) || _pendingFocusKeys.get(root);
   const prevHeight = root.getBoundingClientRect?.().height || 0;
@@ -282,7 +278,6 @@ function renderLoading(root, ctx = {}, status = 'analyzing', onSelectProfile) {
 
   root.innerHTML = `<div class="oc-wrap">
     ${header('<div class="oc-skel oc-skel--icon"></div>', cardTitle)}
-    ${buildProfileBarHTML(ctx.profile)}
     <div class="oc-stats-grid">
       <div class="oc-sg-cell">
         <div class="oc-skel oc-skel--val" style="width:70%"></div>
@@ -307,19 +302,18 @@ function renderLoading(root, ctx = {}, status = 'analyzing', onSelectProfile) {
   </div>
   <div class="oc-star-history-wrap">${prevStarHistory}</div>`;
 
-  bindProfileBar(root, onSelectProfile);
   carryOrRestoreFocus(root, focusKey, false);
 }
 
-function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile, gen) {
+function renderCompleted(root, report, cachedAt, ctx, onRefresh, gen) {
   const focusKey = _pendingFocusKeys.get(root) || captureFocusKey(root);
   _pendingFocusKeys.delete(root);
   const prevDirs = root.querySelector('.oc-dirs-wrap')?.innerHTML || '';
   const prevStarHistory = root.querySelector('.oc-star-history-wrap')?.innerHTML || '';
-  const { owner, repo, ref, shadow, replaceGhLanguages, cardTitle = '', profile = 'standard' } = ctx;
+  const { owner, repo, ref, shadow, replaceGhLanguages, cardTitle = '' } = ctx;
   const theme = getTheme();
   const total = report.total;
-  recordSuccessfulRender();
+  recordSuccessfulRender(report.id);
   maybeTriggerStarHistoryBackfill(owner, repo);
 
   const cachedBadge = report.cached
@@ -348,11 +342,9 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
     </div>`;
 
   const langListHTML = buildLangListHTML(report, theme, total.code);
-  const profileBarHTML = buildProfileBarHTML(profile);
 
   root.innerHTML = `<div class="oc-wrap">
     ${header(headerRight, cardTitle)}
-    ${profileBarHTML}
     ${statsHTML}
     ${buildStackedBarHTML(report, theme)}
     ${langListHTML}
@@ -364,23 +356,11 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
   maybeRenderTopDirectories(root, report, ctx, gen);
   maybeRenderStarHistory(root, owner, repo, gen);
 
-  bindProfileBar(root, onSelectProfile);
-
-  const onForceRefresh = () => {
-    return Promise.resolve()
-      .then(() => onRefresh?.())
-      .then(result => {
-        if (result?.ok && result.report) return result.report;
-        if (result?.cancelled) return null;
-        unmountPanel();
-        return null;
-      });
-  };
-  const openPanel = () => mountPanel({ report, owner, repo, theme: getTheme(), onForceRefresh });
+  const openPanel = (initialView = 'languages') => mountPanel({ report, owner, repo, ref: ref || report.refName || '', theme: getTheme(), initialView });
 
   root.querySelector('.oc-open-panel-btn').addEventListener('click', e => {
     e.stopPropagation();
-    openPanel();
+    openPanel('languages');
   });
 
   root.querySelector('.oc-refresh-btn').addEventListener('click', e => {
@@ -397,7 +377,7 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
 
   root.querySelector('.oc-lang-more')?.addEventListener('click', e => {
     e.stopPropagation();
-    mountPanel({ report, owner, repo, theme: getTheme(), onForceRefresh });
+    openPanel('languages');
   });
 
   const cardHost = shadow.host.closest('[data-octocount-card]');
@@ -410,7 +390,7 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
     const origin = e.composedPath?.()?.[0] || e.target;
     if (origin?.closest?.('button, a, input, select, textarea')) return;
     if (typeof window !== 'undefined' && window.getSelection?.()?.toString()?.trim()) return;
-    openPanel();
+    openPanel('languages');
   };
   cardHost._ocListener = onCardClick;
   cardHost.addEventListener('click', onCardClick);
@@ -421,10 +401,10 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, onSelectProfile
 
 // Inline error state: the card stays in place with a retry action instead of
 // silently disappearing from the sidebar.
-function renderError(root, error, ctx, onRetry, onSelectProfile) {
+function renderError(root, error, ctx, onRetry) {
   const focusKey = _pendingFocusKeys.get(root) || captureFocusKey(root);
   _pendingFocusKeys.delete(root);
-  const { cardTitle = '', shadow, profile = 'standard' } = ctx;
+  const { cardTitle = '', shadow } = ctx;
   const code = error?.code || 'unknown';
   const message = errorMessage(error);
 
@@ -449,7 +429,6 @@ function renderError(root, error, ctx, onRetry, onSelectProfile) {
 
   root.innerHTML = `<div class="oc-wrap">
     ${header('', cardTitle)}
-    ${buildProfileBarHTML(profile)}
     <div class="oc-err-text" role="alert">${escapeHtml(t('card.error.title'))}</div>
     <div class="oc-err-msg">${escapeHtml(message)}</div>
     <div class="oc-err-actions">
@@ -458,8 +437,6 @@ function renderError(root, error, ctx, onRetry, onSelectProfile) {
     </div>
     <pre id="oc-error-detail" class="oc-error-detail" hidden>${escapeHtml(detailText)}</pre>
   </div>`;
-
-  bindProfileBar(root, onSelectProfile);
 
   root.querySelector('.oc-err-retry')?.addEventListener('click', e => {
     e.stopPropagation();
@@ -479,7 +456,9 @@ function renderError(root, error, ctx, onRetry, onSelectProfile) {
   restoreFocusKey(root, focusKey);
 }
 
-async function recordSuccessfulRender() {
+async function recordSuccessfulRender(reportId) {
+  if (reportId && _lastCountedReportId === reportId) return;
+  if (reportId) _lastCountedReportId = reportId;
   try {
     const state = await chrome.storage.local.get({ [STAR_SUCCESS_COUNT_KEY]: 0 });
     const next = Math.min(Number(state[STAR_SUCCESS_COUNT_KEY] || 0) + 1, 1000);
@@ -643,29 +622,20 @@ function pollingInterval(elapsedMs) {
   return 5_000;
 }
 
-function buildProfileBarHTML(activeProfile) {
-  const buttons = ANALYSIS_PROFILES.map(id => {
-    const active = id === activeProfile;
-    return `<button type="button" class="oc-profile-btn${active ? ' active' : ''}" data-profile="${id}" aria-pressed="${active}" title="${escapeHtml(t(`card.profiles.${id}.title`))}">${escapeHtml(t(`card.profiles.${id}.label`))}</button>`;
-  }).join('');
-  return `<div class="oc-profile-bar" role="group" aria-label="${escapeHtml(t('card.profilesAria'))}">${buttons}</div>`;
-}
-
-function bindProfileBar(root, onSelectProfile) {
-  root.querySelectorAll('.oc-profile-btn').forEach(btn => {
-    btn.addEventListener('click', e => {
-      e.stopPropagation();
-      onSelectProfile?.(btn.dataset.profile);
-    });
-  });
-}
-
-function treemapWebUrl(report, owner, repo, profile) {
+function treemapWebUrl(report, owner, repo) {
   const base = `https://octocounts.com/github/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-  if (profile && profile !== 'standard' && report?.id) {
-    return `${base}?reportId=${encodeURIComponent(report.id)}#directory-structure`;
+  if (report?.refName && report.refName !== '') {
+    return `${base}/${looksLikeCommit(report.refName) ? 'commit' : 'tree'}/${encodeRefPath(report.refName)}#directory-structure`;
   }
   return `${base}#directory-structure`;
+}
+
+function looksLikeCommit(ref) {
+  return /^[a-f0-9]{7,40}$/i.test(String(ref || '').trim());
+}
+
+function encodeRefPath(ref) {
+  return String(ref).trim().split('/').map(encodeURIComponent).join('/');
 }
 
 function githubDirUrl(owner, repo, ref, path) {
@@ -678,17 +648,16 @@ async function maybeRenderTopDirectories(root, report, ctx, gen) {
   const container = root?.querySelector('.oc-dirs-wrap');
   if (!container || !report?.id) return;
   try {
-    const res = await chrome.runtime.sendMessage({ type: 'FETCH_REPORT_TREE', reportId: report.id });
-    if (_generation !== gen || container.isConnected === false) return;
-    const tree = res?.tree;
-    const children = (tree?.root?.children || []).filter(node => !node.isOther && node.path && node.stats?.code > 0);
+    const tree = await loadTree(report.id);
+    if (_generation !== gen || container.isConnected === false || !tree) return;
+    const children = (tree.root?.children || []).filter(node => !node.isOther && node.path && node.stats?.code > 0);
     if (children.length === 0) return;
 
     const top = children.slice(0, 5);
     const totalCode = Math.max(tree.root.stats?.code || report.total?.code || 1, 1);
     const theme = getTheme();
     const ref = report.refName || ctx.ref || 'HEAD';
-    const webTreemap = treemapWebUrl(report, ctx.owner, ctx.repo, ctx.profile);
+    const webTreemap = treemapWebUrl(report, ctx.owner, ctx.repo);
 
     const rowsHTML = top.map(dir => {
       const color = languageColor(dir.primaryLanguage || '', theme);
@@ -713,6 +682,12 @@ async function maybeRenderTopDirectories(root, report, ctx, gen) {
       </div>
       <div class="oc-dir-list">${rowsHTML}</div>
     </div>`;
+    container.querySelector('.oc-treemap-link')?.addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
+      e.preventDefault();
+      e.stopPropagation();
+      mountPanel({ report, owner: ctx.owner, repo: ctx.repo, ref: ctx.ref || report.refName || '', theme: getTheme(), initialView: 'structure' });
+    });
   } catch (_) {}
 }
 

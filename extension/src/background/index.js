@@ -1,5 +1,5 @@
 import { analyze, pollJob, fetchReport, fetchReportTree, connectGithubToken, fetchRepoHistory } from '../shared/api.js';
-import { getCached, setCached, clearAll, countEntries, pruneExpired, getSettings } from './cache.js';
+import { getCached, setCached, clearAll, countEntries, pruneExpired, getSettingsCached } from './cache.js';
 import { getInflight, setInflight, clearInflight } from './dedup.js';
 import { loginWithGithub, logout, getStoredToken } from '../shared/github-auth.js';
 import { normalizeProfile, profileToAnalysisOptions } from '../shared/settings.js';
@@ -7,6 +7,24 @@ import { normalizeProfile, profileToAnalysisOptions } from '../shared/settings.j
 chrome.alarms.create('prune-cache', { periodInMinutes: 60 });
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === 'prune-cache') pruneExpired();
+});
+
+// Chrome does not inject content_scripts into tabs that were already open at
+// install time. Inject directly into open GitHub tabs on first install so a
+// first click of the toolbar icon works without asking the user to reload.
+chrome.runtime.onInstalled?.addListener(details => {
+  if (details?.reason !== 'install' || !chrome.scripting?.executeScript) return;
+  Promise.resolve()
+    .then(() => chrome.tabs.query({ url: 'https://github.com/*' }))
+    .then(tabs => Promise.allSettled(
+      tabs
+        .filter(tab => tab?.id && !tab.discarded)
+        .map(tab => Promise.resolve().then(() => chrome.scripting.executeScript({
+          target: { tabId: tab.id },
+          files: ['content.js'],
+        })))
+    ))
+    .catch(() => {});
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -30,10 +48,6 @@ async function handleMessage(msg) {
         if (inflight) return { type: 'JOB', jobId: inflight.jobId };
       } else {
         // A forced refresh supersedes whatever job is in flight for this key.
-        // Clear the stale entry before starting the new analysis (the fresh
-        // one is only set once the backend answers), so a concurrent analysis
-        // cannot dedup onto the orphaned job id and later clear the new entry
-        // out from under it.
         await clearInflight(owner, repo, ref, undefined, profile);
       }
 
@@ -41,6 +55,7 @@ async function handleMessage(msg) {
 
       if (result.kind === 'cached') {
         await cacheReport(owner, repo, ref, result.report, profile);
+        await cachePresetReports(owner, repo, ref, result.presetReports);
         return { type: 'CACHED', report: result.report, cachedAt: Date.now() };
       }
 
@@ -84,8 +99,7 @@ async function handleMessage(msg) {
     case 'LOOKUP_FOLDER_STATS': {
       const { owner, repo, ref, folder } = msg;
       if (!owner || !repo || !folder) return null;
-      const settings = await getSettings();
-      const profile = normalizeProfile(settings.analysisProfile);
+      const profile = 'standard';
       const cached =
         (await getCached(owner, repo, ref, profile).catch(() => null)) ||
         (ref ? await getCached(owner, repo, '', profile).catch(() => null) : null);
@@ -102,14 +116,8 @@ async function handleMessage(msg) {
       };
     }
 
-    case 'SET_PROFILE': {
-      const analysisProfile = normalizeProfile(msg.profile);
-      await chrome.storage.sync.set({ analysisProfile });
-      return { analysisProfile };
-    }
-
     case 'GET_SETTINGS':
-      return getSettings();
+      return getSettingsCached();
 
     case 'CLEAR_CACHE': {
       const count = await clearAll();
@@ -149,6 +157,15 @@ async function cacheReport(owner, repo, ref, report, profile = 'standard') {
   } catch {
     console.warn('OctoCounts could not cache the report locally');
   }
+}
+
+async function cachePresetReports(owner, repo, ref, presetReports) {
+  if (!presetReports || typeof presetReports !== 'object') return;
+  await Promise.all(Object.entries(presetReports).map(async ([presetKey, presetReport]) => {
+    if (!presetReport || typeof presetReport !== 'object') return;
+    const preset = presetKey === 'full' ? 'full-repo' : presetKey === 'prod' ? 'production' : presetKey;
+    await cacheReport(owner, repo, ref, presetReport, preset);
+  }));
 }
 
 function findNodeByFolder(root, folder) {

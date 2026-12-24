@@ -9,6 +9,10 @@
   padding: 0;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .oc-backdrop {
   position: fixed;
   inset: 0;
@@ -87,6 +91,9 @@
   --fg: var(--fgColor-default, #f0f6fc);
   --fg-dim: var(--fgColor-muted, #9198a1);
   --accent: #3fb950;
+  --accent-btn-bg: #238636;
+  --accent-btn-fg: #ffffff;
+  --err: #f85149;
   --border: var(--borderColor-default, #3d444d);
   --bg-2: var(--bgColor-muted, #151b23);
 }
@@ -96,6 +103,9 @@
   --fg: var(--fgColor-default, #1f2328);
   --fg-dim: var(--fgColor-muted, #636c76);
   --accent: #1a7f37;
+  --accent-btn-bg: #1a7f37;
+  --accent-btn-fg: #ffffff;
+  --err: #d1242f;
   --border: var(--borderColor-default, #d0d7de);
   --bg-2: var(--bgColor-muted, #f6f8fa);
 }
@@ -180,6 +190,415 @@
   transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
 
+button.oc-popen {
+  background: none;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+  line-height: inherit;
+}
+
+.oc-panel-profiles {
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.oc-pp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.oc-pp-pills {
+  display: inline-flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.oc-pp-btn,
+.oc-view-btn,
+.oc-metric-btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--bg-2);
+  color: var(--fg-dim);
+  cursor: pointer;
+  transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out), border-color 120ms var(--ease-out);
+}
+
+.oc-pp-btn.active,
+.oc-view-btn.active,
+.oc-metric-btn.active {
+  background: var(--accent-btn-bg);
+  border-color: var(--accent-btn-bg);
+  color: var(--accent-btn-fg);
+  font-weight: 600;
+}
+
+.oc-pp-btn.pending {
+  border-style: dashed;
+}
+
+.oc-pp-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.oc-pp-btn.active:disabled {
+  opacity: 1;
+}
+
+.oc-pp-delta {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-dim);
+  white-space: nowrap;
+}
+
+.oc-pp-desc {
+  margin-top: 5px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--fg-dim);
+  min-height: 1.35em;
+}
+
+.oc-pp-status {
+  font-size: 11px;
+  line-height: 1.35;
+  min-height: 1.35em;
+  color: var(--fg-dim);
+}
+
+.oc-pp-status.error,
+.oc-tree-note.error {
+  color: var(--err);
+}
+
+.oc-panel.loading .oc-summary {
+  opacity: 0.72;
+  transition: opacity 150ms var(--ease-out);
+}
+
+.oc-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 16px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.oc-view-btn {
+  border-color: transparent;
+  background: transparent;
+}
+
+.oc-view-btn.active {
+  border-color: var(--accent-btn-bg);
+}
+
+.oc-structure {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+.oc-tree-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 6px 16px;
+  flex-shrink: 0;
+}
+
+.oc-tree-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  min-width: 0;
+  flex: 1;
+  font-size: 11px;
+}
+
+.oc-crumb-btn,
+.oc-tree-up,
+.oc-tree-retry {
+  appearance: none;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oc-tree-up {
+  color: var(--fg);
+  border-color: var(--border);
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+.oc-crumb-btn.current {
+  color: var(--fg);
+  cursor: default;
+  font-weight: 600;
+}
+
+.oc-crumb-sep {
+  color: var(--fg-dim);
+}
+
+.oc-crumb-current {
+  color: var(--fg-dim);
+  font-size: 11px;
+}
+
+.oc-crumb-gh {
+  color: var(--fg-dim);
+  text-decoration: none;
+  padding: 2px 5px;
+}
+
+.oc-tree-metric {
+  display: inline-flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.oc-metric-btn {
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
+.oc-tree-note {
+  padding: 0 16px 4px;
+  font-size: 10px;
+  line-height: 1.4;
+  min-height: 1.4em;
+  color: var(--fg-dim);
+  flex-shrink: 0;
+}
+
+.oc-tree-canvas {
+  position: relative;
+  height: 240px;
+  margin: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--bg-2);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.oc-tree-canvas:empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oc-tile {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 5px 6px;
+  border: 1px solid var(--bg-1);
+  overflow: hidden;
+  text-align: left;
+  font-family: inherit;
+  cursor: default;
+  transition: opacity 120ms ease;
+}
+
+.oc-tile.drillable {
+  cursor: pointer;
+}
+
+.oc-tile.hovered {
+  outline: 2px solid var(--fg);
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+.oc-tile.dim {
+  opacity: 0.42;
+}
+
+.oc-tile-label {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oc-tile-mark {
+  margin-left: 3px;
+  opacity: 0.8;
+}
+
+.oc-tile-meta {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oc-tree-inspector {
+  margin: 6px 16px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-2);
+  min-height: 44px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--fg-dim);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.oc-ti-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oc-ti-path {
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oc-ti-val {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.oc-ti-langs {
+  margin-top: 2px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 10px;
+}
+
+.oc-tree-list {
+  flex: 1;
+  min-height: 60px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 8px;
+}
+
+.oc-trow {
+  padding: 3px 4px;
+  margin: 0 -4px;
+  border-radius: 4px;
+  border-bottom: 1px solid var(--bg-2);
+}
+
+.oc-trow.active {
+  background: var(--bg-2);
+}
+
+.oc-trow-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oc-trow-btn {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--fg);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: left;
+}
+
+.oc-trow-leaf {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--fg-dim);
+}
+
+.oc-trow-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oc-trow-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.oc-trow-vals {
+  font-size: 11px;
+  color: var(--fg-dim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.oc-trow-bar {
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+  background: var(--bg-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.oc-trow-bar > i {
+  display: block;
+  height: 100%;
+}
+
 .oc-popen:active {
   transform: translateY(1px);
 }
@@ -191,7 +610,16 @@
 .oc-growth-link:focus-visible,
 .oc-growth-close:focus-visible,
 .oc-legend-row:focus-visible,
-.oc-donut-arc:focus-visible {
+.oc-donut-arc:focus-visible,
+.oc-pp-btn:focus-visible,
+.oc-view-btn:focus-visible,
+.oc-metric-btn:focus-visible,
+.oc-tile:focus-visible,
+.oc-trow-btn:focus-visible,
+.oc-tree-up:focus-visible,
+.oc-crumb-btn:focus-visible,
+.oc-crumb-gh:focus-visible,
+.oc-tree-retry:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -533,6 +961,36 @@
     color: var(--fg);
     background: var(--bg-2);
   }
+
+  .oc-pp-btn:hover:not(:disabled):not(.active),
+  .oc-view-btn:hover:not(.active),
+  .oc-metric-btn:hover:not(.active) {
+    color: var(--fg);
+    border-color: var(--fg-dim);
+  }
+
+  .oc-crumb-btn:hover:not(.current),
+  .oc-tree-up:hover,
+  .oc-trow-btn:hover {
+    text-decoration: underline;
+  }
+
+  .oc-crumb-gh:hover {
+    color: var(--accent);
+  }
+}
+
+@media (pointer: coarse) {
+  .oc-pp-btn,
+  .oc-view-btn,
+  .oc-metric-btn {
+    min-height: 36px;
+  }
+
+  .oc-crumb-btn,
+  .oc-tree-up {
+    min-height: 32px;
+  }
 }
 
 @media (max-width: 600px) {
@@ -560,5 +1018,9 @@
     /* Cap the legend so the table below is at least partially visible
        without scrolling; the legend itself scrolls inside this box. */
     max-height: 340px;
+  }
+
+  .oc-tree-canvas {
+    height: 200px;
   }
 }

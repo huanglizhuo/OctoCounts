@@ -31,7 +31,8 @@
   "permissions": [
     "storage",
     "alarms",
-    "identity"
+    "identity",
+    "scripting"
   ],
   "host_permissions": [
     "https://github.com/*",

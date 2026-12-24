@@ -44,10 +44,13 @@ test("built manifests keep the source permission set and packaged version", asyn
   // "identity" backs the Chrome-store-only GitHub login (see
   // src/shared/github-auth.js — the OAuth App's single callback URL can only
   // match the Chrome item ID); edge and firefox ship without it.
+  // "scripting" injects content.js into GitHub tabs that were already open at
+  // install time. host_permissions already cover github.com, so Chrome adds no
+  // new install-time permission prompt.
   const expectedPermissions = {
-    chrome: ["storage", "alarms", "identity"],
-    edge: ["storage", "alarms"],
-    firefox: ["storage", "alarms"],
+    chrome: ["storage", "alarms", "identity", "scripting"],
+    edge: ["storage", "alarms", "scripting"],
+    firefox: ["storage", "alarms", "scripting"],
   };
   const permissionBaseline = JSON.parse(await readFile(new URL("manifests/manifest.chrome.json", ROOT), "utf8"));
   for (const target of Object.keys(expected)) {

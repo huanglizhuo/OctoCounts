@@ -42,7 +42,6 @@ export const DEFAULT_SETTINGS = {
   silentUntilSuccess: false,
   skipForks: false,
   cardTitle: '',
-  analysisProfile: 'standard',
   // Shows a star-history section in the panel for repos the logged-in
   // GitHub account owns. Only takes effect once logged in (see
   // shared/github-auth.js) — has no visible effect otherwise.

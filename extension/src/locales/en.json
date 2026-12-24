@@ -38,7 +38,8 @@
       "tryAgain": "Try again",
       "clickDetails": "view error details",
       "hideDetails": "hide error details"
-    }
+    },
+    "idleHint": "Not cached for this repo yet. Click Count to run an analysis."
   },
   "panel": {
     "title": "OctoCounts",
@@ -68,7 +69,15 @@
       "comments": "comments",
       "blanks": "blanks",
       "total": "Total"
-    }
+    },
+    "viewLanguages": "Languages",
+    "viewStructure": "Structure",
+    "upLabel": "Up",
+    "structureLoading": "Loading directory breakdown…",
+    "structureUnavailable": "Directory breakdown is unavailable for this report.",
+    "structureError": "Could not load the directory breakdown.",
+    "structureTruncated": "Top directories shown (very large trees are pruned).",
+    "vsStandard": "vs Standard"
   },
   "popup": {
     "title": "OctoCounts Settings",
