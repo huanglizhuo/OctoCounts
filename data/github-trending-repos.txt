@@ -1,21 +1,19 @@
-# GitHub Trending daily snapshot generated 2026-12-24T08:47:09.374Z
-mlflow/mlflow
-pydantic/pydantic
-apache/kafka
-solidjs/solid
-sveltejs/svelte
-golang/go
-dmlc/xgboost
-vllm-project/vllm
-n8n-io/n8n
-electron/electron
-eslint/eslint
-ruvnet/RuView
-gohugoio/hugo
+# GitHub Trending daily snapshot generated 2026-12-25T08:57:12.492Z
 nextlevelbuilder/ui-ux-pro-max-skill
-mongodb/mongo
-keycloak/keycloak
-kalil0321/reverse-api-engineer
+google-gemini/demolab
+google/skills
 NVIDIA/NOCA
 earendil-works/pi
-appwrite/appwrite
+stablyai/orca
+kalil0321/reverse-api-engineer
+f/prompts.chat
+hacksider/Deep-Live-Cam
+alibaba/open-code-review
+BerriAI/litellm
+fastrepl/anarlog
+anthropics/skills
+pingdotgg/t3code
+anthropics/sandbox-runtime
+pydantic/monty
+Thysrael/Horizon
+x119/OpenIHU
