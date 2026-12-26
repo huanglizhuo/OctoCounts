@@ -122,6 +122,8 @@ pub struct SeoReport {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistorySummary {
+    // `first_lines` / `latest_lines` are CODE lines: `sloc_snapshots.total_lines`
+    // stores `report.total.code`. The names stay because clients read them.
     first_date: String,
     first_lines: i64,
     latest_date: String,
@@ -1114,6 +1116,9 @@ pub struct LanguageSummary {
     pub repositories: i64,
     pub code: i64,
     pub lines: i64,
+    /// Newest report generation time on this language's board (ISO 8601).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_report_at: Option<String>,
 }
 
 /// `GET /api/seo/languages`: the languages that have a leaderboard.
@@ -1223,6 +1228,7 @@ async fn load_language_index(state: &AppState) -> anyhow::Result<LanguageIndex> 
             repositories: stat.repositories,
             code: stat.code,
             lines: stat.lines,
+            last_report_at: stat.last_report_at.map(|at| at.to_rfc3339()),
         });
     }
     Ok(LanguageIndex {

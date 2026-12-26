@@ -2327,7 +2327,9 @@ impl Store {
     }
 
     /// First/latest live history values and sample count, in one aggregate query.
-    /// Histories with fewer than three points do not produce a prose summary.
+    /// Zero-line points (a tree with no code yet) are skipped, so growth is
+    /// never reported "from 0"; fewer than three remaining points produce no
+    /// prose summary.
     pub async fn sloc_history_summary(
         &self,
         provider: RepositoryProvider,
@@ -2344,6 +2346,7 @@ impl Store {
                 (ARRAY_AGG(total_lines ORDER BY snapshot_date DESC))[1] AS latest_lines
             FROM sloc_snapshots
             WHERE provider = $1 AND owner = $2 AND repo = $3 AND superseded_at IS NULL
+              AND total_lines > 0
             "#,
         )
         .bind(provider_to_str(&provider))
@@ -2985,109 +2988,135 @@ impl Store {
         min_files: i64,
         min_repositories: i64,
     ) -> anyhow::Result<Vec<LanguageStat>> {
-        let rows = sqlx::query(concat!(
-            "WITH ",
-            live_snapshots_cte!("'github'"),
-            ",
-            per_repository AS (",
-            r#"
-                SELECT DISTINCT ON (provider, owner, repo)
-                    total_files, total_code, total_lines, primary_language
-                FROM "#,
-            eligible_reports!("'github'"),
-            r#" reports
-                ORDER BY provider, owner, repo, created_at DESC, id
-            )
-            SELECT primary_language AS language,
-                   COUNT(*) AS repositories,
-                   COALESCE(SUM(total_code), 0)::bigint AS code,
-                   COALESCE(SUM(total_lines), 0)::bigint AS lines
-            FROM per_repository
-            WHERE total_files >= $1 AND primary_language IS NOT NULL
-            GROUP BY primary_language
-            HAVING COUNT(*) >= $2
-            ORDER BY code DESC, language
-            "#
-        ))
-        .bind(min_files)
-        .bind(min_repositories)
-        .fetch_all(&self.pool)
-        .await?;
+        let mut rows = without_copies(self.board_candidates(min_files, None).await?);
+        rows.sort_by(|a, b| {
+            a.primary_language
+                .cmp(&b.primary_language)
+                .then_with(|| board_order(a, b))
+        });
+        let mut stats: Vec<LanguageStat> = rows
+            .chunk_by(|a, b| a.primary_language == b.primary_language)
+            .filter(|board| board.len() as i64 >= min_repositories)
+            .map(|board| LanguageStat {
+                language: board[0].primary_language.clone(),
+                repositories: board.len() as i64,
+                code: board.iter().map(|row| row.total_code).sum(),
+                lines: board.iter().map(|row| row.total_lines).sum(),
+                last_report_at: board
+                    .iter()
+                    .take(LANGUAGE_LEADERBOARD_LIMIT as usize)
+                    .map(|row| row.created_at)
+                    .max(),
+            })
+            .collect();
+        stats.sort_by(|a, b| {
+            b.code
+                .cmp(&a.code)
+                .then_with(|| a.language.cmp(&b.language))
+        });
+        Ok(stats)
+    }
 
-        rows.into_iter()
+    /// Who is on a language board, shared by the board and the index that
+    /// counts it: each repository's newest eligible report, if enough of its
+    /// code is in its primary language. Near-copies are removed afterwards by
+    /// [`without_copies`]; doing that in SQL was many times slower, because the
+    /// planner cannot estimate these CTEs.
+    ///
+    /// `language` is applied after the newest report per repository is chosen,
+    /// so a repository that changed language is not listed by an older report.
+    async fn board_candidates(
+        &self,
+        min_files: i64,
+        language: Option<&str>,
+    ) -> anyhow::Result<Vec<BoardCandidate>> {
+        static SQL: OnceLock<String> = OnceLock::new();
+        let sql = SQL.get_or_init(|| {
+            format!(
+                r#"WITH {live},
+                per_repository AS (
+                    SELECT DISTINCT ON (provider, owner, repo)
+                        id, owner, repo, primary_language, top_language, total_files,
+                        total_code, total_lines, stars, access_count, created_at
+                    FROM {eligible} reports
+                    ORDER BY provider, owner, repo, created_at DESC, id
+                )
+                SELECT p.id, p.owner, p.repo, p.primary_language, p.top_language,
+                       p.total_files, p.total_code, COALESCE(p.total_lines, 0) AS total_lines,
+                       p.stars, p.access_count, p.created_at, rl.code AS language_code
+                FROM per_repository p
+                JOIN report_languages rl
+                  ON rl.report_id = p.id AND rl.language = p.primary_language
+                WHERE p.total_files >= $1
+                  AND p.stars >= {LANGUAGE_MIN_STARS}
+                  AND rl.code * 100 >= p.total_code * {LANGUAGE_MIN_SHARE_PERCENT}
+                  AND ($2::text IS NULL OR p.primary_language = $2)"#,
+                live = live_snapshots_cte!("'github'"),
+                eligible = eligible_reports!("'github'"),
+            )
+        });
+        sqlx::query(sql.as_str())
+            .bind(min_files)
+            .bind(language)
+            .fetch_all(&self.pool)
+            .await?
+            .into_iter()
             .map(|row| {
-                Ok(LanguageStat {
-                    language: row.try_get("language")?,
-                    repositories: row.try_get("repositories")?,
-                    code: row.try_get("code")?,
-                    lines: row.try_get("lines")?,
+                Ok(BoardCandidate {
+                    id: row.try_get("id")?,
+                    owner: row.try_get("owner")?,
+                    repo: row.try_get("repo")?,
+                    primary_language: row.try_get("primary_language")?,
+                    top_language: row.try_get("top_language")?,
+                    total_files: row.try_get("total_files")?,
+                    total_code: row.try_get("total_code")?,
+                    total_lines: row.try_get("total_lines")?,
+                    stars: row.try_get("stars")?,
+                    access_count: row.try_get("access_count")?,
+                    created_at: row.try_get("created_at")?,
+                    language_code: row.try_get("language_code")?,
                 })
             })
             .collect()
     }
 
-    /// The largest repositories whose primary language is `language`, by code
-    /// lines. The leaderboard reads materialized columns; only the surviving
-    /// rows are joined back for their generation date.
+    /// The repositories with the most code in `language` among those whose
+    /// primary language it is (see [`Store::board_candidates`] for who
+    /// qualifies). Only the listed rows are read back for their generation date.
     pub async fn language_reports(
         &self,
         language: &str,
         min_files: i64,
         limit: i64,
     ) -> anyhow::Result<Vec<LanguageReportRow>> {
-        let rows = sqlx::query(concat!(
-            "WITH ",
-            live_snapshots_cte!("'github'"),
-            ",
-            per_repository AS (",
-            r#"
-                SELECT DISTINCT ON (provider, owner, repo)
-                    id, owner, repo, total_files, total_code, total_lines, stars, top_language
-                FROM "#,
-            eligible_reports!("'github'"),
-            r#" reports
-                WHERE primary_language = $3
-                ORDER BY provider, owner, repo, created_at DESC, id
-            )
-            SELECT
-                p.owner AS owner,
-                p.repo AS repo,
-                p.total_files AS total_files,
-                p.total_lines AS total_lines,
-                p.total_code AS total_code,
-                p.stars AS stars,
-                p.top_language AS top_language,
-                COALESCE(rl.code, 0) AS language_code,
-                r.body->>'generatedAt' AS generated_at
-            FROM per_repository p
-            JOIN reports r ON r.id = p.id
-            LEFT JOIN report_languages rl ON rl.report_id = p.id AND rl.language = $3
-            WHERE p.total_files >= $1
-            ORDER BY p.total_code DESC, p.owner, p.repo
-            LIMIT $2
-            "#
-        ))
-        .bind(min_files)
-        .bind(limit.clamp(1, LANGUAGE_LEADERBOARD_LIMIT))
-        .bind(language)
-        .fetch_all(&self.pool)
-        .await?;
-
-        rows.into_iter()
-            .map(|row| {
-                Ok(LanguageReportRow {
-                    owner: row.try_get("owner")?,
-                    repo: row.try_get("repo")?,
-                    total_files: row.try_get("total_files")?,
-                    total_lines: row.try_get("total_lines")?,
-                    total_code: row.try_get("total_code")?,
-                    language_code: row.try_get("language_code")?,
-                    stars: row.try_get("stars")?,
-                    top_language: row.try_get("top_language")?,
-                    generated_at: row.try_get("generated_at")?,
+        let mut board = without_copies(self.board_candidates(min_files, Some(language)).await?);
+        board.sort_by(board_order);
+        board.truncate(limit.clamp(1, LANGUAGE_LEADERBOARD_LIMIT) as usize);
+        let ids: Vec<&str> = board.iter().map(|row| row.id.as_str()).collect();
+        let mut generated: std::collections::HashMap<String, String> =
+            sqlx::query_as("SELECT id, body->>'generatedAt' FROM reports WHERE id = ANY($1)")
+                .bind(ids)
+                .fetch_all(&self.pool)
+                .await?
+                .into_iter()
+                .collect();
+        // A report deleted between the two queries leaves the board.
+        Ok(board
+            .into_iter()
+            .filter_map(|row| {
+                Some(LanguageReportRow {
+                    generated_at: generated.remove(&row.id)?,
+                    owner: row.owner,
+                    repo: row.repo,
+                    total_files: row.total_files,
+                    total_lines: row.total_lines,
+                    total_code: row.total_code,
+                    language_code: row.language_code,
+                    stars: row.stars,
+                    top_language: row.top_language,
                 })
             })
-            .collect()
+            .collect())
     }
 
     /// Every repository's newest eligible canonical report for one provider,
@@ -3107,7 +3136,8 @@ impl Store {
             live_snapshots_cte!("$1"),
             r#"
             SELECT DISTINCT ON (provider, owner, repo)
-                owner, repo, top_language, total_code, total_lines, created_at
+                owner, repo, top_language, total_code, total_lines, created_at,
+                total_files, stars
             FROM "#,
             eligible_reports!("$1"),
             // `id` settles a same-microsecond tie the way every other list
@@ -3122,11 +3152,26 @@ impl Store {
 
         rows.into_iter()
             .map(|row| {
+                let owner: String = row.try_get("owner")?;
+                let repo: String = row.try_get("repo")?;
+                let total_code: Option<i64> = row.try_get("total_code")?;
+                let total_files: Option<i64> = row.try_get("total_files")?;
+                // The same two tests that decide whether the peer's own page
+                // may be indexed.
+                let indexable = total_files.unwrap_or(0)
+                    >= crate::seo::MIN_INDEXABLE_REPORT_FILES as i64
+                    && crate::seo::is_core_report(
+                        &owner,
+                        &repo,
+                        row.try_get("stars")?,
+                        total_code.unwrap_or(0),
+                    );
                 Ok(RelatedCandidate {
-                    owner: row.try_get("owner")?,
-                    repo: row.try_get("repo")?,
+                    indexable,
+                    owner,
+                    repo,
                     top_language: row.try_get("top_language")?,
-                    total_code: row.try_get("total_code")?,
+                    total_code,
                     total_lines: row.try_get("total_lines")?,
                     created_at: row.try_get("created_at")?,
                 })
@@ -4420,6 +4465,85 @@ impl ReportOrder {
 const MONOLITH_COPY_FLOOR_CODE_LINES: i64 = 1_000_000;
 const MONOLITH_COPY_TOLERANCE: f64 = 0.02;
 
+/// A language board lists repositories written substantially in the language:
+/// its share of all their code lines must be at least this.
+const LANGUAGE_MIN_SHARE_PERCENT: i64 = 30;
+/// Drops unstarred uploads (mirrors, dumps, re-imports). Deliberately low: a
+/// floor of 10 would empty the boards of small languages.
+const LANGUAGE_MIN_STARS: i64 = 1;
+/// Far below the monolith floor because boards of small languages hold small
+/// repositories; below this, equal sizes are mostly coincidence.
+const LANGUAGE_COPY_FLOOR_CODE_LINES: i64 = 10_000;
+
+/// A repository that qualifies for the board of its primary language, before
+/// near-copies are removed.
+#[derive(Clone, Debug)]
+struct BoardCandidate {
+    id: String,
+    owner: String,
+    repo: String,
+    primary_language: String,
+    top_language: Option<String>,
+    total_files: i64,
+    total_code: i64,
+    total_lines: i64,
+    stars: Option<i64>,
+    access_count: i64,
+    created_at: DateTime<Utc>,
+    language_code: i64,
+}
+
+/// The order of one language's board.
+fn board_order(a: &BoardCandidate, b: &BoardCandidate) -> std::cmp::Ordering {
+    (b.language_code, b.total_code, &a.owner, &a.repo).cmp(&(
+        a.language_code,
+        a.total_code,
+        &b.owner,
+        &b.repo,
+    ))
+}
+
+/// Drops every repository that has a better-starred twin: same primary and top
+/// language, and code, file count and language code all within
+/// [`MONOLITH_COPY_TOLERANCE`]. Total size alone would match unrelated projects
+/// at this floor. A dropped repository still counts as a twin of another.
+///
+/// Rows come back sorted by primary language and code size, so only the
+/// neighbours inside the tolerance are compared.
+fn without_copies(mut rows: Vec<BoardCandidate>) -> Vec<BoardCandidate> {
+    let near =
+        |twin: i64, own: i64| (twin - own).abs() as f64 <= own as f64 * MONOLITH_COPY_TOLERANCE;
+    let rank = |row: &BoardCandidate| (row.stars.unwrap_or(-1), row.access_count, row.total_code);
+    rows.sort_by(|a, b| {
+        (&a.primary_language, a.total_code).cmp(&(&b.primary_language, b.total_code))
+    });
+    let copies: Vec<bool> = rows
+        .iter()
+        .enumerate()
+        .map(|(at, own)| {
+            if own.total_code < LANGUAGE_COPY_FLOOR_CODE_LINES {
+                return false;
+            }
+            let in_reach = |twin: &&BoardCandidate| {
+                twin.primary_language == own.primary_language
+                    && near(twin.total_code, own.total_code)
+            };
+            let below = rows[..at].iter().rev().take_while(in_reach);
+            let above = rows[at + 1..].iter().take_while(in_reach);
+            below.chain(above).any(|twin| {
+                twin.total_code >= LANGUAGE_COPY_FLOOR_CODE_LINES
+                    && twin.top_language == own.top_language
+                    && near(twin.total_files, own.total_files)
+                    && near(twin.language_code, own.language_code)
+                    && (rank(twin), &twin.id) > (rank(own), &own.id)
+            })
+        })
+        .collect();
+    let mut copies = copies.into_iter();
+    rows.retain(|_| copies.next() != Some(true));
+    rows
+}
+
 /// The monolith ordering as a `&'static str`, built once: its filters inline
 /// the data-format list, which is derived from the Rust constant rather than
 /// copied into SQL by hand.
@@ -4644,6 +4768,8 @@ pub struct LanguageStat {
     pub repositories: i64,
     pub code: i64,
     pub lines: i64,
+    /// When the newest report on this language's board was generated.
+    pub last_report_at: Option<DateTime<Utc>>,
 }
 
 /// The most repositories one language leaderboard lists.
@@ -4687,13 +4813,17 @@ pub struct RelatedCandidate {
     pub total_code: Option<i64>,
     pub total_lines: Option<i64>,
     pub created_at: DateTime<Utc>,
+    /// Whether search engines may index this repository's report page.
+    pub indexable: bool,
 }
 
 /// Repositories similar to a given one, for the "similar repositories"
 /// interlinking module on report pages, ranked from a
 /// [`Store::related_candidates`] pool.
 ///
-/// Similarity is deterministic: same top language first, then closest
+/// Indexable reports come first, so the module links to pages search engines
+/// keep; the rest only fill the list when there are too few. Within each tier
+/// similarity is deterministic: same top language first, then closest
 /// total code size, then largest, newest, and finally owner/repo name so
 /// ties never reorder between requests. When the repository itself has no
 /// top language (or no size), the ranking degrades to that same order
@@ -4713,7 +4843,8 @@ pub struct RelatedCandidate {
 ///   1k-line source is not recommended a 300k-line monolith just because
 ///   the absolute difference to some tiny repo happened to be smaller.
 ///
-/// This is the ranking the SQL version of this query applied, key for key.
+/// Below the tier, this is the ranking the SQL version of this query applied,
+/// key for key.
 /// The final owner/repo tie-break compares bytes where Postgres used the
 /// database collation; it only decides between two repositories of the same
 /// language, size signature and creation microsecond.
@@ -4744,8 +4875,9 @@ pub fn rank_related(
     let source_size = (total_code.max(1) as f64).ln();
     let rank = |a: &Ranked, b: &Ranked| {
         let (x, y) = (a.candidate, b.candidate);
-        b.same_language
-            .cmp(&a.same_language)
+        y.indexable
+            .cmp(&x.indexable)
+            .then_with(|| b.same_language.cmp(&a.same_language))
             .then_with(|| a.distance.total_cmp(&b.distance))
             // `total_lines DESC NULLS LAST`
             .then_with(|| match (x.total_lines, y.total_lines) {
@@ -5883,12 +6015,13 @@ mod tests {
             .iter()
             .map(|row| (row.owner.clone(), row.total_code, row.language_code))
             .collect();
+        // Ordered by code in the language, not by the repository's total.
         assert_eq!(
             rows,
-            [("mixed".to_string(), 90, 30), ("pure".to_string(), 80, 80)]
+            [("pure".to_string(), 80, 80), ("mixed".to_string(), 90, 30)]
         );
-        assert_eq!(typescript[0].stars, Some(10));
-        assert_eq!(typescript[0].top_language.as_deref(), Some("JSON"));
+        assert_eq!(typescript[1].stars, Some(10));
+        assert_eq!(typescript[1].top_language.as_deref(), Some("JSON"));
         assert!(store
             .language_reports("JSON", 5, 10)
             .await
@@ -5910,6 +6043,157 @@ mod tests {
                 .len(),
             1
         );
+        store.drop_schema().await;
+    }
+
+    #[test]
+    fn without_copies_drops_only_near_twins() {
+        let row = |id: &str, stars, code: i64| super::BoardCandidate {
+            id: id.to_string(),
+            owner: id.to_string(),
+            repo: "r".to_string(),
+            primary_language: "Go".to_string(),
+            top_language: Some("Go".to_string()),
+            total_files: 100,
+            total_code: code,
+            total_lines: code,
+            stars: Some(stars),
+            access_count: 0,
+            created_at: Utc::now(),
+            language_code: code,
+        };
+        let mut other_language = row("other-language", 1, 20_000);
+        other_language.primary_language = "Rust".to_string();
+        let mut other_top = row("other-top", 1, 20_000);
+        other_top.top_language = None;
+        let mut other_files = row("other-files", 1, 20_000);
+        other_files.total_files = 50;
+        let mut kept: Vec<String> = super::without_copies(vec![
+            row("source", 9, 20_000),
+            row("copy", 5, 20_300),
+            // Too far from the source, but its twin `copy` is dropped too.
+            row("copy-of-copy", 2, 20_600),
+            row("far", 1, 30_000),
+            row("small-a", 2, 9_000),
+            row("small-b", 1, 9_000),
+            other_language,
+            other_top,
+            other_files,
+        ])
+        .into_iter()
+        .map(|row| row.id)
+        .collect();
+        kept.sort();
+        assert_eq!(
+            kept,
+            [
+                "far",
+                "other-files",
+                "other-language",
+                "other-top",
+                "small-a",
+                "small-b",
+                "source"
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn language_boards_skip_minor_shares_unstarred_and_copies() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        let go = |id: &str, owner: &str, stars, code| {
+            report_with_languages(id, owner, stars, &[("Go", code)])
+        };
+        let mut reports = vec![
+            go("board-source", "source", Some(900), 40_000),
+            go("board-copy", "copy", Some(3), 40_200),
+            // The same size by chance: another file count keeps it listed.
+            go("board-twin-size", "lookalike", Some(2), 40_100),
+            go("board-unstarred", "unstarred", Some(0), 90_000),
+            go("board-unknown", "unknown", None, 90_500),
+            // Primary language Go, but only a quarter of the code.
+            report_with_languages(
+                "board-minor",
+                "minor",
+                Some(50),
+                &[("JSON", 300_000), ("Go", 100_000)],
+            ),
+            // Below the copy floor equal sizes are coincidence.
+            go("board-small-a", "smalla", Some(5), 900),
+            go("board-small-b", "smallb", Some(4), 900),
+            // Was Go, is Rust now: the old report must not list it.
+            go("board-moved-old", "moved", Some(70), 70_000),
+        ];
+        let mut moved =
+            report_with_languages("board-moved-new", "moved", Some(70), &[("Rust", 70_000)]);
+        moved.commit_sha = "newer".to_string();
+        moved.generated_at += Duration::seconds(60);
+        reports.push(moved);
+        for report in &reports {
+            store
+                .save_report(report, AnalysisSource::Web)
+                .await
+                .unwrap();
+        }
+        sqlx::query("UPDATE reports SET total_files = 50 WHERE id = 'board-twin-size'")
+            .execute(&store.store.pool)
+            .await
+            .unwrap();
+
+        let owners: Vec<String> = store
+            .language_reports("Go", 5, 10)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|row| row.owner)
+            .collect();
+        assert_eq!(owners, ["lookalike", "source", "smalla", "smallb"]);
+
+        let index = store.language_index(5, 1).await.unwrap();
+        let go_stat = index.iter().find(|stat| stat.language == "Go").unwrap();
+        assert_eq!(go_stat.repositories, 4);
+        assert_eq!(go_stat.code, 40_100 + 40_000 + 900 + 900);
+        // The newest report on the board, not the newer ones it leaves out.
+        let newest = reports[7].generated_at;
+        assert_eq!(
+            go_stat.last_report_at.map(|at| at.timestamp_micros()),
+            Some(newest.timestamp_micros())
+        );
+        store.drop_schema().await;
+    }
+
+    #[tokio::test]
+    async fn related_reports_put_indexable_peers_first() {
+        let Some(store) = test_store().await else {
+            return;
+        };
+        for report in [
+            report_with_languages("peer-near", "near", Some(3), &[("Rust", 1_010)]),
+            report_with_languages("peer-far", "far", Some(5_000), &[("Rust", 90_000)]),
+        ] {
+            store
+                .save_report(&report, AnalysisSource::Web)
+                .await
+                .unwrap();
+        }
+        let owners: Vec<String> = store
+            .related_reports(
+                RepositoryProvider::GitHub,
+                "me",
+                "count",
+                Some("Rust"),
+                1_000,
+                1_010,
+                6,
+            )
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|row| row.owner)
+            .collect();
+        assert_eq!(owners, ["far", "near"]);
         store.drop_schema().await;
     }
 
@@ -7671,6 +7955,41 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(summary, Some((last_week, 1_000, today, 3_000, 3)));
+
+        // An empty tree sampled earlier is not where growth starts, and does
+        // not count towards the three points a summary needs.
+        for (repo, day, code) in [
+            ("counts", last_week - Duration::days(7), 0),
+            ("young", last_week, 0),
+            ("young", yesterday, 10),
+            ("young", today, 20),
+        ] {
+            store
+                .record_sloc_snapshot(
+                    RepositoryProvider::GitHub,
+                    "octo",
+                    repo,
+                    day,
+                    code,
+                    "sha-zero",
+                    "backfill",
+                    None,
+                )
+                .await
+                .unwrap();
+        }
+        let summary = store
+            .sloc_history_summary(RepositoryProvider::GitHub, "octo", "counts")
+            .await
+            .unwrap();
+        assert_eq!(summary, Some((last_week, 1_000, today, 3_000, 3)));
+        assert_eq!(
+            store
+                .sloc_history_summary(RepositoryProvider::GitHub, "octo", "young")
+                .await
+                .unwrap(),
+            None
+        );
         store.drop_schema().await;
     }
 
@@ -7964,6 +8283,7 @@ mod tests {
                     .then(|| [0, 1, 999, 1_000, 5_000][next(5) as usize] + next(60) as i64 * 37),
                 total_lines: (next(10) > 0).then(|| 2_000 + next(8) as i64),
                 created_at: base - Duration::seconds(next(50) as i64),
+                indexable: next(2) == 0,
             })
             .collect();
         let reference = |language: Option<&str>, code: i64, lines: i64, limit: usize| {
@@ -7974,8 +8294,9 @@ mod tests {
                 language.is_some() && c.top_language.as_deref() == language
             };
             let rank = |a: &&super::RelatedCandidate, b: &&super::RelatedCandidate| {
-                same(b)
-                    .cmp(&same(a))
+                b.indexable
+                    .cmp(&a.indexable)
+                    .then_with(|| same(b).cmp(&same(a)))
                     .then_with(|| distance(a).total_cmp(&distance(b)))
                     .then_with(|| match (a.total_lines, b.total_lines) {
                         (Some(x), Some(y)) => y.cmp(&x),

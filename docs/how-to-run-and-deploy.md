@@ -43,9 +43,11 @@ verification require Cloudflare Pages Functions (`frontend/functions`). Deploy b
 `dist` does not provide an equivalent deployment. Static analytics injection is also
 provided by the Pages function, not this preview image.
 
-The weekly seed workflow rotates its batch using `GITHUB_RUN_NUMBER`, including
-repositories appended from the comparison registry. For a local dry run, use
-`node scripts/seed-popular-repos.mjs --dry-run --limit 50 --batch 0`; increment the
+The seed workflow runs daily and rotates through batches of 25 using
+`GITHUB_RUN_NUMBER`, including repositories appended from the comparison registry.
+Its `compare_only` input (script flag `--compare-only`) seeds every comparison
+repository instead of a batch. For a local dry run, use
+`node scripts/seed-popular-repos.mjs --dry-run --limit 25 --batch 0`; increment the
 batch to cover the next group. It wraps after the last batch. The sitemap API
 keeps its original full inventory response for existing clients. Pages requests
 shard dates and comparison rows with `view=index`, one 10,000-entry shard with

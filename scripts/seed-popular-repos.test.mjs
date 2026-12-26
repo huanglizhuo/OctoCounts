@@ -25,6 +25,14 @@ test("rotating batches cover the whole inventory including appended compare repo
   assert.ok(batches.every((batch) => batch.length > 0 && batch.length <= size));
 });
 
+test("--compare-only plans exactly the comparison registry, each repository once", async () => {
+  const { COMPARE_REGISTRY } = await import("../frontend/functions/compare-registry.js");
+  const sides = new Set(COMPARE_REGISTRY.flatMap(({ left, right }) => [left, right]).map((side) => `${side.owner}/${side.repo}`.toLowerCase()));
+  const planned = plan("--compare-only").map((line) => line.split(/\s/)[0].toLowerCase());
+  assert.equal(planned.length, sides.size);
+  assert.deepEqual(new Set(planned), sides);
+});
+
 test("dry-run flushes a large inventory to a pipe before exiting", { timeout: 5000 }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "seed-output-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));

@@ -32,7 +32,8 @@ if (args.help || args.h) {
 if (args.limit === true || args.batch === true || (!Number.isSafeInteger(limit) && limit !== Infinity) || limit < 1 || !Number.isSafeInteger(batch) || batch < 0) {
   throw new Error("--limit must be a positive integer and --batch a non-negative integer");
 }
-const inventory = mergeCompareRegistryRepos(await readRepos(repoFile));
+// --compare-only recounts both sides of every curated comparison in one run.
+const inventory = mergeCompareRegistryRepos(args["compare-only"] ? [] : await readRepos(repoFile));
 const offset = Number.isFinite(limit) ? (batch % Math.max(1, Math.ceil(inventory.length / limit))) * limit : 0;
 const repos = inventory.slice(offset, offset + limit);
 
@@ -272,6 +273,7 @@ Options:
   --api-base <url>          API base URL (default: ${DEFAULT_API_BASE})
   --file <path>             Repo list file (default: data/popular-repos.txt)
   --limit <n>               Maximum repos per batch (default: all)
+  --compare-only            Seed only the comparison registry repositories (ignores --file)
   --batch <n>               Zero-based rotating batch, wraps after the inventory (default: 0)
   --concurrency <n>         Concurrent analyze jobs (default: 2)
   --delay-ms <n>            Delay before each started repo after the first (default: 500)

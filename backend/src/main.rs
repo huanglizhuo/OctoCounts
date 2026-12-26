@@ -1030,7 +1030,7 @@ mod tests {
                 &format!("b{index:0>32}"),
                 &format!("typed-{index}"),
                 10,
-                &[("JSON", 900), ("TypeScript", 100 * (index + 1))],
+                &[("JSON", 200), ("TypeScript", 100 * (index + 1))],
             )
             .await;
         }
@@ -1062,6 +1062,7 @@ mod tests {
             .collect();
         assert_eq!(listed, ["rust", "typescript"]);
         assert_eq!(index["languages"][0]["repositories"], 10);
+        assert!(index["languages"][0]["lastReportAt"].is_string());
 
         let response = get("/api/seo/language/rust").await;
         assert_eq!(response.status(), StatusCode::OK);
@@ -1088,7 +1089,8 @@ mod tests {
             serde_json::from_slice(&body_bytes_of(response).await).unwrap();
         assert_eq!(page["reports"][0]["repoFullName"], "typed-9/count");
         assert_eq!(page["reports"][0]["languageCode"], 1_000);
-        assert_eq!(page["reports"][0]["languageShare"], 52.63157894736842);
+        let share = page["reports"][0]["languageShare"].as_f64().unwrap();
+        assert!((share - 1_000.0 / 12.0).abs() < 1e-9, "{share}");
 
         for uri in [
             "/api/seo/language/go",
