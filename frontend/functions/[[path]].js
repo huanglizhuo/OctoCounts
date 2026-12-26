@@ -2665,6 +2665,8 @@ async function languagePageResponse(context, slug, options = {}) {
     const summary = LANGUAGE_SLUG_PATTERN.test(slug) ? index.languages.find((entry) => entry.slug === slug) : null;
     if (!summary) return languageNotFoundResponse(context, slug, options);
     const page = await fetchLanguagePage(context, slug, summary, index.leaderboardSize);
+    // The cached index can still list a language whose board is already gone.
+    if (page === "missing") return languageNotFoundResponse(context, slug, options);
     if (!page) return collectionUnavailableResponse(context, path, fallbackTitle, options);
     model = languageLeaderboardModel(page, index);
   }
@@ -2689,12 +2691,14 @@ async function fetchLanguagePage(context, slug, summary, leaderboardSize) {
     const response = await fetch(`${apiBase(context)}/api/seo/language/${encodeURIComponent(slug)}`, {
       headers: { accept: "application/json" }, signal: AbortSignal.timeout(SEO_REPORT_TIMEOUT_MS),
     });
+    if (response.status === 404) return "missing";
     if (!response.ok) return null;
     const page = await response.json();
     // The page must agree with the index entry it was looked up through, and
-    // every row must be a report this site can actually serve.
+    // every row must be a report this site can actually serve. The repository
+    // counts may differ: index and board are cached independently.
     if (!page || page.slug !== slug || page.language !== summary.language
-      || !Number.isSafeInteger(page.repositories) || page.repositories !== summary.repositories
+      || !Number.isSafeInteger(page.repositories) || page.repositories <= 0
       || !Array.isArray(page.reports) || !page.reports.length || page.reports.length > leaderboardSize) return null;
     for (const report of page.reports) {
       if (!report || typeof report.repoFullName !== "string" || typeof report.publicPath !== "string"

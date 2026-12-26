@@ -299,8 +299,26 @@ test("a language without a leaderboard is a real 404, never a soft empty page", 
   }
 });
 
+test("a board newer than the cached index is served with the board's own count", async (t) => {
+  mockApi(t, { language: () => Response.json({ ...rustPage, repositories: 188 }) });
+  const response = await onRequest(context("/languages/rust"));
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /OctoCounts has measured 188 public GitHub repositories/);
+  assert.doesNotMatch(html, /\b187\b/);
+});
+
+test("a board that is gone while the cached index still lists it is a 404", async (t) => {
+  mockApi(t, { language: null });
+  for (const path of ["/languages/rust", "/languages/rust.md"]) {
+    const response = await onRequest(context(path));
+    assert.equal(response.status, 404, path);
+    assert.match(await response.text(), /Language leaderboard not found/);
+  }
+});
+
 test("leaderboard failures stay retryable and a payload that disagrees with the site is not published", async (t) => {
-  const down = await mockApi(t, { language: () => new Response("unavailable", { status: 503 }) });
+  const down = await mockApi(t, { language: () => new Response("unavailable", { status: 500 }) });
   let response = await onRequest(context("/languages/rust"));
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("cache-control"), "no-store");
@@ -317,7 +335,7 @@ test("leaderboard failures stay retryable and a payload that disagrees with the 
   for (const broken of [
     { ...rustPage, reports: [{ ...report("rust-lang", "rust", 2_306_821, 2_200_000), canonicalUrl: "https://evil.example/github/rust-lang/rust" }] },
     { ...rustPage, reports: [{ ...report("rust-lang", "rust", 2_306_821, 2_200_000), generatedAt: "yesterday" }] },
-    { ...rustPage, repositories: 12 },
+    { ...rustPage, repositories: 0 },
     { ...rustPage, reports: [] },
   ]) {
     mockApi(t, { language: () => Response.json(broken) });
