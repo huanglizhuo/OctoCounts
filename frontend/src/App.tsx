@@ -28,6 +28,8 @@ import { reportJsonLd } from "../functions/report-schema.js";
 import { CORE_REPORT_INDEX_MIN_STARS, isCanonicalAnalysisOptions, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, reportPageDescription, reportPageTitle } from "../functions/report-copy.js";
 import { buildSnapshotReportUrl } from "./report/shared";
 import "./styles.css";
+// Core, not the lazy Explore chunk: the edge renders Explore markup before any script.
+import "./styles/explore.css";
 import initialReportData from "./initialReport.json";
 import {
   commandText,
@@ -642,7 +644,7 @@ export function App() {
                   {t("hero.subtitle")}
                 </p>
                 <p className="hero-trust">
-                  <Trans i18nKey="hero.trustLine" components={{ 1: <a href="https://github.com/XAMPPRocky/tokei" target="_blank" rel="noreferrer" /> }} />
+                  <Trans i18nKey="hero.trustLine" components={{ 1: <a href="https://github.com/huanglizhuo/blood-tokei" target="_blank" rel="noreferrer" /> }} />
                 </p>
               </>
             )}

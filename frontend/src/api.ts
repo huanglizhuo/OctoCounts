@@ -68,6 +68,7 @@ export async function analyzeAndWait(request: { repoUrl: string; refName: string
     if (result.kind === "cached") return result.report;
     if (result.kind !== "job" || !result.jobId) throw new Error(i18n.t("error.requestFailed"));
     jobId = result.jobId;
+    let lastStatus: string | undefined;
     while (Date.now() < deadline) {
       const job = await fetchJson<JobRecord>(`/api/jobs/${encodeURIComponent(jobId)}?wait=20&includeReport=true`, { signal: controller.signal }, { deadline });
       if (job.status === "failed") throw new Error(localizedErrorCodeMessage(job.error?.code, job.error?.message ?? "", "compare.analysisFailed"));
@@ -81,7 +82,10 @@ export async function analyzeAndWait(request: { repoUrl: string; refName: string
         return await fetchJson<Report>(`/api/reports/${encodeURIComponent(job.reportId)}`, { signal: controller.signal }, { deadline });
       }
       if (job.status !== "queued" && job.status !== "running") throw new Error(i18n.t("compare.unexpectedJobStatus", { status: job.status }));
-      await waitForRetry(250, controller.signal);
+      // The next long-poll compares with the status it first reads, so after a
+      // change it can go out at once. Unchanged means back off.
+      await waitForRetry(job.status === lastStatus ? 250 : 0, controller.signal);
+      lastStatus = job.status;
     }
     throw new Error(i18n.t("compare.analysisTimedOut"));
   } catch (error) {

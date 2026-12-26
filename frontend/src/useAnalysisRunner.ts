@@ -102,6 +102,15 @@ export function useAnalysisRunner({
     queryFn: ({ signal }) => fetchJson<JobRecord>(`/api/jobs/${jobId}?wait=20&includeReport=true`, { signal: activeController.current?.signal ?? signal }),
   });
 
+  // A new status means the next long-poll can go out at once; the interval only
+  // spaces out answers that changed nothing. A status only moves forward, so
+  // this cannot spin. (`refetchInterval: 0` would turn polling off instead.)
+  const jobStatus = jobQuery.data?.status;
+  const refetchJob = jobQuery.refetch;
+  useEffect(() => {
+    if (jobStatus === "queued" || jobStatus === "running") void refetchJob({ cancelRefetch: false });
+  }, [jobStatus, refetchJob]);
+
   useEffect(() => {
     const reportId = jobQuery.data?.reportId;
     if (jobQuery.data?.status !== "completed" || !reportId || report?.id === reportId) {
@@ -310,7 +319,8 @@ function clearDeadline(timer: MutableRefObject<number | null>) {
 function pollingInterval(_elapsedMs: number) {
   // Each poll uses `?wait=20&includeReport=true` server-side long-polling (returning immediately
   // on any status transition or after 20s), so a short 250ms turnaround avoids
-  // adding multi-second dead air between long-poll windows.
+  // adding multi-second dead air between long-poll windows. A status change
+  // does not wait for it, see the effect on `jobStatus`.
   return 250;
 }
 

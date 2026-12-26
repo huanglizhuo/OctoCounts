@@ -45,7 +45,7 @@
     "ambiguousRef": "此链接可能同时包含分支和路径。请在分析前明确填写引用。",
     "reportSubtitle": "代码行数 · SLOC 报告",
     "reportSubtitleRef": "代码行数 · SLOC 报告 · {{ref}}",
-    "trustLine": "开源 · 由 <1>tokei</1> 驱动 · 支持 200+ 种语言",
+    "trustLine": "开源 · 由 <1>blood-tokei</1> 驱动 · 支持 200+ 种语言",
     "editReport": "分析其他仓库 / 修改设置"
   },
   "samples": {
@@ -303,7 +303,7 @@
   },
   "howItWorks": {
     "title": "工作原理",
-    "subtitle": "归档进，tokei 报告出",
+    "subtitle": "归档进，行数报告出",
     "steps": [
       {
         "num": "01",
@@ -314,20 +314,20 @@
       {
         "num": "02",
         "title": "计数",
-        "text": "Rust 后端下载压缩归档，而不是完整的 git 克隆。解压前会跳过生成的文件夹（node_modules、vendor、.git），然后 tokei 在后台工作队列中计数每个源文件。",
-        "code": "tokei <1>--output json</1>"
+        "text": "Rust 后端下载压缩归档，而不是完整的 git 克隆。解压前会跳过生成的文件夹（node_modules、vendor、.git），然后 blood-tokei 在后台工作队列中计数每个源文件。",
+        "code": "bokei <1>--output json</1>"
       },
       {
         "num": "03",
         "title": "缓存",
-        "text": "报告按仓库、提交 SHA、tokei 版本和有效计数规则缓存。命中仍保留的匹配记录时无需重复下载或计数；缓存缺失或过期后需要分析。重新运行会请求全新分析，并受限流约束。扩展可以复用仍保留的本地结果。",
+        "text": "报告按仓库、提交 SHA、引擎版本和有效计数规则缓存。命中仍保留的匹配记录时无需重复下载或计数；缓存缺失或过期后需要分析。重新运行会请求全新分析，并受限流约束。扩展可以复用仍保留的本地结果。",
         "code": "cache <1>commit + version + rules</1>"
       }
     ],
     "pipeline": {
       "url": "github 链接",
       "tarball": "tarball 归档",
-      "tokei": "tokei",
+      "tokei": "blood-tokei",
       "report": "缓存报告"
     }
   },
@@ -802,7 +802,7 @@
   },
   "extensionLanding": {
     "heroTitle": "在浏览器中查看 GitHub 代码统计",
-    "heroIntro": "OctoCounts 是一款免费浏览器扩展，在公开 GitHub 仓库页面添加 SLOC（源代码行数）卡片。卡片一眼显示仓库总行数，点击展开完整面板：文件数、代码行、注释行、空行和分语言统计——与 OctoCounts 网页版由 tokei 统计、固定到精确 commit 的结果一致。",
+    "heroIntro": "OctoCounts 是一款免费浏览器扩展，在公开 GitHub 仓库页面添加 SLOC（源代码行数）卡片。卡片一眼显示仓库总行数，点击展开完整面板：文件数、代码行、注释行、空行和分语言统计——与 OctoCounts 网页版由 blood-tokei 统计、固定到精确 commit 的结果一致。",
     "installTitle": "安装 OctoCounts",
     "installSubtitle": "免费，无需账号，无需 API 令牌",
     "stepsTitle": "三步安装",
@@ -812,7 +812,7 @@
     "permissionsTitle": "权限与数据处理",
     "permissions": "扩展只读取你正在浏览的公开 GitHub 仓库页面以识别仓库和所有者，并通过 OctoCounts API 对公开数据计数。统计公开仓库无需 GitHub 登录或 API 令牌。Chrome 构建还提供用于星标历史的可选 GitHub 登录，在本地保存账号与令牌，令牌交换经过后端；详情见隐私政策。结果按仓库和 ref 本地缓存；重复访问可复用仍保留的结果，缓存缺失或过期后需要重新请求。",
     "scopeTitle": "支持的仓库",
-    "scope": "公开 GitHub 仓库。不支持私有仓库和源码上传；如需统计私有代码，请在本地运行 tokei。",
+    "scope": "公开 GitHub 仓库。不支持私有仓库和源码上传；如需统计私有代码，请在本地运行 blood-tokei。",
     "faqTitle": "扩展常见问题",
     "faq": [
       {
@@ -835,7 +835,7 @@
     "unknown": "未记录",
     "legacy": "这份历史报告未记录完整统计口径。",
     "definition": "总行数 = 代码行 + 注释行 + 空行。",
-    "engineDefaults": "文件发现遵循所记录 Tokei 版本的默认隐藏文件和忽略文件处理行为。",
+    "engineDefaults": "文件发现遵循所记录引擎版本的默认隐藏文件和忽略文件处理行为。",
     "directoryMatching": "目录排除按路径组成部分精确匹配，区分大小写。生成目录过滤不能识别全部生成代码。",
     "docs": {
       "included": "包含文档",
@@ -862,6 +862,6 @@
     "exclusionSummary": "排除 {{dirs}} 个目录名称 · 忽略 {{languages}} 种语言",
     "edit": "修改规则",
     "recounting": "重新统计中…",
-    "classification": "代码行按 Tokei 分类统计；未排除时，JSON 等文本格式也可能计入代码行。「仅源码」预设会额外排除非源码语言。"
+    "classification": "代码行按引擎（与 tokei 兼容）的分类统计；未排除时，JSON 等文本格式也可能计入代码行。「仅源码」预设会额外排除非源码语言。"
   }
 }

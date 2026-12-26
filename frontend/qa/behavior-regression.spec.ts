@@ -80,6 +80,22 @@ test.describe("analysis behavior regressions", () => {
     });
   }
 
+  test("a new job status is followed by the next long-poll without a gap", async ({ page }) => {
+    const report = reportFor("https://github.com/example/new", 273);
+    const polledAt: number[] = [];
+    await page.route("**/api/analyze", route => route.fulfill({ json: { kind: "job", jobId: "first-run" } }));
+    await page.route("**/api/jobs/first-run?*", route => {
+      polledAt.push(Date.now());
+      return route.fulfill({ json: polledAt.length === 1 ? { status: "running" } : { status: "completed", reportId: report.id, report } });
+    });
+    await page.goto(BASE_URL);
+    await page.locator("#repo-url").fill(report.repository.htmlUrl);
+    await page.locator("#repo-url").press("Enter");
+    await expect(page.locator(".summary .cell.accent .val")).toHaveText("273");
+    // The interval for an unchanged status is 250 ms.
+    expect(polledAt[1] - polledAt[0]).toBeLessThan(200);
+  });
+
   test("tablet navigation uses two rows and each input has a visible keyboard focus", async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 900 });
     await page.goto(BASE_URL);

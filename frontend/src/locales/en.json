@@ -36,7 +36,7 @@
     "ambiguousRef": "This URL may contain a branch and a path. Enter the ref explicitly before analyzing.",
     "reportSubtitle": "Lines of code · SLOC report",
     "reportSubtitleRef": "Lines of code · SLOC report · {{ref}}",
-    "trustLine": "Open source · Powered by <1>tokei</1> · 200+ languages",
+    "trustLine": "Open source · Powered by <1>blood-tokei</1> · 200+ languages",
     "editReport": "Analyze another repo / change settings"
   },
   "samples": {
@@ -309,11 +309,11 @@
   },
   "howItWorks": {
     "title": "How It Works",
-    "subtitle": "archive in, tokei report out",
+    "subtitle": "archive in, line-count report out",
     "pipeline": {
       "url": "github url",
       "tarball": "tarball",
-      "tokei": "tokei",
+      "tokei": "blood-tokei",
       "report": "cached report"
     },
     "steps": [
@@ -326,13 +326,13 @@
       {
         "num": "02",
         "title": "Count",
-        "text": "The Rust backend downloads a compressed archive, not a full git clone. It skips generated folders like node_modules, vendor, and .git, then tokei counts every source file in a background worker queue.",
-        "code": "tokei <1>--output json</1>"
+        "text": "The Rust backend downloads a compressed archive, not a full git clone. It skips generated folders like node_modules, vendor, and .git, then blood-tokei counts every source file in a background worker queue.",
+        "code": "bokei <1>--output json</1>"
       },
       {
         "num": "03",
         "title": "Cache",
-        "text": "Reports are cached by repository, commit SHA, tokei version, and effective counting rules. A matching retained entry avoids another download and count; expired or missing entries require analysis. Re-run requests a fresh analysis, subject to rate limits. The extension can reuse retained local results.",
+        "text": "Reports are cached by repository, commit SHA, engine version, and effective counting rules. A matching retained entry avoids another download and count; expired or missing entries require analysis. Re-run requests a fresh analysis, subject to rate limits. The extension can reuse retained local results.",
         "code": "cache <1>commit + version + rules</1>"
       }
     ]
@@ -796,7 +796,7 @@
   },
   "extensionLanding": {
     "heroTitle": "See GitHub code statistics in your browser",
-    "heroIntro": "OctoCounts is a free browser extension that adds a SLOC (source lines of code) card to public GitHub repository pages. The card shows the repository's total line count at a glance; clicking it opens a full panel with files, code lines, comment lines, blank lines, and a per-language breakdown — the same counts the OctoCounts web app produces with tokei, pinned to an exact commit.",
+    "heroIntro": "OctoCounts is a free browser extension that adds a SLOC (source lines of code) card to public GitHub repository pages. The card shows the repository's total line count at a glance; clicking it opens a full panel with files, code lines, comment lines, blank lines, and a per-language breakdown — the same counts the OctoCounts web app produces with blood-tokei, pinned to an exact commit.",
     "installTitle": "Install OctoCounts",
     "installSubtitle": "Free, no account, no API token",
     "stepsTitle": "Install in three steps",
@@ -806,7 +806,7 @@
     "permissionsTitle": "Permissions and data handling",
     "permissions": "The extension reads the public GitHub repository page you are viewing to detect the owner and repository name, and runs the count against public data through the OctoCounts API. Counting public repositories needs no GitHub login or API token. Chrome builds also offer optional GitHub sign-in for star history; the extension stores the login and token locally and uses the backend during token exchange. See the privacy policy for details. Retained local results for the repository and ref can be reused on repeat visits; a missing or expired entry requires a new request.",
     "scopeTitle": "Supported repositories",
-    "scope": "Public GitHub repositories. Private repositories and source-code uploads are not supported; to count private code, run tokei locally.",
+    "scope": "Public GitHub repositories. Private repositories and source-code uploads are not supported; to count private code, run blood-tokei locally.",
     "faqTitle": "Extension FAQ",
     "faq": [
       {
@@ -829,7 +829,7 @@
     "unknown": "Not recorded",
     "legacy": "This historical report does not record its full counting policy.",
     "definition": "Total lines = code + comments + blanks.",
-    "engineDefaults": "File discovery follows the recorded Tokei version’s default hidden-file and ignore-file behavior.",
+    "engineDefaults": "File discovery follows the recorded engine version’s default hidden-file and ignore-file behavior.",
     "directoryMatching": "Directory exclusions match an exact, case-sensitive path component. Generated-directory filtering does not identify every generated file.",
     "docs": {
       "included": "Docs included",
@@ -856,6 +856,6 @@
     "exclusionSummary": "{{dirs}} excluded directory names · {{languages}} ignored languages",
     "edit": "Change rules",
     "recounting": "Recounting…",
-    "classification": "Code lines follow Tokei classification and can include JSON and other text formats unless excluded. The source-only profile excludes additional non-source languages."
+    "classification": "Code lines follow the engine’s (tokei-compatible) classification and can include JSON and other text formats unless excluded. The source-only profile excludes additional non-source languages."
   }
 }

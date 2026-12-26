@@ -24,7 +24,7 @@ function reportCitation(report: Report) {
       ? `custom configuration (${[...toggles, ...ignores.map((entry) => `ignoring ${entry}`)].join(", ")})`
       : "default configuration";
   const countedAt = report.generatedAt.slice(0, 10);
-  return `${report.repository.owner}/${report.repository.name} has ${formatNumber(report.total.code)} lines of code (SLOC counted ${countedAt} at commit ${report.commitSha.slice(0, 12)}, ${configuration}, via OctoCounts/tokei): ${buildSnapshotReportUrl(report)}`;
+  return `${report.repository.owner}/${report.repository.name} has ${formatNumber(report.total.code)} lines of code (SLOC counted ${countedAt} at commit ${report.commitSha.slice(0, 12)}, ${configuration}, via OctoCounts/${report.tokeiVersion.startsWith("bokei") ? "blood-tokei" : "tokei"}): ${buildSnapshotReportUrl(report)}`;
 }
 
 // Every "continue with this repository" deep link, built from one place so

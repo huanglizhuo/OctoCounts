@@ -3288,7 +3288,9 @@ td.lang .row-share {
 
 @media (prefers-reduced-motion: no-preference) {
   @starting-style {
-    .topbar-popover { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    /* [open]: a never-shown popover would otherwise keep the shrunken start
+       size, and report 42.7px targets for its 44px summaries. */
+    [open] > .topbar-popover { opacity: 0; transform: translateY(-4px) scale(0.97); }
     .actions-menu-popover { opacity: 0; transform: translateY(-4px) scale(0.97); }
   }
 }
@@ -4030,6 +4032,14 @@ button.expand::before {
   border-radius: 4px;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+/* Touch floor for the pills. The tighter box and row spacing pay back the
+   added height, so the example number stays on a 390x844 first screen. */
+@media (pointer: coarse), (max-width: 720px) {
+  .profile-pill { min-height: 44px; }
+  .profile-pills { padding: 0; }
+  .analysis-options-wrap { margin-top: 4px; row-gap: 4px; }
 }
 
 @media (hover: hover) and (pointer: fine) {
