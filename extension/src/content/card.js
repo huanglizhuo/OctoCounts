@@ -2,12 +2,12 @@ import cardCss from '../styles/card.css?inline';
 import { t } from '../i18n/index.js';
 import { formatNumber, formatCompact, formatPercent, escapeHtml } from '../shared/format.js';
 import { buildBarItems, languageColor } from '../shared/chart.js';
+import { icon } from './octicons.js';
 import { mountPanel, unmountPanel, isPanelOpen } from './panel.js';
 import { getTheme, observeTheme } from './theme.js';
 import { getAuthState } from '../shared/github-auth.js';
 import { errorMessage } from '../shared/errors.js';
 import { buildStarHistoryHTML } from './star-chart.js';
-import { loadTree } from './tree-cache.js';
 import { pollDelay } from '../shared/poll.js';
 
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
@@ -236,7 +236,6 @@ function skelLangRow(nameWidth) {
     <div class="oc-skel oc-skel--dot"></div>
     <div class="oc-skel oc-skel--lang-name" style="max-width:${nameWidth}%"></div>
     <div class="oc-skel oc-skel--lang-num"></div>
-    <div class="oc-skel oc-skel--lang-num"></div>
   </div>`;
 }
 
@@ -279,23 +278,11 @@ function renderLoading(root, ctx = {}, status = 'analyzing') {
 
   root.innerHTML = `<div class="oc-wrap">
     ${header('<div class="oc-skel oc-skel--icon"></div>', cardTitle)}
-    <div class="oc-stats-grid">
+    <div class="oc-stats-grid">${[45, 35, 55, 50].map(w => `
       <div class="oc-sg-cell">
-        <div class="oc-skel oc-skel--val" style="width:70%"></div>
-        <div class="oc-skel oc-skel--label" style="width:55%"></div>
-      </div>
-      <div class="oc-sg-cell">
-        <div class="oc-skel oc-skel--val" style="width:55%"></div>
-        <div class="oc-skel oc-skel--label" style="width:40%"></div>
-      </div>
-      <div class="oc-sg-cell">
-        <div class="oc-skel oc-skel--val" style="width:65%"></div>
-        <div class="oc-skel oc-skel--label" style="width:50%"></div>
-      </div>
-      <div class="oc-sg-cell">
-        <div class="oc-skel oc-skel--val" style="width:48%"></div>
-        <div class="oc-skel oc-skel--label" style="width:36%"></div>
-      </div>
+        <div class="oc-skel oc-skel--stat-icon"></div>
+        <div class="oc-skel oc-skel--label" style="width:${w}%"></div>
+      </div>`).join('')}
     </div>
     <div class="oc-skel oc-skel--bar"></div>
     <div class="oc-lang-list">${langRows}</div>
@@ -309,7 +296,6 @@ function renderLoading(root, ctx = {}, status = 'analyzing') {
 function renderCompleted(root, report, cachedAt, ctx, onRefresh, gen) {
   const focusKey = _pendingFocusKeys.get(root) || captureFocusKey(root);
   _pendingFocusKeys.delete(root);
-  const prevDirs = root.querySelector('.oc-dirs-wrap')?.innerHTML || '';
   const prevStarHistory = root.querySelector('.oc-star-history-wrap')?.innerHTML || '';
   const { owner, repo, ref, shadow, replaceGhLanguages, cardTitle = '' } = ctx;
   const theme = getTheme();
@@ -320,26 +306,22 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, gen) {
   const cachedBadge = report.cached
     ? `<span class="oc-badge" title="${cachedAt ? escapeHtml(t('card.cachedAt', { time: new Date(cachedAt).toLocaleString() })) : t('card.cached')}">${t('card.cached')}</span>`
     : '';
-  const headerRight = `${cachedBadge}<button class="oc-icon-btn oc-open-panel-btn" title="${t('card.openPanel')}" aria-label="${t('card.openPanel')}">↗</button><button class="oc-icon-btn oc-refresh-btn" title="${t('card.refreshTitle')}" aria-label="${t('card.refreshTitle')}">↺</button>`;
+  const headerRight = `${cachedBadge}<button class="oc-icon-btn oc-open-panel-btn" title="${t('card.openPanel')}" aria-label="${t('card.openPanel')}">${icon('screen-full')}</button><button class="oc-icon-btn oc-refresh-btn" title="${t('card.refreshTitle')}" aria-label="${t('card.refreshTitle')}">${icon('sync')}</button>`;
 
+  const stat = (name, value, label, attrs = '') => `
+      <div class="oc-sg-cell"${attrs}>
+        ${icon(name)}
+        <span class="oc-sg-val">${value}</span>
+        <span class="oc-sg-label">${label}</span>
+      </div>`;
   const statsHTML = `
-    <div class="oc-stats-grid">
-      <div class="oc-sg-cell">
-        <span class="oc-sg-val accent">${formatCompact(total.code)}</span>
-        <span class="oc-sg-label">${t('card.code')}</span>
-      </div>
-      <div class="oc-sg-cell">
-        <span class="oc-sg-val">${formatCompact(total.files)}</span>
-        <span class="oc-sg-label">${t('card.files')}</span>
-      </div>
-      <div class="oc-sg-cell">
-        <span class="oc-sg-val">${formatCompact(total.lines)}</span>
-        <span class="oc-sg-label">${t('card.lines')}</span>
-      </div>
-      <div class="oc-sg-cell" title="${t('card.comments')}: ${formatNumber(total.comments)} · ${formatPercent(total.comments, total.lines)}">
-        <span class="oc-sg-val"><span aria-hidden="true">${formatCompact(total.comments)}</span><span class="oc-sr-only">${formatNumber(total.comments)}</span></span>
-        <span class="oc-sg-label">${t('card.comments')}</span>
-      </div>
+    <div class="oc-stats-grid">${[
+      stat('code', formatCompact(total.code), t('card.code')),
+      stat('file', formatCompact(total.files), t('card.files')),
+      stat('rows', formatCompact(total.lines), t('card.lines')),
+      stat('comment', `<span aria-hidden="true">${formatCompact(total.comments)}</span><span class="oc-sr-only">${formatNumber(total.comments)}</span>`, t('card.comments'),
+        ` title="${t('card.comments')}: ${formatNumber(total.comments)} · ${formatPercent(total.comments, total.lines)}"`),
+    ].join('')}
     </div>`;
 
   const langListHTML = buildLangListHTML(report, theme, total.code);
@@ -349,19 +331,17 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, gen) {
     ${statsHTML}
     ${buildStackedBarHTML(report, theme)}
     ${langListHTML}
-    <div class="oc-dirs-wrap">${prevDirs}</div>
   </div>
   <div class="oc-star-history-wrap">${prevStarHistory}</div>`;
   root.style.minHeight = '';
 
-  maybeRenderTopDirectories(root, report, ctx, gen);
   maybeRenderStarHistory(root, owner, repo, gen);
 
-  const openPanel = (initialView = 'languages') => mountPanel({ report, owner, repo, ref: ref || report.refName || '', theme: getTheme(), initialView });
+  const openPanel = () => mountPanel({ report, owner, repo, ref: ref || report.refName || '', theme: getTheme() });
 
   root.querySelector('.oc-open-panel-btn').addEventListener('click', e => {
     e.stopPropagation();
-    openPanel('languages');
+    openPanel();
   });
 
   root.querySelector('.oc-refresh-btn').addEventListener('click', e => {
@@ -378,7 +358,7 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, gen) {
 
   root.querySelector('.oc-lang-more')?.addEventListener('click', e => {
     e.stopPropagation();
-    openPanel('languages');
+    openPanel();
   });
 
   const cardHost = shadow.host.closest('[data-octocount-card]');
@@ -391,7 +371,7 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, gen) {
     const origin = e.composedPath?.()?.[0] || e.target;
     if (origin?.closest?.('button, a, input, select, textarea')) return;
     if (typeof window !== 'undefined' && window.getSelection?.()?.toString()?.trim()) return;
-    openPanel('languages');
+    openPanel();
   };
   cardHost._ocListener = onCardClick;
   cardHost.addEventListener('click', onCardClick);
@@ -433,7 +413,7 @@ function renderError(root, error, ctx, onRetry) {
     <div class="oc-err-text" role="alert">${escapeHtml(t('card.error.title'))}</div>
     <div class="oc-err-msg">${escapeHtml(message)}</div>
     <div class="oc-err-actions">
-      <button type="button" class="oc-link-btn oc-err-retry">${t('card.error.tryAgain')}</button>
+      <button type="button" class="oc-btn oc-err-retry">${t('card.error.tryAgain')}</button>
       <button type="button" class="oc-link-btn oc-err-details" aria-expanded="false" aria-controls="oc-error-detail">${t('card.error.clickDetails')}</button>
     </div>
     <pre id="oc-error-detail" class="oc-error-detail" hidden>${escapeHtml(detailText)}</pre>
@@ -615,75 +595,6 @@ function stopPolling() {
   const settle = _pollSettle;
   _pollSettle = null;
   settle?.({ ok: false, cancelled: true });
-}
-
-function treemapWebUrl(report, owner, repo) {
-  const base = `https://octocounts.com/github/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
-  if (report?.refName && report.refName !== '') {
-    return `${base}/${looksLikeCommit(report.refName) ? 'commit' : 'tree'}/${encodeRefPath(report.refName)}#directory-structure`;
-  }
-  return `${base}#directory-structure`;
-}
-
-function looksLikeCommit(ref) {
-  return /^[a-f0-9]{7,40}$/i.test(String(ref || '').trim());
-}
-
-function encodeRefPath(ref) {
-  return String(ref).trim().split('/').map(encodeURIComponent).join('/');
-}
-
-function githubDirUrl(owner, repo, ref, path) {
-  const encodedRef = encodeURIComponent(ref || 'HEAD');
-  const encodedPath = path.split('/').map(encodeURIComponent).join('/');
-  return `https://github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/tree/${encodedRef}/${encodedPath}`;
-}
-
-async function maybeRenderTopDirectories(root, report, ctx, gen) {
-  const container = root?.querySelector('.oc-dirs-wrap');
-  if (!container || !report?.id) return;
-  try {
-    const tree = await loadTree(report.id);
-    if (_generation !== gen || container.isConnected === false || !tree) return;
-    const children = (tree.root?.children || []).filter(node => !node.isOther && node.path && node.stats?.code > 0);
-    if (children.length === 0) return;
-
-    const top = children.slice(0, 5);
-    const totalCode = Math.max(tree.root.stats?.code || report.total?.code || 1, 1);
-    const theme = getTheme();
-    const ref = report.refName || ctx.ref || 'HEAD';
-    const webTreemap = treemapWebUrl(report, ctx.owner, ctx.repo);
-
-    const rowsHTML = top.map(dir => {
-      const color = languageColor(dir.primaryLanguage || '', theme);
-      const pctNum = Math.min(100, Math.max(2, (dir.stats.code / totalCode) * 100));
-      const pct = formatPercent(dir.stats.code, totalCode);
-      const href = githubDirUrl(ctx.owner, ctx.repo, ref, dir.path);
-      return `<a class="oc-dir-row" href="${href}" title="${escapeHtml(dir.path)} · ${formatNumber(dir.stats.code)} ${t('card.code')} (${pct})">
-        <div class="oc-dir-head">
-          <span class="oc-lang-dot" style="background:${color}"></span>
-          <span class="oc-dir-name">${escapeHtml(dir.name)}/</span>
-          <span class="oc-dir-pct">${pct}</span>
-          <span class="oc-dir-code">${formatCompact(dir.stats.code)}</span>
-        </div>
-        <div class="oc-dir-bar"><span style="width:${pctNum}%;background:${color}"></span></div>
-      </a>`;
-    }).join('');
-
-    container.innerHTML = `<div class="oc-dirs">
-      <div class="oc-dirs-header">
-        <span class="oc-dirs-title">${escapeHtml(t('card.topDirs'))}</span>
-        <a class="oc-treemap-link" href="${webTreemap}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('card.openTreemap'))}</a>
-      </div>
-      <div class="oc-dir-list">${rowsHTML}</div>
-    </div>`;
-    container.querySelector('.oc-treemap-link')?.addEventListener('click', e => {
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
-      e.preventDefault();
-      e.stopPropagation();
-      mountPanel({ report, owner: ctx.owner, repo: ctx.repo, ref: ctx.ref || report.refName || '', theme: getTheme(), initialView: 'structure' });
-    });
-  } catch (_) {}
 }
 
 function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, onCompleted, onError, onStatus }) {

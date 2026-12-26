@@ -10,7 +10,7 @@
     "refreshTitle": "Actualiser l'analyse",
     "code": "code",
     "files": "fichiers",
-    "lines": "lignes",
+    "lines": "lignes au total",
     "comments": "commentaires",
     "moreLanguages": "+ {{count}} de plus →",
     "openPanel": "Ouvrir le rapport détaillé",
@@ -29,8 +29,6 @@
         "title": "Code de production uniquement : exclut la documentation, les tests, le code généré et les formats de données/docs"
       }
     },
-    "topDirs": "Principaux répertoires",
-    "openTreemap": "Treemap ↗",
     "error": {
       "title": "Échec de l'analyse",
       "timedOut": "Délai d'analyse dépassé",
@@ -44,16 +42,15 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Historique des étoiles",
-    "open": "↗ ouvrir",
-    "treemap": "⊞ treemap",
-    "compare": "⇄ comparer",
+    "open": "Ouvrir",
+    "compare": "Comparer",
     "closeTitle": "Fermer le panneau",
     "txt": "Copier en texte",
     "json": "Copier en JSON",
     "badge": "Copier le badge",
     "copied": "Copié !",
-    "refresh": "↺ actualiser",
-    "refreshing": "actualisation…",
+    "refresh": "Actualiser",
+    "refreshing": "Actualisation…",
     "cached": "mis en cache",
     "fresh": "récent",
     "starPrompt": "// un clone évité ? mettez une étoile →",
@@ -71,7 +68,8 @@
       "total": "Total"
     },
     "viewLanguages": "Langues",
-    "viewStructure": "Structure",
+    "viewStructure": "Treemap",
+    "viewsAria": "Vue du rapport",
     "upLabel": "Parent",
     "structureLoading": "Chargement de l’arborescence…",
     "structureUnavailable": "Arborescence indisponible pour ce rapport.",

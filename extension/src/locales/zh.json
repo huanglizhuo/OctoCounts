@@ -10,7 +10,7 @@
     "refreshTitle": "刷新分析",
     "code": "代码",
     "files": "文件",
-    "lines": "行数",
+    "lines": "总行数",
     "comments": "注释",
     "moreLanguages": "+ {{count}} 更多 →",
     "openPanel": "打开详细报告",
@@ -29,8 +29,6 @@
         "title": "纯生产代码：排除文档、测试、生成代码及非代码格式"
       }
     },
-    "topDirs": "主要目录",
-    "openTreemap": "Treemap ↗",
     "error": {
       "title": "分析失败",
       "timedOut": "分析超时",
@@ -44,15 +42,14 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Star 历史",
-    "open": "↗ 打开",
-    "treemap": "⊞ 目录图",
-    "compare": "⇄ 对比",
+    "open": "打开",
+    "compare": "对比",
     "closeTitle": "关闭面板",
     "txt": "复制为文本",
     "json": "复制为 JSON",
     "badge": "复制徽章",
     "copied": "已复制！",
-    "refresh": "↺ 刷新",
+    "refresh": "刷新",
     "refreshing": "刷新中…",
     "cached": "已缓存",
     "fresh": "全新",
@@ -71,7 +68,8 @@
       "total": "总计"
     },
     "viewLanguages": "语言分布",
-    "viewStructure": "目录结构",
+    "viewStructure": "目录图",
+    "viewsAria": "报告视图",
     "upLabel": "上一级",
     "structureLoading": "正在加载目录结构…",
     "structureUnavailable": "此报告暂无目录结构数据。",

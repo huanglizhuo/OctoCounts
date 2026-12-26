@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.js';
 import { formatNumber, escapeHtml } from '../shared/format.js';
+import { icon } from './octicons.js';
 
 // A compact, single-series line+area chart for the card's star-history
 // section — originally a vanilla-JS port of the web app's chart math, with
@@ -50,7 +51,7 @@ export function buildStarHistoryHTML(points) {
     <div class="oc-star-history">
       <div class="oc-star-history-hd">
         <span class="oc-star-history-title">${t('panel.starHistory')}</span>
-        <span class="oc-star-history-count">&#9733; ${formatNumber(current)}</span>
+        <span class="oc-star-history-count">${icon('star', 12)} ${formatNumber(current)}</span>
       </div>
       <svg class="oc-star-history-svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" role="img" aria-label="${t('panel.starHistory')}">
         <title>${escapeHtml(rangeTip)}</title>
@@ -58,8 +59,8 @@ export function buildStarHistoryHTML(points) {
         <path d="${linePath(coords)}" class="oc-star-history-line"></path>
       </svg>
       <div class="oc-star-history-axis">
-        <span title="${escapeHtml(first.date)}">${formatNumber(first.stars)} &#9733; · ${first.date}</span>
-        <span title="${escapeHtml(last.date)}">${last.date} · ${formatNumber(current)} &#9733;</span>
+        <span title="${escapeHtml(first.date)}">${formatNumber(first.stars)} ${icon('star', 12)} · ${first.date}</span>
+        <span title="${escapeHtml(last.date)}">${last.date} · ${formatNumber(current)} ${icon('star', 12)}</span>
       </div>
     </div>`;
 }

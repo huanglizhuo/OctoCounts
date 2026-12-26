@@ -10,7 +10,7 @@
     "refreshTitle": "分析を更新",
     "code": "コード",
     "files": "ファイル",
-    "lines": "行数",
+    "lines": "総行数",
     "comments": "コメント",
     "moreLanguages": "+ {{count}} 件以上 →",
     "openPanel": "詳細レポートを開く",
@@ -29,8 +29,6 @@
         "title": "本番コードのみ：ドキュメント、テスト、生成コード、データ・ドキュメント形式を除外"
       }
     },
-    "topDirs": "主要ディレクトリ",
-    "openTreemap": "Treemap ↗",
     "error": {
       "title": "分析に失敗しました",
       "timedOut": "分析がタイムアウトしました",
@@ -44,15 +42,14 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "スター履歴",
-    "open": "↗ 開く",
-    "treemap": "⊞ ツリーマップ",
-    "compare": "⇄ 比較",
+    "open": "開く",
+    "compare": "比較",
     "closeTitle": "パネルを閉じる",
     "txt": "テキストとしてコピー",
     "json": "JSONとしてコピー",
     "badge": "バッジをコピー",
     "copied": "コピーしました！",
-    "refresh": "↺ 更新",
+    "refresh": "更新",
     "refreshing": "更新中…",
     "cached": "キャッシュ済み",
     "fresh": "最新",
@@ -71,7 +68,8 @@
       "total": "合計"
     },
     "viewLanguages": "言語",
-    "viewStructure": "構成",
+    "viewStructure": "ツリーマップ",
+    "viewsAria": "レポートの表示",
     "upLabel": "上へ",
     "structureLoading": "ディレクトリ構成を読み込み中…",
     "structureUnavailable": "このレポートのディレクトリ構成は利用できません。",

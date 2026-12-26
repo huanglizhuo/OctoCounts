@@ -1,3 +1,4 @@
+import { icon } from './octicons.js';
 import panelCss from '../styles/panel.css?inline';
 import { t } from '../i18n/index.js';
 import { formatNumber, formatCompact, formatPercent, textReport, escapeHtml } from '../shared/format.js';
@@ -148,7 +149,7 @@ function _trapHandler(e) {
   }
 }
 
-export function mountPanel({ report, owner, repo, ref = '', theme, initialView = 'languages' }) {
+export function mountPanel({ report, owner, repo, ref = '', theme }) {
   unmountPanel();
 
   _prevFocus = getDeepActiveElement();
@@ -163,7 +164,7 @@ export function mountPanel({ report, owner, repo, ref = '', theme, initialView =
     currentProfile: 'standard',
     standardCode: report.total?.code || 0,
     sortState: { key: 'code', dir: 'desc' },
-    view: initialView === 'structure' ? 'structure' : 'languages',
+    view: 'languages',
     loading: false,
     loadingProfile: '',
     loadError: '',
@@ -240,7 +241,6 @@ export function mountPanel({ report, owner, repo, ref = '', theme, initialView =
     btn.addEventListener('click', () => loadPanelReport(session, btn.dataset.profile));
   });
 
-  shadow.querySelector('.oc-popen-structure')?.addEventListener('click', () => applyView(session, 'structure'));
   shadow.querySelectorAll('.oc-view-btn').forEach(btn => {
     btn.addEventListener('click', () => applyView(session, btn.dataset.view));
   });
@@ -542,15 +542,15 @@ function renderStructure(session) {
   const viewTotal = Math.max(nodeMetric(currentNode, st.metric), 1);
 
   const upHTML = parentNode
-    ? `<button type="button" class="oc-tree-up" title="${escapeHtml(t('panel.upLabel'))}">↑ ${escapeHtml(t('panel.upLabel'))}</button>`
+    ? `<button type="button" class="oc-tree-up" title="${escapeHtml(t('panel.upLabel'))}">${escapeHtml(t('panel.upLabel'))}</button>`
     : '';
   const crumbHTML = trail.map((node, idx) => {
     const isLast = idx === trail.length - 1;
-    const sep = idx > 0 ? '<span class="oc-crumb-sep">›</span>' : '';
+    const sep = idx > 0 ? '<span class="oc-crumb-sep" aria-hidden="true">/</span>' : '';
     const name = idx === 0 ? (node.name || session.owner + '/' + session.repo) : node.name;
     return `${sep}<button type="button" class="oc-crumb-btn${isLast ? ' current' : ''}" data-path="${escapeHtml(node.path || '')}"${isLast ? ' disabled' : ''}>${escapeHtml(name)}</button>`;
   }).join('');
-  crumbs.innerHTML = `${upHTML}${crumbHTML}<a class="oc-crumb-gh" href="${escapeHtml(repoDirUrl(session, currentNode.path || ''))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(t('panel.open'))}">↗</a>`;
+  crumbs.innerHTML = `${upHTML}${crumbHTML}<a class="oc-crumb-gh" href="${escapeHtml(repoDirUrl(session, currentNode.path || ''))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(t('panel.open'))}" aria-label="${escapeHtml(t('panel.open'))}">${icon('link-external')}</a>`;
 
   const goTo = path => drillStructureTo(session, path);
 
@@ -765,7 +765,7 @@ function appendGrowthPrompt(panel, { className, linkClassName, closeClassName, h
   close.className = `oc-growth-close ${closeClassName}`;
   close.type = 'button';
   close.setAttribute('aria-label', dismissLabel);
-  close.textContent = '×';
+  close.innerHTML = icon('x');
   close.addEventListener('click', () => {
     chrome.storage.local.set({ [storageKey]: true }).catch(() => {});
     el.remove();
@@ -800,7 +800,7 @@ function buildSummaryHTML(report) {
   const total = report.total;
   return ['files', 'lines', 'code', 'comments', 'blanks'].map(k => `
     <div class="oc-sum-cell">
-      <span class="oc-sum-val${k === 'code' ? ' accent' : ''}">${formatNumber(total[k])}</span>
+      <span class="oc-sum-val">${formatNumber(total[k])}</span>
       <span class="oc-sum-label">${t('panel.table.' + k)}</span>
     </div>`).join('');
 }
@@ -812,7 +812,7 @@ function buildPanelHTML(report, theme) {
   const logoUrl = chrome.runtime.getURL('icons/icon128.png');
   const pills = ANALYSIS_PROFILES.map(id => {
     const active = id === 'standard';
-    return `<button type="button" class="oc-pp-btn${active ? ' active' : ''}" data-profile="${id}" aria-pressed="${active}">${escapeHtml(t(`card.profiles.${id}.label`))}</button>`;
+    return `<button type="button" class="oc-pp-btn${active ? ' active' : ''}" data-profile="${id}" data-text="${escapeHtml(t(`card.profiles.${id}.label`))}" aria-pressed="${active}">${escapeHtml(t(`card.profiles.${id}.label`))}</button>`;
   }).join('');
 
   return `
@@ -821,14 +821,15 @@ function buildPanelHTML(report, theme) {
       <div class="oc-pheader">
         <div class="oc-pheader-brand">
           <img class="oc-plogo-img" src="${logoUrl}" alt="">
-          <span class="oc-plogo-text">${t('panel.title')}</span>
+          <div class="oc-pheader-titles">
+            <span class="oc-plogo-text">${t('panel.title')}</span>
+            <span class="oc-prepo">${escapeHtml(report.repository.owner)}/${escapeHtml(report.repository.name)} @ ${sha}</span>
+          </div>
         </div>
         <div class="oc-pheader-right">
-          <span class="oc-prepo">${escapeHtml(report.repository.owner)}/${escapeHtml(report.repository.name)} @ ${sha}</span>
-          <button type="button" class="oc-popen oc-popen-structure" title="${escapeHtml(t('panel.viewStructure'))}">${escapeHtml(t('panel.treemap'))}</button>
-          <a class="oc-popen oc-popen-compare" href="https://octocounts.com/compare?left=${encodeURIComponent(report.repository.htmlUrl)}" target="_blank" rel="noopener noreferrer">${t('panel.compare')}</a>
-          <a class="oc-popen oc-popen-open" href="${webUrl}" target="_blank" rel="noopener noreferrer">${t('panel.open')}</a>
-          <button class="oc-pclose" title="${t('panel.closeTitle')}" aria-label="${t('panel.closeTitle')}">×</button>
+          <a class="oc-popen oc-popen-compare" href="https://octocounts.com/compare?left=${encodeURIComponent(report.repository.htmlUrl)}" target="_blank" rel="noopener noreferrer">${t('panel.compare')}${icon('link-external')}</a>
+          <a class="oc-popen oc-popen-open" href="${webUrl}" target="_blank" rel="noopener noreferrer">${t('panel.open')}${icon('link-external')}</a>
+          <button class="oc-pclose" title="${t('panel.closeTitle')}" aria-label="${t('panel.closeTitle')}">${icon('x')}</button>
         </div>
       </div>
 
@@ -843,9 +844,9 @@ function buildPanelHTML(report, theme) {
 
       <div class="oc-summary">${buildSummaryHTML(report)}</div>
 
-      <div class="oc-view-bar" role="group" aria-label="${escapeHtml(t('panel.viewStructure'))}">
-        <button type="button" class="oc-view-btn active" data-view="languages" aria-pressed="true">${escapeHtml(t('panel.viewLanguages'))}</button>
-        <button type="button" class="oc-view-btn" data-view="structure" aria-pressed="false">${escapeHtml(t('panel.viewStructure'))}</button>
+      <div class="oc-view-bar" role="group" aria-label="${escapeHtml(t('panel.viewsAria'))}">
+        <button type="button" class="oc-view-btn active" data-view="languages" data-text="${escapeHtml(t('panel.viewLanguages'))}" aria-pressed="true">${escapeHtml(t('panel.viewLanguages'))}</button>
+        <button type="button" class="oc-view-btn" data-view="structure" data-text="${escapeHtml(t('panel.viewStructure'))}" aria-pressed="false">${escapeHtml(t('panel.viewStructure'))}</button>
       </div>
 
       <div class="oc-charts">
@@ -861,8 +862,8 @@ function buildPanelHTML(report, theme) {
         <div class="oc-tree-toolbar">
           <nav class="oc-tree-crumbs" aria-label="${escapeHtml(t('panel.viewStructure'))}"></nav>
           <div class="oc-tree-metric" role="group" aria-label="${escapeHtml(t('card.code'))}">
-            <button type="button" class="oc-metric-btn active" data-metric="code" aria-pressed="true">${escapeHtml(t('card.code'))}</button>
-            <button type="button" class="oc-metric-btn" data-metric="files" aria-pressed="false">${escapeHtml(t('card.files'))}</button>
+            <button type="button" class="oc-metric-btn active" data-metric="code" data-text="${escapeHtml(t('card.code'))}" aria-pressed="true">${escapeHtml(t('card.code'))}</button>
+            <button type="button" class="oc-metric-btn" data-metric="files" data-text="${escapeHtml(t('card.files'))}" aria-pressed="false">${escapeHtml(t('card.files'))}</button>
           </div>
         </div>
         <div class="oc-tree-note"></div>
@@ -960,10 +961,10 @@ function buildDonutHTML(report, theme) {
     <svg class="oc-donut-svg" viewBox="0 0 120 120">
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--border)" stroke-width="${strokeW}"/>
       ${arcs.join('')}
-      <text x="${cx}" y="${cy - 4}" text-anchor="middle" dominant-baseline="middle"
-        class="oc-donut-num" fill="currentColor" font-size="11">${formatCompact(total)}</text>
-      <text x="${cx}" y="${cy + 9}" text-anchor="middle" dominant-baseline="middle"
-        class="oc-donut-sub" fill="currentColor" font-size="9">${metricLabel}</text>
+      <text x="${cx}" y="${cy - 6}" text-anchor="middle" dominant-baseline="middle"
+        class="oc-donut-num" fill="currentColor" font-size="14" font-weight="600">${formatCompact(total)}</text>
+      <text x="${cx}" y="${cy + 10}" text-anchor="middle" dominant-baseline="middle"
+        class="oc-donut-sub" fill="currentColor" font-size="12">${metricLabel}</text>
     </svg>
     <div class="oc-donut-readout">&nbsp;</div>
     <div class="oc-legend">${legend}</div>`;
@@ -1003,17 +1004,18 @@ function buildTableHTML(report, theme, sortKey, sortDir) {
 
   const headers = cols.map(c => {
     const active = c === sortKey ? ' active' : '';
-    const arrow  = c === sortKey ? (sortDir === 'asc' ? ' ↑' : ' ↓') : '';
+    // Unsorted columns preview the direction a click would apply (CSS shows it on hover/focus).
+    const up     = c === sortKey ? sortDir === 'asc' : c === 'name';
     const label  = c === 'name' ? t('panel.table.language') : t('panel.table.' + c);
     const ariaSort = c === sortKey ? ` aria-sort="${sortDir === 'asc' ? 'ascending' : 'descending'}"` : '';
-    return `<th class="col-${c}${active}" data-col="${c}"${ariaSort}><button type="button" class="oc-th-btn">${label}${arrow}</button></th>`;
+    return `<th class="col-${c}${active}" data-col="${c}"${ariaSort}><button type="button" class="oc-th-btn">${label}${icon(up ? 'triangle-up' : 'triangle-down', 12)}</button></th>`;
   }).join('');
 
   const rows = sorted.map(lang => `
     <tr>
       <td>${escapeHtml(lang.name)}</td>
       ${['files', 'lines', 'code', 'comments', 'blanks'].map(k =>
-        `<td${k === 'code' ? ' class="accent"' : ''}>${formatNumber(lang.stats[k])}</td>`
+        `<td>${formatNumber(lang.stats[k])}</td>`
       ).join('')}
     </tr>`).join('');
 
@@ -1022,7 +1024,7 @@ function buildTableHTML(report, theme, sortKey, sortDir) {
     <tr class="totals">
       <td>${t('panel.table.total')}</td>
       ${['files', 'lines', 'code', 'comments', 'blanks'].map(k =>
-        `<td${k === 'code' ? ' class="accent"' : ''}>${formatNumber(totals[k])}</td>`
+        `<td>${formatNumber(totals[k])}</td>`
       ).join('')}
     </tr>`;
 

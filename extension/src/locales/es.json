@@ -10,7 +10,7 @@
     "refreshTitle": "Actualizar análisis",
     "code": "código",
     "files": "archivos",
-    "lines": "líneas",
+    "lines": "líneas totales",
     "comments": "comentarios",
     "moreLanguages": "+ {{count}} más →",
     "openPanel": "Abrir informe detallado",
@@ -29,8 +29,6 @@
         "title": "Solo código de producción: excluye documentación, tests, código generado y formatos de datos/documentos"
       }
     },
-    "topDirs": "Directorios principales",
-    "openTreemap": "Treemap ↗",
     "error": {
       "title": "Error en el análisis",
       "timedOut": "Tiempo de análisis agotado",
@@ -44,16 +42,15 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Historial de estrellas",
-    "open": "↗ abrir",
-    "treemap": "⊞ treemap",
-    "compare": "⇄ comparar",
+    "open": "Abrir",
+    "compare": "Comparar",
     "closeTitle": "Cerrar panel",
     "txt": "Copiar como texto",
     "json": "Copiar como JSON",
     "badge": "Copiar badge",
     "copied": "¡Copiado!",
-    "refresh": "↺ actualizar",
-    "refreshing": "actualizando…",
+    "refresh": "Actualizar",
+    "refreshing": "Actualizando…",
     "cached": "en caché",
     "fresh": "reciente",
     "starPrompt": "// ¿te ahorró un clone? dale una estrella →",
@@ -71,7 +68,8 @@
       "total": "Total"
     },
     "viewLanguages": "Lenguajes",
-    "viewStructure": "Estructura",
+    "viewStructure": "Treemap",
+    "viewsAria": "Vista del informe",
     "upLabel": "Subir",
     "structureLoading": "Cargando estructura de directorios…",
     "structureUnavailable": "Estructura de directorios no disponible para este informe.",

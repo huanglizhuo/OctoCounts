@@ -559,19 +559,22 @@ test('panel switches profiles locally with delta, and renders cached tree in Str
   });
   await h.tick();
   await h.tick(50);
-  assert.equal(treeRequests.length, 1, 'card top-directories fetches tree once');
+  assert.equal(treeRequests.length, 0, 'rendering the card requests no tree');
   assert.equal(h.api.getCardActivity().mounted, true);
+  const doneCard = h.document.querySelector('[data-octocount-card]').shadowRoot;
+  assert.equal(doneCard.querySelector('.oc-dirs, .oc-dirs-wrap, .oc-treemap-link'), null, 'card has no directory block');
 
-  // Card's Treemap link opens drawer directly into Structure using cached tree.
-  const treemapLink = h.document.querySelector('[data-octocount-card]').shadowRoot.querySelector('.oc-treemap-link');
-  assert.ok(treemapLink);
-  treemapLink.dispatchEvent(new h.Event('click', { bubbles: true, cancelable: true }));
+  // The drawer is the only treemap entry; the tree loads when its tab opens.
+  doneCard.querySelector('.oc-open-panel-btn').dispatchEvent(new h.Event('click', { bubbles: true, cancelable: true }));
   assert.equal(h.api.isPanelOpen(), true);
   const { shadow } = panelShadow(h);
-  assert.equal(shadow.querySelector('.oc-structure').hidden, false, 'drawer opens directly into Structure view');
+  assert.equal(treeRequests.length, 0, 'Languages view requests no tree');
+  assert.equal(shadow.querySelector('.oc-popen-structure'), null);
+  shadow.querySelector('.oc-view-btn[data-view="structure"]').click();
+  assert.equal(shadow.querySelector('.oc-structure').hidden, false);
   assert.equal(shadow.querySelector('.oc-charts').hidden, true);
   await h.tick();
-  assert.equal(treeRequests.length, 1, 'Structure view reuses cached tree with zero extra requests');
+  assert.equal(treeRequests.length, 1, 'opening the Treemap tab fetches the tree once');
 
   const drillTiles = shadow.querySelectorAll('button.oc-tile.drillable');
   assert.ok(drillTiles.length >= 2, 'treemap renders drillable tiles');

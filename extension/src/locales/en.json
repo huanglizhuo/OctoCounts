@@ -10,7 +10,7 @@
     "refreshTitle": "Refresh analysis",
     "code": "code",
     "files": "files",
-    "lines": "lines",
+    "lines": "total lines",
     "comments": "comments",
     "moreLanguages": "+ {{count}} more →",
     "openPanel": "Open detailed report",
@@ -29,8 +29,6 @@
         "title": "Production code only: excludes docs, tests, generated, and data/doc formats"
       }
     },
-    "topDirs": "Top directories",
-    "openTreemap": "Treemap ↗",
     "error": {
       "title": "Analysis failed",
       "timedOut": "Analysis timed out",
@@ -44,16 +42,15 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Star History",
-    "open": "↗ open",
-    "treemap": "⊞ treemap",
-    "compare": "⇄ compare",
+    "open": "Open",
+    "compare": "Compare",
     "closeTitle": "Close panel",
     "txt": "Copy as text",
     "json": "Copy as JSON",
     "badge": "Copy badge",
     "copied": "Copied!",
-    "refresh": "↺ refresh",
-    "refreshing": "refreshing…",
+    "refresh": "Refresh",
+    "refreshing": "Refreshing…",
     "cached": "cached",
     "fresh": "fresh",
     "starPrompt": "// saved you a clone? star the repo →",
@@ -71,7 +68,8 @@
       "total": "Total"
     },
     "viewLanguages": "Languages",
-    "viewStructure": "Structure",
+    "viewStructure": "Treemap",
+    "viewsAria": "Report view",
     "upLabel": "Up",
     "structureLoading": "Loading directory breakdown…",
     "structureUnavailable": "Directory breakdown is unavailable for this report.",

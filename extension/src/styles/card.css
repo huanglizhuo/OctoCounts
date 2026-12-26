@@ -20,12 +20,11 @@
 :host {
   display: block;
   padding: 16px 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
+  font-family: var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 21px;
   box-sizing: border-box;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 :host(:not(:first-child)) {
@@ -43,37 +42,53 @@
   box-sizing: border-box;
 }
 
-/* Exact GitHub dark/light token values extracted via CDP. Each one first
-   reads GitHub's own Primer custom property (they are declared on <html> and
-   pierce Shadow DOM), so named themes — Dimmed, High Contrast — are picked
-   up live; the extracted value is only the fallback when Primer is absent. */
+/* Every colour reads GitHub's own Primer custom property first (declared on
+   <html>, so it pierces Shadow DOM and follows Dimmed / High Contrast); the
+   measured value is only the fallback when Primer is absent. */
+:host([data-theme="light"]) {
+  --fg: var(--fgColor-default, #1f2328);
+  --fg-dim: var(--fgColor-muted, #59636e);
+  --link: var(--fgColor-accent, #0969da);
+  --ok: var(--fgColor-success, #1a7f37);
+  --err: var(--fgColor-danger, #d1242f);
+  --border: var(--borderColor-default, #d1d9e0);
+  --bg-2: var(--bgColor-muted, #f6f8fa);
+  --btn-bg: var(--button-default-bgColor-rest, #f6f8fa);
+  --btn-bg-hover: var(--button-default-bgColor-hover, #eff2f5);
+  --btn-bg-active: var(--button-default-bgColor-active, #e6eaef);
+  --btn-border: var(--button-default-borderColor-rest, #d1d9e0);
+  --btn-fg: var(--button-default-fgColor-rest, #25292e);
+  --btn-shadow: var(--button-default-shadow-resting, 0 1px 0 0 #1f23280a);
+  --hover: var(--control-transparent-bgColor-hover, #818b981a);
+  --focus: var(--focus-outlineColor, #0969da);
+  --btn-primary-bg: var(--button-primary-bgColor-rest, #1f883d);
+  --btn-primary-bg-hover: var(--button-primary-bgColor-hover, #1c8139);
+  --btn-primary-border: var(--button-primary-borderColor-rest, #1f232826);
+  --btn-primary-fg: var(--button-primary-fgColor-rest, #ffffff);
+  --skel-base: var(--skeletonLoader-bgColor, #818b981a);
+}
+
 :host([data-theme="dark"]) {
   --fg: var(--fgColor-default, #f0f6fc);
   --fg-dim: var(--fgColor-muted, #9198a1);
-  --accent: #3fb950;
-  /* Dedicated button pair: the plain --accent green is a *text/icon* green.
-     #3fb950 with white text is only 2.58:1, below WCAG AA; GitHub's own
-     success button background keeps white text at 4.9:1. */
-  --accent-btn-bg: #238636;
-  --accent-btn-fg: #ffffff;
-  --warn: #d29922;
-  --err: #f85149;
+  --link: var(--fgColor-accent, #4493f8);
+  --ok: var(--fgColor-success, #3fb950);
+  --err: var(--fgColor-danger, #f85149);
   --border: var(--borderColor-default, #3d444d);
   --bg-2: var(--bgColor-muted, #151b23);
-  --link: var(--fgColor-accent, #58a6ff);
-}
-
-:host([data-theme="light"]) {
-  --fg: var(--fgColor-default, #1f2328);
-  --fg-dim: var(--fgColor-muted, #636c76);
-  --accent: #1a7f37;
-  --accent-btn-bg: #1a7f37;
-  --accent-btn-fg: #ffffff;
-  --warn: #9a6700;
-  --err: #d1242f;
-  --border: var(--borderColor-default, #d1d9e0);
-  --bg-2: var(--bgColor-muted, #f6f8fa);
-  --link: var(--fgColor-accent, #0969da);
+  --btn-bg: var(--button-default-bgColor-rest, #212830);
+  --btn-bg-hover: var(--button-default-bgColor-hover, #262c36);
+  --btn-bg-active: var(--button-default-bgColor-active, #2a313c);
+  --btn-border: var(--button-default-borderColor-rest, #3d444d);
+  --btn-fg: var(--button-default-fgColor-rest, #f0f6fc);
+  --btn-shadow: var(--button-default-shadow-resting, 0 0 0 0 #0000);
+  --hover: var(--control-transparent-bgColor-hover, #656c7633);
+  --focus: var(--focus-outlineColor, #1f6feb);
+  --btn-primary-bg: var(--button-primary-bgColor-rest, #238636);
+  --btn-primary-bg-hover: var(--button-primary-bgColor-hover, #29903b);
+  --btn-primary-border: var(--button-primary-borderColor-rest, #ffffff26);
+  --btn-primary-fg: var(--button-primary-fgColor-rest, #ffffff);
+  --skel-base: var(--skeletonLoader-bgColor, #656c7633);
 }
 
 /* Inner wrapper handles horizontal padding to match GitHub's sidebar layout */
@@ -86,7 +101,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .oc-title {
@@ -107,58 +122,64 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  /* 28px controls inside a 24px header row, icon edge flush with the content. */
+  margin: -2px -6px -2px 0;
 }
 
 .oc-badge {
   font-size: 12px;
   color: var(--fg-dim);
+  margin-right: 4px;
 }
 
+.oc-octicon {
+  flex-shrink: 0;
+  vertical-align: text-bottom;
+}
+
+/* Primer invisible IconButton, small */
 .oc-icon-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--fg-dim);
-  padding: 6px 8px;
-  border-radius: 4px;
-  font-size: 14px;
-  line-height: 1;
-  font-family: inherit;
   display: flex;
   align-items: center;
-  transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
-}
-
-.oc-icon-btn:active {
-  transform: translateY(1px);
-}
-
-/* ── Focus indicators ── */
-.oc-icon-btn:focus-visible,
-.oc-count-btn:focus-visible,
-.oc-lang-clickable:focus-visible,
-.oc-lang-more:focus-visible,
-.oc-link-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-/* ── Count button (idle state) ── */
-.oc-count-btn {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 12px;
-  border: 1px solid var(--accent-btn-bg);
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: none;
   border-radius: 6px;
-  background: var(--accent-btn-bg);
-  color: var(--accent-btn-fg);
   cursor: pointer;
+  color: var(--fg-dim);
   font-family: inherit;
-  transition: background-color 120ms var(--ease-out), transform 100ms var(--ease-out);
+  transition: background-color 80ms var(--ease-out);
 }
 
-.oc-count-btn:active {
-  transform: translateY(1px);
+/* Primer small button: .oc-count-btn is the primary variant */
+.oc-btn,
+.oc-count-btn {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--btn-border);
+  border-radius: 6px;
+  background: var(--btn-bg);
+  box-shadow: var(--btn-shadow);
+  color: var(--btn-fg);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 80ms var(--ease-out);
+}
+
+.oc-btn:active {
+  background: var(--btn-bg-active);
+}
+
+.oc-count-btn {
+  border-color: var(--btn-primary-border);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  margin-right: 6px;
 }
 
 .oc-count-btn:disabled {
@@ -166,43 +187,46 @@
   cursor: not-allowed;
 }
 
+/* ── Focus indicators ── */
+button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.oc-count-btn:focus-visible {
+  outline-offset: 2px;
+}
+
 .oc-idle-hint {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 12px;
-  line-height: 1.45;
+  line-height: 18px;
   color: var(--fg-dim);
 }
 
-/* ── 4-column stats grid ── */
+/* ── Stats — same shape as GitHub's About meta rows ── */
 .oc-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  margin-bottom: 12px;
-  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
 .oc-sg-cell {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
+  align-items: center;
+  height: 21px;
+  color: var(--fg-dim);
+}
+
+.oc-sg-cell .oc-octicon {
+  margin-right: 8px;
 }
 
 .oc-sg-val {
-  font-size: 14px;
   font-weight: 600;
-  color: var(--fg);
   font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-}
-
-.oc-sg-val.accent {
-  color: var(--accent);
-}
-
-.oc-sg-label {
-  font-size: 11px;
-  color: var(--fg-dim);
+  margin-right: 4px;
 }
 
 .oc-sr-only {
@@ -217,120 +241,86 @@
   border: 0;
 }
 
-/* ── Language bar — matches GitHub's language bar style ── */
+/* ── Language bar and list — GitHub's Languages section ── */
 .oc-bar {
   display: flex;
   height: 8px;
-  border-radius: 6px;
+  border-radius: 3px;
   overflow: hidden;
   margin-bottom: 8px;
   gap: 2px;
+  background: var(--border);
+}
+
+/* The 2px gaps show the page, not the track */
+.oc-bar:has(.oc-bar-seg + .oc-bar-seg) {
+  background: transparent;
 }
 
 .oc-bar-seg {
-  flex-shrink: 0;
   min-width: 3px;
-}
-
-.oc-bar-seg:first-child {
-  border-radius: 6px 0 0 6px;
-}
-
-.oc-bar-seg:last-child {
-  border-radius: 0 6px 6px 0;
-}
-
-.oc-bar-seg:only-child {
-  border-radius: 6px;
 }
 
 .oc-lang-list {
   display: flex;
   flex-direction: column;
-  margin-top: 6px;
 }
 
 .oc-lang-row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 0;
+  height: 22px;
+  padding: 0;
   font-size: 12px;
+  line-height: 18px;
   color: var(--fg-dim);
   min-width: 0;
-}
-
-.oc-lang-clickable {
-  cursor: pointer;
 }
 
 /* Language rows and the "+N more" row are real buttons: reset UA button styles */
 button.oc-lang-row {
   background: none;
   border: none;
-  font: inherit;
+  font-family: inherit;
   text-align: left;
   width: 100%;
+  border-radius: 6px;
+  cursor: pointer;
 }
 
 .oc-lang-name {
-  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: 600;
   color: var(--fg);
-  font-size: 12px;
+  margin-right: 4px;
 }
 
-.oc-lang-pct {
+.oc-lang-pct,
+.oc-lang-code {
   flex-shrink: 0;
-  width: 42px;
-  text-align: right;
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: var(--fg-dim);
 }
 
 .oc-lang-code {
-  flex-shrink: 0;
-  width: 48px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: var(--fg-dim);
+  margin-left: auto;
+  padding-left: 8px;
 }
 
-.oc-lang-more {
-  cursor: pointer;
-  font-size: 12px;
-  padding: 2px 0;
-  margin-top: 2px;
+button.oc-lang-more {
   color: var(--link);
 }
 
-.oc-lang-more:active {
-  opacity: 0.7;
-}
-
 .oc-lang-dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+  margin-right: 8px;
   flex-shrink: 0;
 }
 
 /* ── Skeleton loading state ── */
-:host([data-theme="dark"]) {
-  --skel-base: #21262d;
-  --skel-shine: #30363d;
-}
-
-:host([data-theme="light"]) {
-  --skel-base: #eaeef2;
-  --skel-shine: #f6f8fa;
-}
-
 .oc-skel {
   position: relative;
   overflow: hidden;
@@ -344,7 +334,7 @@ button.oc-lang-row {
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(90deg, transparent 0%, var(--skel-shine) 50%, transparent 100%);
+    background: linear-gradient(90deg, transparent 0%, var(--skel-base) 50%, transparent 100%);
     transform: translateX(-100%);
     animation: oc-shimmer 1.6s linear infinite;
     pointer-events: none;
@@ -359,53 +349,55 @@ button.oc-lang-row {
 /* ── Loading status line (announced to screen readers) ── */
 .oc-status {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--fg-dim);
 }
 
-.oc-skel--icon {
-  width: 18px;
-  height: 18px;
+.oc-skel--icon,
+.oc-skel--stat-icon {
+  width: 16px;
+  height: 16px;
 }
 
-.oc-skel--val {
-  height: 18px;
-  margin-bottom: 4px;
+.oc-skel--stat-icon {
+  margin-right: 8px;
 }
 
 .oc-skel--label {
-  height: 10px;
+  height: 12px;
 }
 
 .oc-skel--bar {
   height: 8px;
   width: 100%;
-  border-radius: 6px;
+  border-radius: 3px;
   margin-bottom: 8px;
 }
 
 .oc-skel--dot {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+  margin-right: 8px;
   flex-shrink: 0;
 }
 
 .oc-skel--lang-name {
-  height: 10px;
+  height: 12px;
   flex: 1;
 }
 
 .oc-skel--lang-num {
-  height: 10px;
+  height: 12px;
   width: 36px;
+  margin-left: 8px;
   flex-shrink: 0;
 }
 
 /* ── Error state ── */
 .oc-err-text {
   color: var(--err);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -425,13 +417,9 @@ button.oc-lang-row {
 .oc-err-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
-  margin-top: 6px;
-}
-
-.oc-err-actions .oc-link-btn {
-  margin-top: 0;
+  margin-top: 8px;
 }
 
 .oc-error-detail {
@@ -443,9 +431,9 @@ button.oc-lang-row {
   border-radius: 6px;
   background: var(--bg-2);
   color: var(--fg-dim);
-  font-family: ui-monospace, SFMono-Regular, SFMono-Regular, Consolas, "Liberation Mono", Menlo, monospace;
-  font-size: 11px;
-  line-height: 1.45;
+  font-family: var(--fontStack-monospace, ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace);
+  font-size: 12px;
+  line-height: 18px;
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -454,18 +442,10 @@ button.oc-lang-row {
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--accent);
-  text-decoration: underline;
+  color: var(--link);
   padding: 0;
   font-size: 12px;
   font-family: inherit;
-  display: inline-block;
-  margin-top: 6px;
-  transition: opacity 120ms var(--ease-out);
-}
-
-.oc-link-btn:active {
-  opacity: 0.6;
 }
 
 /* ── Star history — appended below the card body for repos the logged-in
@@ -489,18 +469,15 @@ button.oc-lang-row {
 }
 
 .oc-star-history-title {
-  font-size: 11px;
-  color: var(--fg-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fg);
 }
 
 .oc-star-history-count {
   font-size: 12px;
-  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  font-family: var(--font-mono);
-  color: var(--accent);
+  color: var(--fg-dim);
 }
 
 .oc-star-history-svg {
@@ -510,14 +487,14 @@ button.oc-lang-row {
 }
 
 .oc-star-history-area {
-  fill: var(--accent);
+  fill: var(--ok);
   fill-opacity: 0.15;
   stroke: none;
 }
 
 .oc-star-history-line {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--ok);
   stroke-width: 1.5;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -529,7 +506,7 @@ button.oc-lang-row {
   justify-content: space-between;
   gap: 12px;
   margin-top: 2px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--fg-dim);
 }
 
@@ -542,139 +519,36 @@ button.oc-lang-row {
   white-space: nowrap;
 }
 
-/* Top directories breakdown + Treemap link */
-.oc-dirs {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
-
-.oc-dirs-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
-
-.oc-dirs-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.oc-treemap-link {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.oc-dir-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.oc-dir-row {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  text-decoration: none;
-  color: inherit;
-  padding: 2px 4px;
-  margin: 0 -4px;
-  border-radius: 4px;
-  transition: background-color 120ms ease;
-}
-
-.oc-dir-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  line-height: 1.3;
-}
-
-.oc-dir-name {
-  color: var(--fg);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 1;
-  min-width: 0;
-}
-
-.oc-dir-pct {
-  color: var(--fg-dim);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.oc-dir-code {
-  color: var(--fg-dim);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  min-width: 34px;
-  text-align: right;
-}
-
-.oc-dir-bar {
-  height: 3px;
-  width: 100%;
-  background: rgba(128, 128, 128, 0.18);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.oc-dir-bar > span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-}
-
 @media (hover: hover) and (pointer: fine) {
   .oc-icon-btn:hover {
-    color: var(--fg);
-    background: var(--bg-2);
+    background: var(--hover);
+  }
+
+  .oc-btn:hover {
+    background: var(--btn-bg-hover);
   }
 
   .oc-count-btn:hover {
-    filter: brightness(1.07);
+    background: var(--btn-primary-bg-hover);
   }
 
   .oc-lang-clickable:hover .oc-lang-name {
-    text-decoration: underline;
-    color: var(--fg);
+    color: var(--link);
   }
 
-  .oc-lang-more:hover {
-    text-decoration: underline;
-  }
-
+  .oc-lang-more:hover,
   .oc-link-btn:hover {
-    opacity: 0.8;
-  }
-
-  .oc-treemap-link:hover {
     text-decoration: underline;
-  }
-
-  .oc-dir-row:hover {
-    background: rgba(128, 128, 128, 0.1);
   }
 }
 
 @media (pointer: coarse) {
   .oc-icon-btn {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 8px 10px;
-    justify-content: center;
+    width: 36px;
+    height: 36px;
   }
 
+  .oc-btn,
   .oc-count-btn {
     min-height: 32px;
   }
