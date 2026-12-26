@@ -39,11 +39,6 @@ function nodeKey(node: DirectoryNode, index: number): string {
   return `${node.path || "(root)"}::${node.name}::${index}`;
 }
 
-function nodeMetric(node: DirectoryNode, metric: AreaMetric): number {
-  if (metric === "files") return node.stats.files;
-  return node.stats.code > 0 ? node.stats.code : node.stats.lines;
-}
-
 function canDrillInto(node: DirectoryNode): boolean {
   return !node.isOther && Boolean(node.children && node.children.length > 0);
 }
@@ -248,6 +243,11 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
     return children.length > 0 ? children : [currentNode];
   }, [currentNode]);
 
+  // One unit per view, decided by the directory being shown: mixing code and
+  // lines across its children would push their shares past 100%.
+  const lineUnit = currentNode && currentNode.stats.code > 0 ? "code" : "lines";
+  const unit = metric === "files" ? "files" : lineUnit;
+
   const treemapRects = useMemo(() => {
     const items = currentChildren.map((node, index) => {
       const color = node.isOther
@@ -256,13 +256,13 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
       return {
         node,
         key: nodeKey(node, index),
-        value: nodeMetric(node, metric),
+        value: node.stats[unit],
         color,
         ink: tileInkColor(color),
       };
     });
     return layoutSquarified(items, 100, 100);
-  }, [currentChildren, metric, scheme]);
+  }, [currentChildren, unit, scheme]);
 
   const sortedRows = useMemo(() => {
     const indexed = currentChildren.map((node, index) => ({ node, key: nodeKey(node, index) }));
@@ -270,11 +270,11 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
       let cmp = 0;
       if (sortKey === "name") cmp = a.node.name.localeCompare(b.node.name);
       else if (sortKey === "files") cmp = a.node.stats.files - b.node.stats.files;
-      else cmp = a.node.stats.code - b.node.stats.code;
+      else cmp = a.node.stats[lineUnit] - b.node.stats[lineUnit];
       return sortAsc ? cmp : -cmp;
     });
     return indexed;
-  }, [currentChildren, sortKey, sortAsc]);
+  }, [currentChildren, sortKey, sortAsc, lineUnit]);
 
   const hoveredNode = useMemo(
     () => (hoveredKey ? treemapRects.find((rect) => rect.key === hoveredKey)?.node ?? null : null),
@@ -340,10 +340,11 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
     );
   }
 
-  const repoTotalMetric = Math.max(metric === "files" ? tree.root.stats.files : tree.root.stats.code, 1);
-  const viewTotalMetric = Math.max(metric === "files" ? currentNode.stats.files : currentNode.stats.code, 1);
+  const repoTotalMetric = Math.max(tree.root.stats[unit], 1);
+  const viewTotalMetric = Math.max(currentNode.stats[unit], 1);
   const inspected = hoveredNode ?? currentNode;
-  const inspectedLangs = (inspected.languages ?? []).slice(0, 3);
+  // Language shares are of code lines, so a code-free node has none to show.
+  const inspectedLangs = inspected.stats.code > 0 ? (inspected.languages ?? []).slice(0, 3) : [];
   const inspectedTotalCode = Math.max(inspected.stats.code, 1);
 
   const toggleSort = (nextKey: DirSortKey) => {
@@ -430,9 +431,9 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
           );
         })}
         <span className="crumb-stats">
-          <strong>{formatCompactNumber(currentNode.stats.code)}</strong> {t("table.code")}
+          <strong>{formatCompactNumber(currentNode.stats[lineUnit])}</strong> {t(`table.${lineUnit}`)}
           {" · "}
-          {formatPercent(metric === "files" ? currentNode.stats.files : currentNode.stats.code, repoTotalMetric)}
+          {formatPercent(currentNode.stats[unit], repoTotalMetric)}
           {" · "}
           {formatNumber(currentNode.stats.files)} {t("table.files")}
         </span>
@@ -453,7 +454,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
               const drillable = canDrillInto(rect.node) && rect.node !== currentNode;
               const isHovered = hoveredKey === rect.key;
               const isDimmed = hoveredKey !== null && !isHovered;
-              const tileVal = metric === "files" ? rect.node.stats.files : rect.node.stats.code;
+              const tileVal = rect.node.stats[unit];
               const share = formatPercent(tileVal, viewTotalMetric);
               const showTitle = rect.w >= 9 && rect.h >= 10;
               const showMeta = rect.w >= 14 && rect.h >= 18;
@@ -461,7 +462,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
               // accessible name carries path, metric value, share, and the
               // open action; non-drillable values live in the adjacent table
               // and the visual inspector on mouse hover.
-              const tileAria = `${rect.node.path || rect.node.name} — ${formatNumber(tileVal)} ${metric === "files" ? t("table.files") : t("table.code")} (${share})${drillable ? `, ${t("structure.tileOpens")}` : ""}`;
+              const tileAria = `${rect.node.path || rect.node.name} — ${formatNumber(tileVal)} ${t(`table.${unit}`)} (${share})${drillable ? `, ${t("structure.tileOpens")}` : ""}`;
               const tileStyle: React.CSSProperties = {
                 left: `${rect.x}%`,
                 top: `${rect.y}%`,
@@ -532,9 +533,9 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                 <code>{inspected.path || inspected.name}</code>
               </span>
               <span className="inspector-metrics">
-                <strong>{formatNumber(inspected.stats.code)}</strong> {t("table.code")}
+                <strong>{formatNumber(inspected.stats[lineUnit])}</strong> {t(`table.${lineUnit}`)}
                 {" · "}
-                {formatPercent(inspected.stats.code, Math.max(tree.root.stats.code, 1))} {t("structure.ofRepo")}
+                {formatPercent(inspected.stats[lineUnit], Math.max(tree.root.stats[lineUnit], 1))} {t("structure.ofRepo")}
                 {" · "}
                 {formatNumber(inspected.stats.files)} {t("table.files")}
               </span>
@@ -559,7 +560,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
             <thead>
               <tr>
                 <DirSortHeader label={t("structure.directory")} column="name" sortKey={sortKey} sortAsc={sortAsc} onToggle={() => toggleSort("name")} />
-                <DirSortHeader label={t("table.code")} column="code" numeric sortKey={sortKey} sortAsc={sortAsc} onToggle={() => toggleSort("code")} />
+                <DirSortHeader label={t(`table.${lineUnit}`)} column="code" numeric sortKey={sortKey} sortAsc={sortAsc} onToggle={() => toggleSort("code")} />
                 <th className="num" scope="col">{t("structure.share")}</th>
                 <DirSortHeader label={t("table.files")} column="files" numeric sortKey={sortKey} sortAsc={sortAsc} onToggle={() => toggleSort("files")} />
               </tr>
@@ -573,7 +574,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
               {sortedRows.map(({ node, key }) => {
                 const drillable = canDrillInto(node) && node !== currentNode;
                 const isHovered = hoveredKey === key;
-                const rowVal = metric === "files" ? node.stats.files : node.stats.code;
+                const rowVal = node.stats[unit];
                 const sharePct = (rowVal / viewTotalMetric) * 100;
                 const dotColor = node.isOther
                   ? "var(--fg-mute)"
@@ -623,7 +624,7 @@ export function DirectoryStructure({ report, onRerun }: { report: Report; onReru
                         <span className="dir-bar-fill" style={{ width: `${Math.max(2, Math.min(100, sharePct))}%`, backgroundColor: dotColor }} />
                       </div>
                     </td>
-                    <td className="num">{formatNumber(node.stats.code)}</td>
+                    <td className="num">{formatNumber(node.stats[lineUnit])}</td>
                     <td className="num">{formatPercent(rowVal, viewTotalMetric)}</td>
                     <td className="num">{formatNumber(node.stats.files)}</td>
                   </tr>
