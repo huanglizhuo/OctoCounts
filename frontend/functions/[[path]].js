@@ -1,8 +1,8 @@
 import { renderExplore, explorePreloads, validateExploreList, validateExploreStats } from "../.generated/explore-ssr.js";
 import { trendingSloc, trendingReportPath, trendingIsStale, validateTrendingSnapshot } from "./trending-sloc.js";
 import { ORGANIZATION_LOGO, ORGANIZATION_SAME_AS, reportJsonLd } from "./report-schema.js";
-import { CORE_REPORT_INDEX_MIN_STARS, engineName, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, MIN_RELATED_PEER_CODE_LINES, primaryLanguage, primaryLanguagePhrase, readableDate, reportCapsuleText, reportFaq, reportHistorySummaryText, reportInsightsText, reportPageDescription, reportPageTitle, reportSourceLinks, reportTokenEstimateText } from "./report-copy.js";
-import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, STATS_DESCRIPTION, STATS_TITLE, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt, trendingTopRepositories } from "./explore-meta.js";
+import { CORE_REPORT_INDEX_MIN_STARS, engineName, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, MIN_RELATED_PEER_CODE_LINES, primaryLanguage, reportCapsuleText, reportFaq, reportHistorySummaryText, reportInsightsText, reportPageDescription, reportPageTitle, reportSourceLinks, reportTokenEstimateText, REPORT_RETENTION_TEXT, reportPolicyText } from "./report-copy.js";
+import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, STATS_DESCRIPTION, STATS_TITLE, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt, trendingTopRepositories, listLead, statsDescription, statsUpdatedAt, trendingLead } from "./explore-meta.js";
 import { comparePolicies } from "./counting-policy.js";
 import { adjacentComparisons, COMPARE_REGISTRY, findCuratedComparison, relatedComparisons } from "./compare-registry.js";
 import { LANGUAGES_PATH, LANGUAGE_HUB_TITLE, languageHubModel, languageLeaderboardModel, languagePageJsonLd, languageLeaderboardPath, languageOgImageAlt } from "./language-pages.js";
@@ -23,7 +23,9 @@ const BOOT_SCRIPT_HASH = "'sha256-FicpDD0E+LHnCtkOksH8XSyhcyVf9WTvN8AaGh5KJj8='"
 // Per-URL content lastmod, mirroring frontend/content/content-manifest.json
 // (seo.test.mjs asserts the two stay in sync). A date moves ONLY when that
 // page's content really changes — never blanket-refresh all of them (SG-07).
-const ZH_DOC_PAGES = new Set(["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools", "github-token-counter", "codebase-cost-estimator", "largest-codebases", "api", "tokei-vs-cloc-vs-scc"]);
+const ZH_DOC_PAGES = new Set(["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools", "github-token-counter", "codebase-cost-estimator", "largest-codebases", "api", "tokei-vs-cloc-vs-scc", "count-lines-of-code-github", "tokei-online"]);
+// Static pages outside /docs that have a Chinese twin under /zh.
+const ZH_ROOT_PAGES = new Set(["research", "about"]);
 const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/zh/docs/cli", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh/docs/mcp-server", lastmod: "2026-12-26" },
@@ -33,24 +35,28 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/zh/docs/github-sloc-counter", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh/docs/faq", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh/docs/github-token-counter", lastmod: "2026-12-26" },
-  { loc: "https://octocounts.com/zh/docs/codebase-cost-estimator", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/codebase-cost-estimator", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/count-lines-of-code-github", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/tokei-online", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/research", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/about", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh/docs/largest-codebases", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/zh/docs/api", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc", lastmod: "2026-12-26" },
-  { loc: "https://octocounts.com/zh", lastmod: "2026-11-24" },
+  { loc: "https://octocounts.com/zh", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/", lastmod: "2026-12-26" },
-  { loc: "https://octocounts.com/compare", lastmod: "2026-12-16" },
-  { loc: "https://octocounts.com/diff", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/stats", lastmod: "2026-11-03" },
-  { loc: "https://octocounts.com/recent", lastmod: "2026-11-03" },
-  { loc: "https://octocounts.com/popular", lastmod: "2026-11-03" },
-  { loc: "https://octocounts.com/trending", lastmod: "2026-11-03" },
-  { loc: "https://octocounts.com/hall-of-monoliths", lastmod: "2026-11-03" },
+  { loc: "https://octocounts.com/compare", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/diff", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/stats", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/recent", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/popular", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/trending", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/hall-of-monoliths", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/badges", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/extension", lastmod: "2026-11-01" },
   { loc: "https://octocounts.com/docs", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/docs/github-token-counter", lastmod: "2026-12-26" },
-  { loc: "https://octocounts.com/docs/codebase-cost-estimator", lastmod: "2026-12-09" },
+  { loc: "https://octocounts.com/docs/codebase-cost-estimator", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/docs/github-sloc-counter", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/docs/api", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/docs/cli", lastmod: "2026-12-26" },
@@ -83,8 +89,9 @@ const STATIC_SITEMAP_ENTRIES = [
 // the robots.txt pointer, so it loses nothing by staying out of the sitemaps.
 // The homepage's own visible freshness line and the curated /compare/* pages
 // follow the manifest too.
-const COMPARE_CONTENT_LASTMOD = "2026-12-09";
-const REPORT_CONTENT_LASTMOD = "2026-12-09";
+const COMPARE_CONTENT_LASTMOD = "2026-12-26";
+const REPORT_CONTENT_LASTMOD = "2026-12-26";
+const LANGUAGE_CONTENT_LASTMOD = "2026-12-26";
 const LIVE_COLLECTION_PATHS = new Set(["/stats", "/recent", "/popular", "/hall-of-monoliths"]);
 
 export async function onRequest(context) {
@@ -408,10 +415,15 @@ async function routeRequest(context) {
 
   if (parts[0] === "zh") {
     if (parts.length === 2 && parts[1] === "llms.txt") return withHtmlSecurity(await context.env.ASSETS.fetch(context.request));
-    if (parts.length !== 3 || parts[1] !== "docs" || !ZH_DOC_PAGES.has(parts[2])) {
+    const isRootPage = parts.length === 2 && ZH_ROOT_PAGES.has(parts[1]);
+    if (!isRootPage && (parts.length !== 3 || parts[1] !== "docs" || !ZH_DOC_PAGES.has(parts[2]))) {
       return notFoundResponse();
     }
-    if (markdownRequested) return docsMarkdownResponse(context, parts[2], { locale: "zh" });
+    if (markdownRequested) {
+      return isRootPage
+        ? staticMarkdownResponse(context, `/zh/${parts[1]}.md`)
+        : docsMarkdownResponse(context, parts[2], { locale: "zh" });
+    }
     return withHtmlSecurity(await context.env.ASSETS.fetch(context.request));
   }
 
@@ -441,9 +453,13 @@ const LEGACY_REPORT_REDIRECTS = {
 
 const DOC_MARKDOWN_PAGES = new Set(["github-token-counter", "codebase-cost-estimator", "github-sloc-counter", "api", "cli", "mcp-server", "github-action", "methodology", "glossary", "faq", "octocounts-vs-cloc", "github-language-bar-alternative", "best-sloc-counter-tools", "tokei-online", "count-lines-of-code-github", "github-repository-size-checker", "octocounts-vs-tokei", "octocounts-vs-scc", "count-lines-without-cloning", "github-api-count-lines", "tokei-vs-cloc-vs-scc", "largest-codebases"]);
 
-async function docsMarkdownResponse(context, slug, options = {}) {
+function docsMarkdownResponse(context, slug, options = {}) {
+  return staticMarkdownResponse(context, `${options.locale === "zh" ? "/zh" : ""}/docs/${slug}.md`, options);
+}
+
+async function staticMarkdownResponse(context, pathname, options = {}) {
   const url = new URL(context.request.url);
-  url.pathname = `${options.locale === "zh" ? "/zh" : ""}/docs/${slug}.md`;
+  url.pathname = pathname;
   url.search = "";
   const asset = await context.env.ASSETS.fetch(new Request(url.toString(), context.request));
   if (!asset.ok) return asset;
@@ -451,14 +467,8 @@ async function docsMarkdownResponse(context, slug, options = {}) {
   return markdownResponse(asset.body, "public, max-age=3600", options);
 }
 
-async function researchMarkdownResponse(context, options = {}) {
-  const url = new URL(context.request.url);
-  url.pathname = "/research.md";
-  url.search = "";
-  const asset = await context.env.ASSETS.fetch(new Request(url.toString(), context.request));
-  if (!asset.ok) return asset;
-  if (asset.headers.get("content-type")?.includes("text/html")) return notFoundResponse("Markdown not found", true);
-  return markdownResponse(asset.body, "public, max-age=3600", options);
+function researchMarkdownResponse(context, options = {}) {
+  return staticMarkdownResponse(context, "/research.md", options);
 }
 
 function legacyQueryReportPath(url) {
@@ -467,9 +477,14 @@ function legacyQueryReportPath(url) {
   if (!rawRepository) return "";
 
   try {
+    // The no-JavaScript forms on the guides submit what the reader typed:
+    // `owner/repo` or `github.com/owner/repo` as well as a full URL.
+    const shorthand = rawRepository.trim().match(/^(?:(?:www\.)?github\.com\/)?([^/\s:]+)\/([^/\s:]+?)\/?$/i);
     const normalized = rawRepository.startsWith("git@github.com:")
       ? rawRepository.replace("git@github.com:", "https://github.com/")
-      : rawRepository;
+      : shorthand && shorthand.slice(1).every((part) => part.length <= 100 && isGitHubPathPart(part) && !/^\.+$/.test(part))
+        ? `https://github.com/${shorthand[1]}/${shorthand[2]}`
+        : rawRepository.trim();
     const repository = new URL(normalized);
     if (repository.hostname.toLowerCase() !== "github.com") return "";
 
@@ -710,7 +725,7 @@ function reportMarkdown(report, relatedReports = [], knownLanguageSlugs) {
   const faq = reportFaq(report)
     .map((item) => `### ${item.question}\n\n${item.answer}`)
     .join("\n\n");
-  const relatedCompare = reportComparisons(report);
+  const relatedCompare = relatedComparisons(report.repoFullName);
   const primary = primaryLanguage(report.languages, report.total?.code);
   const leaderboardPath = primary ? languageLeaderboardPath(primary.name, knownLanguageSlugs) : null;
   const links = [
@@ -737,11 +752,7 @@ function reportMarkdown(report, relatedReports = [], knownLanguageSlugs) {
   const source = reportSourceLinks(report);
   return `# ${report.repoFullName} SLOC report
 
-> ${report.citation}
-
 ${source ? `Source: [${report.repoFullName} on GitHub](${source.repositoryUrl}) · counted commit [${source.shortSha}](${source.commitUrl})\n\n` : ""}${reportCapsuleText(report)}
-
-${reportLeadText(report)}
 
 ## Counting rules and retention
 
@@ -763,7 +774,7 @@ Translate the estimate into concrete prompt budgets and model context windows wi
 
 ${table}
 
-${reportLanguageLine(report)} Generated on ${readableDate(report.generatedAt)}. Canonical report: ${report.canonicalUrl}
+Canonical report: ${report.canonicalUrl}
 
 ${reportReproduceMarkdown(report)}
 
@@ -831,7 +842,7 @@ function listPageMarkdown(kind, listed, page) {
     .join("\n");
   return `# ${pageHeading(meta.title)}
 
-${meta.description}
+${[meta.description, Number(page) === 1 ? listLead(kind, listed[0]) : ""].filter(Boolean).join("\n\n")}
 
 ${items}
 `;
@@ -1007,7 +1018,7 @@ function trendingMarkdown(snapshot) {
         `${repo.rank}. [${repo.fullName}](https://octocounts.com${trendingReportPath(repo)}) — ${repo.description || "GitHub Trending repository"} — ${trendingSlocText(repo)} (${formatNumber(repo.starsToday)} stars today${repo.language ? `, ${repo.language}` : ""})`
     )
     .join("\n");
-  return `# Trending GitHub repositories\n\n${trendingDescription(snapshot)}\n\nSource: [GitHub Trending](https://github.com/trending). Snapshot updated ${snapshot.date}.\n\n${trendingStaleText(snapshot)}\n\n${items}\n`;
+  return `# Trending GitHub repositories\n\n${trendingDescription(snapshot)}\n\nSource: [GitHub Trending](https://github.com/trending). Snapshot updated ${snapshot.date}.\n\n${trendingLead(snapshot) ? `${trendingLead(snapshot)}\n\n` : ""}${trendingStaleText(snapshot)}\n\n${items}\n`;
 }
 
 async function trendingPageResponse(context, options = {}) {
@@ -1145,9 +1156,9 @@ function statsMarkdown(stats) {
         )
         .join("\n")}\n`
     : "";
-  return `# ${STATS_TITLE}
+  return `# ${pageHeading(STATS_TITLE)}
 
-${STATS_DESCRIPTION}
+${statsDescription(stats)}
 
 ${totals}
 ${sources}${languages}${largest}
@@ -1187,7 +1198,8 @@ async function statsPageResponse(context, options = {}) {
   }
   const index = await indexPromise;
   const title = STATS_TITLE;
-  const description = STATS_DESCRIPTION;
+  const description = statsDescription(stats);
+  const statsDate = statsUpdatedAt(stats);
   const explore = await exploreMarkup(context, { "octocounts-stats-data": stats });
 
   const isZh = new URL(context.request.url).searchParams.get("lng") === "zh";
@@ -1221,6 +1233,7 @@ async function statsPageResponse(context, options = {}) {
           url: "https://octocounts.com/stats",
           license: "https://creativecommons.org/licenses/by/4.0/",
           isAccessibleForFree: true,
+          ...(statsDate ? { dateModified: statsDate.replace(/(\.\d{3})\d+/, "$1") } : {}),
           distribution: {
             "@type": "DataDownload",
             encodingFormat: "application/json",
@@ -1240,6 +1253,13 @@ async function statsPageResponse(context, options = {}) {
     }),
     cacheControl
   );
+}
+
+/// Site membership and the sitemap's own lastmod, so a static page states one
+/// content date in both places.
+function staticPageFields(pathname) {
+  const lastmod = STATIC_SITEMAP_ENTRIES.find((entry) => entry.loc === `https://octocounts.com${pathname}`)?.lastmod;
+  return { isPartOf: { "@id": "https://octocounts.com/#website" }, ...(lastmod ? { dateModified: lastmod } : {}) };
 }
 
 /// Home → page breadcrumb, nested as the page node's own `breadcrumb`
@@ -1271,7 +1291,7 @@ function diffGuideHtml() {
 /// (diff-copy.js) and curated registry links, serialized with absolute URLs.
 function compareToolMarkdown(isCompare) {
   if (isCompare) {
-    return `# Compare repository SLOC
+    return `# Compare GitHub Repos by Lines of Code
 
 Compare two public GitHub repositories or refs side by side (files, code, comments, blanks, language mix), or browse curated line-count comparisons of popular tools.
 
@@ -1294,7 +1314,7 @@ ${COMPARE_REGISTRY.map((entry) => `- [${entry.name}: lines of code compared](htt
 - [OctoCounts API docs](https://octocounts.com/docs/api)
 `;
   }
-  return `# Compare branch SLOC diff
+  return `# Lines of Code Diff Between Branches
 
 ${DIFF_GUIDE.description}
 
@@ -1313,7 +1333,7 @@ ${DIFF_GUIDE.faq.map((item) => `### ${item.question}\n\n${item.answer}`).join("\
 async function comparePageResponse(context, pathname, options = {}) {
   const index = await indexHtml(context);
   const isCompare = pathname === "/compare";
-  const title = isCompare ? "Compare repository SLOC | OctoCounts" : "Compare branch SLOC diff | OctoCounts";
+  const title = isCompare ? "Compare GitHub Repos by Lines of Code | OctoCounts" : "Lines of Code Diff Between Branches | OctoCounts";
   const description = isCompare
     ? "Compare public GitHub repositories or refs side by side: files, code, comments, blanks, and language mix. Browse curated comparisons of popular tools."
     : DIFF_GUIDE.description;
@@ -1371,6 +1391,11 @@ async function comparePageResponse(context, pathname, options = {}) {
             url: `https://octocounts.com${pathname}`,
             inLanguage: "en",
             publisher: { "@id": ORGANIZATION_ID },
+            ...staticPageFields(pathname),
+            ...(isCompare ? { mainEntity: {
+              "@type": "ItemList",
+              itemListElement: COMPARE_REGISTRY.map((entry, position) => ({ "@type": "ListItem", position: position + 1, name: entry.name, url: `https://octocounts.com/compare/${entry.slug}` })),
+            } } : {}),
             breadcrumb: breadcrumbItemList(isCompare ? "Compare repositories" : "Branch SLOC diff", `https://octocounts.com${pathname}`),
           },
           {
@@ -1555,6 +1580,7 @@ async function badgesPageResponse(context, options = {}) {
             url: "https://octocounts.com/badges",
             inLanguage: "en",
             publisher: { "@id": ORGANIZATION_ID },
+            ...staticPageFields("/badges"),
             breadcrumb: breadcrumbItemList("SLOC badges", "https://octocounts.com/badges"),
           },
           {
@@ -1691,6 +1717,7 @@ async function extensionPageResponse(context, options = {}) {
             url: "https://octocounts.com/extension",
             inLanguage: "en",
             publisher: { "@id": ORGANIZATION_ID },
+            ...staticPageFields("/extension"),
             breadcrumb: breadcrumbItemList("Browser extension", "https://octocounts.com/extension"),
           },
           {
@@ -1942,7 +1969,7 @@ async function curatedCompareResponse(context, entry, options = {}) {
   }
   const html = injectCuratedCompare(await indexPromise, { ...model, ogImage: `${apiBase(context)}${model.shareImage}` });
   stale.set(entry.slug, { ...stale.get(entry.slug), html });
-  return htmlResponse(html, "public, s-maxage=300, stale-while-revalidate=600");
+  return withContentDate(htmlResponse(html, "public, s-maxage=300, stale-while-revalidate=600"), model.updatedAt, COMPARE_CONTENT_LASTMOD);
 }
 
 /// Serializable view model shared by three renderers of the same comparison:
@@ -2002,41 +2029,24 @@ async function buildCompareViewModel(entry, left, right, editorialMap) {
     // Display strings, not raw numbers: the client renders them verbatim so a
     // browser locale (Intl grouping) can never disagree with the SSR body.
     rows: metrics.map(([label, leftValue, rightValue]) => ({ label, left: formatNumber(leftValue), right: formatNumber(rightValue) })),
-    definitionText: `This page compares the source lines of code (SLOC) of ${left.repoFullName} and ${right.repoFullName} using cached OctoCounts reports. Code size is not code quality: a larger count only means more source material, not a better or worse project.`,
-    // Declarative answer capsule rendered right after the h1 in the SSR body
-    // and as the first paragraph of the markdown twin. It names only real
-    // repository names and defers every number to the methodology line, so
-    // the three renderers stay consistent without restating figures here.
-    capsuleText: `The ${entry.name} comparison on OctoCounts shows side-by-side source line counts for ${left.repoFullName} and ${right.repoFullName}, counted under the rules and on the dates stated below: files, total lines, code lines, comment lines, blank lines, and per-language totals, pinned to the exact commits listed below.`,
-    summaryText: compareSummaryText(left, right, leftDate, rightDate),
+    summaryText: compareSummaryText(entry, left, right, leftDate, rightDate),
     languageMixText: compareLanguageMixText(left, right),
+    factsText: compareFactsText(left, right),
     methodologyText: compareMethodologyText(left, right, leftDate, rightDate),
     compatibility,
-    policyText: `${compatibility === "same" ? "Both reports use the same engine and effective counting rules. Repository declarations, when enabled, are specific to each repository." : compatibility === "different" ? "These reports use different engines or counting rules; do not interpret their ratio as a like-for-like comparison." : "Counting rules are unknown for at least one report; comparability cannot be verified."} ${reportPolicyText(left)} ${reportPolicyText(right)}`,
-    retentionText: "Saved reports remain subject to cache cleanup and replacement. Export their JSON for durable citation; live report URLs can change.",
-    disclaimerText: "Note: code size is not code quality. OctoCounts only reports reproducible line counts and makes no claim that either project is better.",
+    policyText: comparePolicyText(left, right),
+    disclaimerText: "Note: code size is not code quality. More lines means more source material, not a better project.",
     editorial: editorial ? {
       ...editorial,
-      scope: `Background observations recorded on ${editorial.verifiedAt}; language descriptions here are historical context, not claims about the current filtered shares. Use this page's measured language breakdown for current counts. ${editorial.scope}`,
+      scope: `Background notes recorded on ${editorial.verifiedAt}. They are historical context; the figures above are the current counts. ${editorial.scope}`,
     } : null,
-    faq: compareFaq(entry, left, right, leftDate, rightDate),
     relatedLinks: [
       { href: "/compare", label: "Interactive repository comparison" },
-      { href: "/recent", label: "Recently analyzed repositories" },
       { href: "/popular", label: "Popular SLOC reports" },
-      { href: "/trending", label: "Trending GitHub repositories" },
-      { href: "/hall-of-monoliths", label: "Hall of Monoliths" },
       { href: "/languages", label: "Largest codebases by programming language" },
       { href: "/research", label: "Original research: how filtering changes SLOC counts" },
-      { href: "/docs/count-lines-of-code-github", label: "How to count lines of code in a GitHub repository" },
-      { href: "/docs/largest-codebases", label: "Largest codebases by lines of code" },
-      { href: "/docs/github-token-counter", label: "GitHub repository token counter" },
-      { href: "/docs/codebase-cost-estimator", label: "Codebase cost estimator" },
-      { href: "/docs/github-sloc-counter", label: "GitHub SLOC counter guide" },
       { href: "/docs/methodology", label: "Counting methodology" },
       { href: "/docs/glossary", label: "SLOC and code metrics glossary" },
-      { href: "/docs/api", label: "OctoCounts API docs" },
-      { href: "/docs", label: "All OctoCounts guides" },
     ],
     // Comparisons that share a repository with this one, so the curated
     // corpus links to itself instead of only to the hub and two reports.
@@ -2083,9 +2093,10 @@ ${table}
 
 ${model.languageMixText}
 
-${methodology}
+${model.factsText}
 
-${model.policyText}
+${methodology} ${model.policyText}
+
 ${model.editorial ? `## About this comparison
 
 ${model.editorial.scope}
@@ -2101,16 +2112,9 @@ Sources: ${model.editorial.sources.map((source) => `[${source.label}](${source.u
 - [${model.left.repoFullName} SLOC report](https://octocounts.com${model.left.publicPath})
 - [${model.right.repoFullName} SLOC report](https://octocounts.com${model.right.publicPath})
 ${[model.left, model.right].filter((side) => side.snapshotUrl).map((side) => `- [${side.repoFullName} saved report](${side.snapshotUrl})`).join("\n")}
-
-${model.retentionText}
-
 - [Compare ${model.left.repoFullName} and ${model.right.repoFullName} interactively](https://octocounts.com${model.interactiveHref})
 
 ${model.disclaimerText}
-
-## Compare FAQ
-
-${compareFaqMarkdown(model.faq)}
 
 ${model.relatedComparisons?.length ? `## Related comparisons\n\n${model.relatedComparisons.map(entry => `- [${entry.name}: lines of code compared](https://octocounts.com/compare/${entry.slug})`).join("\n")}\n\n` : ""}## Related OctoCounts pages
 
@@ -2433,7 +2437,7 @@ function reportUnavailableMeta(route) {
     jsonLd: null,
     // The h1 is the repository itself (owner/repo), matching the client-side
     // hero on /github/ routes — page identity, not the product name.
-    bodyContent: `<section><h1>${escapeHtml(fullName)}</h1><p>This report is temporarily unavailable. Please try again in a moment.</p></section>`,
+    bodyContent: `<section><h1>${escapeHtml(fullName)} lines of code</h1><p>This report is temporarily unavailable. Please try again in a moment.</p></section>`,
   };
 }
 
@@ -2446,7 +2450,7 @@ function injectCuratedCompare(index, model) {
     .join("")}</ul></nav>`;
   // The methodology sentence keeps its inline /docs/methodology link in HTML;
   // the client splits the same plain string on the same anchor phrase.
-  const methodology = `<p>${escapeHtml(model.methodologyText).replace("See the counting methodology", 'See the <a href="/docs/methodology">counting methodology</a>')}</p>`;
+  const methodology = `<p>${escapeHtml(model.methodologyText).replace("See the counting methodology", 'See the <a href="/docs/methodology">counting methodology</a>')} ${escapeHtml(model.policyText)}</p>`;
   const editorialHtml = model.editorial
     ? `<section aria-label="About this comparison"><h2>About this comparison</h2><p>${escapeHtml(model.editorial.scope)}</p>${model.editorial.insights
         .map((insight) => `<p>${escapeHtml(insight)}</p>`)
@@ -2454,12 +2458,12 @@ function injectCuratedCompare(index, model) {
         .map((source) => `<a href="${escapeAttr(source.url)}" rel="noreferrer">${escapeHtml(source.label)}</a>`)
         .join(" · ")}. Statements verified ${escapeHtml(model.editorial.verifiedAt)}.</p></section>`
     : "";
-  const bodyContent = `<section>${ssrBreadcrumbNav([{ name: "OctoCounts", href: "/" }, { name: "Compare", href: "/compare" }, { name: model.name }])}<h1>${escapeHtml(model.heading)}</h1><p id="octocounts-compare-summary">${escapeHtml(model.summaryText)}</p>${table}<p>${escapeHtml(model.languageMixText)}</p>${methodology}${editorialHtml}<p>Evidence and next steps:</p><ul>
+  const bodyContent = `<section>${ssrBreadcrumbNav([{ name: "OctoCounts", href: "/" }, { name: "Compare", href: "/compare" }, { name: model.name }])}<h1>${escapeHtml(model.heading)}</h1><p id="octocounts-compare-summary">${escapeHtml(model.summaryText)}</p>${table}<p>${escapeHtml(model.languageMixText)}</p><p>${escapeHtml(model.factsText)}</p>${methodology}${editorialHtml}<p>Evidence and next steps:</p><ul>
     <li><a href="${escapeAttr(model.left.publicPath)}">${escapeHtml(model.left.repoFullName)} SLOC report</a></li>
     <li><a href="${escapeAttr(model.right.publicPath)}">${escapeHtml(model.right.repoFullName)} SLOC report</a></li>
     <li><a href="${escapeAttr(model.interactiveHref)}">Compare ${escapeHtml(model.left.repoFullName)} and ${escapeHtml(model.right.repoFullName)} interactively</a></li>
     ${[model.left, model.right].filter((side) => side.snapshotUrl).map((side) => `<li><a href="${escapeAttr(side.snapshotUrl)}" rel="nofollow">${escapeHtml(side.repoFullName)} saved report</a></li>`).join("")}
-  </ul><p>${escapeHtml(model.capsuleText)}</p><p>${escapeHtml(model.definitionText)}</p><p>${escapeHtml(model.policyText)}</p><p>${escapeHtml(model.retentionText)}</p><p>${escapeHtml(model.disclaimerText)}</p>${compareFaqHtml(model.faq)}${relatedComparisonsHtml(model.relatedComparisons)}${internalLinks}</section>`;
+  </ul><p>${escapeHtml(model.disclaimerText)}</p>${relatedComparisonsHtml(model.relatedComparisons)}${internalLinks}</section>`;
 
   const html = injectHeadAndNoscript(index, {
     title: model.title,
@@ -2497,24 +2501,54 @@ function gitHubUrl(target) {
   return `https://github.com/${target.owner}/${target.repo}`;
 }
 
-function compareSummaryText(left, right, leftDate, rightDate) {
+/// The answer first: how the two code counts relate, or why no ratio is given.
+function compareSummaryText(entry, left, right, leftDate, rightDate) {
+  const parts = entry.name.split(" vs ");
+  const [leftName, rightName] = parts.length === 2 ? parts : [left.repoFullName, right.repoFullName];
   const compatibility = comparePolicies(left, right).status;
   const leftCode = Number(left.total.code);
   const rightCode = Number(right.total.code);
-  let sizePhrase = "Counting rules are unknown for at least one report; no like-for-like size ratio is stated";
-  if (compatibility === "different") {
-    sizePhrase = "These reports use different engines or counting rules; no like-for-like size ratio is stated";
-  } else if (compatibility === "same") {
-    if (leftCode === 0 || rightCode === 0) {
-      sizePhrase = "At least one report has zero counted code lines; a relative size ratio is not defined";
-    } else {
-      const ratio = Math.max(leftCode, rightCode) / Math.min(leftCode, rightCode);
-      sizePhrase = ratio < 1.15
-        ? `${left.repoFullName} and ${right.repoFullName} are similar in size under the same engine and counting rules`
-        : `${leftCode >= rightCode ? left.repoFullName : right.repoFullName} has about ${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}x the counted code lines of ${leftCode >= rightCode ? right.repoFullName : left.repoFullName} under the same engine and counting rules`;
-    }
+  const reason = compatibility === "different"
+    ? "the two counts used different engines or counting rules"
+    : compatibility === "unknown"
+      ? "the counting rules of at least one report were not recorded"
+      : leftCode && rightCode ? "" : "one report has no counted code lines";
+  let answer = `${leftName} has ${formatNumber(leftCode)} code lines and ${rightName} has ${formatNumber(rightCode)}. No ratio is given because ${reason}.`;
+  if (!reason) {
+    const ratio = Math.max(leftCode, rightCode) / Math.min(leftCode, rightCode);
+    const [big, small] = leftCode >= rightCode
+      ? [[leftName, leftCode], [rightName, rightCode]]
+      : [[rightName, rightCode], [leftName, leftCode]];
+    answer = ratio <= 1.05
+      ? `${leftName} and ${rightName} have about the same amount of code (${formatNumber(leftCode)} and ${formatNumber(rightCode)} lines).`
+      : `${big[0]} has about ${ratio < 3 ? ratio.toFixed(1) : Math.round(ratio)}x the code of ${small[0]} (${formatNumber(big[1])} vs ${formatNumber(small[1])} lines).`;
   }
-  return `As of ${leftDate}, ${left.repoFullName} contains ${formatNumber(left.total.lines)} total lines (${formatNumber(left.total.code)} code) across ${formatNumber(left.total.files)} files, while ${right.repoFullName} contains ${formatNumber(right.total.lines)} total lines (${formatNumber(right.total.code)} code) across ${formatNumber(right.total.files)} files as of ${rightDate}. ${sizePhrase}. Code size is not code quality: a larger count only means more source material, not a better or worse project.`;
+  const dated = leftDate === rightDate ? `on ${leftDate}` : `on ${leftDate} and ${rightDate}`;
+  return `${answer} Counted ${dated} from ${left.repoFullName} and ${right.repoFullName}.`;
+}
+
+/// Pair-specific numbers behind the table: file count, file size, comments.
+function compareFactsText(left, right) {
+  const perFile = (report) => formatNumber(Math.round(Number(report.total.code) / Math.max(Number(report.total.files), 1)));
+  const comments = (report) => `${((Number(report.total.comments) / Math.max(Number(report.total.lines), 1)) * 100).toFixed(1)}%`;
+  return `${left.repoFullName} has ${formatNumber(left.total.files)} counted files averaging ${perFile(left)} code lines each; ${right.repoFullName} has ${formatNumber(right.total.files)} averaging ${perFile(right)}. Comments make up ${comments(left)} of all lines in ${left.repoFullName} and ${comments(right)} in ${right.repoFullName}.`;
+}
+
+/// The effective rules, once when both sides share them. The ignored
+/// directory names themselves are listed in the methodology page.
+function comparePolicyText(left, right) {
+  const rules = ({ countingPolicy: policy }, listDirs) => {
+    if (!policy) return "counting rules not recorded";
+    const toggles = [["docs", policy.includeDocs], ["tests", policy.includeTests], ["generated files", policy.includeGenerated]]
+      .map(([name, included]) => `${name} ${included ? "included" : "excluded"}`).join(", ");
+    const dirs = listDirs ? policy.ignoredDirs.join(", ") || "none" : `${policy.ignoredDirs.length}`;
+    const languages = policy.ignoredLanguages.length ? `; ignored languages: ${policy.ignoredLanguages.join(", ")}` : "";
+    return `${toggles}; ${listDirs ? `ignored directory names: ${dirs}` : `${dirs} ignored directory names`}${languages}; .gitattributes declarations: ${policy.repositoryAttributes.status}`;
+  };
+  const engines = left.tokeiVersion === right.tokeiVersion ? "" : `Engine versions: ${left.repoFullName} ${left.tokeiVersion || "unknown"}, ${right.repoFullName} ${right.tokeiVersion || "unknown"}. `;
+  const sameDirs = JSON.stringify([...(left.countingPolicy?.ignoredDirs ?? [])].sort()) === JSON.stringify([...(right.countingPolicy?.ignoredDirs ?? [])].sort());
+  if (left.countingPolicy && right.countingPolicy && sameDirs && rules(left) === rules(right)) return `${engines}Both sides: ${rules(left)}.`;
+  return `${engines}${left.repoFullName}: ${rules(left, true)}. ${right.repoFullName}: ${rules(right, true)}.`;
 }
 
 function compareLanguageMixText(left, right) {
@@ -2541,70 +2575,14 @@ function topLanguages(report, count) {
   return [...report.languages].sort((a, b) => b.stats.code - a.stats.code).slice(0, count);
 }
 
-function reportPolicyText(report) {
-  const policy = report.countingPolicy;
-  if (!policy) return `${report.repoFullName}: counting rules unknown; engine ${report.tokeiVersion || "unknown"}.`;
-  const toggles = [["docs", policy.includeDocs], ["tests", policy.includeTests], ["generated", policy.includeGenerated]]
-    .map(([name, included]) => `${name} ${included ? "included" : "excluded"}`).join(", ");
-  return `${report.repoFullName}: ${report.tokeiVersion || "unknown engine"}, policy ${policy.version}; ${toggles}. Excluded directory names: ${policy.ignoredDirs.join(", ") || "none"}. Ignored languages: ${policy.ignoredLanguages.join(", ") || "none"}. Repository declarations: ${policy.repositoryAttributes.status}. Exclusions are rule-based; they do not prove that every test, document or generated file was removed.`;
-}
-
 function compareMethodologyText(left, right, leftDate, rightDate) {
   return `Methodology: both counts come from cached OctoCounts reports generated with ${engineName(left, right)}. ${left.repoFullName} was counted at ref ${left.refName} (commit ${left.commitSha.slice(0, 12)}) on ${leftDate}; ${right.repoFullName} was counted at ref ${right.refName} (commit ${right.commitSha.slice(0, 12)}) on ${rightDate}. See the counting methodology for ignored directories and analysis options.`;
-}
-
-/// Question-answer cluster every /compare/* page renders, matching the
-/// question-shaped fan-out ("which is bigger", "does more SLOC mean more
-/// complex", "is this fair", "can I use a different ref") that AI answer
-/// engines and Google's "People also ask" surface for a comparison query.
-/// Compare pages had zero question-based headings before this; it was the
-/// single largest AEO gap on the site given there are 90+ of these pages.
-function compareFaq(entry, left, right, leftDate, rightDate) {
-  return [
-    {
-      question: `Which has more lines of code, ${left.repoFullName} or ${right.repoFullName}?`,
-      answer: compareSummaryText(left, right, leftDate, rightDate),
-    },
-    {
-      question: "Does more source lines of code mean more complexity?",
-      answer: `Not necessarily. SLOC measures size, not complexity, quality, or maintainability. A larger codebase can mean more features, more generated or vendored code, more verbose language idioms, or more tests — none of which imply the code is harder to work with. Use SLOC to gauge the scale of what you'd be reading or maintaining, not as a quality signal for ${left.repoFullName}, ${right.repoFullName}, or any repository.`,
-    },
-    {
-      question: "How is this comparison calculated?",
-      answer: compareMethodologyText(left, right, leftDate, rightDate),
-    },
-    {
-      question: "Can I compare a different branch, tag, or commit?",
-      answer: `Yes. This page shows the default branch for each repository. Use the interactive comparison tool to pick any public GitHub repository, branch, tag, or commit SHA for both sides and get a fresh side-by-side report.`,
-    },
-  ];
-}
-
-function compareFaqHtml(faq) {
-  return `<h2>Compare FAQ</h2>${faq.map((item) => `<h3>${escapeHtml(item.question)}</h3>${answerHtml(item.answer)}`).join("")}`;
-}
-
-function compareFaqMarkdown(faq) {
-  return faq.map((item) => `### ${item.question}\n\n${item.answer}`).join("\n\n");
-}
-
-function compareFaqJsonLd(canonical, faq) {
-  return {
-    "@type": "FAQPage",
-    "@id": `${canonical}#faq`,
-    mainEntity: faq.map((item) => ({
-      "@type": "Question",
-      name: item.question,
-      acceptedAnswer: { "@type": "Answer", text: item.answer },
-    })),
-  };
 }
 
 function compareJsonLd(model) {
   return {
     "@context": "https://schema.org",
     "@graph": [
-      compareFaqJsonLd(model.canonical, model.faq),
       {
         "@type": "Dataset",
         "@id": `${model.canonical}#dataset`,
@@ -2614,6 +2592,7 @@ function compareJsonLd(model) {
         license: "https://creativecommons.org/licenses/by/4.0/",
         dateModified: isoMilliseconds(model.updatedAt),
         measurementTechnique: model.policyText,
+        keywords: ["source lines of code", "SLOC comparison", model.name, `${model.left.owner}/${model.left.repo}`, `${model.right.owner}/${model.right.repo}`],
         variableMeasured: ["files", "lines", "code", "comments", "blanks", "languages"],
         // Same merge rule as the report pages' Dataset: inline for standalone
         // validity, keyed to the homepage Organization @id with its sameAs (H4).
@@ -2626,6 +2605,17 @@ function compareJsonLd(model) {
           sameAs: ORGANIZATION_SAME_AS,
         },
         isBasedOn: [model.left.snapshotUrl || model.left.canonicalUrl, model.right.snapshotUrl || model.right.canonicalUrl],
+      },
+      {
+        "@type": "WebPage",
+        "@id": `${model.canonical}#webpage`,
+        url: model.canonical,
+        name: compareTitle(model.name),
+        isPartOf: { "@id": "https://octocounts.com/#website" },
+        breadcrumb: { "@id": `${model.canonical}#breadcrumbs` },
+        mainEntity: { "@id": `${model.canonical}#dataset` },
+        // The editorial notes record when they were checked, not who checked them.
+        ...(model.editorial?.verifiedAt ? { lastReviewed: model.editorial.verifiedAt } : {}),
       },
       {
         "@type": "BreadcrumbList",
@@ -2691,7 +2681,7 @@ async function languagePageResponse(context, slug, options = {}) {
     extraHead: `<script type="application/json" id="octocounts-language-data">${escapeScriptJson(model)}</script>`,
     bodyContent: languagePageHtml(model),
   });
-  return htmlResponse(html, "public, s-maxage=3600, stale-while-revalidate=86400");
+  return withContentDate(htmlResponse(html, "public, s-maxage=3600, stale-while-revalidate=86400"), model.dataAsOf, LANGUAGE_CONTENT_LASTMOD);
 }
 
 async function fetchLanguagePage(context, slug, summary, leaderboardSize) {
@@ -2715,7 +2705,6 @@ async function fetchLanguagePage(context, slug, summary, leaderboardSize) {
         || !Number.isFinite(report.languageShare) || report.languageShare < 0 || report.languageShare > 100
         || typeof report.generatedAt !== "string" || !Number.isFinite(Date.parse(report.generatedAt))) return null;
     }
-    if (!page.reports.every((report, position) => position === 0 || page.reports[position - 1].total.code >= report.total.code)) return null;
     return page;
   } catch {
     return null;
@@ -2746,7 +2735,7 @@ async function languageNotFoundResponse(context, slug, options = {}) {
 
 function languageTableHtml(model) {
   if (!model.rows.length) return "";
-  return `<table class="language-table"><thead><tr>${model.columns.map(column => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead><tbody>${model.rows
+  return `<table class="language-table">${model.caption ? `<caption>${escapeHtml(model.caption)}</caption>` : ""}<thead><tr>${model.columns.map(column => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead><tbody>${model.rows
     .map(row => `<tr>${row.map(cell => `<td>${cell.href ? `<a href="${escapeAttr(cell.href)}">${escapeHtml(cell.text)}</a>` : escapeHtml(cell.text)}</td>`).join("")}</tr>`)
     .join("")}</tbody></table>`;
 }
@@ -2766,7 +2755,7 @@ function languagePageHtml(model) {
     : "";
   return `<section>${ssrBreadcrumbNav(model.kind === "hub"
     ? [{ name: "OctoCounts", href: "/" }, { name: "Languages" }]
-    : [{ name: "OctoCounts", href: "/" }, { name: "Languages", href: LANGUAGES_PATH }, { name: model.language }])}<h1>${escapeHtml(model.heading)}</h1><p>${escapeHtml(model.intro)}</p>${languageTableHtml(model)}<p>${escapeHtml(model.afterTable)}</p><h2>${escapeHtml(faqTitle)}</h2>${model.faq
+    : [{ name: "OctoCounts", href: "/" }, { name: "Languages", href: LANGUAGES_PATH }, { name: model.language }])}<h1>${escapeHtml(model.heading)}</h1><p>${escapeHtml(model.intro)}</p>${model.sibling ? `<p>${escapeHtml(model.sibling.text)}${model.sibling.link ? ` <a href="${escapeAttr(model.sibling.link.href)}">${escapeHtml(model.sibling.link.label)}</a>.` : ""}</p>` : ""}${languageTableHtml(model)}<p>${escapeHtml(model.afterTable)}</p><h2>${escapeHtml(faqTitle)}</h2>${model.faq
     .map(item => `<h3>${escapeHtml(item.question)}</h3>${answerHtml(item.answer)}`)
     .join("")}${comparisons}${related}</section>`;
 }
@@ -2780,8 +2769,8 @@ function languagePageMarkdown(model) {
   return `# ${model.heading}
 
 ${model.intro}
-
-${table}
+${model.sibling ? `\n${model.sibling.text}${model.sibling.link ? ` [${model.sibling.link.label}](https://octocounts.com${model.sibling.link.href}).` : ""}\n` : ""}
+${model.caption ? `${model.caption}:\n\n` : ""}${table}
 ${model.afterTable}
 
 ## FAQ
@@ -3050,10 +3039,14 @@ function staticLanguageAlternates(loc) {
       [`https://octocounts.com/docs/${slug}`, `https://octocounts.com/zh/docs/${slug}`],
       [`https://octocounts.com/zh/docs/${slug}`, `https://octocounts.com/docs/${slug}`],
     ]),
+    ...[...ZH_ROOT_PAGES].flatMap((page) => [
+      [`https://octocounts.com/${page}`, `https://octocounts.com/zh/${page}`],
+      [`https://octocounts.com/zh/${page}`, `https://octocounts.com/${page}`],
+    ]),
   ]);
   const chinese = pairs.get(loc);
   if (!chinese) return undefined;
-  const english = loc === "https://octocounts.com/" || loc.startsWith("https://octocounts.com/docs/") ? loc : chinese;
+  const english = loc === "https://octocounts.com/zh" || loc.startsWith("https://octocounts.com/zh/") ? chinese : loc;
   const chineseUrl = english === loc ? chinese : loc;
   return [
     { hreflang: "en", href: english },
@@ -3145,12 +3138,13 @@ async function languagesSitemapResponse(context) {
   if (!index) return sitemapUnavailableResponse();
   // Without a leaderboard there is no hub page either (it answers 404).
   if (!index.languages.length) return sitemapNotFoundResponse();
-  // Per-language modification dates are unavailable; omit lastmod instead of
-  // stamping every language with the newest report anywhere on the site.
-  return urlsetResponse([
-    { loc: "https://octocounts.com/languages" },
-    ...index.languages.map((entry) => ({ loc: `https://octocounts.com/languages/${entry.slug}` })),
-  ]);
+  // lastmod is the newest report on that board; a backend that does not send
+  // it gets none, never a site-wide date.
+  const entries = index.languages.map((entry) => ({
+    loc: `https://octocounts.com/languages/${entry.slug}`,
+    lastmod: Number.isFinite(Date.parse(entry.lastReportAt)) ? new Date(entry.lastReportAt).toISOString().slice(0, 10) : undefined,
+  }));
+  return urlsetResponse([{ loc: "https://octocounts.com/languages", lastmod: maxLastmod(entries) }, ...entries]);
 }
 
 const trendingSnapshotCache = new WeakMap();
@@ -3230,17 +3224,10 @@ function listPageMeta(kind) {
   };
 }
 
-/// The curated comparisons a report page links to (compare-registry.js),
-/// keyed by the same top programming language the report copy names.
-function reportComparisons(report) {
-  return relatedComparisons(report.repoFullName, primaryLanguage(report.languages, report.total?.code)?.name);
-}
-
 function injectReport(index, report, apiBaseUrl, relatedReports = [], knownLanguageSlugs) {
-  const lead = `<p>${escapeHtml(reportLeadText(report))}</p>`;
   const rows = report.languages
     .map(
-      (language) => `<tr><td>${escapeHtml(language.name)}</td><td>${language.stats.files}</td><td>${language.stats.lines}</td><td>${language.stats.code}</td><td>${language.stats.comments}</td><td>${language.stats.blanks}</td></tr>`
+      (language) => `<tr><td>${escapeHtml(language.name)}</td><td>${formatNumber(language.stats.files)}</td><td>${formatNumber(language.stats.lines)}</td><td>${formatNumber(language.stats.code)}</td><td>${formatNumber(language.stats.comments)}</td><td>${formatNumber(language.stats.blanks)}</td></tr>`
     )
     .join("");
   const faq = reportFaq(report);
@@ -3250,7 +3237,7 @@ function injectReport(index, report, apiBaseUrl, relatedReports = [], knownLangu
   // Contextual links out of every report page: crawlers get a path from any
   // long-tail /github/* URL into the curated compare corpus (and vice versa),
   // led by the comparisons this repository itself appears in.
-  const relatedCompare = reportComparisons(report);
+  const relatedCompare = relatedComparisons(report.repoFullName);
   const primary = primaryLanguage(report.languages, report.total?.code);
   const leaderboardPath = primary ? languageLeaderboardPath(primary.name, knownLanguageSlugs) : null;
   const leaderboardHtml = leaderboardPath && primary
@@ -3316,7 +3303,7 @@ function injectReport(index, report, apiBaseUrl, relatedReports = [], knownLangu
     { name: "OctoCounts", href: "/" },
     { name: breadcrumbParent.name, href: breadcrumbParent.href },
     { name: report.repoFullName },
-  ])}<h1>${escapeHtml(report.repoFullName)}</h1><p>${escapeHtml(reportCapsuleText(report))}</p><p id="octocounts-citation">${escapeHtml(report.citation)}</p>${sourceHtml}${ogImageHtml}${lead}${reportInsights(report)}<table><thead><tr><th>Language</th><th>Files</th><th>Lines</th><th>Code</th><th>Comments</th><th>Blanks</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  ])}<h1>${escapeHtml(report.repoFullName)} lines of code</h1><p>${escapeHtml(reportCapsuleText(report))}</p>${sourceHtml}${ogImageHtml}${reportInsights(report)}<table><thead><tr><th>Language</th><th>Files</th><th>Lines</th><th>Code</th><th>Comments</th><th>Blanks</th></tr></thead><tbody>${rows}</tbody></table></section>`;
   // Peer links between report pages: every long-tail /github/* URL both
   // receives and hands out crawl paths, so the report corpus is a web instead
   // of a list of dead ends reachable only from /recent and /popular.
@@ -3325,11 +3312,6 @@ function injectReport(index, report, apiBaseUrl, relatedReports = [], knownLangu
         .map((item) => `<li><a href="${escapeAttr(item.publicPath)}">${escapeHtml(item.repoFullName)}</a> — ${escapeHtml(item.topLanguage || "mixed")}, ${formatNumber(item.totalCode)} code lines</li>`)
         .join("")}</ul></section>`
     : "";
-  // Crawler-visible stand-in for the client-rendered growth-animation section
-  // (plan §7): the report payload this function sees carries no SLOC history
-  // samples, so the sentence sticks to what the report itself knows — the
-  // first/last sample numbers render client-side and are never invented here.
-  const growthSsrHtml = `<p class="growth-ssr">Play the growth animation for ${escapeHtml(report.repoFullName)} on this page — ${formatNumber(report.total.code)} code lines across ${formatNumber(languageCount(report))} languages, counted by ${engineName(report)}.</p>`;
   // Aligned with the backend's sitemap tiering (CORE_REPORT_INDEX_MIN_STARS):
   // the long tail is a report with no known star count, fewer than 1,000
   // stars, or fewer than 500 counted code lines — except curated-comparison
@@ -3350,7 +3332,7 @@ function injectReport(index, report, apiBaseUrl, relatedReports = [], knownLangu
     jsonLd: reportJsonLd(report, knownLanguageSlugs),
     mdAlternate: `${report.canonicalUrl}${report.isSnapshot ? "&" : "?"}format=md`,
     extraHead: `<script type="application/json" id="octocounts-report-summary">${escapeScriptJson(jsonSummary)}</script>`,
-    bodyContent: table + `<p>${escapeHtml(reportLanguageLine(report))} Generated on <time datetime="${escapeAttr(isoMilliseconds(report.generatedAt))}">${escapeHtml(readableDate(report.generatedAt))}</time>.</p><section><h2>Counting rules and retention</h2><p>${escapeHtml(reportPolicyText(report))}</p><p>Saved reports remain subject to cache cleanup and replacement. Export the JSON or text for durable citation; live repository URLs can change.</p></section>` + reportReproduceHtml(report) + faqHtml + similarReposHtml + growthSsrHtml + internalLinks,
+    bodyContent: table + `<section><h2>Counting rules and retention</h2><p>${escapeHtml(reportPolicyText(report))}</p><p>${escapeHtml(REPORT_RETENTION_TEXT)}</p></section>` + reportReproduceHtml(report) + faqHtml + similarReposHtml + internalLinks,
   });
   // The OG card is this page's LCP element. Downloading alongside the shell's
   // ~180 KB of modulepreloaded JavaScript, it painted ~1.9 s into a slow-4G
@@ -3369,22 +3351,6 @@ function injectReport(index, report, apiBaseUrl, relatedReports = [], knownLangu
     return stripped.replace(/<link rel="preconnect"[^>]*>/i, (match) => `${match}${ogPreload}`);
   }
   return stripped.replace(/<meta charset="UTF-8" \/>/i, (match) => `${match}${ogPreload}`);
-}
-
-/// "Top language: Go 98.5%." (or "Top programming language: …" when data or
-/// prose formats such as JSON hold a larger share), "" when nothing counted.
-function reportLanguageLine(report) {
-  const phrase = primaryLanguagePhrase(report.languages, report.total.code);
-  return phrase ? `${phrase[0].toUpperCase()}${phrase.slice(1)}.` : "";
-}
-
-/// Plain-text core of the report lead, shared by the HTML page and the
-/// markdown twin. Answer engines quote self-contained opening sections; the
-/// citation alone (~45 words) is the quotable core and this lead brings the
-/// section to the ~150-word band that correlates with citation, covering
-/// method and reproducibility without depending on the rest of the page.
-function reportLeadText(report) {
-  return `OctoCounts produced this report by resolving ${report.repoFullName} to commit ${report.commitSha.slice(0, 12)}, downloading the repository source archive, and counting files selected by the effective rules with ${engineName(report)}, an open-source line counter written in Rust. The table below breaks the count down by programming language into files, total lines, code lines, comment lines, and blank lines, so the figures can be compared across languages and projects. Results are cached by commit, engine version, and analysis options; an exact reproduction needs the same commit, engine version, and effective counting rules.${report.analysisOptions ? "" : " Older reports with unknown rules cannot promise exact reproduction."}`;
 }
 
 /// Reproducibility block for report pages, rendered by the HTML page and the
@@ -3451,6 +3417,7 @@ function reportSummaryJson(report, relatedReports = [], options = {}) {
     countingPolicy: report.countingPolicy,
     snapshotUrl: report.snapshotUrl,
     totals: report.total,
+    historySummary: report.historySummary,
     topLanguage: report.topLanguage,
     languageCount: languageCount(report),
     languages: report.languages,
@@ -3469,7 +3436,7 @@ function injectFallback(index, route) {
     robots: "noindex,follow,max-image-preview:large",
     ogImage: "https://octocounts.com/og-image.jpg",
     jsonLd: null,
-    bodyContent: `<section><h1>${escapeHtml(fullName)}</h1><p>No cached report exists yet. Open this page with JavaScript enabled to run an analysis.</p></section>`,
+    bodyContent: `<section><h1>${escapeHtml(fullName)} lines of code</h1><p>No cached report exists yet. Open this page with JavaScript enabled to run an analysis.</p></section>`,
   });
 }
 
@@ -3598,6 +3565,14 @@ function notFoundResponse(message = "Not found", markdown = false) {
       ...securityHeaders(),
     },
   });
+}
+
+/// Last-Modified from the content's own dates; without one the CDN stamps the
+/// render time. No known report date means no header.
+function withContentDate(response, reportDate, templateLastmod) {
+  const report = Date.parse(reportDate);
+  if (Number.isFinite(report)) response.headers.set("last-modified", new Date(Math.max(report, Date.parse(templateLastmod))).toUTCString());
+  return response;
 }
 
 function htmlResponse(html, cacheControl, options) {

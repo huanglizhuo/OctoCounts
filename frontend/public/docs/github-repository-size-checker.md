@@ -6,6 +6,8 @@ There are five practical ways to check how big a GitHub repository is before you
 
 Every number on this page was checked on October 7, 2026. SLOC figures come from OctoCounts reports that name their exact commit SHA and engine version; byte figures come from GitHub's REST API `size` field, which GitHub documents as calculated hourly.
 
+This page is about size before you clone. To count the lines themselves, see [how to count lines of code in a GitHub repository](https://octocounts.com/docs/count-lines-of-code-github).
+
 ## Why check a repository's size before cloning?
 
 Cloning is the most expensive first step in working with an unfamiliar repository, and its cost scales with things you cannot see from the repository page. Four costs are worth predicting:

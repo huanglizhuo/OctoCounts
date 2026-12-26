@@ -25,7 +25,7 @@ import { exploreKind } from "./growth/explorePages";
 import { usePrerenderedHome, useExtensionPromo } from "./prerenderContext";
 import { faqForLanguage, faqJsonLdScript } from "./homeFaq";
 import { reportJsonLd } from "../functions/report-schema.js";
-import { CORE_REPORT_INDEX_MIN_STARS, isCanonicalAnalysisOptions, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, reportPageDescription, reportPageTitle } from "../functions/report-copy.js";
+import { CORE_REPORT_INDEX_MIN_STARS, isCanonicalAnalysisOptions, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, reportCapsuleText, reportPageDescription, reportPageTitle } from "../functions/report-copy.js";
 import { buildSnapshotReportUrl } from "./report/shared";
 import "./styles.css";
 // Core, not the lazy Explore chunk: the edge renders Explore markup before any script.
@@ -629,10 +629,15 @@ export function App() {
             {isReportRoute ? (
               reportRouteRepo ? (
                 <>
-                  <h1 id="hero-title" className="title title-compact">{reportRouteRepo.owner}/<wbr />{reportRouteRepo.repo}</h1>
-                  <p className="report-route-sub">
-                    {reportRoute?.refName ? t("hero.reportSubtitleRef", { ref: reportRoute.refName }) : t("hero.reportSubtitle")}
-                  </p>
+                  <h1 id="hero-title" className="title title-compact">{reportRouteRepo.owner}/<wbr />{reportRouteRepo.repo} {t("hero.reportHeadingSuffix")}</h1>
+                  {report && `${report.repository.owner}/${report.repository.name}`.toLowerCase() === `${reportRouteRepo.owner}/${reportRouteRepo.repo}`.toLowerCase() ? (
+                    // The server page's first paragraph, word for word.
+                    <p className="report-route-sub" lang="en">{reportCapsuleText({ ...report, repoFullName: `${report.repository.owner}/${report.repository.name}` })}</p>
+                  ) : (
+                    <p className="report-route-sub">
+                      {reportRoute?.refName ? t("hero.reportSubtitleRef", { ref: reportRoute.refName }) : t("hero.reportSubtitle")}
+                    </p>
+                  )}
                 </>
               ) : (
                 <h1 id="hero-title" className="title title-compact">OctoCounts</h1>
@@ -758,6 +763,14 @@ export function App() {
         {!isReportRoute ? <section id="extension" className="extension-promo">
           <div className="section-h"><h2>{t("extensionSection.title")}</h2><span className="sub">{t("extensionSection.subtitle")}</span></div>
           <Suspense fallback={null}><ExtensionPromo compact /></Suspense>
+        </section> : null}
+
+        {!isReportRoute ? <section className="section-compact home-answer">
+          <div className="section-h"><h2>{t("homeAnswer.title")}</h2></div>
+          <p>{t("homeAnswer.text")}</p>
+          <p>
+            <Trans i18nKey="homeAnswer.research" components={{ 1: <a href={`${i18n.language.startsWith("zh") ? "/zh" : ""}/research#cross-language-2026-10-27`} /> }} />
+          </p>
         </section> : null}
 
         {!isReportRoute && <>

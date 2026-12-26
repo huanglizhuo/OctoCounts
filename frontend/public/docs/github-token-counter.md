@@ -8,6 +8,8 @@ To estimate how many LLM tokens a GitHub repository contains, start with its cou
 
 Canonical page: https://octocounts.com/docs/github-token-counter
 
+Count a repository: paste its GitHub URL at https://octocounts.com/.
+
 ## Estimate tokens for a repository
 
 1. Open the [OctoCounts repository analyzer](https://octocounts.com/) and paste a public GitHub URL.
@@ -42,6 +44,24 @@ The table illustrates why even a moderate repository can exceed a single-prompt 
 
 ## Context-window planning
 
-Treat 128K, 200K, and 1M–2M token windows as upper bounds for the whole request, not a repository-only allowance. System instructions, user messages, retrieved snippets, tool schemas, intermediate output, and the response consume the same budget. When the heuristic is close to the limit, validate with the model's tokenizer and leave headroom. For larger repositories, use file-level retrieval or repository indexing rather than relying on a larger advertised window.
+Treat 128K, 200K, and 1M token windows as upper bounds for the whole request, not a repository-only allowance. System instructions, user messages, retrieved snippets, tool schemas, intermediate output, and the response consume the same budget. When the heuristic is close to the limit, validate with the model's tokenizer and leave headroom. For larger repositories, use file-level retrieval or repository indexing rather than relying on a larger advertised window.
 
 [Analyze a public GitHub repository](https://octocounts.com/) or [compare two repositories](https://octocounts.com/compare) to start from measured code lines. For the counting rules behind those inputs, read the [OctoCounts methodology](https://octocounts.com/docs/methodology); for a different planning question, see the [codebase cost estimator](https://octocounts.com/docs/codebase-cost-estimator).
+
+## Frequently Asked Questions
+
+### How many tokens is a line of code?
+
+This guide plans with about 10 tokens per counted code line. The real number depends on the language, formatting and tokenizer, so measure representative files with your model's tokenizer before setting a hard limit.
+
+### How large a repository fits in a 128K, 200K or 1M token window?
+
+At 10 tokens per line, the source alone fills 128K tokens at about 12,800 code lines, 200K at about 20,000 and 1M at about 100,000. Leave room for instructions, tool output and the response.
+
+### Does the estimate include tests and documentation?
+
+Not by default. Canonical public options exclude documentation, test and generated directories; turn the inclusion toggles on to count them.
+
+### Can I estimate tokens for a private repository?
+
+Not with OctoCounts, which counts public GitHub repositories only. Count the code lines locally with a tool such as tokei or cloc and apply the same multiplier; the totals can differ from an OctoCounts report.

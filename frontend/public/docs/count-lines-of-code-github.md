@@ -4,6 +4,8 @@ Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huan
 
 There are four practical ways to count lines of code in a GitHub repository: a no-install web counter, a browser extension that adds counts to github.com, plain git commands on a clone, and a dedicated counter like [cloc](https://github.com/AlDanial/cloc) or [tokei](https://github.com/XAMPPRocky/tokei) on a clone. This page shows each method with its exact commands and trade-offs, starting with the no-install web workflow.
 
+This page answers how to count the lines. For what an OctoCounts report contains, see the [GitHub SLOC counter guide](https://octocounts.com/docs/github-sloc-counter); to check size before cloning, see the [GitHub repo size checker](https://octocounts.com/docs/github-repository-size-checker).
+
 ## How do I count lines of code in a GitHub repository without cloning it?
 
 Paste the repository URL into the [OctoCounts web app](https://octocounts.com/) — for example `https://github.com/react/react`. OctoCounts downloads the source archive pinned to an exact commit SHA, runs [blood-tokei](https://github.com/huanglizhuo/blood-tokei), and returns files, total lines, code lines, comment lines, blank lines, and per-language totals. A retained matching report can be reused; new analysis time depends on repository size and queue load. No clone, account, or installation is needed, you can target a branch, tag, or commit, and every report is linkable and cached by commit — for instance, the live report for React is at [octocounts.com/github/react/react](https://octocounts.com/github/react/react). Results export as text, JSON, or a PNG card, and feed [README badges](https://octocounts.com/badges).
@@ -27,7 +29,7 @@ tokei .
 cloc .
 ```
 
-Both classify each line as code, comment, or blank per language; the [cloc, scc, and tokei comparison](https://octocounts.com/docs/octocounts-vs-cloc) covers how they differ on vendored-file detection and totals.
+Both classify each line as code, comment, or blank per language; the [tokei vs cloc vs scc comparison](https://octocounts.com/docs/tokei-vs-cloc-vs-scc) covers how they differ on vendored-file detection and totals.
 
 ## Can the GitHub API count lines of code?
 
@@ -77,6 +79,6 @@ Choose the scope before comparing numbers: include tests and docs for the mainta
 - [Count lines of code without cloning](https://octocounts.com/docs/count-lines-without-cloning)
 - [Can the GitHub API count lines of code?](https://octocounts.com/docs/github-api-count-lines)
 - [tokei online: run tokei on GitHub repositories](https://octocounts.com/docs/tokei-online)
-- [OctoCounts vs cloc, scc, and tokei](https://octocounts.com/docs/octocounts-vs-cloc)
+- [OctoCounts vs cloc](https://octocounts.com/docs/octocounts-vs-cloc)
 - [Counting methodology](https://octocounts.com/docs/methodology)
 - [Best SLOC counter tools compared](https://octocounts.com/docs/best-sloc-counter-tools)

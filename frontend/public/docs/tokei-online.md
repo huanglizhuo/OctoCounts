@@ -2,7 +2,9 @@
 
 Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-tokei is a fast, open-source line counter written in Rust — but it is a command-line tool you install on your own machine. OctoCounts counts public GitHub repositories server-side with blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages: paste a repository URL and get files, total lines, code lines, comments, and blanks per language, without installing anything. This page explains when an online tokei run makes sense and how it compares with the CLI.
+tokei is an open-source line counter written in Rust — but it is a command-line tool you install on your own machine. OctoCounts counts public GitHub repositories server-side with blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages: paste a repository URL and get files, total lines, code lines, comments, and blanks per language, without installing anything. This page explains when an online tokei run makes sense and how it compares with the CLI.
+
+This page answers how to get a tokei-style count online. To decide between the CLI and the web app, see [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei).
 
 ## What is tokei?
 
@@ -38,7 +40,7 @@ Yes. From any OctoCounts report you can export plain text, JSON, or a shareable 
 - [OctoCounts home: count any public GitHub repository](https://octocounts.com/)
 - [GitHub SLOC counter guide](https://octocounts.com/docs/github-sloc-counter)
 - [How to count lines of code in a GitHub repository](https://octocounts.com/docs/count-lines-of-code-github)
-- [OctoCounts vs cloc, scc, and tokei](https://octocounts.com/docs/octocounts-vs-cloc)
+- [OctoCounts vs cloc](https://octocounts.com/docs/octocounts-vs-cloc)
 - [Counting methodology](https://octocounts.com/docs/methodology)
 - [SLOC glossary](https://octocounts.com/docs/glossary)
 - [GitHub SLOC badges for your README](https://octocounts.com/badges)

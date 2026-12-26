@@ -2,9 +2,11 @@
 
 Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-tokei is a fast, open-source line counter written in Rust, distributed as a command-line tool from [github.com/XAMPPRocky/tokei](https://github.com/XAMPPRocky/tokei) — it counts files, code, comment, and blank lines per language on whatever checkout you point it at. [OctoCounts](https://octocounts.com/) is a web app that counts public GitHub repositories server-side with [blood-tokei](https://github.com/huanglizhuo/blood-tokei), a rewrite that follows tokei 15.0.0's rules and adds languages: paste a URL, get a report pinned to an exact commit SHA. There is no official tokei web UI, so the choice is mostly between two workflows: install the CLI when the code is on your machine, use the web app when the code is on GitHub and the result needs to be shared.
+tokei is an open-source line counter written in Rust, distributed as a command-line tool from [github.com/XAMPPRocky/tokei](https://github.com/XAMPPRocky/tokei) — it counts files, code, comment, and blank lines per language on whatever checkout you point it at. [OctoCounts](https://octocounts.com/) is a web app that counts public GitHub repositories server-side with [blood-tokei](https://github.com/huanglizhuo/blood-tokei), a rewrite that follows tokei 15.0.0's rules and adds languages: paste a URL, get a report pinned to an exact commit SHA. There is no official tokei web UI, so the choice is mostly between two workflows: install the CLI when the code is on your machine, use the web app when the code is on GitHub and the result needs to be shared.
 
 The engines are closely related — OctoCounts runs blood-tokei, which follows tokei's rules. The comparison below is about workflow: where the code lives, how the result is pinned, and what you can do with the numbers afterward.
+
+This page answers whether to use the tokei CLI or OctoCounts. For the steps to get an online count, see [tokei online](https://octocounts.com/docs/tokei-online).
 
 ## Quick comparison
 
@@ -84,7 +86,7 @@ No — it covers one workflow with a tokei-compatible engine. OctoCounts downloa
 ## Related reading
 
 - [OctoCounts vs scc](https://octocounts.com/docs/octocounts-vs-scc)
-- [OctoCounts vs cloc, scc, and tokei](https://octocounts.com/docs/octocounts-vs-cloc)
+- [OctoCounts vs cloc](https://octocounts.com/docs/octocounts-vs-cloc)
 - [tokei online: run tokei on GitHub repositories](https://octocounts.com/docs/tokei-online)
 - [GitHub repo size checker](https://octocounts.com/docs/github-repository-size-checker)
 - [OctoCounts counting methodology](https://octocounts.com/docs/methodology)

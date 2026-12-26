@@ -7,6 +7,9 @@
     <meta name="description" content="Four ways to count lines of code in a GitHub repository: a no-install web counter, a browser extension, git commands, and cloc or tokei — commands included." />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="https://octocounts.com/docs/count-lines-of-code-github" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/docs/count-lines-of-code-github" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/docs/count-lines-of-code-github" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/docs/count-lines-of-code-github" />
     <link rel="alternate" type="text/markdown" href="https://octocounts.com/docs/count-lines-of-code-github.md" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
     <meta property="og:type" content="article" />
@@ -146,7 +149,7 @@
           "name": "How do I count lines of code in a cloned repository with git?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Inside an existing clone, count newline characters in tracked files with wc: git ls-files -z | xargs -0 wc -l -- The NUL-separated file list preserves spaces and newlines in filenames. To count one language, filter the file list first — for example git ls-files -z -- '*.rs' | xargs -0 wc -l -- for Rust. Limits: wc -l counts newline characters, including blank lines; it does not classify source code and a final line without a newline is not counted. Also, git ls-files can include binaries, generated files, or vendored files unless you exclude them. xargs may split a large file list into batches, producing a separate total for each batch. So wc is fine for a quick ballpark of total lines, but it cannot split code from comments and blanks — for that, use a real SLOC counter like cloc or tokei on the same clone: tokei . cloc . Both classify each line as code, comment, or blank per language; the cloc, scc, and tokei comparison covers how they differ on vendored-file detection and totals."
+            "text": "Inside an existing clone, count newline characters in tracked files with wc: git ls-files -z | xargs -0 wc -l -- The NUL-separated file list preserves spaces and newlines in filenames. To count one language, filter the file list first — for example git ls-files -z -- '*.rs' | xargs -0 wc -l -- for Rust. Limits: wc -l counts newline characters, including blank lines; it does not classify source code and a final line without a newline is not counted. Also, git ls-files can include binaries, generated files, or vendored files unless you exclude them. xargs may split a large file list into batches, producing a separate total for each batch. So wc is fine for a quick ballpark of total lines, but it cannot split code from comments and blanks — for that, use a real SLOC counter like cloc or tokei on the same clone: tokei . cloc . Both classify each line as code, comment, or blank per language; the tokei vs cloc vs scc comparison covers how they differ on vendored-file detection and totals."
           }
         },
         {
@@ -220,6 +223,8 @@
       <h1>How to count lines of code in a GitHub repository</h1>
       <p class="answer">There are four practical ways to count lines of code in a GitHub repository: a no-install web counter, a browser extension that adds counts to github.com, plain git commands on a clone, and a dedicated counter like <a href="https://github.com/AlDanial/cloc">cloc</a> or <a href="https://github.com/XAMPPRocky/tokei">tokei</a> on a clone. This page shows each method with its exact commands and trade-offs, starting with the no-install web workflow.</p>
 
+      <p>This page answers how to count the lines. For what an OctoCounts report contains, see the <a href="/docs/github-sloc-counter">GitHub SLOC counter guide</a>; to check size before cloning, see the <a href="/docs/github-repository-size-checker">GitHub repo size checker</a>.</p>
+
       <h2>How do I count lines of code in a GitHub repository without cloning it?</h2>
       <p>Paste the repository URL into the <a href="/">OctoCounts web app</a> — for example <code>https://github.com/react/react</code>. OctoCounts downloads the source archive pinned to an exact commit SHA, runs <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, and returns files, total lines, code lines, comment lines, blank lines, and per-language totals. A retained matching report can be reused; new analysis time depends on repository size and queue load. No clone, account, or installation is needed, you can target a branch, tag, or commit, and every report is linkable and cached by commit — for instance, the live report for React is at <a href="/github/react/react">octocounts.com/github/react/react</a>. Results export as text, JSON, or a PNG card, and feed <a href="/badges">README badges</a>.</p>
 
@@ -232,7 +237,7 @@
       <p>The NUL-separated file list preserves spaces and newlines in filenames. To count one language, filter the file list first — for example <code>git ls-files -z -- '*.rs' | xargs -0 wc -l --</code> for Rust. Limits: <code>wc -l</code> counts newline characters, including blank lines; it does not classify source code and a final line without a newline is not counted. Also, <code>git ls-files</code> can include binaries, generated files, or vendored files unless you exclude them. <code>xargs</code> may split a large file list into batches, producing a separate total for each batch. So <code>wc</code> is fine for a quick ballpark of total lines, but it cannot split code from comments and blanks — for that, use a real SLOC counter like cloc or tokei on the same clone:</p>
       <pre><code>tokei .
 cloc .</code></pre>
-      <p>Both classify each line as code, comment, or blank per language; the <a href="/docs/octocounts-vs-cloc">cloc, scc, and tokei comparison</a> covers how they differ on vendored-file detection and totals.</p>
+      <p>Both classify each line as code, comment, or blank per language; the <a href="/docs/tokei-vs-cloc-vs-scc">tokei vs cloc vs scc comparison</a> covers how they differ on vendored-file detection and totals.</p>
 
       <h2>Can the GitHub API count lines of code?</h2>
       <p>No. The GitHub REST API has no endpoint that returns line counts for a repository. The closest native signal is the languages endpoint (<code>GET /repos/{owner}/{repo}/languages</code>), which returns <strong>bytes</strong> per language — the same byte-based data behind the repository language bar — not lines, and it excludes files GitHub classifies as vendored or generated. To get actual line counts programmatically, use the <a href="/docs/api">OctoCounts report API</a>: it analyzes public GitHub repositories with blood-tokei, pins each result to a commit SHA, and returns files, code, comment, and blank lines per language as JSON.</p>
@@ -279,7 +284,7 @@ cloc .</code></pre>
         <li><a href="/docs/count-lines-without-cloning">Count lines of code without cloning</a></li>
         <li><a href="/docs/github-api-count-lines">Can the GitHub API count lines of code?</a></li>
         <li><a href="/docs/tokei-online">tokei online: run tokei on GitHub repositories</a></li>
-        <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc, scc, and tokei</a></li>
+        <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc</a></li>
         <li><a href="/docs/methodology">Counting methodology</a></li>
         <li><a href="/docs/best-sloc-counter-tools">Best SLOC counter tools compared</a></li>
       </ul></nav>

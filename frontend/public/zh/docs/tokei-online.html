@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tokei online：在 GitHub 仓库上运行 tokei | OctoCounts</title>
+    <meta name="description" content="不安装 tokei 也能统计公开 GitHub 仓库：OctoCounts 用沿用 tokei 15.0.0 规则的 blood-tokei 生成固定到提交的报告。" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="https://octocounts.com/zh/docs/tokei-online" />
+    <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/docs/tokei-online.md" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/docs/tokei-online" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/docs/tokei-online" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/docs/tokei-online" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="tokei online：在 GitHub 仓库上运行 tokei" />
+    <meta property="og:description" content="不安装 tokei 也能统计公开 GitHub 仓库：OctoCounts 用沿用 tokei 15.0.0 规则的 blood-tokei 生成固定到提交的报告。" />
+    <meta property="og:url" content="https://octocounts.com/zh/docs/tokei-online" />
+    <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="tokei online：在 GitHub 仓库上运行 tokei" />
+    <meta name="twitter:description" content="不安装 tokei 也能统计公开 GitHub 仓库：OctoCounts 用沿用 tokei 15.0.0 规则的 blood-tokei 生成固定到提交的报告。" />
+    <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { max-width: 920px; margin: 40px auto; padding: 0 20px 56px; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2328; background: #ffffff; overflow-x: hidden; }
+      nav, .meta, .note { color: #57606a; }
+      h1, h2, h3 { line-height: 1.2; color: #111827; }
+      h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: 0; margin: 0 0 16px; }
+      h2 { font-size: 1.45rem; margin: 36px 0 12px; }
+      h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+      a { color: #0969da; }
+      code, pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+      code { padding: 1px 5px; overflow-wrap: anywhere; }
+      table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 18px 0; display: block; overflow-x: auto; }
+      th, td { border: 1px solid #d0d7de; padding: 10px; text-align: left; vertical-align: top; }
+      th { background: #f6f8fa; }
+      .note { border-left: 4px solid #1a7f37; padding: 12px 14px; background: #f6f8fa; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #e6edf3; background: #0d1117; }
+        h1, h2, h3 { color: #f0f6fc; }
+        nav, .meta, .note { color: #8b949e; }
+        code, pre, th, .note { background: #161b22; border-color: #30363d; }
+        td, th { border-color: #30363d; }
+        a { color: #58a6ff; }
+      }
+    </style>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "@id": "https://octocounts.com/zh/docs/tokei-online#article",
+  "image": "https://octocounts.com/og-image.jpg",
+  "headline": "tokei online：在 GitHub 仓库上运行 tokei",
+  "description": "不安装 tokei 也能统计公开 GitHub 仓库：OctoCounts 用沿用 tokei 15.0.0 规则的 blood-tokei 生成固定到提交的报告。",
+  "inLanguage": "zh-Hans",
+  "datePublished": "2026-12-26",
+  "dateModified": "2026-12-26",
+  "author": {
+    "@type": "Person",
+    "@id": "https://github.com/huanglizhuo",
+    "name": "huanglizhuo",
+    "url": "https://github.com/huanglizhuo",
+    "sameAs": [
+      "https://github.com/huanglizhuo",
+      "https://x.com/huang4fun"
+    ]
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://octocounts.com/#organization",
+    "name": "OctoCounts",
+    "url": "https://octocounts.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+      "width": 512,
+      "height": 512
+    },
+    "sameAs": [
+      "https://github.com/huanglizhuo/OctoCounts",
+      "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+      "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+      "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+      "https://www.npmjs.com/package/octocounts",
+      "https://www.npmjs.com/package/octocounts-mcp",
+      "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+      "https://github.com/marketplace/actions/octocounts-sloc-diff",
+      "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+      "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+      "https://cursor.directory/mcp/octocounts-mcp",
+      "https://alternativeto.net/software/octocounts/about/"
+    ]
+  },
+  "mainEntityOfPage": "https://octocounts.com/zh/docs/tokei-online",
+  "speakable": {
+    "@type": "SpeakableSpecification",
+    "cssSelector": [
+      "h1",
+      ".answer"
+    ]
+  }
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "OctoCounts 中文首页",
+      "item": "https://octocounts.com/zh"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "tokei online：在 GitHub 仓库上运行 tokei",
+      "item": "https://octocounts.com/zh/docs/tokei-online"
+    }
+  ]
+}
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "inLanguage": "zh-Hans",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "tokei 是什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "tokei 是在 github.com/XAMPPRocky/tokei 维护的开源源码行数统计工具。它用 Rust 编写，并行遍历文件，按编程语言统计文件数、代码行、注释行和空白行，识别一百多种语言。它通常作为命令行工具运行在本机已有的代码上。OctoCounts 使用的 blood-tokei 沿用 tokei 15.0.0 的规则并增加了语言，因此在它能识别而 tokei 不能识别的文件或嵌入代码块上，合计可能与 tokei 命令行不同。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "不安装 tokei，怎样在线运行？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "把公开 GitHub 仓库地址（例如 https://github.com/react/react）粘贴到 OctoCounts 网页应用。OctoCounts 下载固定到确切 commit SHA 的源码归档（复现还需要相同的源码树、引擎版本和实际生效规则），运行 blood-tokei，返回完整明细：文件数、总行数、代码、注释、空白和各语言合计。也可以指定分支、标签或提交。无需账号、令牌或安装；结果按仓库、提交、引擎版本和实际生效规则缓存，仍保留的匹配条目可直接复用。可以先看 react/react 或 torvalds/linux。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "OctoCounts 运行的真的是 tokei 吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是原版二进制：引擎是 blood-tokei（bokei 0.1.0），一个沿用 tokei 15.0.0 规则并增加语言的重写版本。每份 OctoCounts 报告都写明生成它的确切引擎版本和所统计的 commit SHA。归档下载、默认忽略目录以及各语言如何划分代码、注释和空行，见统计方法页。要得到一致的数字，需要相同的源码树、引擎版本和实际生效规则，包括目录排除、忽略语言和仓库声明过滤。本地检出可能含有下载归档中没有的文件。复现或引用时请保留报告的 countingPolicy 和导出的 JSON。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "能把结果做成徽章、API 或导出文件吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。任意 OctoCounts 报告都能导出纯文本、JSON 或可分享的 PNG 卡片。实时徽章可以把 SLOC、代码行、文件数、注释行、代码占比或某一语言的行数放进 README，并随缓存报告刷新。报告 API 以 JSON 返回相同数字，便于自动化；Chrome、Edge 和 Firefox 扩展会在 GitHub 仓库侧边栏语言条旁显示 SLOC 卡片。"
+          }
+        }
+      ]
+    }
+    </script>
+    <script type="module" src="/analytics.js"></script>
+  </head>
+  <body>
+    <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / tokei online：在 GitHub 仓库上运行 tokei · <a href="/docs/tokei-online" hreflang="en" lang="en">English</a></nav>
+    <main>
+      <p class="meta">更新于 2026-12-26 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <h1>tokei online：在 GitHub 仓库上运行 tokei</h1>
+      <p class="answer">tokei 是用 Rust 编写的开源行数统计工具，但它是需要装在自己机器上的命令行工具。OctoCounts 在服务端用 blood-tokei 统计公开 GitHub 仓库；blood-tokei 是沿用 tokei 15.0.0 规则并增加了语言支持的重写版本。粘贴仓库地址即可得到每种语言的文件数、总行数、代码行、注释和空白，无需安装任何东西。本页说明什么时候适合在线运行，以及与命令行版本的区别。</p>
+      <p>本页回答“如何在线得到 tokei 风格的统计”。要在命令行与网页应用之间做选择，见 <a href="/docs/octocounts-vs-tokei">OctoCounts 与 tokei 对比</a>。</p>
+
+      <h2>tokei 是什么？</h2>
+      <p>tokei 是在 <a href="https://github.com/XAMPPRocky/tokei">github.com/XAMPPRocky/tokei</a> 维护的开源源码行数统计工具。它用 Rust 编写，并行遍历文件，按编程语言统计文件数、代码行、注释行和空白行，识别一百多种语言。它通常作为命令行工具运行在本机已有的代码上。OctoCounts 使用的 blood-tokei 沿用 tokei 15.0.0 的规则并增加了语言，因此在它能识别而 tokei 不能识别的文件或嵌入代码块上，合计可能与 tokei 命令行不同。</p>
+
+      <h2>不安装 tokei，怎样在线运行？</h2>
+      <p>把公开 GitHub 仓库地址（例如 <code>https://github.com/react/react</code>）粘贴到 <a href="/">OctoCounts 网页应用</a>。OctoCounts 下载固定到确切 commit SHA 的源码归档（复现还需要相同的源码树、引擎版本和实际生效规则），运行 blood-tokei，返回完整明细：文件数、总行数、代码、注释、空白和各语言合计。也可以指定分支、标签或提交。无需账号、令牌或安装；结果按仓库、提交、引擎版本和实际生效规则缓存，仍保留的匹配条目可直接复用。可以先看 <a href="/github/react/react">react/react</a> 或 <a href="/github/torvalds/linux">torvalds/linux</a>。</p>
+
+      <h2>OctoCounts 运行的真的是 tokei 吗？</h2>
+      <p>不是原版二进制：引擎是 blood-tokei（bokei 0.1.0），一个沿用 tokei 15.0.0 规则并增加语言的重写版本。每份 OctoCounts 报告都写明生成它的确切引擎版本和所统计的 commit SHA。归档下载、默认忽略目录以及各语言如何划分代码、注释和空行，见<a href="/zh/docs/methodology">统计方法页</a>。要得到一致的数字，需要相同的源码树、引擎版本和实际生效规则，包括目录排除、忽略语言和仓库声明过滤。本地检出可能含有下载归档中没有的文件。复现或引用时请保留报告的 countingPolicy 和导出的 JSON。</p>
+
+      <h2>什么时候应该用 tokei 命令行？</h2>
+      <p>代码是私有的或不在 GitHub 上时用命令行：OctoCounts 只分析<strong>公开 GitHub 仓库</strong>，私有仓库、仅本地的项目和其他代码托管平台都要在本机用 tokei。仓库在 GitHub 上公开，而你需要可分享、固定到提交的报告、<a href="/badges">README 徽章</a>或 API，又不想搭工具链时，用 OctoCounts。</p>
+      <table>
+        <thead><tr><th></th><th>tokei 命令行</th><th>OctoCounts（在线）</th></tr></thead>
+        <tbody>
+          <tr><td>安装</td><td><code>cargo install tokei</code>、brew 或发布的二进制</td><td>无需安装，粘贴地址即可</td></tr>
+          <tr><td>可访问的代码</td><td>本机任意代码，包括私有代码</td><td>仅公开 GitHub 仓库</td></tr>
+          <tr><td>固定提交</td><td>取决于你检出的版本</td><td>固定到确切 commit SHA，按提交缓存</td></tr>
+          <tr><td>可分享报告</td><td>终端输出</td><td>可链接的页面，PNG/JSON/文本导出</td></tr>
+          <tr><td>README 徽章</td><td>需自行实现</td><td><a href="/badges">实时 SLOC 徽章</a></td></tr>
+          <tr><td>API</td><td>—</td><td><a href="/zh/docs/api">公开报告 API</a></td></tr>
+        </tbody>
+      </table>
+
+      <h2>能把结果做成徽章、API 或导出文件吗？</h2>
+      <p>可以。任意 OctoCounts 报告都能导出纯文本、JSON 或可分享的 PNG 卡片。<a href="/badges">实时徽章</a>可以把 SLOC、代码行、文件数、注释行、代码占比或某一语言的行数放进 README，并随缓存报告刷新。<a href="/zh/docs/api">报告 API</a> 以 JSON 返回相同数字，便于自动化；<a href="/extension">Chrome、Edge 和 Firefox 扩展</a>会在 GitHub 仓库侧边栏语言条旁显示 SLOC 卡片。</p>
+
+      <h2>相关页面</h2>
+      <ul>
+        <li><a href="/zh">OctoCounts 首页：统计任意公开 GitHub 仓库</a></li>
+        <li><a href="/zh/docs/github-sloc-counter">GitHub SLOC 统计指南</a></li>
+        <li><a href="/zh/docs/count-lines-of-code-github">如何统计 GitHub 仓库的代码行数</a></li>
+        <li><a href="/docs/octocounts-vs-cloc">OctoCounts 与 cloc 对比</a></li>
+        <li><a href="/zh/docs/methodology">统计方法</a></li>
+        <li><a href="/docs/glossary">SLOC 术语表</a></li>
+        <li><a href="/badges">README 中的 GitHub SLOC 徽章</a></li>
+      </ul>
+    </main>
+  </body>
+</html>

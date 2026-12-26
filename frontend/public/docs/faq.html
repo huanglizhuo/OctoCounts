@@ -306,6 +306,14 @@
             "@type": "Answer",
             "text": "Open octocounts.com, paste a public GitHub repository URL (for example github.com/torvalds/linux), optionally pick a branch, tag, or commit SHA, and click Analyze. OctoCounts resolves the ref to one pinned commit, downloads the source archive, runs blood-tokei, and returns a sortable per-language breakdown with aggregate totals without a git clone. Analysis time depends on repository size, upstream access, and queue load. Every analysis gets a shareable report URL that can be shared, cited, or revisited later."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How much does excluding test directories change a line count?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In a study of 10 repositories dated October 27, 2026, excluding test directories lowered code lines by 0% to 84.3% at the same commit: 0% on Alamofire and gin, 84.3% on express. The baseline had documentation, test and generated directories included, which is not the default scope, and the engine was tokei 14.0.0. Study and raw reports."
+          }
         }
       ]
     }
@@ -398,6 +406,8 @@
         <h3>What is a cached report?</h3>
         <p>A cached report is a stored SLOC result keyed by repository provider, owner, name, commit SHA, engine version, and analysis options. A matching commit, engine version, and effective rules can reuse a saved result without re-downloading or recounting while that result remains cached.</p>
 
+        <h3>How much does excluding test directories change a line count?</h3>
+        <p>In a study of 10 repositories dated October 27, 2026, excluding test directories lowered code lines by 0% to 84.3% at the same commit: 0% on Alamofire and gin, 84.3% on express. The baseline had documentation, test and generated directories included, which is not the default scope, and the engine was tokei 14.0.0. <a href="/research#cross-language-2026-10-27">Study and raw reports</a>.</p>
         <h3>How accurate are OctoCounts reports?</h3>
         <p>Reports are exact for the downloaded source archive and selected analysis options. They reflect the public archive at one commit, not the full git history or excluded files. Dependency, build, documentation, test and generated directories are excluded by default; a caller can opt a category back in.</p>
       </div>

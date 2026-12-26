@@ -85,5 +85,5 @@ OctoCounts 通过沿用 tokei 规则的 blood-tokei 提供在线统计，适合�
 - [统计工具对比（英文）](https://octocounts.com/docs/best-sloc-counter-tools)
 - [tokei、cloc 与 scc 的区别](https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc)
 - [代码行数与仓库体积（英文）](https://octocounts.com/docs/github-repository-size-checker)
-- [过滤规则对结果的试点研究（英文）](https://octocounts.com/research)
+- [过滤规则对结果的试点研究](https://octocounts.com/zh/research)
 - [完整英文指南及专题文档索引](https://octocounts.com/docs/github-sloc-counter)

@@ -83,7 +83,7 @@
 - [Hall of Monoliths：持续更新的大型仓库榜单](https://octocounts.com/hall-of-monoliths)
 - [tokei vs cloc vs scc 对比](https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc)
 - [OctoCounts 统计方法与规则](https://octocounts.com/zh/docs/methodology)
-- [10 仓库过滤规则实测研究（英文）](https://octocounts.com/research)
+- [10 仓库过滤规则实测研究](https://octocounts.com/zh/research)
 - [GitHub 仓库 Token 估算指南](https://octocounts.com/zh/docs/github-token-counter)
 - [代码库成本估算器（COCOMO）](https://octocounts.com/zh/docs/codebase-cost-estimator)
 - [常见问题](https://octocounts.com/zh/docs/faq)

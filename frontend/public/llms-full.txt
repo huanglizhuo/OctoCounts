@@ -131,6 +131,7 @@ For private repositories, run blood-tokei (https://github.com/huanglizhuo/blood-
 - [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative): repository language statistics
 - [Best SLOC counter tools](https://octocounts.com/docs/best-sloc-counter-tools): SLOC counters compared
 - [Research](https://octocounts.com/research): ten repositories, five configurations, archived full reports, and a separate historical pilot
+- [Engine comparison data, 2026-12-26](https://octocounts.com/research/engine-comparison-2026-12-26.json): tokei 15.0.0, blood-tokei (bokei) 0.1.0, cloc 2.10 and scc 4.1.0 on five repositories at pinned commits, with commands and median wall times; bokei and tokei reported identical code, file and blank counts, and differed by 4 and 10 Markdown comment lines in two repositories
 - [About](https://octocounts.com/about): project and maintainer information
 - [Sitemap](https://octocounts.com/sitemap.xml): XML sitemap index
 
@@ -153,7 +154,7 @@ Cached report pages include:
 - A crawlable language table.
 - Dataset, SoftwareSourceCode, and BreadcrumbList JSON-LD, plus a visible report FAQ.
 - An estimated LLM token count & context window fit summary (`counted code lines × 10`, a planning heuristic rather than a tokenizer result).
-- A sampled SLOC history summary (`historySummary`: first/latest sampled dates, line counts, and sample count) when commit history samples are available.
+- A sampled SLOC history summary (`historySummary`: `firstDate`, `latestDate`, `firstLines`, `latestLines`, and `sampleCount`) when commit history samples are available. The line values are code lines, not total lines, and the series starts at the first sample with a non-zero count.
 - An embedded `application/json` report summary with totals, commit, language rows, and citation text.
 - Links to recent reports, popular reports, Hall of Monoliths, methodology, guide, and API docs.
 
@@ -244,6 +245,10 @@ For fixed counts, cite the saved report link containing `reportId`, and include 
 ## 简体中文 / Simplified Chinese
 
 - [中文首页](https://octocounts.com/zh): OctoCounts 简体中文首页
+- [在 GitHub 上统计代码行数](https://octocounts.com/zh/docs/count-lines-of-code-github): 分步指南
+- [在线运行 tokei](https://octocounts.com/zh/docs/tokei-online): 无需安装
+- [过滤研究（中文）](https://octocounts.com/zh/research): 十个仓库的过滤影响研究
+- [关于](https://octocounts.com/zh/about): 项目与维护者信息
 - [GitHub 代码行数统计指南](https://octocounts.com/zh/docs/github-sloc-counter): 中文 SLOC 使用指南
 - [计数方法与引用规则](https://octocounts.com/zh/docs/methodology): 中文计数方法与引用说明
 - [中文常见问题](https://octocounts.com/zh/docs/faq): 中文常见问题与答案

@@ -195,8 +195,10 @@
     <main>
       <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts vs tokei</h1>
-      <p class="answer">tokei is a fast, open-source line counter written in Rust, distributed as a command-line tool from <a href="https://github.com/XAMPPRocky/tokei">github.com/XAMPPRocky/tokei</a> — it counts files, code, comment, and blank lines per language on whatever checkout you point it at. <a href="/">OctoCounts</a> is a web app that counts public GitHub repositories server-side with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, a rewrite that follows tokei 15.0.0's rules and adds languages: paste a URL, get a report pinned to an exact commit SHA. There is no official tokei web UI, so the choice is mostly between two workflows: install the CLI when the code is on your machine, use the web app when the code is on GitHub and the result needs to be shared.</p>
+      <p class="answer">tokei is an open-source line counter written in Rust, distributed as a command-line tool from <a href="https://github.com/XAMPPRocky/tokei">github.com/XAMPPRocky/tokei</a> — it counts files, code, comment, and blank lines per language on whatever checkout you point it at. <a href="/">OctoCounts</a> is a web app that counts public GitHub repositories server-side with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, a rewrite that follows tokei 15.0.0's rules and adds languages: paste a URL, get a report pinned to an exact commit SHA. There is no official tokei web UI, so the choice is mostly between two workflows: install the CLI when the code is on your machine, use the web app when the code is on GitHub and the result needs to be shared.</p>
       <p class="note">The engines are closely related — OctoCounts runs blood-tokei, which follows tokei's rules. The comparison below is about workflow: where the code lives, how the result is pinned, and what you can do with the numbers afterward.</p>
+
+      <p>This page answers whether to use the tokei CLI or OctoCounts. For the steps to get an online count, see <a href="/docs/tokei-online">tokei online</a>.</p>
 
       <h2>Quick comparison</h2>
       <table>
@@ -277,7 +279,7 @@
       <h2>Related reading</h2>
       <ul>
         <li><a href="/docs/octocounts-vs-scc">OctoCounts vs scc</a></li>
-        <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc, scc, and tokei</a></li>
+        <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc</a></li>
         <li><a href="/docs/tokei-online">tokei online: run tokei on GitHub repositories</a></li>
         <li><a href="/docs/github-repository-size-checker">GitHub repo size checker</a></li>
         <li><a href="/docs/methodology">OctoCounts counting methodology</a></li>

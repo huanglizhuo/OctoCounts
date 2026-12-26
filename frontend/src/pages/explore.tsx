@@ -9,6 +9,7 @@ import { useScheme } from "../scheme";
 import { languageShares, readExploreSeed, validateExploreList, validateExploreStats } from "../growth/exploreData";
 import type { CollectionKind, ExploreRepository } from "../growth/exploreData";
 import { MIN_INDEXABLE_REPORT_FILES } from "../../functions/report-copy.js";
+import { listLead, trendingLead } from "../../functions/explore-meta.js";
 import { trendingSloc, trendingReportPath, trendingSavedReportPath, trendingIsStale, validateTrendingSnapshot } from "../../functions/trending-sloc.js";
 import type { TrendingRepository } from "../../functions/trending-sloc.js";
 import type { GrowthStats } from "../types";
@@ -252,10 +253,11 @@ export function ReportListPage({ kind }: { kind: CollectionKind }) {
   });
   const hasNext = query.data?.hasNext ?? (query.data?.reports.length === 36);
   const reports = query.data?.reports.filter((report) => report.total.files === undefined || report.total.files >= MIN_INDEXABLE_REPORT_FILES) ?? [];
+  const lead = page === 1 ? listLead(kind, reports[0], i18n.language) : "";
 
   return (
     <div className="explore-data" aria-busy={query.isLoading}>
-
+      {lead ? <p className="explore-lead">{lead}</p> : null}
       {kind === "monoliths" && page === 1 ? <p className="explore-policy">
         <a href="/docs/largest-codebases">{t("growth.explore.largestCodebasesGuide")}</a>
       </p> : null}
@@ -306,7 +308,7 @@ export function trendingSnapshotQueryOptions() {
 
 export function TrendingPage() {
   const { seeds, now } = useContext(ExploreContext);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const query = useQuery({
     ...trendingSnapshotQueryOptions(),
     initialData: () => readTrendingSnapshot(seeds["octocounts-trending-data"] ?? readExploreSeed("octocounts-trending-data")),
@@ -314,8 +316,11 @@ export function TrendingPage() {
   });
   const stale = query.data && trendingIsStale(query.data, now);
 
+  const lead = trendingLead(query.data, i18n.language);
+
   return (
     <div className="explore-data" aria-busy={query.isLoading}>
+      {lead ? <p className="explore-lead">{lead}</p> : null}
       {query.data ? <div className="explore-trending-meta">
         {query.data ? <p className="sub">{t("growth.pages.trending.updated", { date: query.data.date })} · <a href={query.data.source} target="_blank" rel="noreferrer">GitHub Trending</a></p> : null}
         {stale ? <p className="trending-stale" role="status">{t("growth.pages.trending.stale", { date: query.data.date })}</p> : null}

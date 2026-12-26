@@ -381,7 +381,7 @@ test.describe("curated comparison pages (SG-01)", () => {
     await expect(body).toContainText("152,488");
     await expect(body).toContainText("89,302");
     await expect(body.getByRole("table")).toContainText("Code lines");
-    await expect(body).toContainText("Which has more lines of code, facebook/react or vuejs/core?");
+    await expect(body).toContainText("Top languages in facebook/react:");
     await expect(body.getByRole("link", { name: "counting methodology", exact: true })).toHaveAttribute("href", "/docs/methodology");
     await expect(body.getByRole("link", { name: "facebook/react SLOC report" })).toHaveAttribute("href", "/github/facebook/react");
   });
@@ -464,9 +464,9 @@ test.describe("report page structure", () => {
   test("the report route renders exactly one h1 naming owner/repo", async ({ page }) => {
     await page.goto(`${BASE_URL}/github/example/widgets`);
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator("h1")).toHaveText("example/widgets");
+    await expect(page.locator("h1")).toHaveText("example/widgets lines of code");
     // The TopActions status pill is gone; the hero subtitle is the report line.
-    await expect(page.locator(".report-route-sub")).toContainText(/SLOC report/);
+    await expect(page.locator(".report-route-sub")).toContainText(/SLOC report|lines of code in/);
   });
 });
 

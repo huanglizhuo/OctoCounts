@@ -300,6 +300,14 @@
             "@type": "Answer",
             "text": "OctoCounts 由 huanglizhuo 构建和维护，他还编写了浏览器扩展和 Rust 后端。项目在 GitHub 上以 MIT 许可证开源，接受 issue 和 pull request，并公开记录计数方法。更多背景和联系信息见关于页面（英文）。"
           }
+        },
+        {
+          "@type": "Question",
+          "name": "排除测试目录对行数影响有多大？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "在 2026-10-27 的 10 个仓库研究中，同一提交排除测试目录后，代码行减少 0% 至 84.3%：Alamofire 和 gin 为 0%，express 为 84.3%。研究的基准口径包含文档、测试和生成目录（不是默认口径），引擎为 tokei 14.0.0。研究与原始报告。"
+          }
         }
       ]
     }
@@ -350,6 +358,8 @@
         <p>OctoCounts 下载压缩归档而非完整克隆，无需本地安装，按提交 SHA 缓存报告，提供可分享的报告链接、README 徽章、API、CLI、MCP server 和 GitHub Action。如需分析私有仓库或自定义分析，本地运行 blood-tokei 或 cloc 仍是最佳选择。详见 <a href="/docs/octocounts-vs-cloc" hreflang="en" lang="en">OctoCounts vs cloc 和 tokei（英文）</a>。</p>
         <h3>什么是缓存报告？</h3>
         <p>缓存报告是按仓库提供方、所有者、仓库名、提交 SHA、引擎版本和分析选项键控的已保存 SLOC 结果。在报告仍缓存期间，相同的提交、引擎版本和生效规则可以复用已保存结果，无需重新下载或重新计数。</p>
+        <h3>排除测试目录对行数影响有多大？</h3>
+        <p>在 2026-10-27 的 10 个仓库研究中，同一提交排除测试目录后，代码行减少 0% 至 84.3%：Alamofire 和 gin 为 0%，express 为 84.3%。研究的基准口径包含文档、测试和生成目录（不是默认口径），引擎为 tokei 14.0.0。<a href="/zh/research#cross-language-2026-10-27">研究与原始报告</a>。</p>
         <h3>OctoCounts 的报告准确吗？</h3>
         <p>报告对下载的源码归档和所选分析选项是精确的。它反映单个提交的公开归档，而非完整的 git 历史或已排除的文件。依赖、构建、文档、测试和生成目录默认排除，调用方可以选择重新包含。不同提交、引擎版本或过滤规则的结果可能不同，比较和引用时必须说明这些条件。</p>
       </div>

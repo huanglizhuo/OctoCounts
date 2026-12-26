@@ -154,7 +154,7 @@
           "name": "Which is faster, scc or OctoCounts?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "There is no published benchmark comparing the two, so this page makes no speed claim. What can be stated is mechanism: scc scans a directory already on your disk as a compiled Go binary, while OctoCounts downloads a repository's compressed source archive server-side instead of cloning the full git history, then runs blood-tokei on it. Which path feels faster depends on your network, your machine, and whether a clone is needed at all."
+            "text": "No benchmark compares the two end to end, so this page makes no claim either way. A local command-line benchmark times scc 4.1.0 next to tokei 15.0.0, bokei 0.1.0 (the engine OctoCounts runs) and cloc on five repositories; it does not include the archive download or queue time of an OctoCounts report. scc scans a directory already on your disk, while OctoCounts downloads a repository's compressed source archive server-side instead of cloning the full git history, then runs blood-tokei on it."
           }
         },
         {
@@ -197,6 +197,8 @@
       <h1>OctoCounts vs scc</h1>
       <p class="answer"><a href="https://github.com/boyter/scc">scc</a> is a free, open-source command-line counter written in Go: point it at a directory on your machine and it reports files, lines, and comments per language, plus features OctoCounts does not provide — cyclomatic complexity estimates, COCOMO effort estimates, and duplicate-file filtering. <a href="/">OctoCounts</a> is a web service for public GitHub repositories: paste a URL and it downloads the source archive, runs <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, and returns a report pinned to an exact commit SHA with sharing, badges, and an API. The short version: scc for deep local analysis of code you already have; OctoCounts for a no-install, shareable count of a public GitHub repository.</p>
       <p class="note">These are different engines, not the same counter in two wrappers — OctoCounts runs blood-tokei, not scc. Their totals can differ because the parsers and effective counting rules differ.</p>
+
+      <p>This page answers whether to run scc locally or use an OctoCounts web report. For scc against tokei and cloc on local code, see <a href="/docs/tokei-vs-cloc-vs-scc">tokei vs cloc vs scc</a>.</p>
 
       <h2>Quick comparison</h2>
       <table>
@@ -269,7 +271,7 @@
       <p>No. scc is distributed as a command-line binary from <a href="https://github.com/boyter/scc">github.com/boyter/scc</a> and ships no hosted web service. For public GitHub repositories, OctoCounts fills the no-install niche: a URL in a browser produces the report, pinned to a commit SHA, with a shareable page, PNG card, text and JSON export, and README badges. For local or private code, scc and tokei both run from the terminal.</p>
 
       <h3>Which is faster, scc or OctoCounts?</h3>
-      <p>There is no published benchmark comparing the two, so this page makes no speed claim. What can be stated is mechanism: scc scans a directory already on your disk as a compiled Go binary, while OctoCounts downloads a repository's compressed source archive server-side instead of cloning the full git history, then runs blood-tokei on it. Which path feels faster depends on your network, your machine, and whether a clone is needed at all.</p>
+      <p>No benchmark compares the two end to end, so this page makes no claim either way. A <a href="/docs/tokei-vs-cloc-vs-scc">local command-line benchmark</a> times scc 4.1.0 next to tokei 15.0.0, bokei 0.1.0 (the engine OctoCounts runs) and cloc on five repositories; it does not include the archive download or queue time of an OctoCounts report. scc scans a directory already on your disk, while OctoCounts downloads a repository's compressed source archive server-side instead of cloning the full git history, then runs blood-tokei on it.</p>
 
       <h3>Can scc count a GitHub repository without cloning it?</h3>
       <p>Yes, if you download and extract a source archive instead of cloning. scc still needs the source files on local disk. OctoCounts is the option that skips that step for public GitHub repositories: it fetches the source archive server-side and publishes the counts, so nothing lands on your disk. For private or local code, run scc or tokei on a source directory you control.</p>
@@ -277,7 +279,7 @@
       <h2>Related reading</h2>
       <ul>
         <li><a href="/docs/octocounts-vs-tokei">OctoCounts vs tokei</a></li>
-        <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc, scc, and tokei</a></li>
+        <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc</a></li>
         <li><a href="/docs/best-sloc-counter-tools">Best SLOC counter tools compared</a></li>
         <li><a href="/docs/github-repository-size-checker">GitHub repo size checker</a></li>
         <li><a href="/docs/methodology">OctoCounts counting methodology</a></li>

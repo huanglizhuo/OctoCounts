@@ -23,6 +23,20 @@ SLOC, or source lines of code, is a measure of software size counted as the numb
 
 OctoCounts counts with [blood-tokei](https://github.com/huanglizhuo/blood-tokei) (`bokei` 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages. The release and its checksums are pinned in `backend/install-bokei.sh`; it replaced tokei 15.0.0 on 2026-12-26. Because the cache key includes the engine version, any report generated after an upgrade is recounted rather than reused, so counts never silently mix results from two engine versions. Compared with tokei 15.0.0 it also recognizes, among others, diff and patch files, generic configuration files and `diff` code blocks in documentation; each report keeps the version that counted it.
 
+## tokei 15.0.0 and bokei 0.1.0 on the same commits
+
+Measured on December 26, 2026 with the same directory exclusions. Code lines, file counts and blank lines were identical on all five repositories and in every language. The only difference was in Markdown comment lines: 4 fewer with bokei on express and 10 fewer on vuejs/core.
+
+| Repository | Commit | tokei 15.0.0: code / comments / seconds | bokei 0.1.0: code / comments / seconds |
+| --- | --- | --- | --- |
+| pallets/flask 3.1.0 | ab8149664182 | 9,920 / 1,219 / 0.036 | 9,920 / 1,219 / 0.023 |
+| expressjs/express v5.1.0 | cd7d4397c398 | 2,633 / 5,901 / 0.024 | 2,633 / 5,897 / 0.014 |
+| BurntSushi/ripgrep 14.1.1 | 4649aa970061 | 34,543 / 6,131 / 0.021 | 34,543 / 6,131 / 0.015 |
+| vuejs/core v3.5.13 | 6eb29d345aa7 | 58,367 / 11,272 / 0.017 | 58,367 / 11,262 / 0.016 |
+| django/django 5.2 | 9e7cc2b628fe | 392,748 / 44,777 / 0.159 | 392,748 / 44,777 / 0.117 |
+
+Both engines report Django's compiled .mo translation files as Modelica (1,226 files, 22,104 code lines); Modelica is not a language Django is written in. Machine, commands and run times are in the [raw JSON](https://octocounts.com/research/engine-comparison-2026-12-26.json).
+
 ## Cache Key
 
 Reports are cached by repository provider, owner, repository name, commit SHA, engine version, and active analysis options. Repeated requests for the same commit and options return the cached report instead of downloading and counting again.
@@ -126,6 +140,10 @@ Archive downloads fetch the source tree for one ref without transferring full gi
 ### Are OctoCounts reports exact?
 
 OctoCounts reports are exact for the downloaded source archive and selected analysis options. They are not a measure of git history, generated artifacts excluded by settings, private code, or files unavailable in the public archive.
+
+### How much does excluding test directories change a line count?
+
+In a study of 10 repositories dated October 27, 2026, excluding test directories lowered code lines by 0% to 84.3% at the same commit: 0% on Alamofire and gin, 84.3% on express. The baseline had documentation, test and generated directories included, which is not the default scope, and the engine was tokei 14.0.0. [Study and raw reports](https://octocounts.com/research#cross-language-2026-10-27).
 
 ## Related OctoCounts pages
 

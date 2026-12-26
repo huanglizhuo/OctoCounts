@@ -9,4 +9,4 @@ type CuratedComparison = {
 // valid for that build (an uninitialized `export const` fails it).
 export declare const COMPARE_REGISTRY: ReadonlyArray<CuratedComparison>;
 export function findCuratedComparison(slug: string): CuratedComparison | null;
-export function relatedComparisons(repoFullName: string, topLanguageName?: string | null): CuratedComparison[];
+export function relatedComparisons(repoFullName: string): CuratedComparison[];

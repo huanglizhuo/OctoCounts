@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>过滤规则如何改变 SLOC 数字：十仓库研究 | OctoCounts</title>
+    <meta name="description" content="10 个公开仓库的实测研究：固定提交下排除测试目录使代码行减少 0.0% 到 84.3%，附原始数据下载。" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="https://octocounts.com/zh/research" />
+    <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/research.md" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/research" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/research" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/research" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="过滤规则如何改变 SLOC 数字：十仓库研究" />
+    <meta property="og:description" content="10 个公开仓库的实测研究：固定提交下排除测试目录使代码行减少 0.0% 到 84.3%，附原始数据下载。" />
+    <meta property="og:url" content="https://octocounts.com/zh/research" />
+    <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="过滤规则如何改变 SLOC 数字：十仓库研究" />
+    <meta name="twitter:description" content="10 个公开仓库的实测研究：固定提交下排除测试目录使代码行减少 0.0% 到 84.3%，附原始数据下载。" />
+    <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { max-width: 920px; margin: 40px auto; padding: 0 20px 56px; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2328; background: #ffffff; overflow-x: hidden; }
+      nav, .meta, .note { color: #57606a; }
+      h1, h2, h3 { line-height: 1.2; color: #111827; }
+      h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: 0; margin: 0 0 16px; }
+      h2 { font-size: 1.45rem; margin: 36px 0 12px; }
+      h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+      a { color: #0969da; }
+      code, pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+      code { padding: 1px 5px; overflow-wrap: anywhere; }
+      table { width: 100%; max-width: 100%; border-collapse: collapse; margin: 18px 0; display: block; overflow-x: auto; }
+      th, td { border: 1px solid #d0d7de; padding: 10px; text-align: left; vertical-align: top; }
+      th { background: #f6f8fa; }
+      .note { border-left: 4px solid #1a7f37; padding: 12px 14px; background: #f6f8fa; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #e6edf3; background: #0d1117; }
+        h1, h2, h3 { color: #f0f6fc; }
+        nav, .meta, .note { color: #8b949e; }
+        code, pre, th, .note { background: #161b22; border-color: #30363d; }
+        td, th { border-color: #30363d; }
+        a { color: #58a6ff; }
+      }
+    </style>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "TechArticle",
+  "@id": "https://octocounts.com/zh/research#article",
+  "image": "https://octocounts.com/og-image.jpg",
+  "headline": "过滤规则如何改变 SLOC 数字：十仓库研究",
+  "description": "10 个公开仓库的实测研究：固定提交下排除测试目录使代码行减少 0.0% 到 84.3%，附原始数据下载。",
+  "inLanguage": "zh-Hans",
+  "datePublished": "2026-12-26",
+  "dateModified": "2026-12-26",
+  "author": {
+    "@type": "Person",
+    "@id": "https://github.com/huanglizhuo",
+    "name": "huanglizhuo",
+    "url": "https://github.com/huanglizhuo",
+    "sameAs": [
+      "https://github.com/huanglizhuo",
+      "https://x.com/huang4fun"
+    ]
+  },
+  "publisher": {
+    "@type": "Organization",
+    "@id": "https://octocounts.com/#organization",
+    "name": "OctoCounts",
+    "url": "https://octocounts.com/",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+      "width": 512,
+      "height": 512
+    },
+    "sameAs": [
+      "https://github.com/huanglizhuo/OctoCounts",
+      "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+      "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+      "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+      "https://www.npmjs.com/package/octocounts",
+      "https://www.npmjs.com/package/octocounts-mcp",
+      "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+      "https://github.com/marketplace/actions/octocounts-sloc-diff",
+      "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+      "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+      "https://cursor.directory/mcp/octocounts-mcp",
+      "https://alternativeto.net/software/octocounts/about/"
+    ]
+  },
+  "mainEntityOfPage": "https://octocounts.com/zh/research",
+  "speakable": {
+    "@type": "SpeakableSpecification",
+    "cssSelector": [
+      "h1",
+      ".answer"
+    ]
+  }
+}
+    </script>
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "OctoCounts 中文首页",
+      "item": "https://octocounts.com/zh"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "过滤规则如何改变 SLOC 数字：十仓库研究",
+      "item": "https://octocounts.com/zh/research"
+    }
+  ]
+}
+    </script>
+    <script type="module" src="/analytics.js"></script>
+  </head>
+  <body>
+    <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / 过滤规则如何改变 SLOC 数字：十仓库研究 · <a href="/research" hreflang="en" lang="en">English</a></nav>
+    <main>
+      <p class="meta">更新于 2026-12-26 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <h1>过滤规则如何改变 SLOC 数字：十仓库研究</h1>
+      <p class="answer">本页是<a href="/research">英文原文</a>的中文版。十月研究与九月试点使用各自独立的数据集。</p>
+      <p>OctoCounts 的公开统计数据和研究数据集（包括 <a href="/zh/research">/research</a>、<a href="/stats">/stats</a>、<a href="/zh/docs/largest-codebases">/docs/largest-codebases</a> 的数据以及公开报告摘要）以 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> 发布。源代码仍按 MIT 许可。</p>
+
+      <h2 id="cross-language-2026-10-27">跨语言研究（2026 年 10 月 27 日）</h2>
+      <p>在这个 10 个公开仓库的非随机样本中，每个仓库固定在一个提交上，排除测试目录使代码行减少 0.0% 到 84.3%。这是过滤规则的影响，不是对各项目测试代码总量的估计。全部 50 次运行使用 tokei-14.0.0；完整报告和实际生效规则归档在下文。</p>
+      <h3>样本与方法</h3>
+      <p>采集前选定十个仓库，覆盖七个生态和两大类项目：JavaScript/TypeScript（Express、Vite）、Python（Flask、Requests）、Rust（fd、ripgrep）、Go（Gin）、Java（jsoup）、C++（nlohmann/json）和 Swift（Alamofire）。这是由库、框架和开发者工具组成的便利样本，不是随机或按规模分层的调查。</p>
+      <p>采集日期为 2026 年 10 月 27 日（Asia/Singapore，数据中保留 UTC 时间戳）。每个仓库第一次运行解析默认分支，其余四次使用同一个 40 位 SHA。实验的“默认”基线显式包含文档、测试和生成文件，关闭仓库声明，使用默认配置且不设自定义忽略。这并不代表网站默认值：内置的依赖/构建排除和 tokei 遍历规则仍然生效。</p>
+      <p>前三个变体分别单独关闭测试、文档或生成目录。目录匹配区分大小写。测试目录规则匹配 test、tests、__tests__ 和 fixtures，不会删除所有名为 *_test.go 的文件。文档规则匹配 docs、doc 和 documentation；生成目录规则匹配 generated、gen 和 .generated。第五个变体在排除生成文件的基础上启用 respectGitattributes。要隔离仓库声明的影响，应将启用声明的结果与 exclude-generated 比较，而不是与全部包含的基线比较。</p>
+      <p>请求依次执行，两次分析间隔至少 13 秒，不强制刷新，允许命中缓存。collectedAt 是采集时间，report.generatedAt 是统计时间。耗时包含 API、队列和轮询，不是受控的性能基准。本数据集 50 次运行全部成功，没有失败行；采集脚本会记录失败而不是丢弃。</p>
+      <h3>代码行结果</h3>
+      <p>括号内为相对实验基线的减少量；每一行使用一个固定提交，完整 SHA 见原始数据。</p>
+      <table>
+        <thead><tr><th>仓库 / 提交</th><th>基线代码行</th><th>排除测试</th><th>排除文档</th><th>排除生成文件</th><th>+ 仓库声明</th></tr></thead>
+        <tbody>
+          <tr><td>expressjs/express @ 1c6f1b0fe400</td><td>16,632</td><td>2,619 (−84.3%)</td><td>16,632 (0.0%)</td><td>16,632 (0.0%)</td><td>16,632 (0.0%)</td></tr>
+          <tr><td>vitejs/vite @ e954a9cda0b5</td><td>115,672</td><td>83,338 (−28.0%)</td><td>114,182 (−1.3%)</td><td>115,672 (0.0%)</td><td>115,672 (0.0%)</td></tr>
+          <tr><td>pallets/flask @ d086db856be1</td><td>25,621</td><td>19,686 (−23.2%)</td><td>16,101 (−37.2%)</td><td>25,621 (0.0%)</td><td>25,621 (0.0%)</td></tr>
+          <tr><td>psf/requests @ 611c6162cbc4</td><td>12,012</td><td>7,795 (−35.1%)</td><td>9,505 (−20.9%)</td><td>12,012 (0.0%)</td><td>12,012 (0.0%)</td></tr>
+          <tr><td>sharkdp/fd @ c44735ec0f13</td><td>7,991</td><td>4,577 (−42.7%)</td><td>7,793 (−2.5%)</td><td>7,991 (0.0%)</td><td>7,793 (−2.5%)</td></tr>
+          <tr><td>BurntSushi/ripgrep @ 6892bc2b7efe</td><td>42,949</td><td>38,194 (−11.1%)</td><td>42,543 (−0.9%)</td><td>42,949 (0.0%)</td><td>42,949 (0.0%)</td></tr>
+          <tr><td>gin-gonic/gin @ 0f09c3a9b462</td><td>18,311</td><td>18,311 (0.0%)</td><td>18,311 (0.0%)</td><td>18,311 (0.0%)</td><td>18,311 (0.0%)</td></tr>
+          <tr><td>jhy/jsoup @ 0c508f17a52d</td><td>49,802</td><td>20,894 (−58.0%)</td><td>49,802 (0.0%)</td><td>49,802 (0.0%)</td><td>49,802 (0.0%)</td></tr>
+          <tr><td>nlohmann/json @ 81d66291c556</td><td>184,337</td><td>93,032 (−49.5%)</td><td>171,079 (−7.2%)</td><td>184,337 (0.0%)</td><td>145,483 (−21.1%)</td></tr>
+          <tr><td>Alamofire/Alamofire @ bda9ed57d729</td><td>324,285</td><td>324,285 (0.0%)</td><td>27,204 (−91.6%)</td><td>324,285 (0.0%)</td><td>324,285 (0.0%)</td></tr>
+        </tbody>
+      </table>
+      <h3>仓库声明情况</h3>
+      <table>
+        <thead><tr><th>仓库</th><th>声明状态</th><th>排除文件数</th><th>vendored 标记</th><th>generated 标记</th></tr></thead>
+        <tbody>
+          <tr><td>expressjs/express</td><td>not_found</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>vitejs/vite</td><td>applied</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>pallets/flask</td><td>not_found</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>psf/requests</td><td>not_found</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>sharkdp/fd</td><td>applied</td><td>6</td><td>6</td><td>0</td></tr>
+          <tr><td>BurntSushi/ripgrep</td><td>not_found</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>gin-gonic/gin</td><td>not_found</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>jhy/jsoup</td><td>applied</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>nlohmann/json</td><td>applied</td><td>4</td><td>0</td><td>4</td></tr>
+          <tr><td>Alamofire/Alamofire</td><td>not_found</td><td>0</td><td>0</td><td>0</td></tr>
+        </tbody>
+      </table>
+      <p>vendored/generated 标记可能重叠；排除文件数对每个被移除的文件只计一次。原始策略记录保留确切状态和规则。</p>
+      <h3>范围与局限</h3>
+      <p>差值为零表示所选规则没有移除任何计入的代码行，并不能证明仓库里没有测试、文档或生成代码。上表的声明排除数量针对解压后的文件，包括 tokei 可能不计数的文件。由于 export-ignore/export-subst，归档内容可能与检出不同。结果只描述这些提交和这个 tokei 版本，不代表之后的分支、代码质量、性能或 GitHub Linguist 的字节占比。九月试点单独保留，未被覆盖。</p>
+      <h3>下载与引用</h3>
+      <p>每条 JSONL 记录包含完整 API 报告、报告 ID、完整 commit SHA、所选选项、实际生效的 countingPolicy、仓库属性状态与移除数量、引擎版本、generatedAt、collectedAt、结果、耗时和采集脚本的 SHA-256。引用结果时请保留这个带版本的文件；在线保存的报告可能过期。</p>
+      <p><a href="/research/filtering-effects-2026-10-27.jsonl">下载全部 50 份原始报告（JSONL）</a> · <a href="/research/filtering-effects-2026-10-27-source.json">归档的采集脚本与共享 CLI 客户端</a>（含源文件哈希）。</p>
+      <p>数据集 SHA-256：<code>03dc0f9f6a0896bad5cb2bb25edd0ffcd7f067ce777b7fe2847d06488339ba34</code></p>
+      <p>引用格式：OctoCounts, “How Filtering Changes SLOC Counts: 10-Repository Study”, October 27, 2026, tokei-14.0.0。请注明仓库、完整 commit SHA 和配置名称，并链接本节与带版本的数据集。</p>
+      <p>可直接复制的 BibTeX：</p>
+      <pre><code>@dataset{octocounts2026filtering,
+  author    = {{OctoCounts}},
+  title     = {How Filtering Changes SLOC Counts: 10-Repository Study},
+  year      = {2026},
+  month     = oct,
+  date      = {2026-10-27},
+  publisher = {OctoCounts},
+  url       = {https://octocounts.com/research\#cross-language-2026-10-27},
+  note      = {50 SLOC counts across 10 repositories at one pinned commit each, collected with tokei-14.0.0. Dataset SHA-256: 03dc0f9f6a0896bad5cb2bb25edd0ffcd7f067ce777b7fe2847d06488339ba34}
+}</code></pre>
+
+      <h2 id="pilot-2026-09-08">历史两仓库试点（2026 年 9 月 8 日）</h2>
+      <p>这是 OctoCounts 的原创研究。全部试点数据由 OctoCounts 于 2026-09-08 从公开 GitHub 仓库采集，引擎为 tokei-12.1。引用这些数字请注明 OctoCounts 并链接 <a href="/research">octocounts.com/research</a>。</p>
+      <h3>研究问题</h3>
+      <p>对同一仓库的同一提交，OctoCounts 的分析选项（排除测试、文档或生成文件）会使报告行数改变多少？这对比较报告意味着什么？</p>
+      <p>只有两边使用相同配置时，SLOC 比较才成立。新报告会记录已知的实际生效规则，较早的报告可能没有这项元数据。本试点记录了所选选项，但早于现在的生效策略记录，因此无法做到完全复现。</p>
+      <h3>方法</h3>
+      <p>试点抽取 OctoCounts 语料中已有的两个公开仓库：<a href="/github/react/react">react/react</a>（按其原路径 <code>facebook/react</code> 统计，仓库之后迁移了组织）和 <a href="/github/vitejs/vite">vitejs/vite</a>，每个在四种配置下统计：试点基线（包含文档、测试和生成文件）、<code>exclude-tests</code>、<code>exclude-docs</code> 和 <code>exclude-generated</code>。共 2 个仓库 × 4 种配置 = 8 次运行，均记录于 2026-09-08。</p>
+      <p>两项设计保证差值来自配置而不是代码漂移：</p>
+      <ul>
+        <li><strong>固定提交。</strong>基线配置先运行并记录解析出的 commit SHA，其他配置都把 <code>refName</code> 固定到该 SHA。每个仓库的四次运行因此统计完全相同的源码：react 为 <code>9b7a0d4029ee</code>，Vite 为 <code>e6f6b3e31192</code>。</li>
+        <li><strong>有界执行。</strong>请求依次执行（并发 1），不强制刷新，每个请求最多重试一次（实际未用到）。每次运行记录仓库、提交、配置、耗时和返回合计；失败也会记录，不会丢弃。</li>
+      </ul>
+      <h3>主要发现</h3>
+      <table>
+        <thead><tr><th>代码行</th><th>全部包含基线</th><th>排除测试</th><th>排除文档</th><th>排除生成文件</th></tr></thead>
+        <tbody>
+          <tr><td>react/react @ <code>9b7a0d4029ee</code></td><td>696,459</td><td>364,248 (−47.7%)</td><td>696,459 (0)</td><td>696,459 (0)</td></tr>
+          <tr><td>vitejs/vite @ <code>e6f6b3e31192</code></td><td>112,297</td><td>82,439 (−26.6%)</td><td>110,808 (−1.3%)</td><td>112,297 (0)</td></tr>
+        </tbody>
+      </table>
+      <ol>
+        <li><strong>在两个样本中，排除测试是影响最大的过滤项。</strong>它移除了 26–48% 的代码行。把含测试与不含测试的数字混在一起比较是不成立的。</li>
+        <li><strong>排除文档几乎没有变化</strong>：react 为 0，Vite 为 −1.3%。过滤的路径和扩展名规则在这两棵源码树里几乎没有匹配到内容。差值为零反映的是规则覆盖范围，并不证明仓库没有文档。</li>
+        <li><strong>排除生成文件没有匹配到任何内容</strong>。同样的提醒适用：测到的是规则匹配到哪些目录，不是生成代码的实际情况。</li>
+      </ol>
+      <p>测量工具本身工作正常：固定提交、单次计时和合计都有记录，每次运行使用 tokei-12.1，每个请求耗时 1,254–1,842 毫秒（合计约 13 秒），8 次请求零失败零重试。</p>
+      <h3>局限</h3>
+      <ul>
+        <li>样本非随机且 n=2：只是两个 JavaScript/TypeScript 工具类仓库，无法据此对开源项目整体下结论。</li>
+        <li>过滤基于路径和扩展名的启发式规则。“生成文件”和“文档”的划分不可能完美，测得的差值受该启发式限制，而非以实际情况为准。</li>
+        <li>只有一个引擎版本（tokei-12.1）和一个采集日期（2026-09-08）：结果只描述这些提交上的这些仓库。新报告使用的引擎和过滤规则见<a href="/zh/docs/methodology">统计方法</a>。</li>
+      </ul>
+      <h3>试点之后</h3>
+      <p>上面的 10 月 27 日研究把样本扩大到十个仓库，并归档了完整的 tokei-14.0.0 报告。那是另一组测量，本试点的历史数据保持不变。</p>
+      <h3>数据</h3>
+      <p>完整试点数据以换行分隔 JSON 发布，每行一次运行（共 8 行）：<a href="/research/pilot-samples.jsonl">pilot-samples.jsonl</a>。每行包含仓库、配置选项、固定的 commit SHA、采集时间、结果、耗时、引擎版本（<code>tokei-12.1</code>）和完整合计（文件、总行数、代码、注释、空白）。这是 OctoCounts 采集的原始数据；使用时请注明来源并链接 <a href="/research">octocounts.com/research</a>。</p>
+      <h3>相关阅读</h3>
+      <ul>
+        <li><a href="/zh/docs/methodology">OctoCounts 统计方法</a></li>
+        <li><a href="/github/react/react">react/react SLOC 报告</a>与 <a href="/github/vitejs/vite">vitejs/vite SLOC 报告</a></li>
+        <li><a href="/compare">并排比较两个仓库</a></li>
+        <li><a href="/stats">OctoCounts 公开增长数据</a></li>
+        <li><a href="/zh/about#editorial-policy">编辑与更正政策</a></li>
+      </ul>
+    </main>
+  </body>
+</html>

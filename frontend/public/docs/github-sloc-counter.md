@@ -8,6 +8,8 @@ OctoCounts is a free SLOC counter for public GitHub repositories. Paste a reposi
 
 Canonical page: https://octocounts.com/docs/github-sloc-counter
 
+This guide answers one question: what an OctoCounts SLOC report contains and how it is produced. For the ways to count, see [how to count lines of code in a GitHub repository](https://octocounts.com/docs/count-lines-of-code-github).
+
 ## What OctoCounts Is Best For
 
 - Quickly estimate the size of an unfamiliar open source repository.
@@ -16,7 +18,7 @@ Canonical page: https://octocounts.com/docs/github-sloc-counter
 - Export language counts as text, JSON, or a social share image.
 - Use an API for public repository size checks in internal tools or CI dashboards.
 
-OctoCounts is one option among several. For head-to-head trade-offs see [OctoCounts vs cloc, scc, and tokei](https://octocounts.com/docs/octocounts-vs-cloc); for a wider field including sloccount and GitHub's language bar, see the [best SLOC counter tools](https://octocounts.com/docs/best-sloc-counter-tools) comparison.
+OctoCounts is one option among several. To pick a local command-line counter see [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc); for a wider field including sloccount and GitHub's language bar, see the [best SLOC counter tools](https://octocounts.com/docs/best-sloc-counter-tools) comparison.
 
 ## What does an OctoCounts report show?
 
@@ -47,7 +49,7 @@ Matching counts require the same actual source tree, engine version, and effecti
 | GitHub public repositories | Web app, API, report pages, badges, Chrome extension, Edge extension, Firefox extension | `https://github.com/owner/repo` |
 | Private repositories | Not supported | Run `bokei` (blood-tokei) locally instead |
 
-## tokei online, without installing anything
+## Which engine counts the lines?
 
 tokei itself has no official web interface — it is a command-line tool. OctoCounts counts with blood-tokei online, free, at commit-pinned URLs: paste a public GitHub repository URL and get counts reproducible with the same source tree, engine version, and effective filtering rules, pinned to an exact commit. The [tokei online guide](https://octocounts.com/docs/tokei-online) explains when an online run beats the CLI and how the two compare.
 
@@ -63,7 +65,7 @@ Every guide in this section, with what each covers:
 - [Counting methodology](https://octocounts.com/docs/methodology) — the full counting pipeline, cache key, exclusions, and citation format.
 - [tokei online](https://octocounts.com/docs/tokei-online) — run tokei on public GitHub repositories without installing it.
 - [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc) — the three popular open-source counters compared side by side.
-- [OctoCounts vs cloc, scc, and tokei](https://octocounts.com/docs/octocounts-vs-cloc) — head-to-head trade-offs against the local counting tools.
+- [OctoCounts vs cloc](https://octocounts.com/docs/octocounts-vs-cloc) — what a URL-based report changes compared with running cloc.
 - [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei) — web reports vs the local CLI.
 - [OctoCounts vs scc](https://octocounts.com/docs/octocounts-vs-scc) — local complexity and COCOMO estimates vs shareable web reports.
 - [Best SLOC counter tools compared](https://octocounts.com/docs/best-sloc-counter-tools) — six tools including sloccount and GitHub's built-in language bar.

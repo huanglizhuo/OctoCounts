@@ -115,8 +115,8 @@ test("report sitemaps split by tier and the language sitemap lists every leaderb
     ["sitemap-compare.xml", null],
     ["sitemap-languages.xml", null],
     // No shard is older than the report template, whatever its newest report.
-    ["sitemap-reports-core-1.xml", "2026-12-09"],
-    ["sitemap-reports-core-2.xml", "2026-12-09"],
+    ["sitemap-reports-core-1.xml", "2026-12-26"],
+    ["sitemap-reports-core-2.xml", "2026-12-26"],
   ]);
 
   const core = await (await onRequest(context("/sitemap-reports-core-1.xml"))).text();
@@ -148,6 +148,11 @@ test("report sitemaps split by tier and the language sitemap lists every leaderb
   ]);
   const lastmods = [...languages.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map(match => match[1]);
   assert.deepEqual(lastmods, [], "unrelated reports must not invent per-language modification dates");
+
+  mockApi(t, { languages: () => Response.json({ ...index, languages: index.languages.map((entry, i) => (i ? entry : { ...entry, lastReportAt: "2026-12-20T08:00:00+00:00" })) }) });
+  const dated = await (await onRequest(context("/sitemap-languages.xml"))).text();
+  assert.match(dated, /languages\/typescript<\/loc>\s*<lastmod>2026-12-20<\/lastmod>/);
+  assert.equal((dated.match(/<lastmod>/g) ?? []).length, 2, "the hub and the one dated board");
 });
 
 test("the sitemap index and language sitemap stay retryable while the API is down", async (t) => {
@@ -215,21 +220,23 @@ test("a language leaderboard names its repositories, its rule and its largest me
   const response = await onRequest(context("/languages/rust"));
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /<title>Rust repositories by lines of code \| OctoCounts<\/title>/);
+  assert.match(html, /<title>Repositories by lines of Rust code \| OctoCounts<\/title>/);
   assert.match(html, /<link rel="canonical" href="https:\/\/octocounts\.com\/languages\/rust" \/>/);
-  assert.match(html, /<h1>The largest Rust repositories by lines of code<\/h1>/);
+  assert.match(html, /<h1>The largest Rust repositories by lines of Rust code<\/h1>/);
   // The answer comes first: the count of repositories and the leader.
   const body = html.split('<main id="main" class="oc-ssr">')[1];
   const lead = body.slice(0, body.indexOf("</p>"));
-  assert.match(lead, /OctoCounts has measured 187 public GitHub repositories whose primary programming language is Rust\. rust-lang\/rust is the largest, with 2,306,821 code lines across 2,114 files, counted with tokei on November 21, 2026/);
+  assert.match(lead, /OctoCounts has measured 187 public GitHub repositories whose primary programming language is Rust\. rust-lang\/rust has the most, with 2,200,000 Rust code lines out of 2,306,821 code lines in the repository, counted with tokei on November 21, 2026/);
+  assert.match(lead, /Data as of November 21, 2026\./);
   // Rows link the report pages this site actually serves.
-  assert.match(html, /<a href="https:\/\/octocounts\.com\/github\/rust-lang\/rust">rust-lang\/rust<\/a><\/td><td>2,306,821<\/td><td>460,739<\/td><td>2,114<\/td><td>95\.4%<\/td>/);
+  assert.match(html, /<a href="https:\/\/octocounts\.com\/github\/rust-lang\/rust">rust-lang\/rust<\/a><\/td><td>2,200,000<\/td><td>2,306,821<\/td><td>2,114<\/td><td>95\.4%<\/td>/);
   assert.match(html, /<td>2<\/td><td><a href="https:\/\/octocounts\.com\/github\/tokio-rs\/tokio">tokio-rs\/tokio<\/a>/);
   assert.match(html, /Rust share/);
   assert.match(html, /a repository belongs to Rust when Rust is its largest programming language by code lines/i);
+  assert.match(html, /<caption>Rust repositories ranked by Rust code lines/);
   const description = html.match(/<meta name="description" content="([^"]*)"/)[1];
   assert.ok(description.length <= 160, description);
-  assert.match(description, /rust-lang\/rust leads with 2,306,821 code lines/);
+  assert.match(description, /rust-lang\/rust leads with 2,200,000 Rust code lines/);
   const ogImage = "https://api.test/og/language/rust";
   const ogImageAlt = "Rust — Largest GitHub Repositories: 187 repositories indexed. Top repositories: rust-lang/rust, tokio-rs/tokio.";
   assert.ok(html.includes(`<meta property="og:image" content="${ogImage}" />`));
@@ -237,8 +244,12 @@ test("a language leaderboard names its repositories, its rule and its largest me
   assert.ok(html.includes(`<meta property="og:image:alt" content="${ogImageAlt}" />`));
   assert.ok(html.includes(`<meta name="twitter:image:alt" content="${ogImageAlt}" />`));
 
+  // Both dates come from the rows and the template, not from the render time.
+  assert.equal(response.headers.get("last-modified"), new Date("2026-12-26").toUTCString());
+
   const graph = jsonLd(html)["@graph"];
   const page = graph.find(node => node["@type"] === "CollectionPage");
+  assert.equal(page.dateModified, "2026-11-21T23:17:26.849Z");
   assert.deepEqual(page.mainEntity.itemListElement.map(item => [item.position, item.url]), [
     [1, "https://octocounts.com/github/rust-lang/rust"],
     [2, "https://octocounts.com/github/tokio-rs/tokio"],
@@ -261,8 +272,8 @@ test("a language leaderboard names its repositories, its rule and its largest me
   assert.equal(markdown.status, 200);
   assert.equal(markdown.headers.get("x-robots-tag"), "noindex, follow");
   const text = await markdown.text();
-  assert.match(text, /^# The largest Rust repositories by lines of code\n/);
-  assert.match(text, /\| 1 \| \[rust-lang\/rust\]\(https:\/\/octocounts\.com\/github\/rust-lang\/rust\) \| 2,306,821 \| 460,739 \| 2,114 \| 95\.4% \|/);
+  assert.match(text, /^# The largest Rust repositories by lines of Rust code\n/);
+  assert.match(text, /\| 1 \| \[rust-lang\/rust\]\(https:\/\/octocounts\.com\/github\/rust-lang\/rust\) \| 2,200,000 \| 2,306,821 \| 2,114 \| 95\.4% \|/);
 });
 
 test("a language without a leaderboard is a real 404, never a soft empty page", async (t) => {
@@ -302,11 +313,9 @@ test("leaderboard failures stay retryable and a payload that disagrees with the 
   assert.ok(down.length >= 2);
   t.mock.restoreAll();
 
-  // A row whose URL is not a report this site serves, or a ranking out of
-  // order, must not reach crawlers.
+  // A row whose URL is not a report this site serves must not reach crawlers.
   for (const broken of [
     { ...rustPage, reports: [{ ...report("rust-lang", "rust", 2_306_821, 2_200_000), canonicalUrl: "https://evil.example/github/rust-lang/rust" }] },
-    { ...rustPage, reports: [report("a", "small", 10, 5), report("b", "large", 2_306_821, 2_200_000)] },
     { ...rustPage, reports: [{ ...report("rust-lang", "rust", 2_306_821, 2_200_000), generatedAt: "yesterday" }] },
     { ...rustPage, repositories: 12 },
     { ...rustPage, reports: [] },
@@ -331,6 +340,22 @@ test("leaderboard failures stay retryable and a payload that disagrees with the 
   assert.equal((await onRequest(context("/sitemap-languages.xml"))).status, 404);
 });
 
+test("a leaderboard keeps the server's order, names the metric it shows and dates its rows", () => {
+  // An older backend ranks by total code: the page must not claim otherwise.
+  const old = languageLeaderboardModel({ ...rustPage, reports: [report("a", "big", 9_000, 100), report("b", "rusty", 8_000, 7_000)] }, index);
+  assert.deepEqual(old.rows.map(row => row[1].text), ["a/big", "b/rusty"]);
+  assert.equal(old.heading, "The largest Rust repositories by lines of code");
+  assert.doesNotMatch(`${old.intro} ${old.afterTable} ${old.caption}`, /ranks .* by Rust code|ordered by Rust|at least 30%/);
+
+  const model = languageLeaderboardModel(
+    { ...rustPage, language: "TypeScript", slug: "typescript" },
+    { ...index, languages: [...index.languages, { language: "TSX", slug: "tsx", repositories: 10, code: 1, lines: 1 }] },
+  );
+  assert.deepEqual(model.sibling.link, { href: "/languages/tsx", label: "See the TSX leaderboard" });
+  assert.equal(languageLeaderboardModel({ ...rustPage, language: "C" }, index).sibling.link, undefined);
+  assert.equal(languageLeaderboardModel(rustPage, index).sibling, undefined);
+});
+
 test("leaderboard titles and descriptions stay inside search snippets", () => {
   const long = languageLeaderboardModel({
     ...rustPage,
@@ -342,7 +367,7 @@ test("leaderboard titles and descriptions stay inside search snippets", () => {
   assert.ok(long.description.length <= 160, long.description);
   assert.ok(!long.description.includes("leads with"), "the leader is dropped before the description would truncate");
   const short = languageLeaderboardModel(rustPage, index);
-  assert.equal(short.title, "Rust repositories by lines of code | OctoCounts");
+  assert.equal(short.title, "Repositories by lines of Rust code | OctoCounts");
 });
 
 test("languageLeaderboardPath resolves expanded fallback languages and cached dynamic slugs", () => {

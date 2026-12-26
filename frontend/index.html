@@ -56,6 +56,7 @@
           "@type": "WebSite",
           "@id": "https://octocounts.com/#website",
           "name": "OctoCounts",
+          "alternateName": "OctoCounts: GitHub SLOC Counter",
           "url": "https://octocounts.com/",
           "description": "Free GitHub SLOC counter. See source line counts for public repositories: files, code, comments, blanks, and language totals. No cloning required.",
           "inLanguage": "en",
@@ -82,7 +83,12 @@
             "No git clone required",
             "Results cached by commit SHA",
             "Export as PNG, JSON, or plain text",
-            "Supports branches, tags, and commit SHAs"
+            "Supports branches, tags, and commit SHAs",
+            "Side-by-side repository comparison",
+            "Line count diff between branches, tags, and commits",
+            "README badges",
+            "API, CLI, GitHub Action, and MCP server",
+            "Browser extensions for Chrome, Edge, and Firefox"
           ],
           "author": {
             "@type": "Person",
@@ -104,6 +110,13 @@
             "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
             "width": 512,
             "height": 512
+          },
+          "description": "OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories.",
+          "founder": { "@id": "https://github.com/huanglizhuo" },
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "bug reports, feature requests, and questions",
+            "url": "https://github.com/huanglizhuo/OctoCounts/issues"
           },
           "sameAs": [
             "https://github.com/huanglizhuo/OctoCounts",
@@ -162,6 +175,8 @@
             "https://github.com/huanglizhuo",
             "https://x.com/huang4fun"
           ],
+          "knowsAbout": ["source lines of code", "code metrics", "tokei", "developer tools", "Rust", "TypeScript"],
+          "jobTitle": "Software Developer",
           "description": "Developer and maintainer of OctoCounts, a free source lines of code counter for public GitHub repositories."
         }
       ]
@@ -182,8 +197,9 @@
     <noscript>
       <main>
         <h1>OctoCounts: count lines of code in GitHub repositories</h1>
-        <p class="answer">OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It resolves a branch, tag, or commit SHA to an exact commit, downloads the source archive instead of cloning git history, and counts files, total lines, code lines, comments, and blanks per language with blood-tokei, an open-source Rust line counter. Reports are cached by commit and can be exported as plain text, JSON, or a 1200&times;630 PNG card.</p>
-        <p><strong>OctoCounts is a free SLOC counter for public GitHub repositories.</strong> It shows files, total lines, code, comments, blanks, and per-language totals without cloning. Install <a href="https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj">OctoCounts from the Chrome Web Store</a>, <a href="https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim">OctoCounts from Microsoft Edge Add-ons</a>, or <a href="https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/">OctoCounts from Firefox Add-ons</a> to see SLOC directly in GitHub's repo sidebar, or paste a public GitHub repo URL into the web app for a full report. OctoCounts downloads the archive tarball, runs <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, caches the result by commit SHA, and returns a sortable breakdown without cloning. <time datetime="2026-12-26">Updated December 26, 2026.</time></p>
+        <p class="answer">OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. To count the lines of code in a GitHub repository, paste its URL and press Analyze: OctoCounts resolves the branch, tag, or commit to an exact commit, downloads the source archive without cloning git history, and counts files, code lines, comments, and blank lines per language with blood-tokei.</p>
+        <p>In a 10-repository study dated October 27, 2026, excluding test directories lowered code lines by 0% to 84.3% at the same commit. <a href="/research#cross-language-2026-10-27">Read the research</a>.</p>
+        <p>Install <a href="https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj">OctoCounts from the Chrome Web Store</a>, <a href="https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim">OctoCounts from Microsoft Edge Add-ons</a>, or <a href="https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/">OctoCounts from Firefox Add-ons</a> to see SLOC in GitHub&#39;s repo sidebar. <time datetime="2026-12-26">Updated December 26, 2026.</time></p>
 
         <h2>Why use OctoCounts instead of cloning and running blood-tokei locally?</h2>
         <p>OctoCounts downloads a compressed archive tarball rather than a full git clone with history, so the transfer covers the current source tree instead of the repository's entire history. Results are cached by commit SHA, engine version, and analysis options. A matching retained cache entry avoids another download and count; a missing or expired entry requires a new analysis. There is nothing to install.</p>

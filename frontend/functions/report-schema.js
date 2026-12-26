@@ -1,5 +1,5 @@
 // Shared by the edge response and the hydrated report; use only displayed report facts.
-import { primaryLanguage } from "./report-copy.js";
+import { DATA_AND_PROSE_LANGUAGES, primaryLanguage } from "./report-copy.js";
 import { languageLeaderboardPath } from "./language-path.js";
 
 /// The Organization's logo, as the homepage graph defines it (frontend/
@@ -33,6 +33,7 @@ export const ORGANIZATION_SAME_AS = [
 ];
 
 export function reportJsonLd(report, knownLanguageSlugs) {
+  const programmingLanguages = report.languages.map((language) => language.name).filter((name) => !DATA_AND_PROSE_LANGUAGES.has(name));
   const primary = primaryLanguage(report.languages, report.total?.code);
   const languagePath = primary?.programming ? languageLeaderboardPath(primary.name, knownLanguageSlugs) : null;
   const parentBreadcrumb = languagePath
@@ -76,12 +77,21 @@ export function reportJsonLd(report, knownLanguageSlugs) {
         },
       },
       {
+        "@type": "WebPage",
+        "@id": `${report.canonicalUrl}#webpage`,
+        url: report.canonicalUrl,
+        name: `${report.repoFullName} source line count`,
+        isPartOf: { "@id": "https://octocounts.com/#website" },
+        breadcrumb: { "@id": `${report.canonicalUrl}#breadcrumbs` },
+        mainEntity: { "@id": `${report.canonicalUrl}#dataset` },
+      },
+      {
         "@type": "SoftwareSourceCode",
         "@id": `${report.canonicalUrl}#source`,
         name: report.repoFullName,
         codeRepository: report.htmlUrl,
         url: report.commitSha ? `${report.htmlUrl}/tree/${encodeURIComponent(report.commitSha)}` : report.htmlUrl,
-        programmingLanguage: report.languages.map((language) => language.name),
+        ...(programmingLanguages.length ? { programmingLanguage: programmingLanguages } : {}),
         version: report.commitSha,
       },
       {

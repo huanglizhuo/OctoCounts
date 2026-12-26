@@ -54,6 +54,8 @@
         td, th { border-color: #30363d; }
         a { color: #58a6ff; }
       }
+      input, button { font: inherit; padding: 8px 10px; }
+      input { width: min(100%, 26rem); }
     </style>
     <script type="application/ld+json">
     {
@@ -65,7 +67,7 @@
       "description": "使用透明的 Basic COCOMO 公式、明确的人月成本假设和真实 GitHub 仓库代码行数示例，估算软件开发工作量与参考成本。",
       "inLanguage": "zh-Hans",
       "datePublished": "2026-12-20",
-      "dateModified": "2026-12-20",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -121,14 +123,60 @@
     }
     </script>
     <script type="module" src="/analytics.js"></script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "10 万行代码的项目要花多少钱？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "按基础 COCOMO 有机模式约为 302 人月；以每人月 12,500 美元计，约 378 万美元。这是给定假设下的模型结果，不是报价。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "应该输入代码行还是总行数？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "代码行。本指南的 KLOC 输入不含注释行和空白行，用总行数会抬高估算值。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "估算结果是项目实际花费吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不是。它是由代码规模推算的假设工作量，不反映实际支出、志愿者投入、复用代码或市场价值。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "人工费率应该用多少？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "用你自己团队的完全成本月费率。本页的 12,500 美元（每年 15 万美元）只是示例。"
+          }
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / 成本估算（COCOMO） · <a href="/docs/codebase-cost-estimator" hreflang="en" lang="en">English</a></nav>
     <main>
-      <p class="meta">更新于 2026-12-20 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">更新于 2026-12-26 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>代码库成本估算器（COCOMO）</h1>
       <p class="answer">估算代码库的参考开发成本，应先测量源代码规模，再套用明确的工作量模型与人力费率假设。本文使用 Basic COCOMO 的有机模式（organic mode）公式：工作量（人月）等于 2.4 乘以千行代码数（KLOC）的 1.05 次方。将该工作量乘以团队的综合月度人力成本，即可得到示意成本。例如，100,000 行统计代码对应约 302 人月；若按每人月 $12,500 计算，模型输出约 $3.78M。这既不是外包报价，也不是项目市场估值或真实历史支出。团队经验、架构设计、复用程度、需求变更、工具链和长期维护都会显著改变实际成本。使用 <a href="/zh">OctoCounts 分析器</a>测量公开 GitHub 仓库后，请用你自己的费率替换示例假设。</p>
       <p class="note">该模型仅根据代码规模估算理论工作量，<strong>不衡量</strong>软件质量、商业价值或项目实际历史花费。</p>
+
+      <form action="/" method="get">
+        <label for="q">GitHub 仓库地址</label><br>
+        <input id="q" name="q" type="text" required autocomplete="off" spellcheck="false" placeholder="owner/repo 或 https://github.com/owner/repo">
+        <button type="submit">统计代码行数</button>
+      </form>
 
       <h2>如何计算估算结果</h2>
       <ol>
@@ -170,6 +218,18 @@
         <li><strong>未包含维护成本：</strong>该公式不包含后续缺陷修复、安全响应、基础设施、技术支持或持续迭代投入。</li>
       </ul>
       <p>如需更稳健的规划区间，建议用多组费率和工作量场景测算，同时审视仓库的语言与依赖结构，并结合团队过往已完成项目进行校准。</p>
+
+      <section data-faq>
+      <h2>常见问题</h2>
+      <h3>10 万行代码的项目要花多少钱？</h3>
+      <p>按基础 COCOMO 有机模式约为 302 人月；以每人月 12,500 美元计，约 378 万美元。这是给定假设下的模型结果，不是报价。</p>
+      <h3>应该输入代码行还是总行数？</h3>
+      <p>代码行。本指南的 KLOC 输入不含注释行和空白行，用总行数会抬高估算值。</p>
+      <h3>估算结果是项目实际花费吗？</h3>
+      <p>不是。它是由代码规模推算的假设工作量，不反映实际支出、志愿者投入、复用代码或市场价值。</p>
+      <h3>人工费率应该用多少？</h3>
+      <p>用你自己团队的完全成本月费率。本页的 12,500 美元（每年 15 万美元）只是示例。</p>
+      </section>
 
       <nav aria-label="相关页面"><ul>
         <li><a href="/zh">OctoCounts 中文首页：分析公开 GitHub 仓库</a></li>

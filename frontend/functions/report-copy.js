@@ -174,29 +174,27 @@ function reportRulesSentence(report) {
 /// Every figure comes straight from the report payload so the capsule cannot
 /// disagree with the table, FAQ, or client summary it sits next to.
 export function reportCapsuleText(report) {
-  return `${report.repoFullName} has ${formatCount(report.total.code)} source lines of code out of ${formatCount(report.total.lines)} total lines across ${formatCount(report.total.files)} files, counted with ${engineName(report)} from the ${report.refName} ref at commit ${report.commitSha.slice(0, 12)} on ${readableDate(report.generatedAt)}.${reportRulesSentence(report)}`;
+  return `${report.repoFullName} has ${formatCount(report.total.code)} lines of code in ${formatCount(report.total.files)} files at commit ${report.commitSha.slice(0, 12)}, counted on ${readableDate(report.generatedAt)}.${reportRulesSentence(report)}`;
 }
 
 export function reportInsightsText(report) {
   const lines = Math.max(Number(report.total.lines) || 0, 1);
   const files = Math.max(Number(report.total.files) || 0, 1);
-  const codeRatio = ((Number(report.total.code) || 0) / lines) * 100;
-  const commentRatio = ((Number(report.total.comments) || 0) / lines) * 100;
-  const codePerFile = (Number(report.total.code) || 0) / files;
-  const scale = report.total.code >= 1_000_000 ? "very large" : report.total.code >= 100_000 ? "large" : report.total.code >= 10_000 ? "medium-sized" : "small";
-  const primary = primaryLanguage(report.languages, report.total.code);
-  const concentration = !primary
-    ? "No single top language was identified"
-    : primaryLanguagePhrase(report.languages, report.total.code).startsWith("top programming")
-      ? `${primary.name} is the largest programming language at ${primary.percent.toFixed(1)}% of counted code; data and prose formats such as JSON or YAML hold a larger share`
-      : `${primary.name} accounts for ${primary.percent.toFixed(1)}% of counted code`;
-  return `This is a ${scale} codebase by counted code lines. Code represents ${codeRatio.toFixed(1)}% of all lines, comments represent ${commentRatio.toFixed(1)}%, and the repository averages ${formatCount(Math.round(codePerFile))} code lines per file. ${concentration}.`;
+  const code = Number(report.total.code) || 0;
+  const share = (value, total) => `${((Number(value) / total) * 100).toFixed(1)}%`;
+  const top = [...report.languages]
+    .filter((language) => language.stats.code > 0)
+    .sort((a, b) => b.stats.code - a.stats.code)
+    .slice(0, 3)
+    .map((language) => `${language.name} ${share(language.stats.code, code)}`);
+  const main = top.length ? `Main languages by share of code lines: ${top.join(", ")}. ` : "";
+  return `${main}Of ${formatCount(report.total.lines)} total lines, ${share(code, lines)} are code, ${share(report.total.comments, lines)} comments and ${share(report.total.blanks, lines)} blank. A file holds ${formatCount(Math.round(code / files))} code lines on average.`;
 }
 
 export function reportHistorySummaryText(report) {
   const history = report.historySummary;
-  if (!history || Number(history.sampleCount) < 3) return "";
-  return `Between ${history.firstDate} and ${history.latestDate} (${formatCount(history.sampleCount)} sampled commits), total lines changed from ${formatCount(history.firstLines)} to ${formatCount(history.latestLines)}.`;
+  if (!history || Number(history.sampleCount) < 3 || !(Number(history.firstLines) > 0)) return "";
+  return `Between ${history.firstDate} and ${history.latestDate} (${formatCount(history.sampleCount)} sampled commits), code lines changed from ${formatCount(history.firstLines)} to ${formatCount(history.latestLines)}.`;
 }
 
 /// Deterministic rough LLM token estimate (~10 tokens per counted line of code)
@@ -210,31 +208,42 @@ export function reportTokenEstimateText(report) {
       ? `${(estimatedTokens / 1_000).toFixed(1)}K`
       : String(estimatedTokens);
   const fit = estimatedTokens <= 128_000
-    ? "fits comfortably within a 128K-token context window (e.g., GPT-4o), as well as 200K (Claude) and 1M–2M (Gemini) windows"
+    ? "fits within a 128K-token context window, and so within 200K and 1M windows"
     : estimatedTokens <= 200_000
-      ? "fits within a 200K-token context window (e.g., Claude) and 1M–2M windows (e.g., Gemini), but exceeds a 128K window"
+      ? "fits within a 200K-token context window, but exceeds a 128K window"
       : estimatedTokens <= 1_000_000
-        ? "fits within a 1M-token context window (e.g., Gemini or Claude 1M), but requires selective file retrieval for 128K–200K windows"
-        : estimatedTokens <= 2_000_000
-          ? "fits within a 2M-token context window (e.g., Gemini 2M), but requires chunking or retrieval for smaller windows"
-          : "exceeds standard 1M–2M single-prompt context windows and requires selective file retrieval or repository indexing";
+        ? "fits within a 1M-token context window, but is too large for a 128K or 200K window"
+        : "exceeds a 1M-token context window, so it needs chunking or selective file retrieval";
   return `At roughly 10 tokens per line of code, the counted source in ${report.repoFullName} is approximately ${formattedTokens} LLM tokens (estimate based on ${formatCount(codeLines)} code lines; actual tokenizer counts vary by language and formatting). That ${fit}.`;
 }
 
+/// Questions whose answers the paragraphs above do not already give: no
+/// totals, token estimate or history repeated.
 export function reportFaq(report) {
   const shortSha = report.commitSha.slice(0, 12);
+  const primary = primaryLanguage(report.languages, report.total.code);
+  const stats = primary && report.languages.find((language) => language.name === primary.name)?.stats;
+  const languages = Number.isSafeInteger(report.languageCount) ? report.languageCount : report.languages.length;
   return [
+    ...(stats ? [{
+      question: `What is the main programming language of ${report.repoFullName}?`,
+      answer: `${primary.name}, with ${formatCount(stats.code)} code lines and ${formatCount(stats.comments)} comment lines in ${formatCount(stats.files)} files. The count found ${formatCount(languages)} ${languages === 1 ? "language" : "languages"} in all.`,
+    }] : []),
     {
-      question: `How many lines of code does ${report.repoFullName} have?`,
-      answer: `${report.repoFullName} has ${formatCount(report.total.code)} lines of code, plus ${formatCount(report.total.comments)} comment lines and ${formatCount(report.total.blanks)} blank lines, for ${formatCount(report.total.lines)} total lines at commit ${shortSha} on ${readableDate(report.generatedAt)}.${reportRulesSentence(report)}`,
-    },
-    {
-      question: `How was the ${report.repoFullName} line count measured?`,
-      answer: `OctoCounts resolved the public GitHub repository to commit ${shortSha}, downloaded the source archive, counted it with ${engineName(report)}, and cached the report by commit, engine version, and analysis options.`,
-    },
-    {
-      question: `What commit was counted for ${report.repoFullName}?`,
-      answer: `This OctoCounts report was generated from ${report.refName} at commit ${shortSha} on ${readableDate(report.generatedAt)}.`,
+      question: `How can I reproduce the ${report.repoFullName} line count?`,
+      answer: report.analysisOptions
+        ? `Count the ${report.refName} source at commit ${shortSha} with ${engineName(report)} under the same counting rules. OctoCounts downloads the public GitHub archive and caches the result by commit, engine version and analysis options.`
+        : `The counting rules of this older report were not recorded, so it cannot be reproduced exactly. It counted commit ${shortSha} with ${engineName(report)}.`,
     },
   ];
+}
+
+export const REPORT_RETENTION_TEXT = "Saved reports remain subject to cache cleanup and replacement. Export the JSON or text for durable citation; live repository URLs can change.";
+
+export function reportPolicyText(report) {
+  const policy = report.countingPolicy;
+  if (!policy) return `${report.repoFullName}: counting rules unknown; engine ${report.tokeiVersion || "unknown"}.`;
+  const toggles = [["docs", policy.includeDocs], ["tests", policy.includeTests], ["generated", policy.includeGenerated]]
+    .map(([name, included]) => `${name} ${included ? "included" : "excluded"}`).join(", ");
+  return `${report.repoFullName}: ${report.tokeiVersion || "unknown engine"}, policy ${policy.version}; ${toggles}. Excluded directory names: ${policy.ignoredDirs.join(", ") || "none"}. Ignored languages: ${policy.ignoredLanguages.join(", ") || "none"}. Repository declarations: ${policy.repositoryAttributes.status}. Exclusions are rule-based; they do not prove that every test, document or generated file was removed.`;
 }

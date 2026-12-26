@@ -63,14 +63,12 @@ type CuratedCompareModel = {
   left?: CuratedCompareSide;
   right?: CuratedCompareSide;
   rows?: Array<{ label: string; left: string; right: string }>;
-  definitionText?: string;
   summaryText?: string;
   languageMixText?: string;
+  factsText?: string;
   methodologyText?: string;
   policyText?: string;
-  retentionText?: string;
   disclaimerText?: string;
-  faq?: Array<{ question: string; answer: string }>;
   relatedComparisons?: Array<{ slug: string; name: string }>;
   relatedLinks?: Array<{ href: string; label: string }>;
   editorial?: {
@@ -108,7 +106,7 @@ export function CuratedComparePage() {
       <section className="growth-hero tool-hero" aria-label={model.heading}>
         <span className="chart-tag">{t("compare.subtitle")}</span>
         <h1>{model.heading}</h1>
-        <p>{model.state === "ready" ? model.definitionText : notice}</p>
+        {model.state === "ready" ? <p id="octocounts-compare-summary">{model.summaryText}</p> : <p>{notice}</p>}
       </section>
       {model.state === "ready" ? <CuratedCompareBody model={model} /> : null}
       <section className="curated-compare-tool" aria-label={t("compare.title")}>
@@ -131,7 +129,6 @@ function CuratedCompareBody({ model }: { model: CuratedCompareModel }) {
   const [methodologyLead, methodologyTail] = methodology.split("See the counting methodology");
   return (
     <section className="curated-compare-body" aria-label={t("curatedCompare.resultsAria")}>
-      {model.summaryText ? <p id="octocounts-compare-summary">{model.summaryText}</p> : null}
       {/* Same scroll-region + table contract as the interactive tool's
           results (compare.tsx): after React replaces the SSR block there is
           no #root > main.oc-ssr styling to inherit, so the hydrated table
@@ -157,7 +154,13 @@ function CuratedCompareBody({ model }: { model: CuratedCompareModel }) {
         </table>
       </div>
       {model.languageMixText ? <p>{model.languageMixText}</p> : null}
-      {model.policyText ? <p>{model.policyText}</p> : null}
+      {model.factsText ? <p>{model.factsText}</p> : null}
+      {methodology ? (
+        <p>
+          {methodologyLead}See the <a href="/docs/methodology">counting methodology</a>
+          {methodologyTail} {model.policyText}
+        </p>
+      ) : null}
       {model.editorial ? (
         <section aria-label={t("curatedCompare.aboutAria")}>
           <h2>{t("curatedCompare.aboutTitle")}</h2>
@@ -179,12 +182,6 @@ function CuratedCompareBody({ model }: { model: CuratedCompareModel }) {
           </p>
         </section>
       ) : null}
-      {methodology ? (
-        <p>
-          {methodologyLead}See the <a href="/docs/methodology">counting methodology</a>
-          {methodologyTail}
-        </p>
-      ) : null}
       <p>{t("curatedCompare.nextSteps")}</p>
       <ul>
         <li><a href={model.left.publicPath}>{t("curatedCompare.slocReport", { repo: model.left.repoFullName })}</a></li>
@@ -196,21 +193,7 @@ function CuratedCompareBody({ model }: { model: CuratedCompareModel }) {
         </li>
       </ul>
       {[model.left, model.right].filter((side) => side.snapshotUrl).map((side) => <p key={side.repoFullName}><a href={side.snapshotUrl}>{t("curatedCompare.savedReport", { repo: side.repoFullName })}</a></p>)}
-      {model.retentionText ? <p>{model.retentionText}</p> : null}
       {model.disclaimerText ? <p>{model.disclaimerText}</p> : null}
-      {model.faq?.length ? (
-        <div className="how">
-          <h2>{t("curatedCompare.faqTitle")}</h2>
-          {model.faq.map((item) => (
-            <div className="step" key={item.question}>
-              <h3>{item.question}</h3>
-              {item.answer.split(/\n\n+/).map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
-              ))}
-            </div>
-          ))}
-        </div>
-      ) : null}
       {model.relatedComparisons?.length ? (
         <section aria-label="Related comparisons">
           <h2>Related comparisons</h2>
@@ -351,6 +334,8 @@ type LanguagePageModel = {
   afterTable: string;
   faq: Array<{ question: string; answer: string }>;
   comparisons?: Array<{ slug: string; name: string }>;
+  caption?: string;
+  sibling?: { text: string; link?: { href: string; label: string } };
   relatedLinks: Array<{ href: string; label: string }>;
 };
 
@@ -388,8 +373,12 @@ export function LanguagePage() {
         <p>{model.intro}</p>
       </section>
       <section className="curated-compare-body" aria-label={model.heading}>
+        {model.sibling ? (
+          <p>{model.sibling.text}{model.sibling.link ? <> <a href={model.sibling.link.href}>{model.sibling.link.label}</a>.</> : null}</p>
+        ) : null}
         {model.rows.length ? (
           <table className="language-table">
+            {model.caption ? <caption>{model.caption}</caption> : null}
             <thead>
               <tr>{model.columns.map((column) => <th key={column}>{column}</th>)}</tr>
             </thead>

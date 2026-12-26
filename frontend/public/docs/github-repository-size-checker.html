@@ -198,6 +198,8 @@
       <p class="answer">There are five practical ways to check how big a GitHub repository is before you clone it: GitHub's REST API <code>size</code> field (a one-line <code>curl</code>, no clone), a shallow clone (<code>git clone --depth 1</code>), GitHub's git-sizer tool on a full clone, a local line counter such as <a href="https://github.com/XAMPPRocky/tokei">tokei</a> or <a href="https://github.com/AlDanial/cloc">cloc</a> on a checkout, and a no-clone SLOC report from <a href="/">OctoCounts</a>. They answer different questions — bytes of history, snapshot download cost, or lines of source code — so this page shows when each one is the right check, with real numbers for torvalds/linux, mozilla-firefox/firefox, and kubernetes/kubernetes.</p>
       <p class="note">Every number on this page was checked on October 7, 2026. SLOC figures come from OctoCounts reports that name their exact commit SHA and engine version; byte figures come from GitHub's REST API <code>size</code> field, which GitHub documents as calculated hourly.</p>
 
+      <p>This page is about size before you clone. To count the lines themselves, see <a href="/docs/count-lines-of-code-github">how to count lines of code in a GitHub repository</a>.</p>
+
       <h2>Why check a repository's size before cloning?</h2>
       <p>Cloning is the most expensive first step in working with an unfamiliar repository, and its cost scales with things you cannot see from the repository page. Four costs are worth predicting:</p>
       <ul>

@@ -181,11 +181,10 @@ const LANGUAGE_COMPARISON_ENTRIES = new Map(
 /// matching its top programming language, so every long-tail /github/* page
 /// links into the compare corpus with topical anchors. Shared by the edge
 /// report page and the client report page.
-export function relatedComparisons(repoFullName, topLanguageName) {
+export function relatedComparisons(repoFullName) {
   const fullName = String(repoFullName ?? "").toLowerCase();
   const own = COMPARISONS_BY_REPO.get(fullName) || [];
-  const byLanguage = (LANGUAGE_COMPARISON_ENTRIES.get(topLanguageName) || []).slice(0, 3);
-  return [...new Set([...own, ...byLanguage])].slice(0, 4);
+  return own.slice(0, 4);
 }
 
 /// Comparisons that share a repository with `slug`, then comparisons in the

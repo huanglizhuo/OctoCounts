@@ -1,0 +1,1845 @@
+{
+ "study": "engine-comparison-2026-12-26",
+ "measuredOn": "2026-12-26",
+ "source": "https://octocounts.com/docs/methodology",
+ "description": "tokei 15.0.0, bokei 0.1.0 (blood-tokei), cloc 2.10 and scc 4.1.0 run on the same checkout of five public repositories.",
+ "machine": {
+  "cpu": "Apple M5 Pro",
+  "cores": 15,
+  "os": "macOS 26.7"
+ },
+ "timing": "Wall time in seconds: one warm-up run, then the median of five runs. Local checkout on disk; no download or clone time.",
+ "excludedDirectories": [
+  ".cache",
+  ".generated",
+  ".git",
+  ".next",
+  "__tests__",
+  "build",
+  "dist",
+  "doc",
+  "docs",
+  "documentation",
+  "fixtures",
+  "gen",
+  "generated",
+  "node_modules",
+  "target",
+  "test",
+  "tests",
+  "vendor"
+ ],
+ "commands": {
+  "tokei": "tokei --output json --exclude=.cache --exclude=.generated --exclude=.git --exclude=.next --exclude=__tests__ --exclude=build --exclude=dist --exclude=doc --exclude=docs --exclude=documentation --exclude=fixtures --exclude=gen --exclude=generated --exclude=node_modules --exclude=target --exclude=test --exclude=tests --exclude=vendor <repo>",
+  "bokei": "bokei --output json --exclude=.cache --exclude=.generated --exclude=.git --exclude=.next --exclude=__tests__ --exclude=build --exclude=dist --exclude=doc --exclude=docs --exclude=documentation --exclude=fixtures --exclude=gen --exclude=generated --exclude=node_modules --exclude=target --exclude=test --exclude=tests --exclude=vendor <repo>",
+  "cloc": "cloc --json --quiet --skip-uniqueness --exclude-dir=.cache,.generated,.git,.next,__tests__,build,dist,doc,docs,documentation,fixtures,gen,generated,node_modules,target,test,tests,vendor <repo>",
+  "scc": "scc --format json --exclude-dir .cache,.generated,.git,.next,__tests__,build,dist,doc,docs,documentation,fixtures,gen,generated,node_modules,target,test,tests,vendor <repo>"
+ },
+ "toolVersions": {
+  "tokei": "15.0.0",
+  "bokei": "0.1.0",
+  "cloc": "2.10",
+  "scc": "4.1.0"
+ },
+ "limitations": "Five repositories on one machine; times vary with hardware, disk cache and repository layout. The tools detect languages differently (for example, on django/django they treat .po and .mo translation files differently), so totals are not interchangeable. scc also estimates complexity by default.",
+ "measurements": [
+  {
+   "repository": "pallets/flask",
+   "tag": "3.1.0",
+   "commit": "ab8149664182b662453a563161aa89013c806dc9",
+   "tool": "tokei",
+   "files": 77,
+   "code": 9920,
+   "comments": 1219,
+   "blanks": 1834,
+   "medianSeconds": 0.0359,
+   "runSeconds": [
+    0.0359,
+    0.0393,
+    0.0246,
+    0.0422,
+    0.0265
+   ],
+   "languages": {
+    "Autoconf": {
+     "files": 6,
+     "code": 28,
+     "comments": 0,
+     "blanks": 0
+    },
+    "CSS": {
+     "files": 1,
+     "code": 109,
+     "comments": 0,
+     "blanks": 25
+    },
+    "HTML": {
+     "files": 11,
+     "code": 240,
+     "comments": 0,
+     "blanks": 18
+    },
+    "INI": {
+     "files": 1,
+     "code": 55,
+     "comments": 0,
+     "blanks": 7
+    },
+    "Markdown": {
+     "files": 4,
+     "code": 0,
+     "comments": 103,
+     "blanks": 37
+    },
+    "Python": {
+     "files": 34,
+     "code": 7717,
+     "comments": 625,
+     "blanks": 1320
+    },
+    "ReStructuredText": {
+     "files": 4,
+     "code": 1576,
+     "comments": 0,
+     "blanks": 375
+    },
+    "SQL": {
+     "files": 1,
+     "code": 15,
+     "comments": 2,
+     "blanks": 3
+    },
+    "Plain Text": {
+     "files": 11,
+     "code": 0,
+     "comments": 489,
+     "blanks": 15
+    },
+    "TOML": {
+     "files": 4,
+     "code": 180,
+     "comments": 0,
+     "blanks": 34
+    }
+   }
+  },
+  {
+   "repository": "pallets/flask",
+   "tag": "3.1.0",
+   "commit": "ab8149664182b662453a563161aa89013c806dc9",
+   "tool": "bokei",
+   "files": 77,
+   "code": 9920,
+   "comments": 1219,
+   "blanks": 1834,
+   "medianSeconds": 0.023,
+   "runSeconds": [
+    0.0255,
+    0.0205,
+    0.0117,
+    0.023,
+    0.0236
+   ],
+   "languages": {
+    "Autoconf": {
+     "files": 6,
+     "code": 28,
+     "comments": 0,
+     "blanks": 0
+    },
+    "CSS": {
+     "files": 1,
+     "code": 109,
+     "comments": 0,
+     "blanks": 25
+    },
+    "HTML": {
+     "files": 11,
+     "code": 240,
+     "comments": 0,
+     "blanks": 18
+    },
+    "INI": {
+     "files": 1,
+     "code": 55,
+     "comments": 0,
+     "blanks": 7
+    },
+    "Markdown": {
+     "files": 4,
+     "code": 0,
+     "comments": 103,
+     "blanks": 37
+    },
+    "Python": {
+     "files": 34,
+     "code": 7717,
+     "comments": 625,
+     "blanks": 1320
+    },
+    "ReStructuredText": {
+     "files": 4,
+     "code": 1576,
+     "comments": 0,
+     "blanks": 375
+    },
+    "SQL": {
+     "files": 1,
+     "code": 15,
+     "comments": 2,
+     "blanks": 3
+    },
+    "Plain Text": {
+     "files": 11,
+     "code": 0,
+     "comments": 489,
+     "blanks": 15
+    },
+    "TOML": {
+     "files": 4,
+     "code": 180,
+     "comments": 0,
+     "blanks": 34
+    }
+   }
+  },
+  {
+   "repository": "pallets/flask",
+   "tag": "3.1.0",
+   "commit": "ab8149664182b662453a563161aa89013c806dc9",
+   "tool": "cloc",
+   "files": 84,
+   "code": 7400,
+   "comments": 3439,
+   "blanks": 2509,
+   "medianSeconds": 0.2741,
+   "runSeconds": [
+    0.259,
+    0.2677,
+    0.2741,
+    0.338,
+    0.3185
+   ],
+   "languages": {
+    "Python": {
+     "files": 34,
+     "code": 4370,
+     "comments": 3334,
+     "blanks": 1958
+    },
+    "reStructuredText": {
+     "files": 4,
+     "code": 1526,
+     "comments": 50,
+     "blanks": 375
+    },
+    "Text": {
+     "files": 11,
+     "code": 489,
+     "comments": 0,
+     "blanks": 15
+    },
+    "HTML": {
+     "files": 11,
+     "code": 310,
+     "comments": 0,
+     "blanks": 36
+    },
+    "YAML": {
+     "files": 7,
+     "code": 185,
+     "comments": 11,
+     "blanks": 1
+    },
+    "TOML": {
+     "files": 4,
+     "code": 180,
+     "comments": 0,
+     "blanks": 34
+    },
+    "Markdown": {
+     "files": 7,
+     "code": 126,
+     "comments": 42,
+     "blanks": 53
+    },
+    "CSS": {
+     "files": 1,
+     "code": 109,
+     "comments": 0,
+     "blanks": 25
+    },
+    "INI": {
+     "files": 2,
+     "code": 66,
+     "comments": 0,
+     "blanks": 9
+    },
+    "JSON": {
+     "files": 1,
+     "code": 17,
+     "comments": 0,
+     "blanks": 0
+    },
+    "SQL": {
+     "files": 1,
+     "code": 15,
+     "comments": 2,
+     "blanks": 3
+    },
+    "Bourne Shell": {
+     "files": 1,
+     "code": 7,
+     "comments": 0,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "pallets/flask",
+   "tag": "3.1.0",
+   "commit": "ab8149664182b662453a563161aa89013c806dc9",
+   "tool": "scc",
+   "files": 89,
+   "code": 7526,
+   "comments": 3968,
+   "blanks": 1869,
+   "medianSeconds": 0.0269,
+   "runSeconds": [
+    0.0249,
+    0.0292,
+    0.0257,
+    0.0272,
+    0.0269
+   ],
+   "languages": {
+    "Python": {
+     "files": 34,
+     "code": 4388,
+     "comments": 3954,
+     "blanks": 1320
+    },
+    "HTML": {
+     "files": 11,
+     "code": 310,
+     "comments": 0,
+     "blanks": 36
+    },
+    "Plain Text": {
+     "files": 11,
+     "code": 489,
+     "comments": 0,
+     "blanks": 15
+    },
+    "Markdown": {
+     "files": 7,
+     "code": 168,
+     "comments": 0,
+     "blanks": 53
+    },
+    "YAML": {
+     "files": 7,
+     "code": 185,
+     "comments": 11,
+     "blanks": 1
+    },
+    "Autoconf": {
+     "files": 6,
+     "code": 28,
+     "comments": 0,
+     "blanks": 0
+    },
+    "ReStructuredText": {
+     "files": 4,
+     "code": 1576,
+     "comments": 0,
+     "blanks": 375
+    },
+    "TOML": {
+     "files": 4,
+     "code": 180,
+     "comments": 0,
+     "blanks": 34
+    },
+    "CSS": {
+     "files": 1,
+     "code": 109,
+     "comments": 0,
+     "blanks": 25
+    },
+    "INI": {
+     "files": 1,
+     "code": 55,
+     "comments": 0,
+     "blanks": 7
+    },
+    "JSON": {
+     "files": 1,
+     "code": 17,
+     "comments": 0,
+     "blanks": 0
+    },
+    "SQL": {
+     "files": 1,
+     "code": 15,
+     "comments": 2,
+     "blanks": 3
+    },
+    "Shell": {
+     "files": 1,
+     "code": 6,
+     "comments": 1,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "expressjs/express",
+   "tag": "v5.1.0",
+   "commit": "cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
+   "tool": "tokei",
+   "files": 82,
+   "code": 2633,
+   "comments": 5901,
+   "blanks": 1811,
+   "medianSeconds": 0.0242,
+   "runSeconds": [
+    0.051,
+    0.0241,
+    0.0273,
+    0.0214,
+    0.0242
+   ],
+   "languages": {
+    "BASH": {
+     "files": 1,
+     "code": 12,
+     "comments": 1,
+     "blanks": 5
+    },
+    "CSS": {
+     "files": 4,
+     "code": 44,
+     "comments": 0,
+     "blanks": 1
+    },
+    "Handlebars": {
+     "files": 3,
+     "code": 71,
+     "comments": 0,
+     "blanks": 5
+    },
+    "HTML": {
+     "files": 4,
+     "code": 36,
+     "comments": 0,
+     "blanks": 2
+    },
+    "JavaScript": {
+     "files": 51,
+     "code": 2357,
+     "comments": 1681,
+     "blanks": 845
+    },
+    "JSON": {
+     "files": 1,
+     "code": 98,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Makefile": {
+     "files": 1,
+     "code": 15,
+     "comments": 0,
+     "blanks": 2
+    },
+    "Markdown": {
+     "files": 13,
+     "code": 0,
+     "comments": 4212,
+     "blanks": 951
+    },
+    "Plain Text": {
+     "files": 4,
+     "code": 0,
+     "comments": 7,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "expressjs/express",
+   "tag": "v5.1.0",
+   "commit": "cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
+   "tool": "bokei",
+   "files": 82,
+   "code": 2633,
+   "comments": 5897,
+   "blanks": 1811,
+   "medianSeconds": 0.0138,
+   "runSeconds": [
+    0.0144,
+    0.0138,
+    0.013,
+    0.0097,
+    0.0146
+   ],
+   "languages": {
+    "BASH": {
+     "files": 1,
+     "code": 12,
+     "comments": 1,
+     "blanks": 5
+    },
+    "CSS": {
+     "files": 4,
+     "code": 44,
+     "comments": 0,
+     "blanks": 1
+    },
+    "Handlebars": {
+     "files": 3,
+     "code": 71,
+     "comments": 0,
+     "blanks": 5
+    },
+    "HTML": {
+     "files": 4,
+     "code": 36,
+     "comments": 0,
+     "blanks": 2
+    },
+    "JavaScript": {
+     "files": 51,
+     "code": 2357,
+     "comments": 1681,
+     "blanks": 845
+    },
+    "JSON": {
+     "files": 1,
+     "code": 98,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Makefile": {
+     "files": 1,
+     "code": 15,
+     "comments": 0,
+     "blanks": 2
+    },
+    "Markdown": {
+     "files": 13,
+     "code": 0,
+     "comments": 4208,
+     "blanks": 951
+    },
+    "Plain Text": {
+     "files": 4,
+     "code": 0,
+     "comments": 7,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "expressjs/express",
+   "tag": "v5.1.0",
+   "commit": "cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
+   "tool": "cloc",
+   "files": 109,
+   "code": 7345,
+   "comments": 1742,
+   "blanks": 1903,
+   "medianSeconds": 0.2239,
+   "runSeconds": [
+    0.2676,
+    0.2404,
+    0.2084,
+    0.1884,
+    0.2239
+   ],
+   "languages": {
+    "Markdown": {
+     "files": 13,
+     "code": 4222,
+     "comments": 0,
+     "blanks": 951
+    },
+    "JavaScript": {
+     "files": 51,
+     "code": 2350,
+     "comments": 1681,
+     "blanks": 852
+    },
+    "YAML": {
+     "files": 6,
+     "code": 260,
+     "comments": 61,
+     "blanks": 56
+    },
+    "EJS": {
+     "files": 20,
+     "code": 216,
+     "comments": 0,
+     "blanks": 27
+    },
+    "JSON": {
+     "files": 1,
+     "code": 98,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Handlebars": {
+     "files": 3,
+     "code": 71,
+     "comments": 0,
+     "blanks": 5
+    },
+    "CSS": {
+     "files": 4,
+     "code": 44,
+     "comments": 0,
+     "blanks": 1
+    },
+    "HTML": {
+     "files": 4,
+     "code": 40,
+     "comments": 0,
+     "blanks": 2
+    },
+    "make": {
+     "files": 1,
+     "code": 15,
+     "comments": 0,
+     "blanks": 2
+    },
+    "Bourne Again Shell": {
+     "files": 1,
+     "code": 13,
+     "comments": 0,
+     "blanks": 5
+    },
+    "INI": {
+     "files": 1,
+     "code": 9,
+     "comments": 0,
+     "blanks": 2
+    },
+    "Text": {
+     "files": 4,
+     "code": 7,
+     "comments": 0,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "expressjs/express",
+   "tag": "v5.1.0",
+   "commit": "cd7d4397c398a3f3ecadeaf9ef6ac1377bd414c4",
+   "tool": "scc",
+   "files": 89,
+   "code": 7146,
+   "comments": 1743,
+   "blanks": 1871,
+   "medianSeconds": 0.0339,
+   "runSeconds": [
+    0.0339,
+    0.0353,
+    0.0267,
+    0.0461,
+    0.0272
+   ],
+   "languages": {
+    "JavaScript": {
+     "files": 51,
+     "code": 2357,
+     "comments": 1681,
+     "blanks": 845
+    },
+    "Markdown": {
+     "files": 13,
+     "code": 4222,
+     "comments": 0,
+     "blanks": 951
+    },
+    "YAML": {
+     "files": 6,
+     "code": 260,
+     "comments": 61,
+     "blanks": 56
+    },
+    "CSS": {
+     "files": 4,
+     "code": 44,
+     "comments": 0,
+     "blanks": 1
+    },
+    "HTML": {
+     "files": 4,
+     "code": 40,
+     "comments": 0,
+     "blanks": 2
+    },
+    "Plain Text": {
+     "files": 4,
+     "code": 7,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Handlebars": {
+     "files": 3,
+     "code": 71,
+     "comments": 0,
+     "blanks": 5
+    },
+    "BASH": {
+     "files": 1,
+     "code": 12,
+     "comments": 1,
+     "blanks": 5
+    },
+    "JSON": {
+     "files": 1,
+     "code": 98,
+     "comments": 0,
+     "blanks": 0
+    },
+    "License": {
+     "files": 1,
+     "code": 20,
+     "comments": 0,
+     "blanks": 4
+    },
+    "Makefile": {
+     "files": 1,
+     "code": 15,
+     "comments": 0,
+     "blanks": 2
+    }
+   }
+  },
+  {
+   "repository": "BurntSushi/ripgrep",
+   "tag": "14.1.1",
+   "commit": "4649aa9700619f94cf9c66876e9549d83420e16c",
+   "tool": "tokei",
+   "files": 125,
+   "code": 34543,
+   "comments": 6131,
+   "blanks": 4829,
+   "medianSeconds": 0.0207,
+   "runSeconds": [
+    0.038,
+    0.0207,
+    0.0199,
+    0.0174,
+    0.0248
+   ],
+   "languages": {
+    "BASH": {
+     "files": 1,
+     "code": 29,
+     "comments": 8,
+     "blanks": 6
+    },
+    "Markdown": {
+     "files": 19,
+     "code": 0,
+     "comments": 3829,
+     "blanks": 973
+    },
+    "Python": {
+     "files": 2,
+     "code": 1143,
+     "comments": 45,
+     "blanks": 158
+    },
+    "Ruby": {
+     "files": 1,
+     "code": 19,
+     "comments": 0,
+     "blanks": 4
+    },
+    "Rust": {
+     "files": 80,
+     "code": 31930,
+     "comments": 1899,
+     "blanks": 3497
+    },
+    "Shell": {
+     "files": 4,
+     "code": 134,
+     "comments": 23,
+     "blanks": 18
+    },
+    "TOML": {
+     "files": 11,
+     "code": 348,
+     "comments": 22,
+     "blanks": 42
+    },
+    "XML": {
+     "files": 1,
+     "code": 21,
+     "comments": 7,
+     "blanks": 0
+    },
+    "YAML": {
+     "files": 5,
+     "code": 595,
+     "comments": 66,
+     "blanks": 50
+    },
+    "Zsh": {
+     "files": 1,
+     "code": 324,
+     "comments": 232,
+     "blanks": 81
+    }
+   }
+  },
+  {
+   "repository": "BurntSushi/ripgrep",
+   "tag": "14.1.1",
+   "commit": "4649aa9700619f94cf9c66876e9549d83420e16c",
+   "tool": "bokei",
+   "files": 125,
+   "code": 34543,
+   "comments": 6131,
+   "blanks": 4829,
+   "medianSeconds": 0.0152,
+   "runSeconds": [
+    0.0195,
+    0.0186,
+    0.0152,
+    0.0131,
+    0.0115
+   ],
+   "languages": {
+    "BASH": {
+     "files": 1,
+     "code": 29,
+     "comments": 8,
+     "blanks": 6
+    },
+    "Markdown": {
+     "files": 19,
+     "code": 0,
+     "comments": 3829,
+     "blanks": 973
+    },
+    "Python": {
+     "files": 2,
+     "code": 1143,
+     "comments": 45,
+     "blanks": 158
+    },
+    "Ruby": {
+     "files": 1,
+     "code": 19,
+     "comments": 0,
+     "blanks": 4
+    },
+    "Rust": {
+     "files": 80,
+     "code": 31930,
+     "comments": 1899,
+     "blanks": 3497
+    },
+    "Shell": {
+     "files": 4,
+     "code": 134,
+     "comments": 23,
+     "blanks": 18
+    },
+    "TOML": {
+     "files": 11,
+     "code": 348,
+     "comments": 22,
+     "blanks": 42
+    },
+    "XML": {
+     "files": 1,
+     "code": 21,
+     "comments": 7,
+     "blanks": 0
+    },
+    "YAML": {
+     "files": 5,
+     "code": 595,
+     "comments": 66,
+     "blanks": 50
+    },
+    "Zsh": {
+     "files": 1,
+     "code": 324,
+     "comments": 232,
+     "blanks": 81
+    }
+   }
+  },
+  {
+   "repository": "BurntSushi/ripgrep",
+   "tag": "14.1.1",
+   "commit": "4649aa9700619f94cf9c66876e9549d83420e16c",
+   "tool": "cloc",
+   "files": 139,
+   "code": 42140,
+   "comments": 10346,
+   "blanks": 5386,
+   "medianSeconds": 0.3091,
+   "runSeconds": [
+    0.6216,
+    0.3091,
+    0.3251,
+    0.2962,
+    0.2846
+   ],
+   "languages": {
+    "Rust": {
+     "files": 80,
+     "code": 30506,
+     "comments": 9645,
+     "blanks": 3980
+    },
+    "CSV": {
+     "files": 12,
+     "code": 5371,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Markdown": {
+     "files": 19,
+     "code": 3895,
+     "comments": 0,
+     "blanks": 982
+    },
+    "Python": {
+     "files": 2,
+     "code": 830,
+     "comments": 322,
+     "blanks": 194
+    },
+    "YAML": {
+     "files": 5,
+     "code": 583,
+     "comments": 66,
+     "blanks": 62
+    },
+    "zsh": {
+     "files": 2,
+     "code": 391,
+     "comments": 246,
+     "blanks": 97
+    },
+    "TOML": {
+     "files": 12,
+     "code": 357,
+     "comments": 33,
+     "blanks": 43
+    },
+    "Bourne Shell": {
+     "files": 4,
+     "code": 137,
+     "comments": 20,
+     "blanks": 18
+    },
+    "Bourne Again Shell": {
+     "files": 1,
+     "code": 30,
+     "comments": 7,
+     "blanks": 6
+    },
+    "XML": {
+     "files": 1,
+     "code": 21,
+     "comments": 7,
+     "blanks": 0
+    },
+    "Ruby": {
+     "files": 1,
+     "code": 19,
+     "comments": 0,
+     "blanks": 4
+    }
+   }
+  },
+  {
+   "repository": "BurntSushi/ripgrep",
+   "tag": "14.1.1",
+   "commit": "4649aa9700619f94cf9c66876e9549d83420e16c",
+   "tool": "scc",
+   "files": 163,
+   "code": 43604,
+   "comments": 9480,
+   "blanks": 5250,
+   "medianSeconds": 0.0258,
+   "runSeconds": [
+    0.0243,
+    0.0252,
+    0.032,
+    0.0258,
+    0.0284
+   ],
+   "languages": {
+    "Rust": {
+     "files": 80,
+     "code": 31599,
+     "comments": 8736,
+     "blanks": 3796
+    },
+    "License": {
+     "files": 24,
+     "code": 378,
+     "comments": 0,
+     "blanks": 84
+    },
+    "Markdown": {
+     "files": 19,
+     "code": 3895,
+     "comments": 0,
+     "blanks": 982
+    },
+    "CSV": {
+     "files": 12,
+     "code": 5371,
+     "comments": 0,
+     "blanks": 0
+    },
+    "TOML": {
+     "files": 12,
+     "code": 357,
+     "comments": 33,
+     "blanks": 43
+    },
+    "YAML": {
+     "files": 5,
+     "code": 583,
+     "comments": 66,
+     "blanks": 62
+    },
+    "Shell": {
+     "files": 4,
+     "code": 134,
+     "comments": 23,
+     "blanks": 18
+    },
+    "Python": {
+     "files": 2,
+     "code": 828,
+     "comments": 360,
+     "blanks": 158
+    },
+    "Zsh": {
+     "files": 2,
+     "code": 390,
+     "comments": 247,
+     "blanks": 97
+    },
+    "BASH": {
+     "files": 1,
+     "code": 29,
+     "comments": 8,
+     "blanks": 6
+    },
+    "Ruby": {
+     "files": 1,
+     "code": 19,
+     "comments": 0,
+     "blanks": 4
+    },
+    "XML": {
+     "files": 1,
+     "code": 21,
+     "comments": 7,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "vuejs/core",
+   "tag": "v3.5.13",
+   "commit": "6eb29d345aa73746207f80c89ee8b37ff7b949c9",
+   "tool": "tokei",
+   "files": 412,
+   "code": 58367,
+   "comments": 11272,
+   "blanks": 8493,
+   "medianSeconds": 0.0171,
+   "runSeconds": [
+    0.0194,
+    0.0162,
+    0.0168,
+    0.0171,
+    0.0172
+   ],
+   "languages": {
+    "CSS": {
+     "files": 1,
+     "code": 81,
+     "comments": 0,
+     "blanks": 15
+    },
+    "HTML": {
+     "files": 19,
+     "code": 458,
+     "comments": 26,
+     "blanks": 55
+    },
+    "JavaScript": {
+     "files": 36,
+     "code": 2115,
+     "comments": 359,
+     "blanks": 265
+    },
+    "JSON": {
+     "files": 30,
+     "code": 1048,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Markdown": {
+     "files": 27,
+     "code": 0,
+     "comments": 4019,
+     "blanks": 1998
+    },
+    "SVG": {
+     "files": 1,
+     "code": 4,
+     "comments": 0,
+     "blanks": 0
+    },
+    "TOML": {
+     "files": 1,
+     "code": 3,
+     "comments": 0,
+     "blanks": 0
+    },
+    "TSX": {
+     "files": 5,
+     "code": 1978,
+     "comments": 308,
+     "blanks": 233
+    },
+    "TypeScript": {
+     "files": 279,
+     "code": 47445,
+     "comments": 6560,
+     "blanks": 4429
+    },
+    "Vue": {
+     "files": 11,
+     "code": 38,
+     "comments": 0,
+     "blanks": 8
+    },
+    "YAML": {
+     "files": 2,
+     "code": 5197,
+     "comments": 0,
+     "blanks": 1490
+    }
+   }
+  },
+  {
+   "repository": "vuejs/core",
+   "tag": "v3.5.13",
+   "commit": "6eb29d345aa73746207f80c89ee8b37ff7b949c9",
+   "tool": "bokei",
+   "files": 412,
+   "code": 58367,
+   "comments": 11262,
+   "blanks": 8493,
+   "medianSeconds": 0.0162,
+   "runSeconds": [
+    0.0162,
+    0.0173,
+    0.0188,
+    0.0137,
+    0.0133
+   ],
+   "languages": {
+    "CSS": {
+     "files": 1,
+     "code": 81,
+     "comments": 0,
+     "blanks": 15
+    },
+    "HTML": {
+     "files": 19,
+     "code": 458,
+     "comments": 26,
+     "blanks": 55
+    },
+    "JavaScript": {
+     "files": 36,
+     "code": 2115,
+     "comments": 359,
+     "blanks": 265
+    },
+    "JSON": {
+     "files": 30,
+     "code": 1048,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Markdown": {
+     "files": 27,
+     "code": 0,
+     "comments": 4009,
+     "blanks": 1998
+    },
+    "SVG": {
+     "files": 1,
+     "code": 4,
+     "comments": 0,
+     "blanks": 0
+    },
+    "TOML": {
+     "files": 1,
+     "code": 3,
+     "comments": 0,
+     "blanks": 0
+    },
+    "TSX": {
+     "files": 5,
+     "code": 1978,
+     "comments": 308,
+     "blanks": 233
+    },
+    "TypeScript": {
+     "files": 279,
+     "code": 47445,
+     "comments": 6560,
+     "blanks": 4429
+    },
+    "Vue": {
+     "files": 11,
+     "code": 38,
+     "comments": 0,
+     "blanks": 8
+    },
+    "YAML": {
+     "files": 2,
+     "code": 5197,
+     "comments": 0,
+     "blanks": 1490
+    }
+   }
+  },
+  {
+   "repository": "vuejs/core",
+   "tag": "v3.5.13",
+   "commit": "6eb29d345aa73746207f80c89ee8b37ff7b949c9",
+   "tool": "cloc",
+   "files": 434,
+   "code": 65207,
+   "comments": 7466,
+   "blanks": 9061,
+   "medianSeconds": 0.4289,
+   "runSeconds": [
+    0.4157,
+    0.4289,
+    0.405,
+    0.6357,
+    0.7152
+   ],
+   "languages": {
+    "TypeScript": {
+     "files": 284,
+     "code": 49328,
+     "comments": 6924,
+     "blanks": 4701
+    },
+    "YAML": {
+     "files": 16,
+     "code": 5751,
+     "comments": 6,
+     "blanks": 1593
+    },
+    "Markdown": {
+     "files": 31,
+     "code": 4384,
+     "comments": 0,
+     "blanks": 2234
+    },
+    "JavaScript": {
+     "files": 36,
+     "code": 1977,
+     "comments": 493,
+     "blanks": 269
+    },
+    "HTML": {
+     "files": 19,
+     "code": 1819,
+     "comments": 26,
+     "blanks": 164
+    },
+    "JSON": {
+     "files": 33,
+     "code": 1086,
+     "comments": 0,
+     "blanks": 2
+    },
+    "Vuejs Component": {
+     "files": 11,
+     "code": 715,
+     "comments": 7,
+     "blanks": 77
+    },
+    "CSS": {
+     "files": 1,
+     "code": 81,
+     "comments": 0,
+     "blanks": 15
+    },
+    "JSON5": {
+     "files": 1,
+     "code": 59,
+     "comments": 10,
+     "blanks": 6
+    },
+    "SVG": {
+     "files": 1,
+     "code": 4,
+     "comments": 0,
+     "blanks": 0
+    },
+    "TOML": {
+     "files": 1,
+     "code": 3,
+     "comments": 0,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "vuejs/core",
+   "tag": "v3.5.13",
+   "commit": "6eb29d345aa73746207f80c89ee8b37ff7b949c9",
+   "tool": "scc",
+   "files": 446,
+   "code": 60475,
+   "comments": 7276,
+   "blanks": 7581,
+   "medianSeconds": 0.0605,
+   "runSeconds": [
+    0.0664,
+    0.0606,
+    0.0605,
+    0.0413,
+    0.0417
+   ],
+   "languages": {
+    "TypeScript": {
+     "files": 274,
+     "code": 49319,
+     "comments": 6841,
+     "blanks": 4645
+    },
+    "JavaScript": {
+     "files": 36,
+     "code": 2115,
+     "comments": 359,
+     "blanks": 265
+    },
+    "JSON": {
+     "files": 33,
+     "code": 1086,
+     "comments": 0,
+     "blanks": 2
+    },
+    "Markdown": {
+     "files": 31,
+     "code": 4384,
+     "comments": 0,
+     "blanks": 2234
+    },
+    "HTML": {
+     "files": 19,
+     "code": 1819,
+     "comments": 26,
+     "blanks": 164
+    },
+    "YAML": {
+     "files": 15,
+     "code": 565,
+     "comments": 6,
+     "blanks": 104
+    },
+    "License": {
+     "files": 13,
+     "code": 221,
+     "comments": 0,
+     "blanks": 52
+    },
+    "Vue": {
+     "files": 11,
+     "code": 715,
+     "comments": 7,
+     "blanks": 77
+    },
+    "TypeScript Typings": {
+     "files": 10,
+     "code": 104,
+     "comments": 27,
+     "blanks": 17
+    },
+    "CSS": {
+     "files": 1,
+     "code": 81,
+     "comments": 0,
+     "blanks": 15
+    },
+    "JSON5": {
+     "files": 1,
+     "code": 59,
+     "comments": 10,
+     "blanks": 6
+    },
+    "SVG": {
+     "files": 1,
+     "code": 4,
+     "comments": 0,
+     "blanks": 0
+    },
+    "TOML": {
+     "files": 1,
+     "code": 3,
+     "comments": 0,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "django/django",
+   "tag": "5.2",
+   "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+   "tool": "tokei",
+   "files": 3584,
+   "code": 392748,
+   "comments": 44777,
+   "blanks": 105839,
+   "medianSeconds": 0.1588,
+   "runSeconds": [
+    0.1604,
+    0.1588,
+    0.2243,
+    0.1546,
+    0.1374
+   ],
+   "languages": {
+    "Autoconf": {
+     "files": 1,
+     "code": 16,
+     "comments": 0,
+     "blanks": 0
+    },
+    "CSS": {
+     "files": 14,
+     "code": 3637,
+     "comments": 114,
+     "blanks": 883
+    },
+    "HTML": {
+     "files": 163,
+     "code": 2643,
+     "comments": 8,
+     "blanks": 262
+    },
+    "INI": {
+     "files": 1,
+     "code": 74,
+     "comments": 6,
+     "blanks": 9
+    },
+    "JavaScript": {
+     "files": 35,
+     "code": 3249,
+     "comments": 320,
+     "blanks": 316
+    },
+    "JSON": {
+     "files": 1,
+     "code": 20,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Modelica": {
+     "files": 1226,
+     "code": 22104,
+     "comments": 337,
+     "blanks": 7
+    },
+    "PO File": {
+     "files": 1226,
+     "code": 238641,
+     "comments": 33566,
+     "blanks": 85165
+    },
+    "Python": {
+     "files": 876,
+     "code": 122032,
+     "comments": 10319,
+     "blanks": 19144
+    },
+    "ReStructuredText": {
+     "files": 2,
+     "code": 58,
+     "comments": 0,
+     "blanks": 29
+    },
+    "SVG": {
+     "files": 27,
+     "code": 184,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Plain Text": {
+     "files": 9,
+     "code": 0,
+     "comments": 107,
+     "blanks": 16
+    },
+    "TOML": {
+     "files": 1,
+     "code": 61,
+     "comments": 0,
+     "blanks": 8
+    },
+    "XML": {
+     "files": 2,
+     "code": 29,
+     "comments": 0,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "django/django",
+   "tag": "5.2",
+   "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+   "tool": "bokei",
+   "files": 3584,
+   "code": 392748,
+   "comments": 44777,
+   "blanks": 105839,
+   "medianSeconds": 0.1174,
+   "runSeconds": [
+    0.1142,
+    0.1174,
+    0.1431,
+    0.1126,
+    0.1425
+   ],
+   "languages": {
+    "Autoconf": {
+     "files": 1,
+     "code": 16,
+     "comments": 0,
+     "blanks": 0
+    },
+    "CSS": {
+     "files": 14,
+     "code": 3637,
+     "comments": 114,
+     "blanks": 883
+    },
+    "HTML": {
+     "files": 163,
+     "code": 2643,
+     "comments": 8,
+     "blanks": 262
+    },
+    "INI": {
+     "files": 1,
+     "code": 74,
+     "comments": 6,
+     "blanks": 9
+    },
+    "JavaScript": {
+     "files": 35,
+     "code": 3249,
+     "comments": 320,
+     "blanks": 316
+    },
+    "JSON": {
+     "files": 1,
+     "code": 20,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Modelica": {
+     "files": 1226,
+     "code": 22104,
+     "comments": 337,
+     "blanks": 7
+    },
+    "PO File": {
+     "files": 1226,
+     "code": 238641,
+     "comments": 33566,
+     "blanks": 85165
+    },
+    "Python": {
+     "files": 876,
+     "code": 122032,
+     "comments": 10319,
+     "blanks": 19144
+    },
+    "ReStructuredText": {
+     "files": 2,
+     "code": 58,
+     "comments": 0,
+     "blanks": 29
+    },
+    "SVG": {
+     "files": 27,
+     "code": 184,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Plain Text": {
+     "files": 9,
+     "code": 0,
+     "comments": 107,
+     "blanks": 16
+    },
+    "TOML": {
+     "files": 1,
+     "code": 61,
+     "comments": 0,
+     "blanks": 8
+    },
+    "XML": {
+     "files": 2,
+     "code": 29,
+     "comments": 0,
+     "blanks": 0
+    }
+   }
+  },
+  {
+   "repository": "django/django",
+   "tag": "5.2",
+   "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+   "tool": "cloc",
+   "files": 2229,
+   "code": 374736,
+   "comments": 40040,
+   "blanks": 107412,
+   "medianSeconds": 2.7535,
+   "runSeconds": [
+    2.6322,
+    5.2194,
+    2.9349,
+    2.6961,
+    2.7535
+   ],
+   "languages": {
+    "PO File": {
+     "files": 1226,
+     "code": 258186,
+     "comments": 14021,
+     "blanks": 85165
+    },
+    "Python": {
+     "files": 730,
+     "code": 105350,
+     "comments": 25528,
+     "blanks": 20639
+    },
+    "CSS": {
+     "files": 14,
+     "code": 3637,
+     "comments": 114,
+     "blanks": 883
+    },
+    "JavaScript": {
+     "files": 35,
+     "code": 3206,
+     "comments": 362,
+     "blanks": 317
+    },
+    "HTML": {
+     "files": 163,
+     "code": 3049,
+     "comments": 8,
+     "blanks": 266
+    },
+    "YAML": {
+     "files": 13,
+     "code": 706,
+     "comments": 6,
+     "blanks": 63
+    },
+    "SVG": {
+     "files": 27,
+     "code": 184,
+     "comments": 0,
+     "blanks": 0
+    },
+    "INI": {
+     "files": 2,
+     "code": 116,
+     "comments": 0,
+     "blanks": 20
+    },
+    "Text": {
+     "files": 8,
+     "code": 106,
+     "comments": 0,
+     "blanks": 16
+    },
+    "TOML": {
+     "files": 1,
+     "code": 61,
+     "comments": 0,
+     "blanks": 8
+    },
+    "reStructuredText": {
+     "files": 2,
+     "code": 58,
+     "comments": 0,
+     "blanks": 29
+    },
+    "XML": {
+     "files": 4,
+     "code": 42,
+     "comments": 0,
+     "blanks": 1
+    },
+    "JSON": {
+     "files": 1,
+     "code": 20,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Markdown": {
+     "files": 3,
+     "code": 15,
+     "comments": 1,
+     "blanks": 5
+    }
+   }
+  },
+  {
+   "repository": "django/django",
+   "tag": "5.2",
+   "commit": "9e7cc2b628fe8fd3895986af9b7fc9525034c1b0",
+   "tool": "scc",
+   "files": 1153,
+   "code": 117002,
+   "comments": 27190,
+   "blanks": 20684,
+   "medianSeconds": 0.0928,
+   "runSeconds": [
+    0.0781,
+    0.1051,
+    0.1093,
+    0.0686,
+    0.0928
+   ],
+   "languages": {
+    "Python": {
+     "files": 876,
+     "code": 105691,
+     "comments": 26736,
+     "blanks": 19068
+    },
+    "HTML": {
+     "files": 163,
+     "code": 3049,
+     "comments": 8,
+     "blanks": 266
+    },
+    "JavaScript": {
+     "files": 35,
+     "code": 3249,
+     "comments": 320,
+     "blanks": 316
+    },
+    "SVG": {
+     "files": 27,
+     "code": 184,
+     "comments": 0,
+     "blanks": 0
+    },
+    "CSS": {
+     "files": 14,
+     "code": 3637,
+     "comments": 114,
+     "blanks": 883
+    },
+    "YAML": {
+     "files": 13,
+     "code": 706,
+     "comments": 6,
+     "blanks": 63
+    },
+    "Plain Text": {
+     "files": 9,
+     "code": 107,
+     "comments": 0,
+     "blanks": 16
+    },
+    "License": {
+     "files": 4,
+     "code": 82,
+     "comments": 0,
+     "blanks": 20
+    },
+    "Markdown": {
+     "files": 3,
+     "code": 16,
+     "comments": 0,
+     "blanks": 5
+    },
+    "ReStructuredText": {
+     "files": 2,
+     "code": 58,
+     "comments": 0,
+     "blanks": 29
+    },
+    "XML": {
+     "files": 2,
+     "code": 29,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Autoconf": {
+     "files": 1,
+     "code": 16,
+     "comments": 0,
+     "blanks": 0
+    },
+    "INI": {
+     "files": 1,
+     "code": 74,
+     "comments": 6,
+     "blanks": 9
+    },
+    "JSON": {
+     "files": 1,
+     "code": 20,
+     "comments": 0,
+     "blanks": 0
+    },
+    "Smarty Template": {
+     "files": 1,
+     "code": 23,
+     "comments": 0,
+     "blanks": 1
+    },
+    "TOML": {
+     "files": 1,
+     "code": 61,
+     "comments": 0,
+     "blanks": 8
+    }
+   }
+  }
+ ]
+}

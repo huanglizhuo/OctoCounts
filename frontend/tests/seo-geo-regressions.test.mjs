@@ -214,7 +214,7 @@ test("stats and comparison Datasets include licenses, API distribution and bound
   const statsDataset = schemaNodes(statsHtml).find((node) => node["@type"] === "Dataset");
   assert.equal(statsDataset.license, "https://creativecommons.org/licenses/by/4.0/");
   assert.equal(statsDataset.distribution.contentUrl, "https://api.octocounts.com/api/stats");
-  assert.match(statsHtml, /<title>Public growth stats \| OctoCounts<\/title>/);
+  assert.match(statsHtml, /<title>GitHub Lines of Code Statistics \| OctoCounts<\/title>/);
 
   const compareHtml = await (await onRequest(context("/compare/react-vs-vue"))).text();
   const compareDataset = schemaNodes(compareHtml).find((node) => node["@type"] === "Dataset");
@@ -416,7 +416,14 @@ test("report pages noindex low-star tail repos, link language breadcrumbs, and r
   assert.match(coreHtml, /<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1"/);
   assert.match(coreHtml, /Estimated LLM token count &amp; context window fit/);
   assert.match(coreHtml, /approximately 150\.0K LLM tokens/);
-  assert.match(coreHtml, /Between 2024-01-01 and 2026-12-01 \(13 sampled commits\), total lines changed from 12,000 to 18,000\./);
+  assert.match(coreHtml, /Between 2024-01-01 and 2026-12-01 \(13 sampled commits\), code lines changed from 12,000 to 18,000\./);
+  // One H1 wording, the history sentence in the embedded summary for the
+  // client, and nothing about an animation the rendered page does not have.
+  assert.match(coreHtml, /<h1>[^<]+ lines of code<\/h1>/);
+  assert.match(coreHtml, /"historySummary":\{/);
+  assert.doesNotMatch(coreHtml, /growth animation|GPT-|Gemini/);
+  const { reportHistorySummaryText } = await import("../functions/report-copy.js");
+  assert.equal(reportHistorySummaryText({ historySummary: { sampleCount: 13, firstLines: 0, latestLines: 5 } }), "");
   const breadcrumbs = schemaNodes(coreHtml).find((node) => node["@type"] === "BreadcrumbList");
   assert.equal(breadcrumbs.itemListElement[1].name, "Rust repositories");
   assert.equal(breadcrumbs.itemListElement[1].item, "https://octocounts.com/languages/rust");
@@ -424,8 +431,25 @@ test("report pages noindex low-star tail repos, link language breadcrumbs, and r
   const coreMd = await (await onRequest(context("/github/acme/popular-rs?format=md"))).text();
   assert.match(coreMd, /## Estimated LLM token count & context window fit/);
   assert.match(coreMd, /approximately 150\.0K LLM tokens/);
-  assert.match(coreMd, /Between 2024-01-01 and 2026-12-01 \(13 sampled commits\), total lines changed from 12,000 to 18,000\./);
+  assert.match(coreMd, /Between 2024-01-01 and 2026-12-01 \(13 sampled commits\), code lines changed from 12,000 to 18,000\./);
 
   const tailHtml = await (await onRequest(context("/github/acme/tiny-tail"))).text();
   assert.match(tailHtml, /<meta name="robots" content="noindex,follow"/);
+});
+
+test("tool hubs date and place their WebPage, /compare lists its pairs, reports name only programming languages", async () => {
+  for (const path of ["/compare", "/diff", "/badges", "/extension"]) {
+    const nodes = schemaNodes(await (await onRequest(context(path))).text());
+    const page = nodes.find((node) => node.isPartOf?.["@id"] === "https://octocounts.com/#website");
+    assert.ok(page, `${path} isPartOf`);
+    assert.match(page.dateModified, /^\d{4}-\d{2}-\d{2}$/, `${path} dateModified`);
+    if (path === "/compare") assert.ok(page.mainEntity.itemListElement.length > 0, "compare ItemList");
+  }
+  const graph = reportJsonLd({
+    canonicalUrl: "https://octocounts.com/github/octo/repo", repoFullName: "octo/repo", description: "fixture",
+    generatedAt: "2026-11-20T00:00:00Z", total: { files: 5, lines: 10, code: 8, comments: 1, blanks: 1 },
+    languages: [{ name: "Rust" }, { name: "JSON" }, { name: "Markdown" }], owner: "octo", repo: "repo", provider: "github", htmlUrl: "https://github.com/octo/repo", commitSha: "abcdef1",
+  })["@graph"];
+  assert.ok(graph.some((node) => node["@type"] === "WebPage"));
+  assert.deepEqual(graph.find((node) => node["@type"] === "SoftwareSourceCode").programmingLanguage, ["Rust"]);
 });

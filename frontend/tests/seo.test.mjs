@@ -486,7 +486,7 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     assert.match(html, /"@type":"BreadcrumbList"/);
     assert.doesNotMatch(html, /"@type":"FAQPage"/);
     // SSR prose may include an FAQ, but it is absent from the interactive report.
-    assert.match(html, /<p id="octocounts-citation">Counted at commit abcdef123456\.<\/p>/);
+    assert.doesNotMatch(html, /id="octocounts-citation"|OctoCounts produced this report/);
     const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])["@graph"];
     const dataset = graph.find((node) => node["@type"] === "Dataset");
     const source = graph.find((node) => node["@type"] === "SoftwareSourceCode");
@@ -498,7 +498,8 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     assert.deepEqual(dataset.isBasedOn, { "@id": source["@id"] });
     assert.doesNotMatch(html, /"@type":"WebApplication"/);
     assert.doesNotMatch(html, /OctoCounts: count lines of code in GitHub repositories<\/h1>/);
-    assert.match(html, /\/compare\/rust-vs-go/);
+    // Only comparisons that include this repository are linked.
+    assert.doesNotMatch(html, /\/compare\/rust-vs-go/);
     assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600");
     // First paint needs only the document: the shell's stylesheet is inline,
     // and the OG card (the LCP element) is not queued behind modulepreloads
@@ -785,7 +786,7 @@ test("sitemap index lists the child sitemaps and keeps text assets out of every 
     const expectedStaticMax = staticDates.reduce((a, b) => (b > a ? b : a));
     assert.match(indexXml, new RegExp(`<loc>https://octocounts\\.com/sitemap-static\\.xml</loc>\\s*<lastmod>${expectedStaticMax}</lastmod>`));
     assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<\/sitemap>/);
-    assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-12-09<\/lastmod>/);
+    assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-12-26<\/lastmod>/);
 
     for (const path of ["/sitemap-static.xml", "/sitemap-compare.xml", "/sitemap-reports-1.xml"]) {
       const xml = await (await onRequest(await renderedContext(path, {
@@ -816,8 +817,8 @@ test("sitemap index lists the child sitemaps and keeps text assets out of every 
 
 test("compare and diff routes return 200 SSR shells with canonical metadata", async () => {
   const cases = [
-    ["/compare", "Compare repository SLOC | OctoCounts"],
-    ["/diff", "Compare branch SLOC diff | OctoCounts"],
+    ["/compare", "Compare GitHub Repos by Lines of Code | OctoCounts"],
+    ["/diff", "Lines of Code Diff Between Branches | OctoCounts"],
   ];
   for (const [pathname, title] of cases) {
     const response = await onRequest(await renderedContext(pathname));
@@ -1123,14 +1124,11 @@ test("curated comparison SSR renders balanced citable content", async () => {
     assert.ok(html.includes(model.summaryText), `${slug} model summary appears in SSR body`);
     assert.ok(html.includes(model.languageMixText), `${slug} model language mix appears in SSR body`);
     assert.ok(html.includes(model.methodologyText.slice(0, 80)), `${slug} model methodology appears in SSR body`);
-    assert.ok(html.includes(model.definitionText), `${slug} model definition appears in SSR body`);
+    assert.ok(html.includes(model.factsText), `${slug} model pair facts appear in SSR body`);
+    assert.ok(html.includes(model.policyText), `${slug} model rules appear in SSR body`);
     assert.ok(html.includes(model.disclaimerText), `${slug} model disclaimer appears in SSR body`);
     for (const row of model.rows) {
       assert.ok(html.includes(`<td>${row.label}</td><td>${row.left}</td><td>${row.right}</td>`), `${slug} model row "${row.label}" appears in SSR table`);
-    }
-    for (const item of model.faq) {
-      assert.ok(html.includes(item.question), `${slug} model FAQ question appears in SSR body`);
-      assert.ok(html.includes(item.answer), `${slug} model FAQ answer appears in SSR body`);
     }
 
     // JSON-LD parses and stays consistent with the page facts.
@@ -1141,22 +1139,18 @@ test("curated comparison SSR renders balanced citable content", async () => {
     assert.ok(dataset, `${slug} Dataset node`);
     assert.deepEqual(dataset.isBasedOn, [left.canonicalUrl, right.canonicalUrl]);
     assert.equal(dataset.url, `https://octocounts.com/compare/${slug}`);
-    assert.equal(dataset.dateModified, [left.generatedAt, right.generatedAt, "2026-12-09"].sort().at(-1));
+    assert.equal(dataset.dateModified, [left.generatedAt, right.generatedAt, "2026-12-26"].sort().at(-1));
     assert.equal(dataset.dateModified, model.updatedAt, `${slug} model updatedAt matches JSON-LD dateModified`);
     assert.ok(graph.some((node) => node["@type"] === "BreadcrumbList"), `${slug} breadcrumbs`);
+    assert.ok(dataset.keywords.length > 0, `${slug} Dataset keywords`);
+    const webPage = graph.find((node) => node["@type"] === "WebPage");
+    assert.equal(webPage.url, dataset.url, `${slug} WebPage node`);
+    assert.equal(webPage.reviewedBy, undefined, `${slug} editorial data names no reviewer`);
+    assert.equal(response.headers.get("last-modified"), new Date(model.updatedAt).toUTCString(), `${slug} content date, not render time`);
 
-    // Compare FAQ: the question-shaped fan-out AI answer engines expect for
-    // a comparison query, both as visible content and as FAQPage schema.
-    assert.match(html, /<h2>Compare FAQ<\/h2>/, `${slug} FAQ heading`);
-    assert.match(html, /Which has more lines of code/, `${slug} FAQ which-is-bigger question`);
-    assert.match(html, /Does more source lines of code mean more complexity\?/, `${slug} FAQ complexity question`);
-    const faqNode = graph.find((node) => node["@type"] === "FAQPage");
-    assert.ok(faqNode, `${slug} FAQPage node`);
-    assert.ok(faqNode.mainEntity.length >= 4, `${slug} FAQPage has the full question set`);
-    for (const question of faqNode.mainEntity) {
-      assert.ok(html.includes(question.name), `${slug} FAQ schema question "${question.name}" appears in visible HTML`);
-      assert.ok(html.includes(question.acceptedAnswer.text), `${slug} FAQ schema answer for "${question.name}" appears in visible HTML`);
-    }
+    // No shared FAQ: its entries were generic or repeated the summary.
+    assert.doesNotMatch(html, /Compare FAQ/, `${slug} no FAQ`);
+    assert.ok(!graph.some((node) => node["@type"] === "FAQPage"), `${slug} no FAQPage`);
   }
 });
 
@@ -1188,10 +1182,7 @@ test("curated comparison view model and markdown twin carry identical facts", as
     for (const row of model.rows) {
       assert.ok(md.includes(`| ${row.label} | ${row.left} | ${row.right} |`), `markdown row "${row.label}"`);
     }
-    for (const item of model.faq) {
-      assert.ok(md.includes(`### ${item.question}`), `markdown FAQ question "${item.question}"`);
-      assert.ok(md.includes(item.answer), `markdown FAQ answer for "${item.question}"`);
-    }
+    assert.ok(md.includes(model.factsText), "markdown carries the pair facts");
     assert.ok(md.includes(model.left.commitSha.slice(0, 12)), "markdown carries the left commit");
     assert.ok(md.includes(model.right.commitSha.slice(0, 12)), "markdown carries the right commit");
   } finally {
@@ -1307,7 +1298,7 @@ test("report page answers 503 + no-store when the report API fails transiently",
   // every URL an outage happens to touch. The H1 is the repository itself
   // (owner/repo), matching the hydrated client hero (T5).
   assert.match(html, /<title>octo-org\/octo-repo SLOC report \| OctoCounts<\/title>/);
-  assert.match(html, /<h1>octo-org\/octo-repo<\/h1>/);
+  assert.match(html, /<h1>octo-org\/octo-repo lines of code<\/h1>/);
   assert.doesNotMatch(html, /<title>GitHub Lines of Code Counter – Free, No Cloning \| OctoCounts<\/title>/);
   assert.notEqual(html, otherHtml, "different repos must not render byte-identical 503 pages");
 });
@@ -1347,7 +1338,7 @@ test("report validators cover template changes as well as measured data", async 
     assert.equal(fresh.headers.get("last-modified"), null);
     const etag = fresh.headers.get("etag");
     assert.match(etag, /^W\/"[a-f0-9]{64}"$/);
-    assert.match(await fresh.text(), /<time datetime="2026-07-20T00:00:00Z">/);
+    assert.match(await fresh.text(), /counted on July 20, 2026/);
     const conditional = new Request(context.request, { headers: { "if-none-match": etag } });
     const unchanged = await onRequest({ ...context, request: conditional });
     assert.equal(unchanged.status, 304);
@@ -1403,7 +1394,7 @@ test("report page answers 503 + no-store when the payload belongs to a different
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.doesNotMatch(html, /facebook\/react/);
   assert.match(html, /<title>octo-org\/octo-repo SLOC report \| OctoCounts<\/title>/);
-  assert.match(html, /<h1>octo-org\/octo-repo<\/h1>/);
+  assert.match(html, /<h1>octo-org\/octo-repo lines of code<\/h1>/);
   assert.notEqual(html, otherHtml, "different repos must not render byte-identical guard pages");
 });
 
@@ -1466,7 +1457,7 @@ test("a report without canonicalSlug renders 200 in place (no redirect regressio
 
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600");
-  assert.match(html, /<h1>react\/react<\/h1>/);
+  assert.match(html, /<h1>react\/react lines of code<\/h1>/);
 });
 
 test("curated comparison answers 503 + no-store when a payload belongs to a different repository", async () => {
@@ -1891,7 +1882,7 @@ test("the trending page head advertises the RSS feed", async () => {
     repositories: [],
   }));
   const html = await response.text();
-  assert.ok(html.includes('<link rel="alternate" type="application/rss+xml" title="Trending GitHub repositories | OctoCounts" href="https://octocounts.com/trending.xml" />'));
+  assert.ok(html.includes('<link rel="alternate" type="application/rss+xml" title="Trending GitHub Repos with Lines of Code | OctoCounts" href="https://octocounts.com/trending.xml" />'));
 });
 
 test("embed routes are frameable by any site, noindexed, and link to the report", async () => {
@@ -2233,11 +2224,10 @@ test("report markdown twins mirror the SSR report via ?format=md and the .md suf
       }
       const md = await response.text();
       assert.match(md, /^# octo-org\/octo-repo SLOC report\n/, path);
-      assert.ok(md.includes(`> ${RELATED_REPORT_FIXTURE.citation}`), path);
       assert.match(md, /## Repository size insights/, path);
       assert.match(md, /\| Language \| Files \| Lines \| Code \| Comments \| Blanks \|/, path);
       assert.match(md, /\| Rust \| 80 \| 16,000 \| 12,000 \| 2,500 \| 1,500 \|/, path);
-      assert.match(md, /### How many lines of code does octo-org\/octo-repo have\?/, path);
+      assert.match(md, /### How can I reproduce the octo-org\/octo-repo line count\?/, path);
       assert.ok(md.includes("- [tokio-rs/axum](https://octocounts.com/github/tokio-rs/axum) — Rust, 16,000 code lines"), path);
       assert.ok(md.includes("[Counting methodology](https://octocounts.com/docs/methodology)"), path);
       // Markdown must not leak HTML markup from the page templates.
@@ -2282,23 +2272,19 @@ test("curated comparisons expose effective rules and saved citations in every re
       const md = await (await onRequest(await renderedContext("/compare/react-vs-vue.md"))).text();
       const model = JSON.parse(html.match(/id="octocounts-compare-data">([^<]*)<\/script>/)[1]);
       assert.equal(model.compatibility, status);
-      assert.equal(model.faq[0].answer, model.summaryText);
       if (status !== "same") {
-        assert.match(model.summaryText, /no like-for-like size ratio/);
+        assert.match(model.summaryText, /No ratio is given because/);
         assert.doesNotMatch(model.summaryText, /\d+(?:\.\d+)?x /);
       }
       assert.ok(html.includes(model.policyText));
       assert.ok(md.includes(model.policyText));
-      assert.match(model.policyText, /tokei-14\.0\.0/);
-      assert.match(model.policyText, /docs excluded, tests excluded, generated excluded/);
-      assert.match(model.policyText, /Excluded directory names: docs, tests/);
-      if (status !== "same") assert.doesNotMatch(model.capsuleText + model.policyText, /same engine and/);
+      assert.match(model.methodologyText, /tokei/);
+      assert.match(model.policyText, /docs excluded, tests excluded, generated files excluded/);
+      assert.match(model.policyText, /\d+ ignored directory names|ignored directory names: docs, tests/);
       for (const side of [model.left, model.right]) {
         assert.ok(html.includes(`href="${side.snapshotUrl}"`));
         assert.ok(md.includes(`](${side.snapshotUrl})`));
       }
-      assert.ok(html.includes(model.retentionText));
-      assert.ok(md.includes(model.retentionText));
       assert.doesNotMatch(html, /meaningful share of each count exists to keep the framework correct/);
     } finally {
       restore();
@@ -2566,9 +2552,6 @@ test("curated comparison markdown mirrors the SSR comparison", async () => {
       assert.ok(md.includes(CURATED_FIXTURES["vuejs/core"].commitSha.slice(0, 12)), path);
       assert.match(md, /\[counting methodology\]\(https:\/\/octocounts\.com\/docs\/methodology\)/, path);
       assert.match(md, /code size is not code quality/i, path);
-      assert.match(md, /## Compare FAQ/, path);
-      assert.match(md, /### Which has more lines of code/, path);
-      assert.match(md, /### Does more source lines of code mean more complexity\?/, path);
     }
     // Canonical comparison URLs use the browser HTML for AI crawlers too.
     const bot = await onRequest(withUserAgent(await renderedContext("/compare/react-vs-vue"), "PerplexityBot/1.0"));
@@ -2653,7 +2636,7 @@ test("trending and stats serve markdown twins on request but keep HTML for retri
     assert.match(response.headers.get("content-type") ?? "", /^text\/markdown/);
     assert.equal(response.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400");
     const md = await response.text();
-    assert.match(md, /^# Public growth stats \| OctoCounts\n/);
+    assert.match(md, /^# GitHub Lines of Code Statistics\n/);
     assert.match(md, /## Where analyses come from\n\n- Web app: 2,000 reports/);
     assert.match(md, /## Language coverage\n\n- Rust: 5,000,000 code lines across 300 reports/);
     assert.ok(md.includes("1. [torvalds/linux](https://octocounts.com/github/torvalds/linux) — 30,000,000 code lines (40,000,000 total lines)"));
@@ -3262,9 +3245,8 @@ test("zero-code comparisons never invent a size ratio in summaries or FAQ schema
   try {
     const html = await (await onRequest(await renderedContext("/compare/react-vs-vue"))).text();
     const model = JSON.parse(html.match(/id="octocounts-compare-data">([^<]*)<\/script>/)[1]);
-    assert.match(model.summaryText, /zero counted code lines/);
+    assert.match(model.summaryText, /no counted code lines/);
     assert.doesNotMatch(model.summaryText, /\d+(?:\.\d+)?x /);
-    assert.equal(model.faq[0].answer, model.summaryText);
   } finally { restore(); }
 });
 
@@ -3413,11 +3395,11 @@ test("canonical report metadata stays short, names its rules once, and skips dat
     // 163 characters with the file count: the snippet limit drops that
     // detail first and keeps the counting scope.
     assert.match(html, /<meta name="description" content="octo-org\/octo-repo has 93,452 lines of code across 3 languages; top programming language: TypeScript 32\.3%\. Tests, docs and generated files excluded\." \/>/);
-    assert.match(body, /Top programming language: TypeScript 32\.3%\. Generated on <time datetime="2026-10-23T03:09:39\.242\+00:00">October 23, 2026<\/time>/);
+    assert.match(body, /counted on October 23, 2026\.[^<]*<\/p>/);
     assert.match(body, /canonical public options/);
     assert.doesNotMatch(body, /242465275|reproduction requires|Unknown rules in older reports/, "no raw timestamps or repeated hedges in the visible body");
     const markdown = await (await onRequest(await renderedContext("/github/octo-org/octo-repo?format=md"))).text();
-    assert.match(markdown, /Top programming language: TypeScript 32\.3%\. Generated on October 23, 2026\./);
+    assert.match(markdown, /counted on October 23, 2026\./);
     assert.match(markdown, /Source: \[octo-org\/octo-repo on GitHub\]\(https:\/\/github\.com\/octo-org\/octo-repo\) · counted commit \[[a-f0-9]+\]\(https:\/\/github\.com\/octo-org\/octo-repo\/tree\/[a-f0-9]+\)/);
   } finally {
     globalThis.fetch = originalFetch;
@@ -3483,10 +3465,10 @@ test("comparison sitemap dates follow the newer of the two compared reports", as
     ]);
   });
   const xml = await (await onRequest(await renderedContext("/sitemap-compare.xml"))).text();
-  assert.match(xml, /<loc>https:\/\/octocounts\.com\/compare\/react-vs-vue<\/loc>\s*<lastmod>2026-12-09<\/lastmod>/);
+  assert.match(xml, /<loc>https:\/\/octocounts\.com\/compare\/react-vs-vue<\/loc>\s*<lastmod>2026-12-26<\/lastmod>/);
   assert.doesNotMatch(xml, /angular-vs-react/, "pairs without both reports stay out");
   const index = await (await onRequest(await renderedContext("/sitemap.xml"))).text();
-  assert.match(index, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<lastmod>2026-12-09<\/lastmod>/);
+  assert.match(index, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<lastmod>2026-12-26<\/lastmod>/);
   __resetCompareExistenceCacheForTests();
 });
 
@@ -3542,4 +3524,24 @@ test("every functions/ module compiles the way Pages Functions builds it", async
     const source = await readFile(new URL(`functions/${name}`, ROOT), "utf8");
     await assert.doesNotReject(transform(source, { loader: name.endsWith(".ts") ? "ts" : "js", format: "esm" }), name);
   }
+});
+
+test("compare summary words a near-equal pair without a ratio and keeps one decimal under 3x", async () => {
+  const summaryFor = async (leftCode, rightCode) => {
+    const fixtures = structuredClone(CURATED_FIXTURES);
+    for (const name of ["react/react", "vuejs/core"]) {
+      fixtures[name].countingPolicy = { version: "v1", includeDocs: false, includeTests: false, includeGenerated: false, ignoredDirs: [], ignoredLanguages: [], repositoryAttributes: { status: "off" } };
+      fixtures[name].tokeiVersion = "tokei-14.0.0";
+    }
+    fixtures["react/react"].total.code = leftCode;
+    fixtures["vuejs/core"].total.code = rightCode;
+    const restore = stubReportFetch(fixtures);
+    try {
+      const html = await (await onRequest(await renderedContext("/compare/react-vs-vue"))).text();
+      return JSON.parse(html.match(/id="octocounts-compare-data">([^<]*)<\/script>/)[1]).summaryText;
+    } finally { restore(); }
+  };
+  assert.match(await summaryFor(103_000, 100_000), /about the same amount of code \(103,000 and 100,000 lines\)/);
+  assert.match(await summaryFor(250_000, 100_000), /React has about 2\.5x the code of Vue/);
+  assert.match(await summaryFor(100_000, 618_000), /Vue has about 6x the code of React/);
 });

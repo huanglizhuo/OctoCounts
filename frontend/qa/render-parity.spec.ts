@@ -20,6 +20,7 @@ test("a rendered report page keeps the server's capsule, FAQ and comparison link
     analysisOptions: canonicalOptions,
     totals,
     languages: [{ name: "JavaScript", stats: totals }],
+    historySummary: { firstDate: "2020-01-01", firstLines: 1000, latestDate: "2026-09-01", latestLines: 1234, sampleCount: 5 },
   };
   await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: { error: "not in this fixture" } }));
   await page.route("**/github/react/react", async (route) => {
@@ -30,7 +31,10 @@ test("a rendered report page keeps the server's capsule, FAQ and comparison link
   await page.goto("/github/react/react");
   const about = page.locator(".report-about");
   const copy = { ...summary, repoFullName: "react/react", total: totals };
-  await expect(about).toContainText(reportCapsuleText(copy));
+  await expect(page.locator("h1")).toHaveText("react/react lines of code");
+  await expect(page.locator(".report-route-sub")).toHaveText(reportCapsuleText(copy));
+  await expect(about).toContainText("code lines changed from 1,000 to 1,234.");
+  await expect(page.locator("body")).not.toContainText("growth animation");
   await expect(about).toContainText(reportTokenEstimateText(copy));
   for (const item of reportFaq(copy)) await expect(about).toContainText(item.answer);
   await expect(about.locator('a[href="/compare/react-vs-vue"]')).toHaveCount(1);

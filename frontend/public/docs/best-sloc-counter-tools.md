@@ -6,14 +6,16 @@ OctoCounts is a free SLOC counter for public GitHub repositories and one of six 
 
 Six tools compared for counting source lines of code — OctoCounts, tokei, cloc, scc, sloccount, and GitHub's built-in language bar — with what each measures, who it's best for, and where it falls short. None of these tools measure code quality; they measure size.
 
+This page answers which tool fits your case. To choose among the three local command-line counters, see [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc).
+
 ## Comparison at a glance
 
 | Tool | Type | Written in | Best for | Price |
 | --- | --- | --- | --- | --- |
 | OctoCounts | Web app + browser extension | Rust / TypeScript | Public GitHub repos, no install, shareable reports | Free |
-| [tokei](https://github.com/XAMPPRocky/tokei) | CLI | Rust | Fast local/private counts, CI pipelines | Free, open source |
+| [tokei](https://github.com/XAMPPRocky/tokei) | CLI | Rust | Local/private counts, CI pipelines | Free, open source |
 | [cloc](https://github.com/AlDanial/cloc) | CLI | Perl | Language coverage for legacy and unusual codebases | Free, open source |
-| [scc](https://github.com/boyter/scc) | CLI | Go | Fast counts plus complexity estimates in one pass | Free, open source |
+| [scc](https://github.com/boyter/scc) | CLI | Go | Counts plus complexity estimates in one pass | Free, open source |
 | [sloccount](https://www.dwheeler.com/sloccount/) | CLI | Perl / C | COCOMO cost estimates on older Unix-style codebases | Free, open source |
 | GitHub language bar | Built into GitHub | — | A quick, no-setup glance at language mix by bytes | Free (built in) |
 
@@ -28,7 +30,7 @@ OctoCounts is a free web app and browser extension that counts files, total line
 
 ### tokei
 
-**Best for:** fast local or private counts, CI pipelines
+**Best for:** local or private counts, CI pipelines
 
 tokei is an open-source, Rust-based command-line counter with parallel file processing and support for many languages. OctoCounts counts with blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages. Run it directly against any local checkout, public or private, with no network dependency.
 
@@ -48,11 +50,11 @@ cloc has been counting lines of code since 2006 and supports many languages and 
 
 ### scc
 
-**Best for:** fast counts plus rough complexity estimates
+**Best for:** counts plus rough complexity estimates
 
 scc (Sloc, Cloc and Code) is a Go-based counter that additionally estimates cyclomatic complexity and a COCOMO-style cost/effort figure per language. If a single command needs to produce both a line count and a rough complexity signal, scc covers both in one pass.
 
-- **Pros:** Fast, adds complexity and cost estimates tokei and cloc don't, single static binary, easy to install
+- **Pros:** Adds complexity and cost estimates tokei and cloc don't, single static binary, easy to install
 - **Cons:** Complexity/cost estimates are rough heuristics, not precise measurements
 
 ### sloccount
@@ -93,7 +95,7 @@ No. SLOC measures size, not quality, complexity, or maintainability. Some tools 
 
 - [OctoCounts home: count any public GitHub repository](https://octocounts.com/)
 - [tokei vs cloc vs scc (tool-to-tool)](https://octocounts.com/docs/tokei-vs-cloc-vs-scc)
-- [OctoCounts vs cloc, scc, and tokei (head-to-head)](https://octocounts.com/docs/octocounts-vs-cloc)
+- [OctoCounts vs cloc](https://octocounts.com/docs/octocounts-vs-cloc)
 - [OctoCounts vs tokei (head-to-head)](https://octocounts.com/docs/octocounts-vs-tokei)
 - [OctoCounts vs scc (head-to-head)](https://octocounts.com/docs/octocounts-vs-scc)
 - [GitHub repo size checker: check before cloning](https://octocounts.com/docs/github-repository-size-checker)

@@ -89,6 +89,7 @@ GET /badge/:owner/:repo/commit/:sha
 - [API docs](https://octocounts.com/docs/api): public API reference
 - [FAQ](https://octocounts.com/docs/faq): frequently asked questions
 - [Research](https://octocounts.com/research): ten-repository filtering study with archived reports and a separate historical pilot
+- [Engine comparison data, 2026-12-26](https://octocounts.com/research/engine-comparison-2026-12-26.json): tokei 15.0.0, blood-tokei (bokei) 0.1.0, cloc 2.10 and scc 4.1.0 on five repositories at pinned commits, with commands and median wall times; bokei and tokei reported identical code, file and blank counts, and differed by 4 and 10 Markdown comment lines in two repositories
 - [About](https://octocounts.com/about): project and maintainer information
 - [Sitemap](https://octocounts.com/sitemap.xml): XML sitemap index
 
@@ -105,6 +106,10 @@ OctoCounts is a free SLOC counter for public GitHub repositories. It counts file
 ## 简体中文 / Simplified Chinese
 
 - [中文首页](https://octocounts.com/zh): OctoCounts 简体中文首页
+- [在 GitHub 上统计代码行数](https://octocounts.com/zh/docs/count-lines-of-code-github): 分步指南
+- [在线运行 tokei](https://octocounts.com/zh/docs/tokei-online): 无需安装
+- [过滤研究（中文）](https://octocounts.com/zh/research): 十个仓库的过滤影响研究
+- [关于](https://octocounts.com/zh/about): 项目与维护者信息
 - [GitHub 代码行数统计指南](https://octocounts.com/zh/docs/github-sloc-counter): 中文 SLOC 使用指南
 - [计数方法与引用规则](https://octocounts.com/zh/docs/methodology): 中文计数方法与引用说明
 - [中文常见问题](https://octocounts.com/zh/docs/faq): 中文常见问题与答案

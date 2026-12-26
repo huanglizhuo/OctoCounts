@@ -201,6 +201,8 @@
       <p class="answer">OctoCounts is a free SLOC counter for public GitHub repositories. Paste a repository URL, optionally pick a branch, tag, or commit SHA, and OctoCounts downloads the source archive, counts every file with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, and returns files, total lines, code lines, comments, blanks, and per-language totals. Reports are cached by commit SHA and can be exported as plain text, JSON, or a PNG card, or added to a README as a live badge.</p>
       <p class="note">OctoCounts is a free source lines of code counter for public repositories. It works from a URL, does not clone git history, and reports files, total lines, code, comments, blanks, and language totals.</p>
 
+      <p>This guide answers one question: what an OctoCounts SLOC report contains and how it is produced. For the ways to count, see <a href="/docs/count-lines-of-code-github">how to count lines of code in a GitHub repository</a>.</p>
+
       <h2>What OctoCounts Is Best For</h2>
       <ul>
         <li>Quickly estimate the size of an unfamiliar open source repository.</li>
@@ -209,7 +211,7 @@
         <li>Export language counts as text, JSON, or a social share image.</li>
         <li>Use an API for public repository size checks in internal tools or CI dashboards.</li>
       </ul>
-      <p>OctoCounts is one option among several. For head-to-head trade-offs see <a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc, scc, and tokei</a>; for a wider field including sloccount and GitHub's language bar, see the <a href="/docs/best-sloc-counter-tools">best SLOC counter tools</a> comparison.</p>
+      <p>OctoCounts is one option among several. To pick a local command-line counter see <a href="/docs/tokei-vs-cloc-vs-scc">tokei vs cloc vs scc</a>; for a wider field including sloccount and GitHub's language bar, see the <a href="/docs/best-sloc-counter-tools">best SLOC counter tools</a> comparison.</p>
 
       <h2>What does an OctoCounts report show?</h2>
       <p>A worked example: the <a href="/github/react/react">live report for React</a>, counted October 15, 2026 at commit <code>99c106c43439</code> with the default public configuration (tests, docs, and generated files excluded), reads: <strong>2,132 files, 460,757 total lines &mdash; 364,991 code, 59,409 comments, 36,357 blanks &mdash; across 11 languages, JavaScript leading at 63.5% of code</strong>, with TypeScript, Rust, CSS, and the rest broken out per language in a table below the summary. Every report shows the same shape:</p>
@@ -243,7 +245,7 @@
         </tbody>
       </table>
 
-      <h2>tokei online, without installing anything</h2>
+      <h2>Which engine counts the lines?</h2>
       <p>tokei itself has no official web interface &mdash; it is a command-line tool. OctoCounts counts with blood-tokei online, free, at commit-pinned URLs: paste a public GitHub repository URL and get counts reproducible with the same source tree, engine version, and effective filtering rules, pinned to an exact commit. The <a href="/docs/tokei-online">tokei online guide</a> explains when an online run beats the CLI and how the two compare.</p>
 
       <h2>OctoCounts Docs Guides</h2>
@@ -257,7 +259,7 @@
         <li><a href="/docs/methodology">Counting methodology</a> &mdash; the full counting pipeline, cache key, exclusions, and citation format.</li>
         <li><a href="/docs/tokei-online">tokei online</a> &mdash; run tokei on public GitHub repositories without installing it.</li>
         <li><a href="/docs/tokei-vs-cloc-vs-scc">tokei vs cloc vs scc</a> &mdash; the three popular open-source counters compared side by side.</li>
-        <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc, scc, and tokei</a> &mdash; head-to-head trade-offs against the local counting tools.</li>
+        <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc</a> &mdash; what a URL-based report changes compared with running cloc.</li>
         <li><a href="/docs/octocounts-vs-tokei">OctoCounts vs tokei</a> &mdash; web reports vs the local CLI.</li>
         <li><a href="/docs/octocounts-vs-scc">OctoCounts vs scc</a> &mdash; local complexity and COCOMO estimates vs shareable web reports.</li>
         <li><a href="/docs/best-sloc-counter-tools">Best SLOC counter tools compared</a> &mdash; six tools including sloccount and GitHub's built-in language bar.</li>

@@ -74,6 +74,10 @@ OctoCounts downloads a compressed archive instead of doing a full git clone, req
 
 A cached report is a stored SLOC result keyed by repository provider, owner, name, commit SHA, engine version, and analysis options. A matching commit, engine version, and effective rules can reuse a saved result without re-downloading or recounting while that result remains cached.
 
+### How much does excluding test directories change a line count?
+
+In a study of 10 repositories dated October 27, 2026, excluding test directories lowered code lines by 0% to 84.3% at the same commit: 0% on Alamofire and gin, 84.3% on express. The baseline had documentation, test and generated directories included, which is not the default scope, and the engine was tokei 14.0.0. [Study and raw reports](https://octocounts.com/research#cross-language-2026-10-27).
+
 ### How accurate are OctoCounts reports?
 
 Reports are exact for the downloaded source archive and selected analysis options. They reflect the public archive at one commit, not the full git history or excluded files. Dependency, build, documentation, test and generated directories are excluded by default; a caller can opt a category back in.

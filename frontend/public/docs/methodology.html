@@ -147,6 +147,14 @@
             "@type": "Answer",
             "text": "OctoCounts reports are exact for the downloaded source archive and selected analysis options. They are not a measure of git history, generated artifacts excluded by settings, private code, or files unavailable in the public archive."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How much does excluding test directories change a line count?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "In a study of 10 repositories dated October 27, 2026, excluding test directories lowered code lines by 0% to 84.3% at the same commit: 0% on Alamofire and gin, 84.3% on express. The baseline had documentation, test and generated directories included, which is not the default scope, and the engine was tokei 14.0.0. Study and raw reports."
+          }
         }
       ]
     }
@@ -197,6 +205,22 @@
         <li><strong>Cache:</strong> The report is stored by repository, commit SHA, engine version, and analysis options.</li>
       </ol>
       <p>OctoCounts counts with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> (<code>bokei</code> 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages. The release and its checksums are pinned in <code>backend/install-bokei.sh</code>; it replaced tokei 15.0.0 on 2026-12-26. Because the cache key includes the engine version, any report generated after an upgrade is recounted rather than reused, so counts never silently mix results from two engine versions. Compared with tokei 15.0.0 it also recognizes, among others, diff and patch files, generic configuration files and <code>diff</code> code blocks in documentation; each report keeps the version that counted it.</p>
+
+      <h2>tokei 15.0.0 and bokei 0.1.0 on the same commits</h2>
+      <p>Measured on December 26, 2026 with the same directory exclusions. Code lines, file counts and blank lines were identical on all five repositories and in every language. The only difference was in Markdown comment lines: 4 fewer with bokei on express and 10 fewer on vuejs/core.</p>
+      <table>
+        <thead>
+          <tr><th>Repository</th><th>Commit</th><th>tokei 15.0.0: code / comments / seconds</th><th>bokei 0.1.0: code / comments / seconds</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>pallets/flask 3.1.0</td><td>ab8149664182</td><td>9,920 / 1,219 / 0.036</td><td>9,920 / 1,219 / 0.023</td></tr>
+          <tr><td>expressjs/express v5.1.0</td><td>cd7d4397c398</td><td>2,633 / 5,901 / 0.024</td><td>2,633 / 5,897 / 0.014</td></tr>
+          <tr><td>BurntSushi/ripgrep 14.1.1</td><td>4649aa970061</td><td>34,543 / 6,131 / 0.021</td><td>34,543 / 6,131 / 0.015</td></tr>
+          <tr><td>vuejs/core v3.5.13</td><td>6eb29d345aa7</td><td>58,367 / 11,272 / 0.017</td><td>58,367 / 11,262 / 0.016</td></tr>
+          <tr><td>django/django 5.2</td><td>9e7cc2b628fe</td><td>392,748 / 44,777 / 0.159</td><td>392,748 / 44,777 / 0.117</td></tr>
+        </tbody>
+      </table>
+      <p>Both engines report Django's compiled .mo translation files as Modelica (1,226 files, 22,104 code lines); Modelica is not a language Django is written in. Machine, commands and run times are in the <a href="/research/engine-comparison-2026-12-26.json">raw JSON</a>.</p>
 
       <h2>Cache Key</h2>
       <p>Reports are cached by repository provider, owner, repository name, commit SHA, engine version, and active analysis options. Repeated requests for the same commit and options return the cached report instead of downloading and counting again.</p>
@@ -278,6 +302,8 @@ vendor</code></pre>
 
       <h3>Are OctoCounts reports exact?</h3>
       <p>OctoCounts reports are exact for the downloaded source archive and selected analysis options. They are not a measure of git history, generated artifacts excluded by settings, private code, or files unavailable in the public archive.</p>
+      <h3>How much does excluding test directories change a line count?</h3>
+      <p>In a study of 10 repositories dated October 27, 2026, excluding test directories lowered code lines by 0% to 84.3% at the same commit: 0% on Alamofire and gin, 84.3% on express. The baseline had documentation, test and generated directories included, which is not the default scope, and the engine was tokei 14.0.0. <a href="/research#cross-language-2026-10-27">Study and raw reports</a>.</p>
       <nav aria-label="Related OctoCounts pages"><ul>
         <li><a href="/research">How filtering changes SLOC counts: the 10-repository study</a></li>
         <li><a href="/docs/glossary">SLOC glossary</a></li>

@@ -1,7 +1,7 @@
 // Report-page runner, restructured from the flat sibling stack in main.tsx.
 // Section order: runner head (repo + GitHub link + ref/sha/relative time),
 // the action bar (copy link / export / re-analyze / more), Summary, Charts,
-// growth animation, Share & embed, Similar repositories, and a collapsed
+// Share & embed, Similar repositories, and a collapsed
 // Technical details disclosure (verification facts only — actions moved up).
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import { ArrowUp, ExternalLink, Share2 } from "lucide-react";

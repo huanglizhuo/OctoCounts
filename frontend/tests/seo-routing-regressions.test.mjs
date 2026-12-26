@@ -99,8 +99,8 @@ test("the sitemap index and second shard request bounded API views", async (t) =
   const index = await onRequest(context("/sitemap.xml"));
   const indexXml = await index.text();
   // A shard never reports a date older than the report template's own.
-  assert.match(indexXml, /sitemap-reports-2\.xml<\/loc>\s*<lastmod>2026-12-09/);
-  assert.match(indexXml, /sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-12-09/);
+  assert.match(indexXml, /sitemap-reports-2\.xml<\/loc>\s*<lastmod>2026-12-26/);
+  assert.match(indexXml, /sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-12-26/);
   assert.doesNotMatch(indexXml, /sitemap-languages|sitemap-reports-core|sitemap-reports-tail/);
   const shard = await onRequest(context("/sitemap-reports-2.xml"));
   assert.ok((await shard.text()).includes(entry.loc));
@@ -233,4 +233,21 @@ test("snapshot reproduction links carry rel=nofollow and /zh 503 includes securi
   assert.equal(zhOutage.status, 503);
   assert.equal(zhOutage.headers.get("x-content-type-options"), "nosniff");
   assert.equal(zhOutage.headers.get("x-frame-options"), "DENY");
+});
+
+test("/?q=owner/repo from the no-JavaScript forms redirects to the report", async () => {
+  const request = (value) => onRequest({
+    request: new Request(`https://octocounts.com/?q=${encodeURIComponent(value)}`),
+    env: { ASSETS: { fetch: async () => new Response("<html></html>", { headers: { "content-type": "text/html" } }) } },
+    params: {},
+  });
+  for (const [value, path] of [["gin-gonic/gin", "/github/gin-gonic/gin"], [" github.com/vercel/next.js.git/ ", "/github/vercel/next.js"]]) {
+    const response = await request(value);
+    assert.equal(response.status, 308, value);
+    assert.equal(response.headers.get("location"), `https://octocounts.com${path}`, value);
+  }
+  for (const value of ["../..", "a/b<script>", "javascript:alert(1)//x/y", "//evil.example/a", "a/b/c", "just words"]) {
+    const response = await request(value);
+    assert.equal(response.headers.get("location"), null, value);
+  }
 });

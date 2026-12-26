@@ -53,6 +53,8 @@
         td, th { border-color: #30363d; }
         a { color: #58a6ff; }
       }
+      input, button { font: inherit; padding: 8px 10px; }
+      input { width: min(100%, 26rem); }
     </style>
     <script type="application/ld+json">
     {
@@ -64,7 +66,7 @@
       "headline": "Codebase Cost Estimator (COCOMO)",
       "description": "Estimate software effort from public GitHub code-line counts with explicit Basic COCOMO and salary assumptions.",
       "datePublished": "2026-12-09",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -134,14 +136,60 @@
     }
     </script>
     <script type="module" src="/analytics.js"></script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "How much does a 100,000-line codebase cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "With organic-mode Basic COCOMO it is about 302 person-months, or roughly $3.78 million at $12,500 per person-month. That is a model output under stated assumptions, not a quote."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Should I enter code lines or total lines?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Code lines. This guide leaves comment and blank lines out of the KLOC input, so entering total lines would raise the estimate."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is the estimate what the project actually cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. It is hypothetical effort derived from code size, and it says nothing about actual spending, volunteer time, reused code or market value."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which labor rate should I use?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Your own fully loaded monthly cost per person. The $12,500 figure used here ($150,000 a year) is only an example."
+          }
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / Codebase cost estimator</nav>
     <main>
-      <p class="meta">Updated December 9, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>Codebase Cost Estimator (COCOMO)</h1>
       <p class="answer">A codebase cost estimate starts with measured source size, then applies an explicit effort model and labor-rate assumption. This guide uses Basic COCOMO's organic-mode formula: effort in person-months equals 2.4 times thousands of code lines raised to the power 1.05. Multiply that effort by your fully loaded monthly labor cost to produce an illustrative cost. For example, 100,000 counted code lines yield about 302 person-months; at $12,500 per person-month, the model gives roughly $3.78 million. This is not a quote, market valuation, or reconstruction of what a project actually spent. Team experience, architecture, reuse, requirements, tooling, and maintenance all change real cost. Use the <a href="/">OctoCounts analyzer</a> to measure a public GitHub repository, then replace the example rate with your own.</p>
       <p class="note">The model estimates hypothetical effort from code size. It does <strong>not</strong> estimate software quality, business value, or the project's actual historical spending.</p>
+
+      <form action="/" method="get">
+        <label for="q">GitHub repository</label><br>
+        <input id="q" name="q" type="text" required autocomplete="off" spellcheck="false" placeholder="owner/repo or https://github.com/owner/repo">
+        <button type="submit">Count code lines</button>
+      </form>
 
       <h2>Calculate an estimate</h2>
       <ol>
@@ -182,6 +230,18 @@ Illustrative cost       = Effort × fully loaded cost per person-month</code></p
       </ul>
       <p>For a defensible planning range, calculate several rates and effort scenarios, inspect the repository's language and dependency composition, and calibrate against completed work by your own team. Read the <a href="/docs/methodology">counting methodology</a> for the input boundaries, or use the <a href="/docs/github-token-counter">GitHub token counter</a> when the planning question is LLM context rather than labor cost.</p>
       <p><strong>Next step:</strong> <a href="/">measure a repository</a>, or <a href="/compare">compare two codebases</a> before applying the same transparent formula.</p>
+      <section data-faq>
+      <h2>Frequently Asked Questions</h2>
+      <h3>How much does a 100,000-line codebase cost?</h3>
+      <p>With organic-mode Basic COCOMO it is about 302 person-months, or roughly $3.78 million at $12,500 per person-month. That is a model output under stated assumptions, not a quote.</p>
+      <h3>Should I enter code lines or total lines?</h3>
+      <p>Code lines. This guide leaves comment and blank lines out of the KLOC input, so entering total lines would raise the estimate.</p>
+      <h3>Is the estimate what the project actually cost?</h3>
+      <p>No. It is hypothetical effort derived from code size, and it says nothing about actual spending, volunteer time, reused code or market value.</p>
+      <h3>Which labor rate should I use?</h3>
+      <p>Your own fully loaded monthly cost per person. The $12,500 figure used here ($150,000 a year) is only an example.</p>
+      </section>
+
     </main>
   </body>
 </html>

@@ -205,7 +205,7 @@ test("collection, tool and badge pages publish markdown twins and advertise them
     assert.ok(html.includes(`<link rel="alternate" type="text/markdown" href="https://octocounts.com${path}.md" />`), `${path} head alternate`);
     const markdown = await (await onRequest(context(`${path}.md`))).text();
     assert.match(await (await onRequest(context(path))).headers.get("link") ?? "", /rel="alternate"; type="text\/markdown"/, `${path} Link header`);
-    assert.ok(markdown.startsWith(`# ${path === "/hall-of-monoliths" ? "Hall of Monoliths: largest repositories by SLOC" : path === "/recent" ? "Recently analyzed repositories" : "Popular SLOC reports"}\n`), `${path} markdown heading`);
+    assert.ok(markdown.startsWith(`# ${path === "/hall-of-monoliths" ? "Hall of Monoliths: largest repositories by SLOC" : path === "/recent" ? "Recently analyzed repositories" : "Lines of Code in the Most-Starred GitHub Repos"}\n`), `${path} markdown heading`);
     assert.ok(markdown.includes("[octo-org/octo-repo](https://octocounts.com/github/octo-org/octo-repo)"), `${path} links its reports`);
   }
 
@@ -217,7 +217,7 @@ test("collection, tool and badge pages publish markdown twins and advertise them
     assert.match(response.headers.get("vary") ?? "", /Accept/, `${path} Vary header`);
     const markdown = await (await onRequest(context(`${path}?format=md`))).text();
     assert.match(await (await onRequest(context(`${path}?format=md`))).headers.get("content-type") ?? "", /^text\/markdown/, `${path} twin type`);
-    assert.equal(markdown.split("\n")[0], `# ${path === "/compare" ? "Compare repository SLOC" : path === "/diff" ? "Compare branch SLOC diff" : "GitHub SLOC badges for your README"}`, `${path} twin heading`);
+    assert.equal(markdown.split("\n")[0], `# ${path === "/compare" ? "Compare GitHub Repos by Lines of Code" : path === "/diff" ? "Lines of Code Diff Between Branches" : "GitHub SLOC badges for your README"}`, `${path} twin heading`);
   }
 
   // The /diff twin carries the full guide the HTML page renders.
@@ -281,21 +281,15 @@ test("curated comparisons lead with the answer capsule and keep boilerplate belo
   const summary = main.indexOf('<p id="octocounts-compare-summary">');
   const table = main.indexOf("<table>");
   const disclaimer = main.indexOf("code size is not code quality");
-  const capsule = main.indexOf("The React vs Vue comparison on OctoCounts shows");
   assert.ok(h1 < summary, "the summary paragraph is directly under the h1");
   assert.ok(summary < table, "the summary paragraph precedes the comparison table");
   assert.ok(table < disclaimer, "the disclaimer sits below the table");
-  assert.ok(table < capsule, "the capsule boilerplate sits below the table");
   const summaryText = main.slice(summary, main.indexOf("</p>", summary));
-  // The direct answer names real line counts, the size ratio, and dates —
-  // not the capsule's boilerplate.
-  assert.match(summaryText, /react\/react contains 90,000 total lines \(80,000 code\) across 1,200 files/);
-  assert.match(summaryText, /vuejs\/core contains 60,000 total lines \(50,000 code\) across 1,000 files/);
-  assert.match(summaryText, /as of 2026-11-01/);
-  assert.match(summaryText, /react\/react has about 1\.6x the counted code lines of vuejs\/core under the same engine and counting rules/);
+  // The direct answer comes first: ratio, both code counts, and the date.
+  assert.match(summaryText, />React has about 1\.6x the code of Vue \(80,000 vs 50,000 lines\)\. Counted on 2026-11-01 /);
   // The markdown twin mirrors the same answer-first order.
   const markdown = await (await onRequest(context("/compare/react-vs-vue.md"))).text();
-  assert.ok(markdown.indexOf("react/react contains 90,000 total lines") < markdown.indexOf("| Metric |"));
+  assert.ok(markdown.indexOf("React has about 1.6x the code of Vue") < markdown.indexOf("| Metric |"));
   assert.ok(markdown.indexOf("code size is not code quality") > markdown.indexOf("| Metric |"));
   // Visible breadcrumb matches the page's BreadcrumbList.
   assert.match(html, /<nav class="ssr-breadcrumb" aria-label="Breadcrumb"><ol><li><a href="\/">OctoCounts<\/a><\/li><li><a href="\/compare">Compare<\/a><\/li><li aria-current="page">React vs Vue<\/li><\/ol><\/nav>/);
@@ -475,12 +469,12 @@ test("the Explore SPA navigation re-applies the SSR head exactly", async () => {
   // hero strings), updates the OG card and its alt on navigation, re-emits
   // CollectionPage JSON-LD, and re-points the markdown alternate — it never
   // leaves the previous collection's image or schema in the head.
-  assert.match(exploreAppSource, /import \{ EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt \} from "\.\.\/\.\.\/functions\/explore-meta\.js";/);
+  assert.match(exploreAppSource, /import \{ EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, TRENDING_TITLE, statsDescription, statsUpdatedAt, trendingDescription, trendingOgImage, trendingOgImageAlt \} from "\.\.\/\.\.\/functions\/explore-meta\.js";/);
   assert.match(exploreAppSource, /\['meta\[property="og:image"\]', image\], \['meta\[property="og:image:alt"\]', imageAlt\],/);
   assert.match(exploreAppSource, /\['meta\[name="twitter:image"\]', image\], \['meta\[name="twitter:image:alt"\]', imageAlt\],/);
   assert.match(exploreAppSource, /const image = kind === "trending" && trendingSnapshot \? trendingOgImage\(trendingSnapshot\) : "https:\/\/octocounts\.com\/og-image\.jpg";/);
   assert.match(exploreAppSource, /alternate\.href = meta\.mdAlternate;/);
-  assert.match(exploreAppSource, /exploreCollectionJsonLd\(kind, canonical\.href, title, description, trendingSnapshot\)/);
+  assert.match(exploreAppSource, /exploreCollectionJsonLd\(kind, canonical\.href, title, description, trendingSnapshot, statsUpdatedAt\(stats\)\)/);
   assert.match(exploreAppSource, /"@type": "CollectionPage"/);
   // The trending snapshot mirror is a disabled observer: no SSR fetch, just
   // cache reflection so the metadata re-runs when the page's data lands.
@@ -489,10 +483,10 @@ test("the Explore SPA navigation re-applies the SSR head exactly", async () => {
   // The edge and the client read one module: the SSR titles it injects are
   // the strings the client navigation lands on.
   const edge = await readFile(new URL("functions/[[path]].js", ROOT), "utf8");
-  assert.ok(edge.includes('import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, STATS_DESCRIPTION, STATS_TITLE, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt, trendingTopRepositories } from "./explore-meta.js";'));
+  assert.ok(edge.includes('import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, STATS_DESCRIPTION, STATS_TITLE, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt, trendingTopRepositories, listLead, statsDescription, statsUpdatedAt, trendingLead } from "./explore-meta.js";'));
   const meta = await readFile(new URL("functions/explore-meta.js", ROOT), "utf8");
   assert.match(meta, /title: "Recently analyzed repositories \| OctoCounts"/);
-  assert.match(meta, /title: "Popular SLOC reports \| OctoCounts"/);
+  assert.match(meta, /title: "Lines of Code in the Most-Starred GitHub Repos \| OctoCounts"/);
   assert.match(meta, /title: "Hall of Monoliths: largest repositories by SLOC \| OctoCounts"/);
   assert.match(meta, /title: TRENDING_TITLE/);
 });

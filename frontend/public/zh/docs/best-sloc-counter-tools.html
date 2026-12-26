@@ -181,9 +181,9 @@
       <h2>对比概览</h2>
       <table><thead><tr><th>工具</th><th>类型</th><th>开发语言</th><th>适用场景</th><th>价格</th></tr></thead><tbody>
         <tr><td>OctoCounts</td><td>网页应用 + 浏览器扩展</td><td>Rust / TypeScript</td><td>公开 GitHub 仓库、免安装、可分享报告</td><td>免费</td></tr>
-        <tr><td><a href="https://github.com/XAMPPRocky/tokei">tokei</a></td><td>CLI</td><td>Rust</td><td>快速统计本地或私有代码、CI 流水线</td><td>免费开源</td></tr>
+        <tr><td><a href="https://github.com/XAMPPRocky/tokei">tokei</a></td><td>CLI</td><td>Rust</td><td>统计本地或私有代码、CI 流水线</td><td>免费开源</td></tr>
         <tr><td><a href="https://github.com/AlDanial/cloc">cloc</a></td><td>CLI</td><td>Perl</td><td>旧式或特殊代码库的语言覆盖</td><td>免费开源</td></tr>
-        <tr><td><a href="https://github.com/boyter/scc">scc</a></td><td>CLI</td><td>Go</td><td>一次扫描同时获得快速计数和复杂度估算</td><td>免费开源</td></tr>
+        <tr><td><a href="https://github.com/boyter/scc">scc</a></td><td>CLI</td><td>Go</td><td>一次扫描同时获得行数和复杂度估算</td><td>免费开源</td></tr>
         <tr><td><a href="https://www.dwheeler.com/sloccount/">sloccount</a></td><td>CLI</td><td>Perl / C</td><td>旧式 Unix 风格代码库的 COCOMO 成本估算</td><td>免费开源</td></tr>
         <tr><td>GitHub 语言条</td><td>GitHub 内置</td><td>—</td><td>无需配置，快速查看按字节计算的语言构成</td><td>免费（内置）</td></tr>
       </tbody></table>
@@ -191,18 +191,18 @@
         <p>OctoCounts 是免费网页应用和浏览器扩展，可统计任何公开 GitHub 仓库的文件数、总行数、代码行、注释和空白行。它下载固定提交的源码归档，而不是克隆完整 Git 历史，在底层运行 blood-tokei，并返回可分享的报告 URL；无需本地安装、账户或克隆。它还提供 README 徽章、GitHub Action、CLI 和面向 AI 编程助手的 MCP server。</p>
         <div class="pros-cons"><div><strong>优点</strong>网页应用免安装 · 报告 URL 可分享、可缓存 · 提供 README 徽章 · 结果固定到提交，并记录复现所需的版本与规则</div><div><strong>局限</strong>仅支持公开仓库 · 分析依赖网络 · 需要访问私有仓库的 CI 本地 CLI 工作流不能由它替代</div></div>
       </div>
-      <div class="tool-card"><h3>tokei</h3><span class="best-for">适用场景：快速统计本地或私有代码、CI 流水线</span>
+      <div class="tool-card"><h3>tokei</h3><span class="best-for">适用场景：统计本地或私有代码、CI 流水线</span>
         <p>tokei 是基于 Rust 的开源命令行统计工具，支持并行文件处理和多种语言，OctoCounts 使用的 blood-tokei 是沿用 tokei 15.0.0 规则并新增语言的重写版本。它可以直接扫描任何本地检出的公开或私有代码，不依赖网络。</p>
-        <div class="pros-cons"><div><strong>优点</strong>速度快 · 支持私有仓库 · 无需网络 · 可作为库集成到其他工具</div><div><strong>局限</strong>需要安装 Rust 二进制或 crate · 没有内置报告分享或托管 · 不固定 tokei 版本时，无法保证跨机器复现结果</div></div>
-        <p>tokei 没有官方网页界面。OctoCounts 免费在线运行 blood-tokei，并提供固定提交的 URL；如果想不安装任何工具就获得公开 GitHub 仓库的同类统计，请参阅 <a href="/docs/tokei-online" hreflang="en" lang="en">tokei 在线使用指南（英文）</a>。</p>
+        <div class="pros-cons"><div><strong>优点</strong>支持私有仓库 · 无需网络 · 可作为库集成到其他工具</div><div><strong>局限</strong>需要安装 Rust 二进制或 crate · 没有内置报告分享或托管 · 不固定 tokei 版本时，无法保证跨机器复现结果</div></div>
+        <p>tokei 没有官方网页界面。OctoCounts 免费在线运行 blood-tokei，并提供固定提交的 URL；如果想不安装任何工具就获得公开 GitHub 仓库的同类统计，请参阅 <a href="/zh/docs/tokei-online">tokei 在线使用指南</a>。</p>
       </div>
       <div class="tool-card"><h3>cloc</h3><span class="best-for">适用场景：需要语言和文件格式覆盖</span>
         <p>cloc 自 2006 年起用于代码行数统计，支持多种语言和旧式文件格式。请根据其发布的语言列表核对你的文件；速度和解析器覆盖取决于工具版本与源码树，本文不据此给工具排名。</p>
         <div class="pros-cons"><div><strong>优点</strong>语言支持广 · 积累约二十年的边界情况修复 · 文档完善且应用广泛</div><div><strong>局限</strong>性能取决于仓库和工具版本 · 源码发行版需要 Perl（Windows 可执行文件不需要） · 没有托管或可分享的报告格式</div></div>
       </div>
-      <div class="tool-card"><h3>scc</h3><span class="best-for">适用场景：快速计数并获得粗略复杂度估算</span>
+      <div class="tool-card"><h3>scc</h3><span class="best-for">适用场景：统计行数并获得粗略复杂度估算</span>
         <p>scc（Sloc, Cloc and Code）是基于 Go 的统计工具，还能按语言估算圈复杂度和 COCOMO 风格的成本与工作量。如果一条命令既要行数又要粗略复杂度信号，scc 可以在一次扫描中完成。</p>
-        <div class="pros-cons"><div><strong>优点</strong>速度快 · 额外提供 tokei 和 cloc 没有的复杂度与成本估算 · 单个静态二进制，易于安装</div><div><strong>局限</strong>复杂度和成本估算是粗略启发式结果，不是精确测量</div></div>
+        <div class="pros-cons"><div><strong>优点</strong>额外提供 tokei 和 cloc 没有的复杂度与成本估算 · 单个静态二进制，易于安装</div><div><strong>局限</strong>复杂度和成本估算是粗略启发式结果，不是精确测量</div></div>
       </div>
       <div class="tool-card"><h3>sloccount</h3><span class="best-for">适用场景：旧式 Unix 风格代码库的 COCOMO 成本估算</span>
         <p>sloccount 是早期 SLOC 统计工具之一，历史可追溯到 2000 年代初，以内置 COCOMO 开发成本估算著称。选择前，请在其上游网站核对支持语言、安装说明与你的源码树及操作系统是否匹配。</p>

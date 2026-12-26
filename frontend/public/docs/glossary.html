@@ -164,7 +164,7 @@
         {
           "@type": "DefinedTerm",
           "name": "tokei",
-          "description": "tokei is a fast, open-source code statistics tool written in Rust that counts files, total lines, code lines, comments, and blanks across many programming languages.",
+          "description": "tokei is an open-source code statistics tool written in Rust that counts files, total lines, code lines, comments, and blanks across many programming languages.",
           "inDefinedTermSet": "https://octocounts.com/docs/glossary"
         },
         {
@@ -226,7 +226,7 @@
           "name": "Which tool does OctoCounts use to count lines of code?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "OctoCounts counts public GitHub repositories with blood-tokei, a fast code statistics tool written in Rust, run against the source archive of a pinned commit."
+            "text": "OctoCounts counts public GitHub repositories with blood-tokei, a code statistics tool written in Rust, run against the source archive of a pinned commit."
           }
         }
       ]
@@ -293,7 +293,7 @@
 
       <section id="tokei">
         <h2>tokei</h2>
-        <p>tokei is a fast, open-source code statistics tool written in Rust that counts files, total lines, code lines, comments, and blanks across many programming languages. It uses language-specific rules to classify each line and processes directories in parallel, which makes it quick on large trees. Because its counting rules are explicit and stable per version, results can be reproduced by pinning the tool version. OctoCounts runs blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages, on the extracted source archive of a pinned commit and includes the engine version in every report's cache key.</p>
+        <p>tokei is an open-source code statistics tool written in Rust that counts files, total lines, code lines, comments, and blanks across many programming languages. It uses language-specific rules to classify each line and processes directories in parallel. Because its counting rules are explicit and stable per version, results can be reproduced by pinning the tool version. OctoCounts runs blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages, on the extracted source archive of a pinned commit and includes the engine version in every report's cache key.</p>
       </section>
 
       <section id="cloc">
@@ -303,7 +303,7 @@
 
       <section id="scc">
         <h2>scc</h2>
-        <p><a href="https://github.com/boyter/scc">scc</a> (Sloc Cloc and Code) is an open-source code counter written in Go that reports code, comment, and blank line counts along with complexity and COCOMO-style cost estimates. It is designed for speed on very large repositories and adds derived metrics beyond raw line counts. Its cost and effort numbers come from applying a COCOMO-like model to the measured SLOC. OctoCounts reports line counts only; tools like scc are the reference when an estimated cost figure is needed.</p>
+        <p><a href="https://github.com/boyter/scc">scc</a> (Sloc Cloc and Code) is an open-source code counter written in Go that reports code, comment, and blank line counts along with complexity and COCOMO-style cost estimates. It adds derived metrics beyond raw line counts. Its cost and effort numbers come from applying a COCOMO-like model to the measured SLOC. OctoCounts reports line counts only; tools like scc are the reference when an estimated cost figure is needed.</p>
       </section>
 
       <section id="cocomo">
@@ -330,7 +330,7 @@
       <p>Physical SLOC counts raw text lines in source files; logical SLOC counts executable statements, so one logical statement may span several physical lines. OctoCounts and tokei both report physical line counts split into code, comments, and blanks.</p>
 
       <h3>Which tool does OctoCounts use to count lines of code?</h3>
-      <p>OctoCounts counts public GitHub repositories with blood-tokei, a fast code statistics tool written in Rust, run against the source archive of a pinned commit.</p>
+      <p>OctoCounts counts public GitHub repositories with blood-tokei, a code statistics tool written in Rust, run against the source archive of a pinned commit.</p>
 
       <nav aria-label="Related OctoCounts pages"><ul>
         <li><a href="/docs/github-sloc-counter">GitHub SLOC counter guide</a> &mdash; the docs hub for counting public repositories.</li>

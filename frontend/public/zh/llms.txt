@@ -89,7 +89,11 @@ GET /badge/:owner/:repo/commit/:sha
 - [巨型仓库殿堂](https://octocounts.com/hall-of-monoliths): 已测量的最大仓库榜单
 - [公开增长统计](https://octocounts.com/stats): 公开报告汇总数据
 - [浏览器扩展](https://octocounts.com/extension): Chrome、Edge 与 Firefox 扩展页面
-- [过滤研究](https://octocounts.com/research): 十个仓库的过滤影响研究及归档报告
+- [过滤研究](https://octocounts.com/zh/research): 十个仓库的过滤影响研究及归档报告
+- [在 GitHub 上统计代码行数](https://octocounts.com/zh/docs/count-lines-of-code-github): 分步指南
+- [在线运行 tokei](https://octocounts.com/zh/docs/tokei-online): 无需安装
+- [关于](https://octocounts.com/zh/about): 项目与维护者信息
+- [引擎对比数据 2026-12-26](https://octocounts.com/research/engine-comparison-2026-12-26.json): tokei 15.0.0、bokei 0.1.0、cloc 2.10、scc 4.1.0 在五个固定提交上的实测；bokei 与 tokei 的代码行、文件数和空行一致，仅两个仓库的 Markdown 注释行分别相差 4 和 10 行
 - [网站地图](https://octocounts.com/sitemap.xml): XML 网站地图索引
 - [英文 AI 索引](https://octocounts.com/llms.txt): 英文 llms.txt
 - [完整上下文（英文）](https://octocounts.com/llms-full.txt): 英文完整产品和文档上下文

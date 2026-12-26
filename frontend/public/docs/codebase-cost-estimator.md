@@ -1,12 +1,14 @@
 # Codebase Cost Estimator (COCOMO)
 
-Updated December 9, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 A codebase cost estimate starts with measured source size, then applies an explicit effort model and labor-rate assumption. This guide uses Basic COCOMO's organic-mode formula: effort in person-months equals 2.4 times thousands of code lines raised to the power 1.05. Multiply that effort by your fully loaded monthly labor cost to produce an illustrative cost. For example, 100,000 counted code lines yield about 302 person-months; at $12,500 per person-month, the model gives roughly $3.78 million. This is not a quote, market valuation, or reconstruction of what a project actually spent. Team experience, architecture, reuse, requirements, tooling, and maintenance all change real cost. Use the [OctoCounts analyzer](https://octocounts.com/) to measure a public GitHub repository, then replace the example rate with your own.
 
 > The model estimates hypothetical effort from code size. It does **not** estimate software quality, business value, or the project's actual historical spending.
 
 Canonical page: https://octocounts.com/docs/codebase-cost-estimator
+
+Count a repository: paste its GitHub URL at https://octocounts.com/.
 
 ## Calculate an estimate
 
@@ -52,3 +54,21 @@ These large, long-lived projects demonstrate why a formula must not be presented
 For a defensible planning range, calculate several rates and effort scenarios, inspect the repository's language and dependency composition, and calibrate against completed work by your own team. Read the [counting methodology](https://octocounts.com/docs/methodology) for the input boundaries, or use the [GitHub token counter](https://octocounts.com/docs/github-token-counter) when the planning question is LLM context rather than labor cost.
 
 **Next step:** [measure a repository](https://octocounts.com/), or [compare two codebases](https://octocounts.com/compare) before applying the same transparent formula.
+
+## Frequently Asked Questions
+
+### How much does a 100,000-line codebase cost?
+
+With organic-mode Basic COCOMO it is about 302 person-months, or roughly $3.78 million at $12,500 per person-month. That is a model output under stated assumptions, not a quote.
+
+### Should I enter code lines or total lines?
+
+Code lines. This guide leaves comment and blank lines out of the KLOC input, so entering total lines would raise the estimate.
+
+### Is the estimate what the project actually cost?
+
+No. It is hypothetical effort derived from code size, and it says nothing about actual spending, volunteer time, reused code or market value.
+
+### Which labor rate should I use?
+
+Your own fully loaded monthly cost per person. The $12,500 figure used here ($150,000 a year) is only an example.

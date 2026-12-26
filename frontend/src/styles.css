@@ -3237,6 +3237,10 @@ td.lang .row-share {
   white-space: nowrap;
 }
 
+.language-table caption {
+  text-align: left;
+}
+
 .language-table th:first-child,
 .language-table td:first-child,
 .language-table th:nth-child(2),
@@ -4149,5 +4153,17 @@ button.expand::before {
   .quick-rows .chip:active:not(:disabled),
   .samples-row .chip:active:not(:disabled) {
     transform: none;
+  }
+}
+
+.home-answer p {
+  max-width: 72ch;
+  margin: 0 0 var(--space-2);
+}
+
+@media (pointer: coarse), (max-width: 640px) {
+  .home-answer a {
+    display: inline-block;
+    line-height: 44px;
   }
 }

@@ -43,3 +43,5 @@ export function reportInsightsText(report: ProseReport): string;
 export function reportHistorySummaryText(report: Pick<ProseReport, "historySummary">): string;
 export function reportTokenEstimateText(report: Pick<CopyReport, "repoFullName" | "total">): string;
 export function reportFaq(report: ProseReport): Array<{ question: string; answer: string }>;
+export declare const REPORT_RETENTION_TEXT: string;
+export function reportPolicyText(report: { repoFullName: string; tokeiVersion?: string; countingPolicy?: import("../src/types").CountingPolicy | null }): string;

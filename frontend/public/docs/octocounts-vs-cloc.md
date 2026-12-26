@@ -6,21 +6,21 @@ OctoCounts is a free web service for counting source lines of code in public Git
 
 OctoCounts is not a replacement for every SLOC workflow. This page explains how it differs from popular local line counters so you can choose the right tool for the job.
 
+This page answers whether to run cloc or use an OctoCounts web report. For the other local counters, see [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei) and [OctoCounts vs scc](https://octocounts.com/docs/octocounts-vs-scc).
+
 ## Quick comparison
 
 | Tool | Type | Best for | Install required | Private repos | Shareable URL / badge |
 |---|---|---|---|---|---|
 | **OctoCounts** | Web app + extensions + API | Quick public-repo reports, README badges, comparisons, sharing | No | No | Yes |
 | [cloc](https://github.com/AlDanial/cloc) | Command-line (Perl) | Local analysis, CI scripts, language coverage | Yes | Yes | No |
-| [tokei](https://github.com/XAMPPRocky/tokei) | Command-line (Rust) | Fast local counting, large repositories | Yes | Yes | No |
-| [scc](https://github.com/boyter/scc) | Command-line (Go) | Local counting with complexity estimates and duplicate-file filtering | Yes | Yes | No |
 
 ## OctoCounts
 
 **OctoCounts is a free SLOC counter for public GitHub repositories.** You paste a GitHub URL, optionally pick a branch, tag, or commit SHA, and OctoCounts downloads the source archive, runs blood-tokei, and returns a cached, shareable report.
 
 - **No install:** works in a browser.
-- **Archive download:** no full git clone, so it is fast for a quick check.
+- **Archive download:** no full git clone.
 - **Commit pinning:** reports are tied to a specific commit SHA, making them reproducible and citable.
 - **Sharing:** shareable report URLs, README badges, PNG cards, JSON export, and an API.
 - **Integrations:** browser extensions, CLI, GitHub Action, and MCP server.
@@ -33,22 +33,6 @@ OctoCounts is not a replacement for every SLOC workflow. This page explains how 
 - **Best for:** local files, directories, archives, and CI scripts; the source distribution uses Perl, while the Windows executable is standalone.
 - **Strengths:** broad language coverage, two decades of released fixes, built-in `--diff` mode, easy to run in CI.
 - **Trade-off:** the input must be available locally as files, a directory, or an archive; share the output yourself.
-
-## tokei
-
-[tokei](https://github.com/XAMPPRocky/tokei) is a compiled Rust line counter with parallel file traversal. OctoCounts counts with blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages, so a local tokei run is close but can differ.
-
-- **Best for:** fast local counting, especially on large repositories.
-- **Strengths:** Rust performance, clean output, 200+ languages.
-- **Trade-off:** requires local source files and an installed binary; a Rust toolchain is only needed when building from source.
-
-## scc
-
-[scc](https://github.com/boyter/scc) is a Go-based line counter that adds complexity estimates, duplicate-file filtering, and COCOMO estimates on top of basic counts.
-
-- **Best for:** local analysis where you also want complexity or duplicate-file filtering.
-- **Strengths:** very fast, additional metrics beyond raw line counts.
-- **Trade-off:** additional metrics may not match OctoCounts or tokei figures exactly.
 
 ## Is there a cloc alternative that needs no install and no clone?
 
@@ -76,23 +60,15 @@ What cloc still does better: private repositories, offline environments, `--diff
 | CI pipeline with custom rules | tokei, cloc, or scc |
 | Need complexity estimates or duplicate-file filtering | scc |
 | Coverage for unusual languages | cloc |
-| Local counting on large codebases | tokei or scc |
+| Timing local runs on a large checkout | [measured run times](https://octocounts.com/docs/tokei-vs-cloc-vs-scc) |
 
-**Bottom line:** OctoCounts is the right choice when you want a fast, shareable, no-install SLOC report for a public GitHub repository. For private code, offline environments, or highly customized analysis, run tokei, cloc, or scc locally.
+**Bottom line:** OctoCounts is the right choice when you want a shareable, no-install SLOC report for a public GitHub repository. For private code, offline environments, or highly customized analysis, run tokei, cloc, or scc locally.
 
 ## Frequently Asked Questions
 
 ### What is the difference between OctoCounts and cloc?
 
 cloc is a local command-line tool written in Perl. OctoCounts is a web service that runs blood-tokei on GitHub archives and adds caching, badges, shareable URLs, an API, a CLI, and browser extensions.
-
-### What is the difference between OctoCounts and tokei?
-
-tokei is a fast Rust-based command-line line counter. OctoCounts uses blood-tokei, a rewrite that follows its 15.0.0 rules and adds languages. OctoCounts wraps that engine with a web app, archive downloads, commit pinning, caching, and integrations.
-
-### What is the difference between OctoCounts and scc?
-
-scc is a Go-based command-line tool that adds complexity estimates and duplicate-file filtering. OctoCounts focuses on fast, shareable, no-install SLOC reports for public GitHub repositories.
 
 ### When should I use OctoCounts instead of a local tool?
 

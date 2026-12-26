@@ -6,6 +6,8 @@ Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huan
 
 These are different engines, not the same counter in two wrappers — OctoCounts runs blood-tokei, not scc. Their totals can differ because the parsers and effective counting rules differ.
 
+This page answers whether to run scc locally or use an OctoCounts web report. For scc against tokei and cloc on local code, see [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc).
+
 ## Quick comparison
 
 | | scc (CLI) | OctoCounts (web) |
@@ -76,7 +78,7 @@ No. scc is distributed as a command-line binary from [github.com/boyter/scc](htt
 
 ### Which is faster, scc or OctoCounts?
 
-There is no published benchmark comparing the two, so this page makes no speed claim. What can be stated is mechanism: scc scans a directory already on your disk as a compiled Go binary, while OctoCounts downloads a repository's compressed source archive server-side instead of cloning the full git history, then runs blood-tokei on it. Which path feels faster depends on your network, your machine, and whether a clone is needed at all.
+No benchmark compares the two end to end, so this page makes no claim either way. A [local command-line benchmark](https://octocounts.com/docs/tokei-vs-cloc-vs-scc) times scc 4.1.0 next to tokei 15.0.0, bokei 0.1.0 (the engine OctoCounts runs) and cloc on five repositories; it does not include the archive download or queue time of an OctoCounts report. scc scans a directory already on your disk, while OctoCounts downloads a repository's compressed source archive server-side instead of cloning the full git history, then runs blood-tokei on it.
 
 ### Can scc count a GitHub repository without cloning it?
 
@@ -85,7 +87,7 @@ Yes, if you download and extract a source archive instead of cloning. scc still 
 ## Related reading
 
 - [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei)
-- [OctoCounts vs cloc, scc, and tokei](https://octocounts.com/docs/octocounts-vs-cloc)
+- [OctoCounts vs cloc](https://octocounts.com/docs/octocounts-vs-cloc)
 - [Best SLOC counter tools compared](https://octocounts.com/docs/best-sloc-counter-tools)
 - [GitHub repo size checker](https://octocounts.com/docs/github-repository-size-checker)
 - [OctoCounts counting methodology](https://octocounts.com/docs/methodology)

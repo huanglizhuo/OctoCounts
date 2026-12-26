@@ -54,6 +54,8 @@
         td, th { border-color: #30363d; }
         a { color: #58a6ff; }
       }
+      input, button { font: inherit; padding: 8px 10px; }
+      input { width: min(100%, 26rem); }
     </style>
     <script type="application/ld+json">
     {
@@ -121,6 +123,46 @@
     }
     </script>
     <script type="module" src="/analytics.js"></script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "一行代码大约是多少 token？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "本指南按每行代码约 10 个 token 做规划估算。实际数量取决于语言、格式和分词器，设定硬性上限前请用所用模型的分词器抽样实测。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "多大的仓库能放进 128K、200K 或 1M token 窗口？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "按每行 10 个 token 计算，仅源码本身在约 12,800 行代码时占满 128K，约 20,000 行占满 200K，约 100,000 行占满 1M。还要给指令、工具输出和回答留出余量。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "估算是否包含测试和文档？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "默认不包含。公开报告的标准口径排除文档、测试和生成目录；打开对应的包含开关才会计入。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "能估算私有仓库的 token 数吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "OctoCounts 只统计公开 GitHub 仓库。可以在本地用 tokei 或 cloc 统计代码行，再乘以同样的系数；结果可能与 OctoCounts 报告不同。"
+          }
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / Token 估算 · <a href="/docs/github-token-counter" hreflang="en" lang="en">English</a></nav>
@@ -129,6 +171,12 @@
       <h1>GitHub 仓库 Token 估算指南</h1>
       <p class="answer">估算一个 GitHub 仓库大约包含多少 LLM token，可以先取实测<strong>代码行数（code lines）</strong>并乘以 10 作为粗略规划值。OctoCounts 基于公开仓库的确定提交统计代码行数，让估算有可复现的输入，而不是凭印象猜测。例如，60,000 行代码的仓库估算起点约为 600,000 个 token。这不是精确的分词器结果：标识符命名、注释、空白、语言语法和具体分词器都会影响真实数值。建议用它做上下文窗口规划和检索方案设计，在设置硬性上限前再用目标模型的分词器测量代表性文件。将仓库链接粘贴到 <a href="/zh">OctoCounts 分析器</a>，即可获得固定提交的代码行数与 token 估算。</p>
       <p class="note">经验公式：<strong>估算 token 数 = 统计代码行数 × 10</strong>。这是规划用的启发式估算，不是特定模型的精确分词保证。</p>
+
+      <form action="/" method="get">
+        <label for="q">GitHub 仓库地址</label><br>
+        <input id="q" name="q" type="text" required autocomplete="off" spellcheck="false" placeholder="owner/repo 或 https://github.com/owner/repo">
+        <button type="submit">统计代码行数</button>
+      </form>
 
       <h2>如何估算一个仓库的 token 数量</h2>
       <ol>
@@ -165,7 +213,19 @@
       <p>上表说明了为什么即便中等规模的仓库，也可能超出单次提示词的上下文窗口。这并不意味着必须把所有源码放进同一个 prompt；合理做法是按任务需求检索相关文件。</p>
 
       <h2>上下文窗口规划建议</h2>
-      <p>请将 128K、200K 以及 1M–2M token 窗口视为整个请求的总上限，而不是仓库代码独享的额度。系统指令、用户消息、检索片段、工具定义（schema）、中间输出以及模型回复都会共享同一预算。当估算值接近窗口上限时，务必使用目标模型的分词器校验并留出余量。对于更大型的代码库，应优先采用文件级检索或代码索引，而非单纯依赖更大的标称窗口。</p>
+      <p>请将 128K、200K 以及 1M token 窗口视为整个请求的总上限，而不是仓库代码独享的额度。系统指令、用户消息、检索片段、工具定义（schema）、中间输出以及模型回复都会共享同一预算。当估算值接近窗口上限时，务必使用目标模型的分词器校验并留出余量。对于更大型的代码库，应优先采用文件级检索或代码索引，而非单纯依赖更大的标称窗口。</p>
+
+      <section data-faq>
+      <h2>常见问题</h2>
+      <h3>一行代码大约是多少 token？</h3>
+      <p>本指南按每行代码约 10 个 token 做规划估算。实际数量取决于语言、格式和分词器，设定硬性上限前请用所用模型的分词器抽样实测。</p>
+      <h3>多大的仓库能放进 128K、200K 或 1M token 窗口？</h3>
+      <p>按每行 10 个 token 计算，仅源码本身在约 12,800 行代码时占满 128K，约 20,000 行占满 200K，约 100,000 行占满 1M。还要给指令、工具输出和回答留出余量。</p>
+      <h3>估算是否包含测试和文档？</h3>
+      <p>默认不包含。公开报告的标准口径排除文档、测试和生成目录；打开对应的包含开关才会计入。</p>
+      <h3>能估算私有仓库的 token 数吗？</h3>
+      <p>OctoCounts 只统计公开 GitHub 仓库。可以在本地用 tokei 或 cloc 统计代码行，再乘以同样的系数；结果可能与 OctoCounts 报告不同。</p>
+      </section>
 
       <nav aria-label="相关页面"><ul>
         <li><a href="/zh">OctoCounts 中文首页：分析公开 GitHub 仓库</a></li>

@@ -34,7 +34,7 @@ Comment ratio is the share of a codebase made up of comment lines, usually expre
 
 ## tokei
 
-tokei is a fast, open-source code statistics tool written in Rust that counts files, total lines, code lines, comments, and blanks across many programming languages. It uses language-specific rules to classify each line and processes directories in parallel, which makes it quick on large trees. Because its counting rules are explicit and stable per version, results can be reproduced by pinning the tool version. OctoCounts runs blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages, on the extracted source archive of a pinned commit and includes the engine version in every report's cache key.
+tokei is an open-source code statistics tool written in Rust that counts files, total lines, code lines, comments, and blanks across many programming languages. It uses language-specific rules to classify each line and processes directories in parallel. Because its counting rules are explicit and stable per version, results can be reproduced by pinning the tool version. OctoCounts runs blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages, on the extracted source archive of a pinned commit and includes the engine version in every report's cache key.
 
 ## cloc
 
@@ -42,7 +42,7 @@ tokei is a fast, open-source code statistics tool written in Rust that counts fi
 
 ## scc
 
-[scc](https://github.com/boyter/scc) (Sloc Cloc and Code) is an open-source code counter written in Go that reports code, comment, and blank line counts along with complexity and COCOMO-style cost estimates. It is designed for speed on very large repositories and adds derived metrics beyond raw line counts. Its cost and effort numbers come from applying a COCOMO-like model to the measured SLOC. OctoCounts reports line counts only; tools like scc are the reference when an estimated cost figure is needed.
+[scc](https://github.com/boyter/scc) (Sloc Cloc and Code) is an open-source code counter written in Go that reports code, comment, and blank line counts along with complexity and COCOMO-style cost estimates. It adds derived metrics beyond raw line counts. Its cost and effort numbers come from applying a COCOMO-like model to the measured SLOC. OctoCounts reports line counts only; tools like scc are the reference when an estimated cost figure is needed.
 
 ## COCOMO
 
@@ -68,7 +68,7 @@ Physical SLOC counts raw text lines in source files; logical SLOC counts executa
 
 ### Which tool does OctoCounts use to count lines of code?
 
-OctoCounts counts public GitHub repositories with blood-tokei, a fast code statistics tool written in Rust, run against the source archive of a pinned commit.
+OctoCounts counts public GitHub repositories with blood-tokei, a code statistics tool written in Rust, run against the source archive of a pinned commit.
 
 ## Related OctoCounts pages
 

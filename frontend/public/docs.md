@@ -19,7 +19,7 @@ Canonical page: https://octocounts.com/docs
 
 - [Best tools to count lines of code (SLOC)](https://octocounts.com/docs/best-sloc-counter-tools): OctoCounts, tokei, cloc, scc, sloccount, and GitHub's language bar side by side.
 - [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc): why three open-source counters report different totals.
-- [OctoCounts vs cloc, scc, and tokei](https://octocounts.com/docs/octocounts-vs-cloc): which tool fits local analysis, CI, browser workflows, and sharing.
+- [OctoCounts vs cloc](https://octocounts.com/docs/octocounts-vs-cloc): which tool fits local analysis, CI, browser workflows, and sharing.
 - [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei): tokei on your machine versus blood-tokei, which follows its rules, run server-side and pinned to commits.
 - [OctoCounts vs scc](https://octocounts.com/docs/octocounts-vs-scc): local counting with complexity estimates versus no-install public reports.
 - [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative): why GitHub's bar shows byte percentages instead of line counts.

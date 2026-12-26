@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { ExploreContext, type ExploreBootstrap } from "./ExploreContext";
 import { ExploreFrame } from "./ExploreRoute";
 import { exploreKind, type ExploreKind } from "./explorePages";
 import { StatsPage, ReportListPage, TrendingPage, trendingSnapshotQueryOptions } from "../pages/explore";
-import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt } from "../../functions/explore-meta.js";
+import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, TRENDING_TITLE, statsDescription, statsUpdatedAt, trendingDescription, trendingOgImage, trendingOgImageAlt } from "../../functions/explore-meta.js";
 import { trendingReportPath } from "../../functions/trending-sloc.js";
 
 export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
@@ -85,6 +85,8 @@ export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
   // snapshot lands — the trending OG card and description need it.
   const trendingSnapshot = useQuery({ ...trendingSnapshotQueryOptions(), enabled: false }).data;
 
+  const stats = useQuery<import("../types").GrowthStats>({ queryKey: ["growth-stats"], queryFn: skipToken }).data;
+
   useEffect(() => {
     if (bootstrap && route.pathname === bootstrap.pathname && route.search === bootstrap.search && i18n.language === "en") return;
     const url = new URL(location.href);
@@ -101,7 +103,7 @@ export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
     const title = meta.title;
     const description = kind === "trending"
       ? (trendingSnapshot ? trendingDescription(trendingSnapshot) : "Daily GitHub Trending repositories with stable OctoCounts source line count report links.")
-      : meta.description!;
+      : kind === "stats" ? statsDescription(stats) : meta.description!;
     const canonical = new URL(route.pathname, "https://octocounts.com");
     const page = Number(new URLSearchParams(route.search).get("page"));
     if (page > 1) canonical.searchParams.set("page", String(page));
@@ -136,7 +138,7 @@ export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
       document.querySelectorAll('script[type="application/ld+json"], link[rel="alternate"][type="application/rss+xml"]').forEach((node) => node.remove());
       const script = document.createElement("script");
       script.type = "application/ld+json";
-      script.textContent = JSON.stringify(exploreCollectionJsonLd(kind, canonical.href, title, description, trendingSnapshot)).replace(/</g, "\\u003c");
+      script.textContent = JSON.stringify(exploreCollectionJsonLd(kind, canonical.href, title, description, trendingSnapshot, statsUpdatedAt(stats))).replace(/</g, "\\u003c");
       document.head.appendChild(script);
       if (kind === "trending") {
         const rss = document.createElement("link");
@@ -147,7 +149,7 @@ export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
         document.head.appendChild(rss);
       }
     }
-  }, [route.pathname, route.search, i18n.language, kind, bootstrap, trendingSnapshot]);
+  }, [route.pathname, route.search, i18n.language, kind, bootstrap, trendingSnapshot, stats]);
 
   return <ExploreContext.Provider value={route}>
     <ExploreFrame kind={kind}>
@@ -161,7 +163,7 @@ export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
 /// (plus the snapshot-dependent ItemList when the trending data is already in
 /// the query cache) and a WebPage for /stats, whose SSR head is a WebPage
 /// with the stats Dataset as mainEntity.
-function exploreCollectionJsonLd(kind: ExploreKind, canonical: string, title: string, description: string, trendingSnapshot: import("../../functions/trending-sloc.js").TrendingSnapshot | undefined) {
+function exploreCollectionJsonLd(kind: ExploreKind, canonical: string, title: string, description: string, trendingSnapshot: import("../../functions/trending-sloc.js").TrendingSnapshot | undefined, statsDate: string) {
   const breadcrumb = {
     "@type": "BreadcrumbList",
     itemListElement: [
@@ -170,7 +172,7 @@ function exploreCollectionJsonLd(kind: ExploreKind, canonical: string, title: st
     ],
   };
   const node = kind === "stats"
-    ? { "@type": "WebPage", mainEntity: { "@type": "Dataset", name: title, description, url: canonical, isAccessibleForFree: true } }
+    ? { "@type": "WebPage", mainEntity: { "@type": "Dataset", name: title, description, url: canonical, isAccessibleForFree: true, ...(statsDate ? { dateModified: statsDate } : {}) } }
     : {
       "@type": "CollectionPage",
       ...(kind === "trending" && trendingSnapshot ? {

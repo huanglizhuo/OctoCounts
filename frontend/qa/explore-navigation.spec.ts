@@ -136,6 +136,6 @@ test("a slow destination keeps the navigation interactive and cannot overwrite a
   await expect(page.locator(".explore-repo")).toHaveCount(1);
   await expect(page.locator(".explore-skeleton")).toHaveCount(0);
   release();
-  await expect(page.locator("h1")).toHaveText("Popular codebase reports");
+  await expect(page.locator("h1")).toHaveText("Lines of Code in the Most-Starred GitHub Repos");
   await expect(page).toHaveURL(/\/popular$/);
 });
