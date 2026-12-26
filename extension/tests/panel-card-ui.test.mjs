@@ -30,7 +30,9 @@ const { output } = await build({
         return [
           `import * as panel from ${JSON.stringify(`${ROOT}panel.js`)};`,
           `import * as card from ${JSON.stringify(`${ROOT}card.js`)};`,
-          'globalThis.__panelCardTest = { ...panel, ...card };',
+          `import { formatPercent } from ${JSON.stringify(`${ROOT}../shared/format.js`)};`,
+          `import { shareMetric, buildStackedBarHTML } from ${JSON.stringify(`${ROOT}../shared/chart.js`)};`,
+          'globalThis.__panelCardTest = { ...panel, ...card, formatPercent, shareMetric, buildStackedBarHTML };',
         ].join('\n');
       }
       return null;
@@ -280,7 +282,7 @@ test('panel focuses close immediately, cancels rAFs on early close, and animates
   h.api.unmountPanel();
 });
 
-test('panel sort targets buttons with preventScroll, refreshes in place, links donut and copy', async () => {
+test('panel sort targets buttons with preventScroll, refreshes in place, updates the table and copy', async () => {
   const h = createHarness();
   const report = makeReport();
   const headerBefore = [];
@@ -326,23 +328,14 @@ test('panel sort targets buttons with preventScroll, refreshes in place, links d
   assert.equal(copyBtn.textContent, en.panel.txt, 'rejected clipboard write never sticks on Copied');
   h.setWriteText(async () => {});
 
-  // Donut linkage on initial render.
-  const rows = shadow.querySelectorAll('.oc-legend-row');
-  const arcs = shadow.querySelectorAll('.oc-donut-arc');
-  assert.equal(arcs[0].getAttribute('tabindex'), '0');
-  assert.equal(arcs[0].getAttribute('role'), 'img');
-  assert.ok(arcs[0].getAttribute('aria-label'));
-  rows[0].dispatchEvent(new h.Event('mouseenter'));
-  assert.equal(arcs[0].classList.contains('oc-dimmed'), false);
-  assert.equal(arcs[1].classList.contains('oc-dimmed'), true);
-  assert.equal(shadow.querySelector('.oc-donut-readout').textContent, arcs[0].getAttribute('aria-label'));
-  rows[0].dispatchEvent(new h.Event('mouseleave'));
-  assert.equal(arcs[1].classList.contains('oc-dimmed'), false);
-  arcs[1].dispatchEvent(new h.Event('focus'));
-  assert.equal(arcs[0].classList.contains('oc-dimmed'), true);
-  assert.equal(shadow.querySelector('.oc-donut-readout').textContent, arcs[1].getAttribute('aria-label'));
-  arcs[1].dispatchEvent(new h.Event('blur'));
-  assert.equal(arcs[0].classList.contains('oc-dimmed'), false);
+  // No donut, legend or totals row; "%" sits next to the language name.
+  assert.equal(shadow.querySelector('.oc-donut-svg, .oc-legend, .oc-table tr.totals'), null);
+  assert.deepEqual([...shadow.querySelectorAll('.oc-table th')].map(th => th.textContent.trim()),
+    ['Language', '%', en.panel.table.code, en.panel.table.files, en.panel.table.lines, en.panel.table.comments, en.panel.table.blanks]);
+  assert.deepEqual([...shadow.querySelectorAll('.oc-table td.col-pct')].map(td => td.textContent).sort(), ['16.7%', '83.3%']);
+  assert.equal(shadow.querySelectorAll('.oc-barslot .oc-bar-seg').length, 2);
+  assert.equal(shadow.querySelector('.oc-prepo').textContent, `main @ abcdef123456 · ${en.panel.fresh}`);
+  assert.equal(shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.standard.title);
 
   // In-place refresh keeps header chrome, updates regions, preserves sort, settles button.
   const nextReport = makeReport({
@@ -365,7 +358,7 @@ test('panel sort targets buttons with preventScroll, refreshes in place, links d
   const refreshBtn = panel.shadow.querySelector('.oc-btn-refresh');
   refreshBtn.click();
   assert.equal(refreshBtn.disabled, true);
-  assert.equal(refreshBtn.textContent, en.panel.refreshing);
+  assert.equal(panel.shadow.querySelector('.oc-pp-status').textContent, en.panel.refreshing);
   assert.ok(panel.host.isConnected);
 
   await h.tick();
@@ -374,17 +367,13 @@ test('panel sort targets buttons with preventScroll, refreshes in place, links d
   assert.ok(panel.shadow.querySelector('.oc-pheader') === pHeader, 'header not rebuilt');
   assert.ok(panel.shadow.querySelector('.oc-btn-refresh') === refreshBtn, 'refresh button not rebuilt');
   assert.equal(refreshBtn.disabled, false);
-  assert.equal(refreshBtn.textContent, en.panel.refresh);
+  assert.equal(panel.shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.standard.title);
   assert.match(panel.shadow.querySelector('.oc-summary').textContent.replace(/[^0-9]/g, ''), /500/);
   assert.match(panel.shadow.querySelector('.oc-table-wrap').textContent, /Rust/);
-  assert.match(panel.shadow.querySelector('.oc-pfooter .right').textContent, /dev\/feature → 999999999999/);
+  assert.equal(panel.shadow.querySelector('.oc-prepo').textContent, `dev/feature @ 999999999999 · ${en.panel.cached}`);
   assert.match(panel.shadow.querySelector('.oc-popen-open').getAttribute('href'), /dev/);
 
-  // Re-rendered donut arcs must be rebound after innerHTML replacement.
-  const newArcs = panel.shadow.querySelectorAll('.oc-donut-arc');
-  newArcs[0].dispatchEvent(new h.Event('mouseenter'));
-  assert.equal(newArcs[1].classList.contains('oc-dimmed'), true, 'donut hover rebound after report update');
-  newArcs[0].dispatchEvent(new h.Event('mouseleave'));
+  assert.equal(panel.shadow.querySelectorAll('.oc-barslot .oc-bar-seg').length, 2, 'bar re-rendered');
 
   // Copy uses refreshed report.
   panel.shadow.querySelector('.oc-btn-json').click();
@@ -440,6 +429,12 @@ test('card locks Standard, guards selection clicks, and preserves inner focus on
   assert.equal(shadow.querySelector('.oc-bar').getAttribute('aria-hidden'), 'true');
   assert.match(shadow.querySelector('.oc-bar-seg').getAttribute('title'), new RegExp('\\(100 ' + en.card.code + '\\)'));
   assert.ok(shadow.querySelector('.oc-sr-only').textContent.includes('25'));
+  assert.deepEqual([...shadow.querySelectorAll('.oc-sg-label')].map(n => n.textContent),
+    [en.card.code, en.card.files, en.card.lines, en.card.comments]);
+  const titleBtn = shadow.querySelector('.oc-title .oc-open-panel-btn');
+  assert.equal(titleBtn.textContent, en.card.title);
+  assert.ok(titleBtn.getAttribute('aria-label').includes(en.card.title));
+  assert.equal(shadow.querySelectorAll('.oc-header-right button').length, 1, 'refresh is the only header icon');
 
   // Whole-card click ignored while text is selected.
   h.setSelection('some selected code');
@@ -495,6 +490,7 @@ test('card locks Standard, guards selection clicks, and preserves inner focus on
   assert.equal(h.api.isPanelOpen(), true, 'failed panel refresh does not close modal');
   assert.equal(panel.shadow.querySelector('.oc-btn-refresh').disabled, false);
   assert.ok(panel.shadow.querySelector('.oc-pp-status.error').textContent.length > 0);
+  assert.notEqual(panel.shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.standard.title);
   assert.equal(cardHost.getAttribute('data-state'), 'completed');
 
   h.api.unmountCard();
@@ -610,7 +606,7 @@ test('panel switches profiles locally with delta, and renders cached tree in Str
 
   assert.deepEqual(analyzeProfiles.at(-1), 'production');
   assert.equal(shadow.querySelector('.oc-pp-btn[data-profile="production"]').getAttribute('aria-pressed'), 'true');
-  assert.equal(shadow.querySelector('.oc-pp-desc').textContent, en.card.profiles.production.title);
+  assert.equal(shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.production.title);
   assert.match(shadow.querySelector('.oc-pp-delta').textContent, /-25\.0%.*Standard/);
   assert.match(shadow.querySelector('.oc-summary').textContent, /150/);
   assert.deepEqual(h.syncWrites, [], 'panel profile switching never writes chrome.storage.sync');
@@ -686,4 +682,20 @@ test("panel polling backs off when the server does not hold the request", async 
   await h.tick(10_000);
   assert.ok(polls >= 4 && polls <= 10, `${polls} polls in 10 s`);
   h.api.unmountPanel();
+});
+
+test('language shares show 0% for no code and rank code-free repos by lines', () => {
+  const { api } = createHarness();
+  assert.equal(api.formatPercent(0, 100), '0%');
+  assert.equal(api.formatPercent(1, 100_000), '<0.1%');
+
+  const docsOnly = makeReport({
+    languages: [
+      { name: 'Plain Text', stats: { code: 0, files: 1, lines: 10, comments: 10, blanks: 0 } },
+      { name: 'Markdown', stats: { code: 0, files: 2, lines: 30, comments: 20, blanks: 10 } },
+    ],
+  });
+  assert.equal(api.shareMetric(makeReport()), 'code');
+  assert.equal(api.shareMetric(docsOnly), 'lines');
+  assert.match(api.buildStackedBarHTML(docsOnly, 'light'), /Markdown: 75% \(30 lines\).*Plain Text: 25%/s);
 });

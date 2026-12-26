@@ -10,7 +10,7 @@
     "refreshTitle": "分析を更新",
     "code": "コード",
     "files": "ファイル",
-    "lines": "総行数",
+    "lines": "行数",
     "comments": "コメント",
     "moreLanguages": "+ {{count}} 件以上 →",
     "openPanel": "詳細レポートを開く",
@@ -42,7 +42,8 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "スター履歴",
-    "open": "開く",
+    "open": "ウェブレポート",
+    "openOnGitHub": "GitHub で開く",
     "compare": "比較",
     "closeTitle": "パネルを閉じる",
     "txt": "テキストとしてコピー",
@@ -57,15 +58,13 @@
     "starDismiss": "閉じる",
     "ratingPrompt": "// まだ便利ですか？{{storeName}} で評価 →",
     "ratingDismiss": "閉じる",
-    "lines": "行数",
     "table": {
       "language": "言語",
       "files": "ファイル",
       "lines": "行数",
       "code": "コード",
       "comments": "コメント",
-      "blanks": "空行",
-      "total": "合計"
+      "blanks": "空行"
     },
     "viewLanguages": "言語",
     "viewStructure": "ツリーマップ",

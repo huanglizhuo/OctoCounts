@@ -1,3 +1,7 @@
+import { t } from '../i18n/index.js';
+import { formatNumber, formatPercent, escapeHtml } from './format.js';
+import { readableOnDark } from './treemap.js';
+
 const LANGUAGE_COLORS = {
   rust: '#CE422B',
   python: '#3572A5',
@@ -44,22 +48,34 @@ const LIGHT_COLORS = ['#1a7f37','#0969da','#9a6700','#0550ae','#6639ba','#d1242f
 
 export function languageColor(name, theme = 'dark') {
   const canonical = LANGUAGE_COLORS[name.toLowerCase()];
-  if (canonical) return canonical;
+  if (canonical) return theme === 'dark' ? readableOnDark(canonical) : canonical;
   const palette = theme === 'dark' ? DARK_COLORS : LIGHT_COLORS;
   const hash = [...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0);
   return palette[hash % palette.length];
 }
 
-// Sorts/values by code lines (no comments/blanks), used by card bar/donut
-export function buildBarItems(report, theme, n = 5) {
-  const sorted = [...report.languages].sort((a, b) => b.stats.code - a.stats.code);
-  const top = sorted.slice(0, n);
-  const otherCode = sorted.slice(n).reduce((s, l) => s + l.stats.code, 0);
-  const items = top.map(l => ({
-    label: l.name,
-    value: l.stats.code,
-    color: languageColor(l.name, theme),
-  }));
-  if (otherCode > 0) items.push({ label: 'Other', value: otherCode, color: '#8b949e' });
-  return items;
+// Repos without any code (docs, data) are ranked by total lines instead.
+export function shareMetric(report) {
+  return report.languages.some(l => l.stats.code > 0) ? 'code' : 'lines';
+}
+
+// Language share bar shared by the card and the drawer: top five by code lines
+// (total lines when nothing counts as code) plus "Other".
+export function buildStackedBarHTML(report, theme) {
+  const metric = shareMetric(report);
+  const valueOf = l => l.stats[metric] || 0;
+  const unit = t(`card.${metric}`);
+  const sorted = [...report.languages].sort((a, b) => valueOf(b) - valueOf(a));
+  const items = sorted.slice(0, 5).map(l => ({ label: l.name, value: valueOf(l), color: languageColor(l.name, theme) }));
+  const other = sorted.slice(5).reduce((s, l) => s + valueOf(l), 0);
+  if (other > 0) items.push({ label: 'Other', value: other, color: '#8b949e' });
+  const total = items.reduce((s, i) => s + i.value, 0);
+  if (total === 0) {
+    return `<div class="oc-bar" aria-hidden="true"><div class="oc-bar-seg" style="flex:1;background:var(--border)"></div></div>`;
+  }
+  const segs = items.map(item => {
+    const tip = `${item.label}: ${formatPercent(item.value, total)} (${formatNumber(item.value)} ${unit})`;
+    return `<div class="oc-bar-seg" style="flex:${item.value};background:${item.color}" title="${escapeHtml(tip)}"></div>`;
+  }).join('');
+  return `<div class="oc-bar" aria-hidden="true">${segs}</div>`;
 }

@@ -10,7 +10,7 @@
     "refreshTitle": "刷新分析",
     "code": "代码",
     "files": "文件",
-    "lines": "总行数",
+    "lines": "行数",
     "comments": "注释",
     "moreLanguages": "+ {{count}} 更多 →",
     "openPanel": "打开详细报告",
@@ -42,7 +42,8 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Star 历史",
-    "open": "打开",
+    "open": "网页报告",
+    "openOnGitHub": "在 GitHub 打开",
     "compare": "对比",
     "closeTitle": "关闭面板",
     "txt": "复制为文本",
@@ -57,15 +58,13 @@
     "starDismiss": "关闭",
     "ratingPrompt": "// 还顺手吗？去 {{storeName}} 评分 →",
     "ratingDismiss": "关闭",
-    "lines": "行数",
     "table": {
       "language": "语言",
       "files": "文件",
       "lines": "行数",
       "code": "代码",
       "comments": "注释",
-      "blanks": "空行",
-      "total": "总计"
+      "blanks": "空行"
     },
     "viewLanguages": "语言分布",
     "viewStructure": "目录图",

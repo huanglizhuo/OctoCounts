@@ -10,7 +10,7 @@
     "refreshTitle": "Actualizar análisis",
     "code": "código",
     "files": "archivos",
-    "lines": "líneas totales",
+    "lines": "líneas",
     "comments": "comentarios",
     "moreLanguages": "+ {{count}} más →",
     "openPanel": "Abrir informe detallado",
@@ -42,7 +42,8 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Historial de estrellas",
-    "open": "Abrir",
+    "open": "Informe web",
+    "openOnGitHub": "Abrir en GitHub",
     "compare": "Comparar",
     "closeTitle": "Cerrar panel",
     "txt": "Copiar como texto",
@@ -57,15 +58,13 @@
     "starDismiss": "Cerrar",
     "ratingPrompt": "// ¿sigue siendo útil? valora OctoCounts en {{storeName}} →",
     "ratingDismiss": "Cerrar",
-    "lines": "líneas",
     "table": {
       "language": "Lenguaje",
       "files": "archivos",
       "lines": "líneas",
       "code": "código",
       "comments": "comentarios",
-      "blanks": "en blanco",
-      "total": "Total"
+      "blanks": "en blanco"
     },
     "viewLanguages": "Lenguajes",
     "viewStructure": "Treemap",

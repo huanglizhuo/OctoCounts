@@ -10,7 +10,7 @@
     "refreshTitle": "Refresh analysis",
     "code": "code",
     "files": "files",
-    "lines": "total lines",
+    "lines": "lines",
     "comments": "comments",
     "moreLanguages": "+ {{count}} more →",
     "openPanel": "Open detailed report",
@@ -42,7 +42,8 @@
   "panel": {
     "title": "OctoCounts",
     "starHistory": "Star History",
-    "open": "Open",
+    "open": "Web report",
+    "openOnGitHub": "Open on GitHub",
     "compare": "Compare",
     "closeTitle": "Close panel",
     "txt": "Copy as text",
@@ -57,15 +58,13 @@
     "starDismiss": "Dismiss",
     "ratingPrompt": "// still useful? rate OctoCounts on {{storeName}} →",
     "ratingDismiss": "Dismiss",
-    "lines": "lines",
     "table": {
       "language": "Language",
       "files": "files",
       "lines": "lines",
       "code": "code",
       "comments": "comments",
-      "blanks": "blanks",
-      "total": "Total"
+      "blanks": "blanks"
     },
     "viewLanguages": "Languages",
     "viewStructure": "Treemap",

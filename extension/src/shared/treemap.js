@@ -130,3 +130,14 @@ export function inkForColor(hex) {
   const l = luminance(rgb);
   return contrast(l, luminance(DARK_INK)) >= contrast(l, luminance(LIGHT_INK)) ? '#0b110d' : '#f8fafc';
 }
+
+const DARK_CANVAS = luminance([13, 17, 23]); // #0d1117
+
+// Very dark language colours (JSON, C, Lua…) vanish on a dark page: mix towards
+// white until they reach 3:1. Colours that already do are returned untouched.
+export function readableOnDark(hex) {
+  let rgb = parseHex(hex);
+  if (!rgb || contrast(luminance(rgb), DARK_CANVAS) >= 3) return hex;
+  while (contrast(luminance(rgb), DARK_CANVAS) < 3) rgb = rgb.map(v => Math.ceil(v + (255 - v) * 0.05));
+  return `#${rgb.map(v => v.toString(16).padStart(2, '0')).join('')}`;
+}

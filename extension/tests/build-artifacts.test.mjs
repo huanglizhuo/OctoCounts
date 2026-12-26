@@ -81,7 +81,7 @@ test("completed cards expose explicit controls without nesting them in a button 
   const zh = JSON.parse(await readFile(new URL("src/locales/zh.json", ROOT), "utf8"));
   const ja = JSON.parse(await readFile(new URL("src/locales/ja.json", ROOT), "utf8"));
 
-  assert.match(card, /class="oc-icon-btn oc-open-panel-btn"/);
+  assert.match(card, /class="oc-open-panel-btn"/);
   assert.match(card, /cardHost\.setAttribute\('role', 'region'\)/);
   assert.doesNotMatch(card, /cardHost\.setAttribute\('role', 'button'\)/);
   assert.doesNotMatch(card, /cardHost\.addEventListener\('keydown'/);

@@ -204,29 +204,55 @@ button:focus-visible {
   color: var(--fg-dim);
 }
 
-/* ── Stats — same shape as GitHub's About meta rows ── */
+/* Title as the keyboard way into the drawer: looks like the heading until
+   hovered or focused, like GitHub's own sidebar heading links. */
+.oc-open-panel-btn {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.oc-open-panel-btn:focus-visible {
+  color: var(--link);
+  outline-offset: 1px;
+}
+
+/* ── Stats: four content-sized columns, so long labels never collide ── */
 .oc-stats-grid {
   display: flex;
-  flex-direction: column;
+  justify-content: space-between;
   gap: 8px;
   margin-bottom: 16px;
 }
 
 .oc-sg-cell {
   display: flex;
-  align-items: center;
-  height: 21px;
-  color: var(--fg-dim);
-}
-
-.oc-sg-cell .oc-octicon {
-  margin-right: 8px;
+  flex-direction: column;
+  white-space: nowrap;
 }
 
 .oc-sg-val {
+  font-size: 16px;
   font-weight: 600;
+  line-height: 22px;
   font-variant-numeric: tabular-nums;
-  margin-right: 4px;
+  color: var(--fg);
+}
+
+.oc-sg-val--code {
+  color: var(--ok);
+}
+
+.oc-sg-label {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--fg-dim);
 }
 
 .oc-sr-only {
@@ -241,20 +267,14 @@ button:focus-visible {
   border: 0;
 }
 
-/* ── Language bar and list — GitHub's Languages section ── */
+/* ── Language bar and list ── */
 .oc-bar {
   display: flex;
-  height: 8px;
-  border-radius: 3px;
+  height: 10px;
+  border-radius: 999px;
   overflow: hidden;
   margin-bottom: 8px;
   gap: 2px;
-  background: var(--border);
-}
-
-/* The 2px gaps show the page, not the track */
-.oc-bar:has(.oc-bar-seg + .oc-bar-seg) {
-  background: transparent;
 }
 
 .oc-bar-seg {
@@ -269,10 +289,10 @@ button:focus-visible {
 .oc-lang-row {
   display: flex;
   align-items: center;
-  height: 22px;
+  height: 28px;
   padding: 0;
-  font-size: 12px;
-  line-height: 18px;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--fg-dim);
   min-width: 0;
 }
@@ -289,23 +309,29 @@ button.oc-lang-row {
 }
 
 .oc-lang-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
   color: var(--fg);
-  margin-right: 4px;
 }
 
 .oc-lang-pct,
 .oc-lang-code {
   flex-shrink: 0;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.oc-lang-code {
-  margin-left: auto;
+.oc-lang-pct {
+  min-width: 6ch;
   padding-left: 8px;
+}
+
+.oc-lang-code {
+  min-width: 7ch;
+  padding-left: 12px;
 }
 
 button.oc-lang-more {
@@ -313,8 +339,8 @@ button.oc-lang-more {
 }
 
 .oc-lang-dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   margin-right: 8px;
   flex-shrink: 0;
@@ -346,37 +372,33 @@ button.oc-lang-more {
   }
 }
 
-/* ── Loading status line (announced to screen readers) ── */
-.oc-status {
-  margin-top: 8px;
-  font-size: 12px;
-  color: var(--fg-dim);
-}
-
-.oc-skel--icon,
-.oc-skel--stat-icon {
+.oc-skel--icon {
   width: 16px;
   height: 16px;
+  margin: 4px 6px;
 }
 
-.oc-skel--stat-icon {
-  margin-right: 8px;
+.oc-skel--val {
+  width: 48px;
+  height: 16px;
+  margin: 3px 0;
 }
 
 .oc-skel--label {
   height: 12px;
+  margin: 3px 0;
 }
 
 .oc-skel--bar {
-  height: 8px;
+  height: 10px;
   width: 100%;
-  border-radius: 3px;
+  border-radius: 999px;
   margin-bottom: 8px;
 }
 
 .oc-skel--dot {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   margin-right: 8px;
   flex-shrink: 0;
@@ -385,12 +407,13 @@ button.oc-lang-more {
 .oc-skel--lang-name {
   height: 12px;
   flex: 1;
+  margin-right: auto;
 }
 
 .oc-skel--lang-num {
   height: 12px;
   width: 36px;
-  margin-left: 8px;
+  margin-left: 12px;
   flex-shrink: 0;
 }
 
@@ -456,9 +479,7 @@ button.oc-lang-more {
 }
 
 .oc-star-history {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  margin-top: 16px;
 }
 
 .oc-star-history-hd {
@@ -532,6 +553,7 @@ button.oc-lang-more {
     background: var(--btn-primary-bg-hover);
   }
 
+  .oc-open-panel-btn:hover,
   .oc-lang-clickable:hover .oc-lang-name {
     color: var(--link);
   }
@@ -551,5 +573,9 @@ button.oc-lang-more {
   .oc-btn,
   .oc-count-btn {
     min-height: 32px;
+  }
+
+  .oc-lang-row {
+    height: 32px;
   }
 }

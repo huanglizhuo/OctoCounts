@@ -1,7 +1,7 @@
 import cardCss from '../styles/card.css?inline';
 import { t } from '../i18n/index.js';
 import { formatNumber, formatCompact, formatPercent, escapeHtml } from '../shared/format.js';
-import { buildBarItems, languageColor } from '../shared/chart.js';
+import { buildStackedBarHTML, languageColor, shareMetric } from '../shared/chart.js';
 import { icon } from './octicons.js';
 import { mountPanel, unmountPanel, isPanelOpen } from './panel.js';
 import { getTheme, observeTheme } from './theme.js';
@@ -168,11 +168,15 @@ export function getCardActivity() {
   return { mounted: _cardHost?.isConnected === true, hadCard: !!_cardHost, analyzing: _analyzing, error: _lastError };
 }
 
-function header(rightHTML = '', cardTitle = '') {
+// `opens` turns the title into the keyboard way into the drawer.
+function header(rightHTML = '', cardTitle = '', opens = false) {
   const title = cardTitle.trim() || t('card.title');
+  const heading = opens
+    ? `<button type="button" class="oc-open-panel-btn" title="${t('card.openPanel')}" aria-label="${escapeHtml(title)} – ${t('card.openPanel')}">${escapeHtml(title)}</button>`
+    : escapeHtml(title);
   return `
     <div class="oc-header">
-      <h2 class="oc-title">${escapeHtml(title)}</h2>
+      <h2 class="oc-title">${heading}</h2>
       <div class="oc-header-right">${rightHTML}</div>
     </div>`;
 }
@@ -236,6 +240,7 @@ function skelLangRow(nameWidth) {
     <div class="oc-skel oc-skel--dot"></div>
     <div class="oc-skel oc-skel--lang-name" style="max-width:${nameWidth}%"></div>
     <div class="oc-skel oc-skel--lang-num"></div>
+    <div class="oc-skel oc-skel--lang-num"></div>
   </div>`;
 }
 
@@ -251,7 +256,7 @@ function readGhLanguageCount(languagesSection) {
   if (!languagesSection) return null;
   try {
     const n = languagesSection.querySelectorAll('li').length;
-    if (n > 0) return Math.min(Math.max(n, SKEL_MIN), SKEL_MAX);
+    if (n > 0) return Math.max(n, SKEL_MIN);
   } catch (_) {}
   return null;
 }
@@ -269,24 +274,26 @@ function renderLoading(root, ctx = {}, status = 'analyzing') {
   // Keep an already-rendered star-history chart in place during refresh; repos
   // without one keep an empty wrapper (still :empty / display:none).
   const prevStarHistory = root.querySelector('.oc-star-history-wrap')?.innerHTML || '';
-  const rawCount = readGhLanguageCount(ctx.languagesSection) ?? SKEL_DEFAULT;
+  // The line counter also lists data and prose files GitHub hides, hence +2.
+  const rawCount = (readGhLanguageCount(ctx.languagesSection) ?? SKEL_DEFAULT) + 2;
   const count    = Math.min(rawCount, SKEL_MAX);
   const hasMore  = rawCount > SKEL_MAX;
   const langRows = Array.from({ length: count }, (_, i) =>
     skelLangRow(SKEL_WIDTHS[i % SKEL_WIDTHS.length])
   ).join('') + (hasMore ? skelMoreRow() : '');
 
+  // The status sits where "cached" will, so the skeleton matches the card's height.
+  const pending = `<span class="oc-status oc-badge" role="status" aria-live="polite">${t('card.' + status)}</span><div class="oc-skel oc-skel--icon"></div>`;
   root.innerHTML = `<div class="oc-wrap">
-    ${header('<div class="oc-skel oc-skel--icon"></div>', cardTitle)}
-    <div class="oc-stats-grid">${[45, 35, 55, 50].map(w => `
+    ${header(pending, cardTitle)}
+    <div class="oc-stats-grid">${[70, 55, 65, 80].map(w => `
       <div class="oc-sg-cell">
-        <div class="oc-skel oc-skel--stat-icon"></div>
+        <div class="oc-skel oc-skel--val"></div>
         <div class="oc-skel oc-skel--label" style="width:${w}%"></div>
       </div>`).join('')}
     </div>
     <div class="oc-skel oc-skel--bar"></div>
     <div class="oc-lang-list">${langRows}</div>
-    <div class="oc-status" role="status" aria-live="polite">${t('card.' + status)}</div>
   </div>
   <div class="oc-star-history-wrap">${prevStarHistory}</div>`;
 
@@ -306,28 +313,27 @@ function renderCompleted(root, report, cachedAt, ctx, onRefresh, gen) {
   const cachedBadge = report.cached
     ? `<span class="oc-badge" title="${cachedAt ? escapeHtml(t('card.cachedAt', { time: new Date(cachedAt).toLocaleString() })) : t('card.cached')}">${t('card.cached')}</span>`
     : '';
-  const headerRight = `${cachedBadge}<button class="oc-icon-btn oc-open-panel-btn" title="${t('card.openPanel')}" aria-label="${t('card.openPanel')}">${icon('screen-full')}</button><button class="oc-icon-btn oc-refresh-btn" title="${t('card.refreshTitle')}" aria-label="${t('card.refreshTitle')}">${icon('sync')}</button>`;
+  const headerRight = `${cachedBadge}<button class="oc-icon-btn oc-refresh-btn" title="${t('card.refreshTitle')}" aria-label="${t('card.refreshTitle')}">${icon('refresh')}</button>`;
 
-  const stat = (name, value, label, attrs = '') => `
+  const stat = (value, label, cls = '', attrs = '') => `
       <div class="oc-sg-cell"${attrs}>
-        ${icon(name)}
-        <span class="oc-sg-val">${value}</span>
+        <span class="oc-sg-val${cls}">${value}</span>
         <span class="oc-sg-label">${label}</span>
       </div>`;
   const statsHTML = `
     <div class="oc-stats-grid">${[
-      stat('code', formatCompact(total.code), t('card.code')),
-      stat('file', formatCompact(total.files), t('card.files')),
-      stat('rows', formatCompact(total.lines), t('card.lines')),
-      stat('comment', `<span aria-hidden="true">${formatCompact(total.comments)}</span><span class="oc-sr-only">${formatNumber(total.comments)}</span>`, t('card.comments'),
+      stat(formatCompact(total.code), t('card.code'), ' oc-sg-val--code'),
+      stat(formatCompact(total.files), t('card.files')),
+      stat(formatCompact(total.lines), t('card.lines')),
+      stat(`<span aria-hidden="true">${formatCompact(total.comments)}</span><span class="oc-sr-only">${formatNumber(total.comments)}</span>`, t('card.comments'), '',
         ` title="${t('card.comments')}: ${formatNumber(total.comments)} · ${formatPercent(total.comments, total.lines)}"`),
     ].join('')}
     </div>`;
 
-  const langListHTML = buildLangListHTML(report, theme, total.code);
+  const langListHTML = buildLangListHTML(report, theme);
 
   root.innerHTML = `<div class="oc-wrap">
-    ${header(headerRight, cardTitle)}
+    ${header(headerRight, cardTitle, true)}
     ${statsHTML}
     ${buildStackedBarHTML(report, theme)}
     ${langListHTML}
@@ -411,7 +417,7 @@ function renderError(root, error, ctx, onRetry) {
   root.innerHTML = `<div class="oc-wrap">
     ${header('', cardTitle)}
     <div class="oc-err-text" role="alert">${escapeHtml(t('card.error.title'))}</div>
-    <div class="oc-err-msg">${escapeHtml(message)}</div>
+    ${message === t('card.error.title') ? '' : `<div class="oc-err-msg">${escapeHtml(message)}</div>`}
     <div class="oc-err-actions">
       <button type="button" class="oc-btn oc-err-retry">${t('card.error.tryAgain')}</button>
       <button type="button" class="oc-link-btn oc-err-details" aria-expanded="false" aria-controls="oc-error-detail">${t('card.error.clickDetails')}</button>
@@ -495,33 +501,22 @@ async function maybeRenderStarHistory(root, owner, repo, gen) {
   }
 }
 
-function buildStackedBarHTML(report, theme) {
-  const items = buildBarItems(report, theme);
-  const total = items.reduce((s, i) => s + i.value, 0);
-  if (total === 0) {
-    return `<div class="oc-bar" aria-hidden="true"><div class="oc-bar-seg" style="flex:1;background:var(--border)"></div></div>`;
-  }
-  const segs = items.map(item => {
-    const tip = `${item.label}: ${formatPercent(item.value, total)} (${formatNumber(item.value)} ${t('card.code')})`;
-    return `<div class="oc-bar-seg" style="flex:${item.value};background:${item.color}" title="${escapeHtml(tip)}"></div>`;
-  }).join('');
-  return `<div class="oc-bar" aria-hidden="true">${segs}</div>`;
-}
-
-function buildLangListHTML(report, theme, totalCode) {
-  const sorted = [...report.languages].sort((a, b) => b.stats.code - a.stats.code);
+function buildLangListHTML(report, theme) {
+  const metric = shareMetric(report);
+  const total = report.total[metric];
+  const sorted = [...report.languages].sort((a, b) => b.stats[metric] - a.stats[metric]);
   const top5 = sorted.slice(0, 5);
   const extraCount = Math.max(0, sorted.length - 5);
 
   const rows = top5.map(lang => {
     const color = languageColor(lang.name, theme);
-    const pct = formatPercent(lang.stats.code, totalCode);
+    const pct = formatPercent(lang.stats[metric], total);
     const tip = `${lang.name}: ${formatNumber(lang.stats.code)} ${t('card.code')}, ${formatNumber(lang.stats.lines)} ${t('card.lines')}, ${formatNumber(lang.stats.files)} ${t('card.files')}`;
     return `<button type="button" class="oc-lang-row oc-lang-clickable" data-lang="${escapeHtml(lang.name)}" title="${escapeHtml(tip)}">
       <span class="oc-lang-dot" style="background:${color}"></span>
       <span class="oc-lang-name">${escapeHtml(lang.name)}</span>
       <span class="oc-lang-pct">${pct}</span>
-      <span class="oc-lang-code">${formatCompact(lang.stats.code)}</span>
+      <span class="oc-lang-code">${formatCompact(lang.stats[metric])}</span>
     </button>`;
   }).join('');
 

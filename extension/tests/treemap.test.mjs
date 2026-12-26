@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { layoutTreemap, findTrail, nodeMetric, canDrill, inkForColor } from '../src/shared/treemap.js';
+import { layoutTreemap, findTrail, nodeMetric, canDrill, inkForColor, readableOnDark } from '../src/shared/treemap.js';
 import { createTreeCache } from '../src/content/tree-cache.js';
 
 test('layoutTreemap produces non-overlapping percentage rects covering the full area', () => {
@@ -70,4 +70,16 @@ test('createTreeCache deduplicates concurrent fetches, caches results, and retri
 
   assert.equal(await cache.loadTree(null), null);
   assert.equal(calls, 3, 'empty id never calls fetcher');
+});
+
+test('readableOnDark lifts only colours that vanish on the dark canvas', () => {
+  assert.equal(readableOnDark('#f1e05a'), '#f1e05a');
+  const lum = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const dark of ['#292929', '#000080', '#555555']) {
+    assert.ok((lum(readableOnDark(dark)) + 0.05) / (lum('#0d1117') + 0.05) >= 3, dark);
+  }
 });
