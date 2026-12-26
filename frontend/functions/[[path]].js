@@ -1627,7 +1627,7 @@ const PERSON_ID = "https://github.com/huanglizhuo";
 // in frontend/index.html. The edge function cannot read the repo at runtime,
 // so the version is mirrored here; seo-markdown-parity.test.mjs asserts this
 // constant equals extension/package.json's version so it can never drift.
-const EXTENSION_VERSION = "0.5.5";
+const EXTENSION_VERSION = "0.5.6";
 // ORGANIZATION_LOGO and ORGANIZATION_SAME_AS are imported from report-schema.js.
 const PERSON_SAME_AS = [PERSON_ID, "https://x.com/huang4fun"];
 
