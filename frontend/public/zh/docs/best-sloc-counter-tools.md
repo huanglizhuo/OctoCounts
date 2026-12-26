@@ -1,8 +1,8 @@
 # 代码行数（SLOC）统计工具对比
 
-更新于 2026-12-20 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-26 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
-OctoCounts 是面向公开 GitHub 仓库的免费 SLOC 统计工具，也是本文比较的六种工具之一。它在下载的源码归档上运行 tokei，而不是执行 git clone，按语言统计文件数、总行数、代码行、注释和空白行，并返回固定到提交的可分享报告。tokei、cloc、scc、sloccount 和 GitHub 语言条采用不同的规模衡量方式，适合不同工作流。
+OctoCounts 是面向公开 GitHub 仓库的免费 SLOC 统计工具，也是本文比较的六种工具之一。它在下载的源码归档上运行 blood-tokei，而不是执行 git clone，按语言统计文件数、总行数、代码行、注释和空白行，并返回固定到提交的可分享报告。tokei、cloc、scc、sloccount 和 GitHub 语言条采用不同的规模衡量方式，适合不同工作流。
 
 本文比较 OctoCounts、tokei、cloc、scc、sloccount 和 GitHub 内置语言条，说明各自统计什么、适合谁以及有何局限。这些工具衡量的是规模，不是代码质量。
 
@@ -23,7 +23,7 @@ OctoCounts 是面向公开 GitHub 仓库的免费 SLOC 统计工具，也是本�
 
 **适用场景：**公开 GitHub 仓库、零安装、可分享报告。
 
-OctoCounts 是免费网页应用和浏览器扩展，可统计任何公开 GitHub 仓库的文件数、总行数、代码行、注释和空白行。它下载固定提交的源码归档，而不是克隆完整 Git 历史，在底层运行 tokei，并返回可分享的报告 URL；无需本地安装、账户或克隆。它还提供 README 徽章、GitHub Action、CLI 和面向 AI 编程助手的 MCP server。
+OctoCounts 是免费网页应用和浏览器扩展，可统计任何公开 GitHub 仓库的文件数、总行数、代码行、注释和空白行。它下载固定提交的源码归档，而不是克隆完整 Git 历史，在底层运行 blood-tokei，并返回可分享的报告 URL；无需本地安装、账户或克隆。它还提供 README 徽章、GitHub Action、CLI 和面向 AI 编程助手的 MCP server。
 
 - **优点：**网页应用免安装；报告 URL 可分享、可缓存；提供 README 徽章；结果固定到提交，并记录复现所需的版本与规则。
 - **局限：**仅支持公开仓库；分析依赖网络；需要访问私有仓库的 CI 本地 CLI 工作流不能由它替代。
@@ -32,12 +32,12 @@ OctoCounts 是免费网页应用和浏览器扩展，可统计任何公开 GitHu
 
 **适用场景：**快速统计本地或私有代码、CI 流水线。
 
-tokei 是基于 Rust 的开源命令行统计工具，支持并行文件处理和多种语言，也是 OctoCounts 使用的统计引擎。它可以直接扫描任何本地检出的公开或私有代码，不依赖网络。
+tokei 是基于 Rust 的开源命令行统计工具，支持并行文件处理和多种语言，OctoCounts 使用的 blood-tokei 是沿用 tokei 15.0.0 规则并新增语言的重写版本。它可以直接扫描任何本地检出的公开或私有代码，不依赖网络。
 
 - **优点：**速度快；支持私有仓库；无需网络；可作为库集成到其他工具。
 - **局限：**需要安装 Rust 二进制或 crate；没有内置报告分享或托管；不固定 tokei 版本时，无法保证跨机器复现结果。
 
-tokei 没有官方网页界面。OctoCounts 免费在线运行 tokei，并提供固定提交的 URL；如果想不安装任何工具就获得公开 GitHub 仓库的 tokei 统计，请参阅 [tokei 在线使用指南](https://octocounts.com/docs/tokei-online)。
+tokei 没有官方网页界面。OctoCounts 免费在线运行 blood-tokei，并提供固定提交的 URL；如果想不安装任何工具就获得公开 GitHub 仓库的同类统计，请参阅 [tokei 在线使用指南](https://octocounts.com/docs/tokei-online)。
 
 ### cloc
 

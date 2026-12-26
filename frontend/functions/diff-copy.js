@@ -6,7 +6,7 @@
 
 export const DIFF_GUIDE = {
   description: "Compare source line count changes between two branches, tags, or commits in a public GitHub repository: code, comment and blank line deltas, pinned to commits.",
-  intro: "The diff tool counts two refs of one public GitHub repository, a base and a head, and shows how the line counts moved between them: files, total lines, code lines, comment lines and blank lines, per language. Enter a repository URL and two refs. Each side is resolved to an exact commit SHA and counted with tokei, and the page reports the net change from base to head.",
+  intro: "The diff tool counts two refs of one public GitHub repository, a base and a head, and shows how the line counts moved between them: files, total lines, code lines, comment lines and blank lines, per language. Enter a repository URL and two refs. Each side is resolved to an exact commit SHA and counted with blood-tokei, and the page reports the net change from base to head.",
   sections: [
     {
       h2: "What the diff reports",
@@ -18,7 +18,7 @@ export const DIFF_GUIDE = {
     {
       h2: "How both sides are counted",
       paragraphs: [
-        "Both refs are counted under the same options. By default documentation, test and generated directories are excluded, and dependency and build folders are always skipped. The tool checks the policy version, the tokei version and the effective rules of both reports before the change is interpreted, and says so when they differ or are unknown.",
+        "Both refs are counted under the same options. By default documentation, test and generated directories are excluded, and dependency and build folders are always skipped. The tool checks the policy version, the engine version and the effective rules of both reports before the change is interpreted, and says so when they differ or are unknown.",
         "Each report is pinned to the commit it counted, so a later run of the same diff can show different numbers when a branch has moved. Share the page's link to keep the two saved results; saved results remain subject to cache retention.",
       ],
     },

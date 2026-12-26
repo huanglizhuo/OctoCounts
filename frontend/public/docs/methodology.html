@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>OctoCounts Methodology | How Repository SLOC Is Counted</title>
-    <meta name="description" content="How OctoCounts counts public GitHub repository source lines of code: archive download, commit pinning, tokei, ignored folders, cache keys, and limitations." />
+    <meta name="description" content="How OctoCounts counts public GitHub repository source lines of code: archive download, commit pinning, blood-tokei, ignored folders, cache keys, and limitations." />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="https://octocounts.com/docs/methodology" />
     <link rel="alternate" type="text/markdown" href="https://octocounts.com/docs/methodology.md" />
@@ -13,7 +13,7 @@
     <meta property="og:site_name" content="OctoCounts" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="OctoCounts Methodology" />
-    <meta property="og:description" content="How OctoCounts counts public GitHub repository SLOC with archive downloads, commit pinning, tokei, and reproducible cache keys." />
+    <meta property="og:description" content="How OctoCounts counts public GitHub repository SLOC with archive downloads, commit pinning, blood-tokei, and reproducible cache keys." />
     <meta property="og:url" content="https://octocounts.com/docs/methodology" />
     <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -22,7 +22,7 @@
     <meta property="og:image:alt" content="OctoCounts source line count report preview" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="OctoCounts Methodology" />
-    <meta name="twitter:description" content="How OctoCounts counts public GitHub repository SLOC with tokei and commit-pinned archive downloads." />
+    <meta name="twitter:description" content="How OctoCounts counts public GitHub repository SLOC with blood-tokei and commit-pinned archive downloads." />
     <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="OctoCounts source line count report preview" />
     <style>
@@ -59,9 +59,9 @@
       "@id": "https://octocounts.com/docs/methodology#article",
       "image": "https://octocounts.com/og-image.jpg",
       "headline": "OctoCounts Methodology",
-      "description": "How OctoCounts counts public GitHub repository source lines of code with archive downloads, commit pinning, tokei, ignored folders, cache keys, and limitations.",
+      "description": "How OctoCounts counts public GitHub repository source lines of code with archive downloads, commit pinning, blood-tokei, ignored folders, cache keys, and limitations.",
       "datePublished": "2026-07-06",
-      "dateModified": "2026-11-24",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -129,7 +129,7 @@
           "name": "How does OctoCounts count source lines of code?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "OctoCounts resolves a public GitHub ref to a commit SHA, downloads the source archive, extracts it, runs tokei, and caches the resulting language statistics by repository, commit, tokei version, and analysis options."
+            "text": "OctoCounts resolves a public GitHub ref to a commit SHA, downloads the source archive, extracts it, runs blood-tokei, and caches the resulting language statistics by repository, commit, engine version, and analysis options."
           }
         },
         {
@@ -179,13 +179,13 @@
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / Methodology</nav>
     <p><a href="/zh/docs/methodology" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></p>
     <main>
-      <p class="meta">Updated November 24, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts Methodology</h1>
-      <p class="answer">OctoCounts is a free SLOC counter for public GitHub repositories that counts source lines of code with <a href="https://github.com/XAMPPRocky/tokei">tokei</a>, an open-source line counter written in Rust. For every analysis it resolves the requested branch, tag, or commit SHA to an exact commit, downloads the source archive for that ref instead of cloning git history, and caches the report by repository, commit SHA, tokei version, and analysis options.</p>
+      <p class="answer">OctoCounts is a free SLOC counter for public GitHub repositories that counts source lines of code with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, a line counter written in Rust that follows tokei 15.0.0's rules. For every analysis it resolves the requested branch, tag, or commit SHA to an exact commit, downloads the source archive for that ref instead of cloning git history, and caches the report by repository, commit SHA, engine version, and analysis options.</p>
       <p class="note">OctoCounts counts public GitHub repository source trees at a pinned ref. It does not clone full git history, does not require account access for analysis, and does not analyze private repositories.</p>
 
       <h2>What is SLOC?</h2>
-      <p>SLOC, or source lines of code, is a measure of software size counted as the number of lines in a project's source files. A SLOC count normally separates three kinds of line: <strong>code</strong> lines carrying executable statements or declarations, <strong>comment</strong> lines carrying documentation, and <strong>blank</strong> lines. "Lines of code" without qualification usually means the code figure alone, while "total lines" means all three added together. Because the ratio between them varies widely by language and project, a SLOC report is only comparable when the counting rules are stated. OctoCounts reports all three figures separately for every language, counted with <a href="https://github.com/XAMPPRocky/tokei">tokei</a> at a pinned commit, so reports with matching effective rules can be compared.</p>
+      <p>SLOC, or source lines of code, is a measure of software size counted as the number of lines in a project's source files. A SLOC count normally separates three kinds of line: <strong>code</strong> lines carrying executable statements or declarations, <strong>comment</strong> lines carrying documentation, and <strong>blank</strong> lines. "Lines of code" without qualification usually means the code figure alone, while "total lines" means all three added together. Because the ratio between them varies widely by language and project, a SLOC report is only comparable when the counting rules are stated. OctoCounts reports all three figures separately for every language, counted with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> at a pinned commit, so reports with matching effective rules can be compared.</p>
 
       <h2>Counting Pipeline</h2>
       <ol>
@@ -193,13 +193,13 @@
         <li><strong>Resolve:</strong> The requested branch, tag, or commit SHA is resolved to a pinned commit SHA.</li>
         <li><strong>Download:</strong> The backend downloads the GitHub source archive for that exact ref.</li>
         <li><strong>Extract:</strong> The archive is unpacked into a temporary workspace.</li>
-        <li><strong>Count:</strong> <a href="https://github.com/XAMPPRocky/tokei">tokei</a> detects languages and counts files, total lines, code lines, comments, and blank lines.</li>
-        <li><strong>Cache:</strong> The report is stored by repository, commit SHA, tokei version, and analysis options.</li>
+        <li><strong>Count:</strong> <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> detects languages and counts files, total lines, code lines, comments, and blank lines.</li>
+        <li><strong>Cache:</strong> The report is stored by repository, commit SHA, engine version, and analysis options.</li>
       </ol>
-      <p>OctoCounts currently runs <a href="https://github.com/XAMPPRocky/tokei">tokei</a> 15.0.0 (pinned in the backend's <code>Cargo.lock</code>, upgraded from 14.0.0 on 2026-10-30). Because the cache key includes the tokei version, any report generated after an upgrade is recounted rather than reused, so counts never silently mix results from two tokei versions. tokei 15 recognizes C3, Djot, Godot text scene (<code>.tscn</code>) and <code>.blade</code> files, which 14.0.0 skipped; each report keeps the version that counted it.</p>
+      <p>OctoCounts counts with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> (<code>bokei</code> 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages. The release and its checksums are pinned in <code>backend/install-bokei.sh</code>; it replaced tokei 15.0.0 on 2026-12-26. Because the cache key includes the engine version, any report generated after an upgrade is recounted rather than reused, so counts never silently mix results from two engine versions. Compared with tokei 15.0.0 it also recognizes, among others, diff and patch files, generic configuration files and <code>diff</code> code blocks in documentation; each report keeps the version that counted it.</p>
 
       <h2>Cache Key</h2>
-      <p>Reports are cached by repository provider, owner, repository name, commit SHA, tokei version, and active analysis options. Repeated requests for the same commit and options return the cached report instead of downloading and counting again.</p>
+      <p>Reports are cached by repository provider, owner, repository name, commit SHA, engine version, and active analysis options. Repeated requests for the same commit and options return the cached report instead of downloading and counting again.</p>
 
       <h2>Default Exclusions</h2>
       <p>Every OctoCounts surface counts under one default scope: documentation, test and generated directories are excluded unless a caller explicitly opts back in. The web app form, README badges and embeds, the CLI, the MCP server, the GitHub Action and every public report page all start from this scope. The exclusion is directory-based: a directory with one of these names is skipped wherever it appears in the tree. A default-scope report excludes:</p>
@@ -225,12 +225,12 @@ vendor</code></pre>
 
       <h2>Counting policy and comparable results</h2>
 <p>Code lines measure source size under the stated rules, not quality, productivity, effort or executable statements. Total lines are code + comments + blanks. The report&#x27;s countingPolicy records the effective inclusion toggles, exact directory exclusions, ignored languages and declaration mode. Old reports without this metadata show unknown.</p>
-<p>Directory exclusions match exact, case-sensitive path components, not globs. Tokei also applies its own language detection, hidden-file and ignore-file traversal defaults. The source-only profile always excludes docs, tests and generated directories, even when a toggle asks to include them. Compare and diff check policy version, tokei version and effective rules; the same declaration mode still applies each repository&#x27;s own declarations.</p>
+<p>Directory exclusions match exact, case-sensitive path components, not globs. blood-tokei also applies its own language detection, hidden-file and ignore-file traversal defaults. The source-only profile always excludes docs, tests and generated directories, even when a toggle asks to include them. Compare and diff check policy version, engine version and effective rules; the same declaration mode still applies each repository&#x27;s own declarations.</p>
 <p>Diff reports a net size change between two counted trees (head minus base). It is not Git&#x27;s added/deleted line count. Percentage change uses the base count; a zero base and positive head is shown as New.</p>
 <h2>Repository declarations in .gitattributes</h2>
 <p>Repository-declared filtering is optional and off by default. Enable respectGitattributes to apply linguist-generated and linguist-vendored. Generated declarations are excluded unless includeGenerated is true; source-only always excludes them. Vendored declarations are excluded whenever the mode is on.</p>
-<p>Git check-attr supplies nested precedence, macros, quoted paths and unset/unspecified overrides. Only attributes set or assigned true activate exclusion. Hard directory exclusions run before declarations and cannot be overridden. Server/user Git configuration and attributes are isolated. This feature does not run GitHub Linguist&#x27;s heuristics or change tokei&#x27;s language classifier.</p>
-<p>Reports distinguish declarations off, enabled with no declarations found in the extracted tree, and applied. Removal counts describe extracted files, not necessarily files tokei would count as source. Filtering has a 30-second deadline and an 8 MiB cumulative declaration limit; invalid Git declarations or filtering errors fail the analysis explicitly.</p>
+<p>Git check-attr supplies nested precedence, macros, quoted paths and unset/unspecified overrides. Only attributes set or assigned true activate exclusion. Hard directory exclusions run before declarations and cannot be overridden. Server/user Git configuration and attributes are isolated. This feature does not run GitHub Linguist&#x27;s heuristics or change blood-tokei's language classifier.</p>
+<p>Reports distinguish declarations off, enabled with no declarations found in the extracted tree, and applied. Removal counts describe extracted files, not necessarily files blood-tokei would count as source. Filtering has a 30-second deadline and an 8 MiB cumulative declaration limit; invalid Git declarations or filtering errors fail the analysis explicitly.</p>
 <h2>Fixed and live sharing</h2>
 <p>Fixed sharing uses the saved report ID, commit SHA and options. The report, badge and iframe read the same saved count. Comparison URLs pin both saved results. Engine or policy differences are shown before interpreting a comparison; reports with unknown rules cannot be marked compatible.</p>
 <p>Saved reports remain subject to cache cleanup and replacement. Missing fixed reports show unavailable and are never silently re-counted. Export the report JSON or text for durable retention. Live mode follows the chosen ref using canonical public options and can change as the ref moves; cache refreshes across surfaces are independent.</p>
@@ -240,7 +240,7 @@ vendor</code></pre>
           <tr><th>Metric</th><th>Definition</th></tr>
         </thead>
         <tbody>
-          <tr><td>Files</td><td>Files detected by tokei as source or supported text formats.</td></tr>
+          <tr><td>Files</td><td>Files detected by blood-tokei as source or supported text formats.</td></tr>
           <tr><td>Total lines</td><td>Code lines + comment lines + blank lines.</td></tr>
           <tr><td>Code lines</td><td>Language-parser-recognized source code lines.</td></tr>
           <tr><td>Comments</td><td>Line and block comments recognized by language rules.</td></tr>
@@ -254,13 +254,13 @@ vendor</code></pre>
         <li>OctoCounts analyzes public GitHub repositories only.</li>
         <li>Counts reflect the source archive at one commit, not the full repository history.</li>
         <li>Dependency, build, documentation, test and generated directories are excluded by default; a caller can opt a category back in. The exclusions are rule-based, so files outside those directories still count.</li>
-        <li>Language classification follows tokei's rules and supported file types.</li>
+        <li>Language classification follows blood-tokei's rules and supported file types.</li>
         <li>GitHub repositories that are empty, private, unavailable, or too large may fail analysis.</li>
       </ul>
       <p>For measured examples of how these analysis options change reported counts across real repositories, see <a href="/research">the ten-repository filtering study on how test, docs, and generated-file filtering changes SLOC counts</a>.</p>
 
       <h2>Recommended Citation</h2>
-      <pre><code>As of {date} (commit {full_sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with tokei {version} via OctoCounts under {effective_counting_rules}. Saved report: {report_url_with_reportId}. Archived evidence: {exported_report_json}.</code></pre>
+      <pre><code>As of {date} (commit {full_sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with {version} via OctoCounts under {effective_counting_rules}. Saved report: {report_url_with_reportId}. Archived evidence: {exported_report_json}.</code></pre>
 
       <p>Every cached report page includes its own generated citation text. For stable counts, prefer the saved report link with reportId and keep an exported copy. Canonical repository URLs follow cached public reports, for example <code>https://octocounts.com/github/torvalds/linux</code>.</p>
 
@@ -271,7 +271,7 @@ vendor</code></pre>
       <h2>Frequently Asked Questions</h2>
 
       <h3>How does OctoCounts count source lines of code?</h3>
-      <p>OctoCounts resolves a public GitHub ref to a commit SHA, downloads the source archive, extracts it, runs tokei, and caches the resulting language statistics by repository, commit, tokei version, and analysis options.</p>
+      <p>OctoCounts resolves a public GitHub ref to a commit SHA, downloads the source archive, extracts it, runs blood-tokei, and caches the resulting language statistics by repository, commit, engine version, and analysis options.</p>
 
       <h3>Why does OctoCounts use archive downloads instead of git clone?</h3>
       <p>Archive downloads fetch the source tree for one ref without transferring full git history, which keeps the transfer limited to the current source tree and keeps reports pinned to a reproducible commit.</p>

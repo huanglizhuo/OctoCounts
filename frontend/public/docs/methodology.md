@@ -1,8 +1,8 @@
 # OctoCounts Methodology
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-OctoCounts is a free SLOC counter for public GitHub repositories that counts source lines of code with [tokei](https://github.com/XAMPPRocky/tokei), an open-source line counter written in Rust. For every analysis it resolves the requested branch, tag, or commit SHA to an exact commit, downloads the source archive for that ref instead of cloning git history, and caches the report by repository, commit SHA, tokei version, and analysis options.
+OctoCounts is a free SLOC counter for public GitHub repositories that counts source lines of code with [blood-tokei](https://github.com/huanglizhuo/blood-tokei), a line counter written in Rust that follows tokei 15.0.0's rules. For every analysis it resolves the requested branch, tag, or commit SHA to an exact commit, downloads the source archive for that ref instead of cloning git history, and caches the report by repository, commit SHA, engine version, and analysis options.
 
 > OctoCounts counts public GitHub repository source trees at a pinned ref. It does not clone full git history, does not require account access for analysis, and does not analyze private repositories.
 
@@ -10,7 +10,7 @@ Canonical page: https://octocounts.com/docs/methodology
 
 ## What is SLOC?
 
-SLOC, or source lines of code, is a measure of software size counted as the number of lines in a project's source files. A SLOC count normally separates three kinds of line: **code** lines carrying executable statements or declarations, **comment** lines carrying documentation, and **blank** lines. "Lines of code" without qualification usually means the code figure alone, while "total lines" means all three added together. Because the ratio between them varies widely by language and project, a SLOC report is only comparable when the counting rules are stated. OctoCounts reports all three figures separately for every language, counted with [tokei](https://github.com/XAMPPRocky/tokei) at a pinned commit, so reports with matching effective rules can be compared.
+SLOC, or source lines of code, is a measure of software size counted as the number of lines in a project's source files. A SLOC count normally separates three kinds of line: **code** lines carrying executable statements or declarations, **comment** lines carrying documentation, and **blank** lines. "Lines of code" without qualification usually means the code figure alone, while "total lines" means all three added together. Because the ratio between them varies widely by language and project, a SLOC report is only comparable when the counting rules are stated. OctoCounts reports all three figures separately for every language, counted with [blood-tokei](https://github.com/huanglizhuo/blood-tokei) at a pinned commit, so reports with matching effective rules can be compared.
 
 ## Counting Pipeline
 
@@ -18,14 +18,14 @@ SLOC, or source lines of code, is a measure of software size counted as the numb
 2. **Resolve:** The requested branch, tag, or commit SHA is resolved to a pinned commit SHA.
 3. **Download:** The backend downloads the GitHub source archive for that exact ref.
 4. **Extract:** The archive is unpacked into a temporary workspace.
-5. **Count:** [tokei](https://github.com/XAMPPRocky/tokei) detects languages and counts files, total lines, code lines, comments, and blank lines.
-6. **Cache:** The report is stored by repository, commit SHA, tokei version, and analysis options.
+5. **Count:** [blood-tokei](https://github.com/huanglizhuo/blood-tokei) detects languages and counts files, total lines, code lines, comments, and blank lines.
+6. **Cache:** The report is stored by repository, commit SHA, engine version, and analysis options.
 
-OctoCounts currently runs [tokei](https://github.com/XAMPPRocky/tokei) 15.0.0 (pinned in the backend's `Cargo.lock`, upgraded from 14.0.0 on 2026-10-30). Because the cache key includes the tokei version, any report generated after an upgrade is recounted rather than reused, so counts never silently mix results from two tokei versions. tokei 15 recognizes C3, Djot, Godot text scene (`.tscn`) and `.blade` files, which 14.0.0 skipped; each report keeps the version that counted it.
+OctoCounts counts with [blood-tokei](https://github.com/huanglizhuo/blood-tokei) (`bokei` 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages. The release and its checksums are pinned in `backend/install-bokei.sh`; it replaced tokei 15.0.0 on 2026-12-26. Because the cache key includes the engine version, any report generated after an upgrade is recounted rather than reused, so counts never silently mix results from two engine versions. Compared with tokei 15.0.0 it also recognizes, among others, diff and patch files, generic configuration files and `diff` code blocks in documentation; each report keeps the version that counted it.
 
 ## Cache Key
 
-Reports are cached by repository provider, owner, repository name, commit SHA, tokei version, and active analysis options. Repeated requests for the same commit and options return the cached report instead of downloading and counting again.
+Reports are cached by repository provider, owner, repository name, commit SHA, engine version, and active analysis options. Repeated requests for the same commit and options return the cached report instead of downloading and counting again.
 
 ## Default Exclusions
 
@@ -58,7 +58,7 @@ Of these, the dependency, build and version-control folders (`.cache`, `.git`, `
 
 Code lines measure source size under the stated rules, not quality, productivity, effort or executable statements. Total lines are code + comments + blanks. The report's countingPolicy records the effective inclusion toggles, exact directory exclusions, ignored languages and declaration mode. Old reports without this metadata show unknown.
 
-Directory exclusions match exact, case-sensitive path components, not globs. Tokei also applies its own language detection, hidden-file and ignore-file traversal defaults. The source-only profile always excludes docs, tests and generated directories, even when a toggle asks to include them. Compare and diff check policy version, tokei version and effective rules; the same declaration mode still applies each repository's own declarations.
+Directory exclusions match exact, case-sensitive path components, not globs. blood-tokei also applies its own language detection, hidden-file and ignore-file traversal defaults. The source-only profile always excludes docs, tests and generated directories, even when a toggle asks to include them. Compare and diff check policy version, engine version and effective rules; the same declaration mode still applies each repository's own declarations.
 
 Diff reports a net size change between two counted trees (head minus base). It is not Git's added/deleted line count. Percentage change uses the base count; a zero base and positive head is shown as New.
 
@@ -67,9 +67,9 @@ Diff reports a net size change between two counted trees (head minus base). It i
 
 Repository-declared filtering is optional and off by default. Enable respectGitattributes to apply linguist-generated and linguist-vendored. Generated declarations are excluded unless includeGenerated is true; source-only always excludes them. Vendored declarations are excluded whenever the mode is on.
 
-Git check-attr supplies nested precedence, macros, quoted paths and unset/unspecified overrides. Only attributes set or assigned true activate exclusion. Hard directory exclusions run before declarations and cannot be overridden. Server/user Git configuration and attributes are isolated. This feature does not run GitHub Linguist's heuristics or change tokei's language classifier.
+Git check-attr supplies nested precedence, macros, quoted paths and unset/unspecified overrides. Only attributes set or assigned true activate exclusion. Hard directory exclusions run before declarations and cannot be overridden. Server/user Git configuration and attributes are isolated. This feature does not run GitHub Linguist's heuristics or change blood-tokei's language classifier.
 
-Reports distinguish declarations off, enabled with no declarations found in the extracted tree, and applied. Removal counts describe extracted files, not necessarily files tokei would count as source. Filtering has a 30-second deadline and an 8 MiB cumulative declaration limit; invalid Git declarations or filtering errors fail the analysis explicitly.
+Reports distinguish declarations off, enabled with no declarations found in the extracted tree, and applied. Removal counts describe extracted files, not necessarily files blood-tokei would count as source. Filtering has a 30-second deadline and an 8 MiB cumulative declaration limit; invalid Git declarations or filtering errors fail the analysis explicitly.
 
 
 ## Fixed and live sharing
@@ -82,7 +82,7 @@ Saved reports remain subject to cache cleanup and replacement. Missing fixed rep
 
 | Metric | Definition |
 | --- | --- |
-| Files | Files detected by tokei as source or supported text formats. |
+| Files | Files detected by blood-tokei as source or supported text formats. |
 | Total lines | Code lines + comment lines + blank lines. |
 | Code lines | Language-parser-recognized source code lines. |
 | Comments | Line and block comments recognized by language rules. |
@@ -94,7 +94,7 @@ Saved reports remain subject to cache cleanup and replacement. Missing fixed rep
 - OctoCounts analyzes public GitHub repositories only.
 - Counts reflect the source archive at one commit, not the full repository history.
 - Dependency, build, documentation, test and generated directories are excluded by default; a caller can opt a category back in. The exclusions are rule-based, so files outside those directories still count.
-- Language classification follows tokei's rules and supported file types.
+- Language classification follows blood-tokei's rules and supported file types.
 - GitHub repositories that are empty, private, unavailable, or too large may fail analysis.
 
 For measured examples of how these analysis options change reported counts across real repositories, see the [ten-repository filtering study on how test, docs, and generated-file filtering changes SLOC counts](https://octocounts.com/research).
@@ -102,7 +102,7 @@ For measured examples of how these analysis options change reported counts acros
 ## Recommended Citation
 
 ```
-As of {date} (commit {full_sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with tokei {version} via OctoCounts under {effective_counting_rules}. Saved report: {report_url_with_reportId}. Archived evidence: {exported_report_json}.
+As of {date} (commit {full_sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with {version} via OctoCounts under {effective_counting_rules}. Saved report: {report_url_with_reportId}. Archived evidence: {exported_report_json}.
 ```
 
 Every cached report page includes its own generated citation text. For stable counts, prefer the saved report link with reportId and keep an exported copy. Canonical repository URLs follow cached public reports, for example `https://octocounts.com/github/torvalds/linux`.
@@ -117,7 +117,7 @@ Keep the full 40-character commit SHA, report ID, generatedAt, tokeiVersion, ana
 
 ### How does OctoCounts count source lines of code?
 
-OctoCounts resolves a public GitHub ref to a commit SHA, downloads the source archive, extracts it, runs tokei, and caches the resulting language statistics by repository, commit, tokei version, and analysis options.
+OctoCounts resolves a public GitHub ref to a commit SHA, downloads the source archive, extracts it, runs blood-tokei, and caches the resulting language statistics by repository, commit, engine version, and analysis options.
 
 ### Why does OctoCounts use archive downloads instead of git clone?
 

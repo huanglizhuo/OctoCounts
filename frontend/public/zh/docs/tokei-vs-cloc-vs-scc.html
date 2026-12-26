@@ -63,7 +63,7 @@
       "description": "横向对比 tokei、cloc 与 scc 三款开源 SLOC 统计工具：实现语言、性能特征、输出格式、附加功能（复杂度、diff 模式、COCOMO），以及不同场景的选型建议。",
       "inLanguage": "zh-Hans",
       "datePublished": "2026-12-20",
-      "dateModified": "2026-12-20",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -145,7 +145,7 @@
           "name": "能否不安装就运行 tokei？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "可以。OctoCounts 在服务端为公开 GitHub 仓库运行 tokei：粘贴仓库 URL 即可获得固定到提交的可分享报告、README 徽章和 JSON API。若是私有仓库，仍需在本地安装 CLI 工具。"
+            "text": "可以。OctoCounts 在服务端使用沿用 tokei 规则的 blood-tokei 统计公开 GitHub 仓库：粘贴仓库 URL 即可获得固定到提交的可分享报告、README 徽章和 JSON API。若是私有仓库，仍需在本地安装 CLI 工具。"
           }
         }
       ]
@@ -156,7 +156,7 @@
   <body>
     <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / tokei vs cloc vs scc · <a href="/docs/tokei-vs-cloc-vs-scc" hreflang="en" lang="en">English</a></nav>
     <main>
-      <p class="meta">更新于 2026-12-20 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">更新于 2026-12-26 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>tokei vs cloc vs scc：如何选择代码行数统计工具</h1>
       <p class="answer"><a href="https://github.com/XAMPPRocky/tokei">tokei</a>、<a href="https://github.com/AlDanial/cloc">cloc</a> 和 <a href="https://github.com/boyter/scc">scc</a> 都是开源命令行代码行数统计工具，都能把本地源码树拆分为代码行、注释行和空白行。核心差异在于：<strong>tokei</strong> 使用 Rust 编写并采用并行文件遍历，输出紧凑；<strong>cloc</strong> 使用 Perl 编写，发布自 2006 年，提供内置 <code>--diff</code> 模式；<strong>scc</strong> 使用 Go 编写，在行数统计之外还提供圈复杂度、COCOMO 工作量估算与重复文件过滤。</p>
 
@@ -194,7 +194,7 @@
           <tr><td>本地检出或 CI 中进行紧凑的 Rust 工具链计数</td><td>tokei</td></tr>
           <tr><td>包含冷门语言，或需要 <code>--diff</code> 对比两份目录树</td><td>cloc</td></tr>
           <tr><td>一次扫描同时需要行数、复杂度、COCOMO 或去重过滤</td><td>scc</td></tr>
-          <tr><td>公开 GitHub 仓库，免安装且需要固定提交的可分享报告</td><td><a href="/zh">OctoCounts</a>（服务端运行 tokei）</td></tr>
+          <tr><td>公开 GitHub 仓库，免安装且需要固定提交的可分享报告</td><td><a href="/zh">OctoCounts</a>（服务端运行 blood-tokei）</td></tr>
           <tr><td>私有或敏感代码库</td><td>本地运行 tokei、cloc 或 scc</td></tr>
         </tbody>
       </table>
@@ -205,7 +205,7 @@
       <h3>tokei、cloc 和 scc 的统计结果完全相同吗？</h3>
       <p>不一定。各工具的语言定义、注释解析规则和默认排除项不同，因此在同一份代码树上可能得出不同的总数。引用时请同时记录工具名与版本、确切提交、生效的过滤规则以及测量日期。</p>
       <h3>能否不安装就运行 tokei？</h3>
-      <p>可以。OctoCounts 在服务端为公开 GitHub 仓库运行 tokei：粘贴仓库 URL 即可获得固定到提交的可分享报告、README 徽章和 JSON API。若是私有仓库，仍需在本地安装 CLI 工具。</p>
+      <p>可以。OctoCounts 在服务端使用沿用 tokei 规则的 blood-tokei 统计公开 GitHub 仓库：粘贴仓库 URL 即可获得固定到提交的可分享报告、README 徽章和 JSON API。若是私有仓库，仍需在本地安装 CLI 工具。</p>
 
       <nav aria-label="相关页面"><ul>
         <li><a href="/zh/docs/best-sloc-counter-tools">SLOC 统计工具对比</a></li>

@@ -1,12 +1,12 @@
 # How to count lines of code in a GitHub repository
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 There are four practical ways to count lines of code in a GitHub repository: a no-install web counter, a browser extension that adds counts to github.com, plain git commands on a clone, and a dedicated counter like [cloc](https://github.com/AlDanial/cloc) or [tokei](https://github.com/XAMPPRocky/tokei) on a clone. This page shows each method with its exact commands and trade-offs, starting with the no-install web workflow.
 
 ## How do I count lines of code in a GitHub repository without cloning it?
 
-Paste the repository URL into the [OctoCounts web app](https://octocounts.com/) — for example `https://github.com/react/react`. OctoCounts downloads the source archive pinned to an exact commit SHA, runs [tokei](https://github.com/XAMPPRocky/tokei), and returns files, total lines, code lines, comment lines, blank lines, and per-language totals. A retained matching report can be reused; new analysis time depends on repository size and queue load. No clone, account, or installation is needed, you can target a branch, tag, or commit, and every report is linkable and cached by commit — for instance, the live report for React is at [octocounts.com/github/react/react](https://octocounts.com/github/react/react). Results export as text, JSON, or a PNG card, and feed [README badges](https://octocounts.com/badges).
+Paste the repository URL into the [OctoCounts web app](https://octocounts.com/) — for example `https://github.com/react/react`. OctoCounts downloads the source archive pinned to an exact commit SHA, runs [blood-tokei](https://github.com/huanglizhuo/blood-tokei), and returns files, total lines, code lines, comment lines, blank lines, and per-language totals. A retained matching report can be reused; new analysis time depends on repository size and queue load. No clone, account, or installation is needed, you can target a branch, tag, or commit, and every report is linkable and cached by commit — for instance, the live report for React is at [octocounts.com/github/react/react](https://octocounts.com/github/react/react). Results export as text, JSON, or a PNG card, and feed [README badges](https://octocounts.com/badges).
 
 ## How do I count lines of code directly on github.com?
 
@@ -31,15 +31,15 @@ Both classify each line as code, comment, or blank per language; the [cloc, scc,
 
 ## Can the GitHub API count lines of code?
 
-No. The GitHub REST API has no endpoint that returns line counts for a repository. The closest native signal is the languages endpoint (`GET /repos/{owner}/{repo}/languages`), which returns **bytes** per language — the same byte-based data behind the repository language bar — not lines, and it excludes files GitHub classifies as vendored or generated. To get actual line counts programmatically, use the [OctoCounts report API](https://octocounts.com/docs/api): it analyzes public GitHub repositories with tokei, pins each result to a commit SHA, and returns files, code, comment, and blank lines per language as JSON.
+No. The GitHub REST API has no endpoint that returns line counts for a repository. The closest native signal is the languages endpoint (`GET /repos/{owner}/{repo}/languages`), which returns **bytes** per language — the same byte-based data behind the repository language bar — not lines, and it excludes files GitHub classifies as vendored or generated. To get actual line counts programmatically, use the [OctoCounts report API](https://octocounts.com/docs/api): it analyzes public GitHub repositories with blood-tokei, pins each result to a commit SHA, and returns files, code, comment, and blank lines per language as JSON.
 
 ## How does OctoCounts count a repository?
 
 1. OctoCounts validates the public repository URL and resolves the requested branch, tag, or commit SHA.
 2. The backend downloads a source archive for that exact ref instead of cloning full git history.
-3. The extracted source tree is counted with tokei.
+3. The extracted source tree is counted with blood-tokei.
 4. Dependency, build, documentation, test and generated directories such as `.git`, `node_modules`, `target`, `docs`, `tests`, and `generated` are excluded by default.
-5. The report is cached by repository, commit SHA, tokei version, and analysis options.
+5. The report is cached by repository, commit SHA, engine version, and analysis options.
 
 For the full counting policy, cache key, exclusions, limitations, and citation format, see the [OctoCounts methodology](https://octocounts.com/docs/methodology). For measured examples of how the exclusion options change the reported numbers, see the [pilot study on SLOC filtering effects](https://octocounts.com/research). Agent-readable context is also available in [/llms.txt](https://octocounts.com/llms.txt) and [/llms-full.txt](https://octocounts.com/llms-full.txt).
 
@@ -62,7 +62,7 @@ It depends on the tool, and the distinction is the whole point of SLOC. `wc -l` 
 
 ## Does OctoCounts support private repositories?
 
-No. OctoCounts analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept source-code uploads. For private code, clone it and run tokei or cloc locally — the [tokei online guide](https://octocounts.com/docs/tokei-online) compares the two routes.
+No. OctoCounts analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept source-code uploads. For private code, clone it and run blood-tokei or cloc locally — the [tokei online guide](https://octocounts.com/docs/tokei-online) compares the two routes.
 
 ## Which counting options should I use?
 

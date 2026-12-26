@@ -1,8 +1,8 @@
 # GitHub 代码行数统计：OctoCounts SLOC 使用指南
 
-更新于 2026-11-24 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-26 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
-OctoCounts 是免费的公开 GitHub 仓库代码行数统计工具。粘贴仓库链接即可按语言查看文件数、代码行、注释行和空白行，无需在本地克隆仓库。服务端下载指定提交的源码归档，再使用开源统计引擎 [tokei](https://github.com/XAMPPRocky/tokei) 计数。
+OctoCounts 是免费的公开 GitHub 仓库代码行数统计工具。粘贴仓库链接即可按语言查看文件数、代码行、注释行和空白行，无需在本地克隆仓库。服务端下载指定提交的源码归档，再使用沿用 tokei 规则的开源引擎 [blood-tokei](https://github.com/huanglizhuo/blood-tokei) 计数。
 
 规范页面：https://octocounts.com/zh/docs/github-sloc-counter
 
@@ -20,23 +20,23 @@ SLOC 是 Source Lines of Code，即源代码行数。OctoCounts 将代码行、�
 4. 发起分析，查看按语言排列的代码行数及报告中的实际统计规则。
 5. 使用固定分享链接引用已保存的结果，并导出 JSON 或文本留档；也可以导出 PNG 图片展示结果。
 
-在线服务只支持公开 GitHub 仓库，不支持私有仓库，也不接受源码上传。私有项目可在本地运行 tokei。服务端仍需下载源码归档，因此“无需克隆”不表示分析不需要网络传输。
+在线服务只支持公开 GitHub 仓库，不支持私有仓库，也不接受源码上传。私有项目可在本地运行 blood-tokei。服务端仍需下载源码归档，因此“无需克隆”不表示分析不需要网络传输。
 
 ## 结果应该怎么看？
 
 例如，一份示意报告显示 1,000 行代码、200 行注释和 100 行空白，总行数就是 1,300 行。这里的数字仅用于解释指标，不是某个真实仓库的测量值。比较项目规模时，应说明引用的是代码行还是总行数，以及测试、文档和生成目录是否被排除。
 
-GitHub 语言条主要体现语言的字节占比，不能直接当作代码行数。OctoCounts 使用 tokei 的语言识别和行分类规则；同一语言的字节占比与代码行占比可能不同。详见 [GitHub 语言条与代码行统计的区别（英文）](https://octocounts.com/docs/github-language-bar-alternative)。
+GitHub 语言条主要体现语言的字节占比，不能直接当作代码行数。OctoCounts 使用 blood-tokei 的语言识别和行分类规则；同一语言的字节占比与代码行占比可能不同。详见 [GitHub 语言条与代码行统计的区别（英文）](https://octocounts.com/docs/github-language-bar-alternative)。
 
 ## 统计流程与准确性
 
-OctoCounts 校验公开仓库地址，将所选 ref 解析为提交 SHA，下载该提交的源码归档，在临时目录解压后应用过滤规则，再由 tokei 统计。缓存键包含仓库、提交 SHA、tokei 版本和分析选项。同一个分支或标签以后可能指向不同提交，不能仅凭 ref 名称认为数值固定。
+OctoCounts 校验公开仓库地址，将所选 ref 解析为提交 SHA，下载该提交的源码归档，在临时目录解压后应用过滤规则，再由 blood-tokei 统计。缓存键包含仓库、提交 SHA、引擎版本和分析选项。同一个分支或标签以后可能指向不同提交，不能仅凭 ref 名称认为数值固定。
 
 报告描述的是下载到的源码树在指定规则下的统计结果。默认统计口径会跳过依赖、构建、文档、测试和生成文件目录（如 `node_modules`、`target`、`docs`、`tests`、`generated`），但排除按目录名进行，这些目录之外的同类别文件仍会被统计。语言分类、忽略文件和过滤选项都会影响结果。详细规则见 [中文计数方法说明](https://octocounts.com/zh/docs/methodology)。
 
 ## 在线使用 tokei
 
-OctoCounts 为 tokei 提供在线入口，适合无需安装命令行工具就查看公开仓库。它不是所有本地 tokei 参数的通用替代品。若需分析私有代码、完整控制文件范围或保留离线结果，可在本地运行 tokei，并记录引擎版本和参数。两种方式的结果只有在输入源码和生效规则一致时才适合直接比较。
+OctoCounts 通过沿用 tokei 规则的 blood-tokei 提供在线统计，适合无需安装命令行工具就查看公开仓库。它不是所有本地 tokei 参数的通用替代品。若需分析私有代码、完整控制文件范围或保留离线结果，可在本地运行 blood-tokei，并记录引擎版本和参数。两种方式的结果只有在输入源码和生效规则一致时才适合直接比较。
 
 ## 比较两个仓库或两个版本
 
@@ -65,11 +65,11 @@ OctoCounts 为 tokei 提供在线入口，适合无需安装命令行工具就�
 
 ### 可以统计私有 GitHub 仓库吗？
 
-在线服务只支持公开 GitHub 仓库，不请求私有仓库访问权限，也不接受源码上传。私有项目应在自己的环境中运行 tokei。
+在线服务只支持公开 GitHub 仓库，不请求私有仓库访问权限，也不接受源码上传。私有项目应在自己的环境中运行 blood-tokei。
 
 ### 是否需要先 git clone？
 
-不需要在本地克隆。OctoCounts 服务端下载指定提交的源码归档，不下载完整 Git 历史，然后应用过滤规则并运行 tokei。
+不需要在本地克隆。OctoCounts 服务端下载指定提交的源码归档，不下载完整 Git 历史，然后应用过滤规则并运行 blood-tokei。
 
 ### 为什么与其他代码行统计工具的结果不同？
 

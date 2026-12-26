@@ -62,7 +62,7 @@
       "headline": "Count lines of code without cloning a repository",
       "description": "Count a GitHub repository's lines of code without cloning: archive-based counting in the browser, the sidebar extension, markdown reports, badges, and the API.",
       "datePublished": "2026-10-15",
-      "dateModified": "2026-10-27",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -130,7 +130,7 @@
           "name": "How do I count lines without cloning?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Open the OctoCounts web app and paste the repository URL — for example https://github.com/react/react. Optionally pick a branch, tag, or commit SHA. The analysis pins to the exact commit it resolves. OctoCounts downloads the source archive for that ref, runs tokei, and shows files, total lines, code, comments, blanks, and per-language rows. Share the report URL, export text/JSON/PNG, or add a live badge to your README. If you keep reading code on github.com, the OctoCounts extension skips even the paste: it adds a SLOC card to the repository sidebar on every public repo page you visit."
+            "text": "Open the OctoCounts web app and paste the repository URL — for example https://github.com/react/react. Optionally pick a branch, tag, or commit SHA. The analysis pins to the exact commit it resolves. OctoCounts downloads the source archive for that ref, runs blood-tokei, and shows files, total lines, code, comments, blanks, and per-language rows. Share the report URL, export text/JSON/PNG, or add a live badge to your README. If you keep reading code on github.com, the OctoCounts extension skips even the paste: it adds a SLOC card to the repository sidebar on every public repo page you visit."
           }
         },
         {
@@ -154,7 +154,7 @@
           "name": "Do the numbers match a count on a local clone?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See Git archive attribute semantics."
+            "text": "Matching counts require the same actual source tree, engine version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See Git archive attribute semantics."
           }
         },
         {
@@ -162,7 +162,7 @@
           "name": "What is the fastest way to count lines without cloning?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "For a one-off, open https://octocounts.com/github/:owner/:repo directly — a warm report can reuse cached counts because results are cached by repository, commit SHA, tokei version, and analysis options. For automation, the API's GET /api/reports/:reportId returns full JSON and the badge endpoints return a ready-made SVG. For scale: in OctoCounts' 2026 pilot, archive-based analysis of the react and vite repositories completed in 1.2–1.9 seconds of observed wall time per request; cache and queue state were not controlled."
+            "text": "For a one-off, open https://octocounts.com/github/:owner/:repo directly — a warm report can reuse cached counts because results are cached by repository, commit SHA, engine version, and analysis options. For automation, the API's GET /api/reports/:reportId returns full JSON and the badge endpoints return a ready-made SVG. For scale: in OctoCounts' 2026 pilot, archive-based analysis of the react and vite repositories completed in 1.2–1.9 seconds of observed wall time per request; cache and queue state were not controlled."
           }
         },
         {
@@ -170,7 +170,7 @@
           "name": "When do you still need a clone?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Private repositories — OctoCounts analyzes public github.com repositories only and does not accept uploads — and any analysis that needs local tooling beyond line counts. In those cases clone (shallow if you like) and run tokei or cloc in the checkout; the full counting guide covers the clone-based commands too."
+            "text": "Private repositories — OctoCounts analyzes public github.com repositories only and does not accept uploads — and any analysis that needs local tooling beyond line counts. In those cases clone (shallow if you like) and run blood-tokei or cloc in the checkout; the full counting guide covers the clone-based commands too."
           }
         },
         {
@@ -178,7 +178,7 @@
           "name": "How can I verify a count without keeping a clone?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Export the report JSON and retain its full commit SHA, tokei version, generatedAt, selected options and effective countingPolicy. The ten-repository study archives complete reports rather than relying on a live cache. It measures filtering effects on GitHub source archives; it does not establish parity with a local checkout, and request wall time is not a cold-download benchmark. Read the October 27, 2026 study and download its raw reports."
+            "text": "Export the report JSON and retain its full commit SHA, engine version, generatedAt, selected options and effective countingPolicy. The ten-repository study archives complete reports rather than relying on a live cache. It measures filtering effects on GitHub source archives; it does not establish parity with a local checkout, and request wall time is not a cold-download benchmark. Read the October 27, 2026 study and download its raw reports."
           }
         }
       ]
@@ -208,9 +208,9 @@
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / Count without cloning</nav>
     <main>
-      <p class="meta">Updated October 27, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>Count lines of code without cloning the repository</h1>
-      <p class="answer">You can count a GitHub repository's lines of code without cloning it: paste the URL into the <a href="/">OctoCounts web app</a> and it downloads the source archive of the requested ref &mdash; not the git history &mdash; counts it with tokei, and returns files, total lines, code lines, comments, blanks, and per-language totals. Duration depends on repository size, upstream access, queueing, and deployment limits. The <a href="/extension">browser extension</a>, report pages, <code>.md</code> twins, <a href="/badges">badges</a>, and <a href="/docs/api">API</a> all answer from the same archive-based pipeline, so no step ever requires a local clone.</p>
+      <p class="answer">You can count a GitHub repository's lines of code without cloning it: paste the URL into the <a href="/">OctoCounts web app</a> and it downloads the source archive of the requested ref &mdash; not the git history &mdash; counts it with blood-tokei, and returns files, total lines, code lines, comments, blanks, and per-language totals. Duration depends on repository size, upstream access, queueing, and deployment limits. The <a href="/extension">browser extension</a>, report pages, <code>.md</code> twins, <a href="/badges">badges</a>, and <a href="/docs/api">API</a> all answer from the same archive-based pipeline, so no step ever requires a local clone.</p>
 
       <h2>Why avoid cloning just to count lines?</h2>
       <p>A full clone includes repository history as well as the current source tree. A source archive contains one revision without that history, which is enough for a line count. Transfer size and duration depend on the repository and network; shallow or partial clones can also reduce transfers. With OctoCounts, archive download and counting happen on the server.</p>
@@ -219,7 +219,7 @@
       <ol>
         <li>Open the <a href="/">OctoCounts web app</a> and paste the repository URL &mdash; for example <code>https://github.com/react/react</code>.</li>
         <li>Optionally pick a branch, tag, or commit SHA. The analysis pins to the exact commit it resolves.</li>
-        <li>OctoCounts downloads the source archive for that ref, runs tokei, and shows files, total lines, code, comments, blanks, and per-language rows.</li>
+        <li>OctoCounts downloads the source archive for that ref, runs blood-tokei, and shows files, total lines, code, comments, blanks, and per-language rows.</li>
         <li>Share the report URL, export text/JSON/PNG, or add a <a href="/badges">live badge</a> to your README.</li>
       </ol>
       <p>If you keep reading code on github.com, the <a href="/extension">OctoCounts extension</a> skips even the paste: it adds a SLOC card to the repository sidebar on every public repo page you visit.</p>
@@ -228,16 +228,16 @@
       <p>They narrow the gap without closing it. <code>git clone --depth 1</code> truncates history but still fetches every file of the latest commit, and <code>--filter=blob:none</code> defers file contents until checkout &mdash; at which point running <code>wc</code>, cloc, or tokei fetches the whole tree anyway. A shallow partial clone of a monorepo can still be hundreds of megabytes on your disk. There are also read-only tricks that avoid git entirely &mdash; the <a href="/docs/github-api-count-lines">GitHub API page</a> explains why the API route still cannot give you lines &mdash; server-side archive counting is one way to avoid moving the source tree onto your machine.</p>
 
       <h2>Do the numbers match a count on a local clone?</h2>
-      <p>Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See <a href="https://git-scm.com/docs/git-archive">Git archive attribute semantics</a>.</p>
+      <p>Matching counts require the same actual source tree, engine version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See <a href="https://git-scm.com/docs/git-archive">Git archive attribute semantics</a>.</p>
 
       <h2>What is the fastest way to count lines without cloning?</h2>
-      <p>For a one-off, open <code>https://octocounts.com/github/:owner/:repo</code> directly &mdash; a warm report can reuse cached counts because results are cached by repository, commit SHA, tokei version, and analysis options. For automation, the <a href="/docs/api">API's</a> <code>GET /api/reports/:reportId</code> returns full JSON and the badge endpoints return a ready-made SVG. For scale: in OctoCounts' <a href="/research">2026 pilot</a>, archive-based analysis of the react and vite repositories completed in 1.2&ndash;1.9 seconds of observed wall time per request; cache and queue state were not controlled.</p>
+      <p>For a one-off, open <code>https://octocounts.com/github/:owner/:repo</code> directly &mdash; a warm report can reuse cached counts because results are cached by repository, commit SHA, engine version, and analysis options. For automation, the <a href="/docs/api">API's</a> <code>GET /api/reports/:reportId</code> returns full JSON and the badge endpoints return a ready-made SVG. For scale: in OctoCounts' <a href="/research">2026 pilot</a>, archive-based analysis of the react and vite repositories completed in 1.2&ndash;1.9 seconds of observed wall time per request; cache and queue state were not controlled.</p>
 
       <h2>When do you still need a clone?</h2>
-      <p>Private repositories &mdash; OctoCounts analyzes public github.com repositories only and does not accept uploads &mdash; and any analysis that needs local tooling beyond line counts. In those cases clone (shallow if you like) and run <a href="https://github.com/XAMPPRocky/tokei">tokei</a> or <a href="https://github.com/AlDanial/cloc">cloc</a> in the checkout; the <a href="/docs/count-lines-of-code-github">full counting guide</a> covers the clone-based commands too.</p>
+      <p>Private repositories &mdash; OctoCounts analyzes public github.com repositories only and does not accept uploads &mdash; and any analysis that needs local tooling beyond line counts. In those cases clone (shallow if you like) and run <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> or <a href="https://github.com/AlDanial/cloc">cloc</a> in the checkout; the <a href="/docs/count-lines-of-code-github">full counting guide</a> covers the clone-based commands too.</p>
 
       <h2>How can I verify a count without keeping a clone?</h2>
-      <p>Export the report JSON and retain its full commit SHA, tokei version, generatedAt, selected options and effective countingPolicy. The ten-repository study archives complete reports rather than relying on a live cache. It measures filtering effects on GitHub source archives; it does not establish parity with a local checkout, and request wall time is not a cold-download benchmark.</p>
+      <p>Export the report JSON and retain its full commit SHA, engine version, generatedAt, selected options and effective countingPolicy. The ten-repository study archives complete reports rather than relying on a live cache. It measures filtering effects on GitHub source archives; it does not establish parity with a local checkout, and request wall time is not a cold-download benchmark.</p>
       <p><a href="/research#cross-language-2026-10-27">Read the October 27, 2026 study and download its raw reports</a>.</p>
 
       <nav aria-label="Related OctoCounts pages"><ul>

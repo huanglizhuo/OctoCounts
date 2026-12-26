@@ -64,7 +64,7 @@
       "description": "通过 npx octocounts-mcp 为 Claude、Cursor 等 MCP 客户端添加 analyze_repo 和 compare_repos，统计并比较公开 GitHub 仓库代码行数。",
       "inLanguage": "zh-Hans",
       "datePublished": "2026-12-08",
-      "dateModified": "2026-12-08",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -149,7 +149,7 @@
           "name": "MCP server 能统计私有仓库吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请直接在本地检出中运行 tokei。"
+            "text": "不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请直接在本地检出中运行 blood-tokei。"
           }
         },
         {
@@ -165,7 +165,7 @@
           "name": "MCP server 会把仓库代码复制到我的机器吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计，只有统计数值会返回客户端。"
+            "text": "不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 blood-tokei 统计，只有统计数值会返回客户端。"
           }
         }
       ]
@@ -176,7 +176,7 @@
   <body>
     <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / MCP server · <a href="/docs/mcp-server" hreflang="en" lang="en">English</a></nav>
     <main>
-      <p class="meta">更新于 2026-12-08 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">更新于 2026-12-26 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts MCP server：为 AI 编程助手提供代码行数统计</h1>
       <p class="answer">OctoCounts MCP server 为 AI 编程助手提供 <code>analyze_repo</code> 和 <code>compare_repos</code> 两个工具，用于统计公开 GitHub 仓库的源代码行数。助手使用仓库 URL 调用工具，server 请求 OctoCounts API、等待分析，并返回总数及产生这些数值的统计规则。它通过 <code>npx octocounts-mcp</code> 在 stdio 上运行，无需账户或令牌，也不会把仓库克隆到你的机器。</p>
       <p>规范页面：<a href="https://octocounts.com/zh/docs/mcp-server">https://octocounts.com/zh/docs/mcp-server</a> · <a href="https://octocounts.com/zh/docs/mcp-server.md">Markdown 版本</a> · <a href="https://octocounts.com/docs/mcp-server">English version</a></p>
@@ -209,11 +209,11 @@
       <h3>OctoCounts MCP server 免费吗？</h3>
       <p>免费。它调用公开 OctoCounts API，统计公开 GitHub 仓库无需账户或令牌。API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。</p>
       <h3>MCP server 能统计私有仓库吗？</h3>
-      <p>不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请直接在本地检出中运行 tokei。</p>
+      <p>不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请直接在本地检出中运行 blood-tokei。</p>
       <h3>analyze_repo 和 compare_repos 有什么区别？</h3>
       <p><code>analyze_repo</code> 返回一个仓库或 ref 的行数。<code>compare_repos</code> 分析两个仓库或 ref，并排返回两份结果及其统计策略兼容性，让助手能够判断两次计数是否可比较。</p>
       <h3>MCP server 会把仓库代码复制到我的机器吗？</h3>
-      <p>不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计，只有统计数值会返回客户端。</p>
+      <p>不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 blood-tokei 统计，只有统计数值会返回客户端。</p>
       <nav aria-label="相关页面"><ul>
         <li><a href="/zh/docs/cli">OctoCounts CLI：在终端统计 SLOC</a></li>
         <li><a href="/zh/docs/github-action">GitHub Action：在拉取请求中评论 SLOC 差异</a></li>

@@ -19,13 +19,13 @@ export const MIN_INDEXABLE_TAIL_CODE_LINES = 500;
 // renders fewer links, and at zero it omits (both renderers already do).
 export const MIN_RELATED_PEER_CODE_LINES = 10000;
 
-// Data and prose formats by tokei display name (GitHub Linguist's "data" and
+// Data and prose formats by line-counter display name (GitHub Linguist's "data" and
 // "prose" types). They stay in every count and table; they are only skipped
 // when naming a report's top programming language, so a lockfile-heavy
 // TypeScript library is not summarized as "top language: JSON". Mirrored by
 // DATA_AND_PROSE_LANGUAGES in backend/src/seo.rs (seo.test.mjs asserts it).
 export const DATA_AND_PROSE_LANGUAGES = new Set([
-  "AsciiDoc", "INI", "JSON", "Markdown", "Org", "PO File", "Plain Text",
+  "AsciiDoc", "Diff", "Generic config", "INI", "JSON", "Markdown", "Org", "PO File", "Plain Text",
   "ReStructuredText", "SVG", "TOML", "Unreal Markdown", "XML", "YAML",
 ]);
 
@@ -157,6 +157,11 @@ export function readableDate(value) {
 
 /// One sentence naming the counting rules behind the capsule's figures, so
 /// the quotable opening never implies a whole-repository count.
+// Stored reports keep the engine that counted them; rows before 2026-12 are tokei's.
+export function engineName(...reports) {
+  return [...new Set(reports.map((report) => report.tokeiVersion?.startsWith("bokei") ? "blood-tokei" : "tokei"))].join(" and ");
+}
+
 function reportRulesSentence(report) {
   if (!report.analysisOptions) return " The counting rules of this older report were not recorded.";
   if (isCanonicalAnalysisOptions(report.analysisOptions)) return " Tests, docs and generated files are excluded under OctoCounts' canonical public options.";
@@ -169,7 +174,7 @@ function reportRulesSentence(report) {
 /// Every figure comes straight from the report payload so the capsule cannot
 /// disagree with the table, FAQ, or client summary it sits next to.
 export function reportCapsuleText(report) {
-  return `${report.repoFullName} has ${formatCount(report.total.code)} source lines of code out of ${formatCount(report.total.lines)} total lines across ${formatCount(report.total.files)} files, counted with tokei from the ${report.refName} ref at commit ${report.commitSha.slice(0, 12)} on ${readableDate(report.generatedAt)}.${reportRulesSentence(report)}`;
+  return `${report.repoFullName} has ${formatCount(report.total.code)} source lines of code out of ${formatCount(report.total.lines)} total lines across ${formatCount(report.total.files)} files, counted with ${engineName(report)} from the ${report.refName} ref at commit ${report.commitSha.slice(0, 12)} on ${readableDate(report.generatedAt)}.${reportRulesSentence(report)}`;
 }
 
 export function reportInsightsText(report) {
@@ -225,7 +230,7 @@ export function reportFaq(report) {
     },
     {
       question: `How was the ${report.repoFullName} line count measured?`,
-      answer: `OctoCounts resolved the public GitHub repository to commit ${shortSha}, downloaded the source archive, counted it with tokei, and cached the report by commit, tokei version, and analysis options.`,
+      answer: `OctoCounts resolved the public GitHub repository to commit ${shortSha}, downloaded the source archive, counted it with ${engineName(report)}, and cached the report by commit, engine version, and analysis options.`,
     },
     {
       question: `What commit was counted for ${report.repoFullName}?`,

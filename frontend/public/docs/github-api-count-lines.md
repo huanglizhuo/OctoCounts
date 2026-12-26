@@ -1,8 +1,8 @@
 # Can the GitHub API count lines of code?
 
-Updated November 5, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-No — neither the GitHub REST API nor the GraphQL API has an endpoint that returns line counts. The closest signal, `GET /repos/{owner}/{repo}/languages`, returns **bytes** per language, and the GraphQL `Repository.diskUsage` field returns kilobytes. For actual line counts over an API, use the [OctoCounts API](https://octocounts.com/docs/api): it downloads a public repository's source archive, counts it with tokei, and returns files, code lines, comment lines, blank lines, and per-language totals as JSON, pinned to a commit SHA.
+No — neither the GitHub REST API nor the GraphQL API has an endpoint that returns line counts. The closest signal, `GET /repos/{owner}/{repo}/languages`, returns **bytes** per language, and the GraphQL `Repository.diskUsage` field returns kilobytes. For actual line counts over an API, use the [OctoCounts API](https://octocounts.com/docs/api): it downloads a public repository's source archive, counts it with blood-tokei, and returns files, code lines, comment lines, blank lines, and per-language totals as JSON, pinned to a commit SHA.
 
 ## Why doesn't the GitHub API return line counts?
 
@@ -25,7 +25,7 @@ curl -s https://api.octocounts.com/api/reports/:reportId
 # => totals for files, lines, code, comments, blanks + per-language rows
 ```
 
-The long-poll form `GET /api/jobs/:jobId?wait=20` holds the request until a status change or timeout (capped at 25 seconds). It may return queued or running; repeat the poll until the job completes or fails. Reports are cached by repository, commit SHA, tokei version, and analysis options, so a warm repository can return `completed` from cache. The full request body — including `refName` for a branch, tag, or commit and the analysis options — is documented in the [OctoCounts API docs](https://octocounts.com/docs/api).
+The long-poll form `GET /api/jobs/:jobId?wait=20` holds the request until a status change or timeout (capped at 25 seconds). It may return queued or running; repeat the poll until the job completes or fails. Reports are cached by repository, commit SHA, engine version, and analysis options, so a warm repository can return `completed` from cache. The full request body — including `refName` for a branch, tag, or commit and the analysis options — is documented in the [OctoCounts API docs](https://octocounts.com/docs/api).
 
 ## How do I count lines of code in Python?
 
@@ -77,7 +77,7 @@ Set refName to a branch, tag, or full commit SHA. The report records the resolve
 
 ## Does the OctoCounts API need a token or account?
 
-No. It analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept uploads. Default analyze limits are 5 requests/minute per IP (burst 10); force-refresh also defaults to 2 requests/minute (burst 2). Deployments may configure different limits. For private repositories, clone locally and run [tokei](https://github.com/XAMPPRocky/tokei) or [cloc](https://github.com/AlDanial/cloc) — the [tokei online guide](https://octocounts.com/docs/tokei-online) compares the two workflows.
+No. It analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept uploads. Default analyze limits are 5 requests/minute per IP (burst 10); force-refresh also defaults to 2 requests/minute (burst 2). Deployments may configure different limits. For private repositories, clone locally and run [blood-tokei](https://github.com/huanglizhuo/blood-tokei) or [cloc](https://github.com/AlDanial/cloc) — the [tokei online guide](https://octocounts.com/docs/tokei-online) compares the two workflows.
 
 ## Related OctoCounts pages
 

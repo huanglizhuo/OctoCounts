@@ -65,7 +65,7 @@
       "description": "基于固定提交的 GitHub 代码行数估算大语言模型（LLM）token 用量与上下文窗口匹配度，附计算规则、边界说明和真实开源仓库示例。",
       "inLanguage": "zh-Hans",
       "datePublished": "2026-12-20",
-      "dateModified": "2026-12-20",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -125,7 +125,7 @@
   <body>
     <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / Token 估算 · <a href="/docs/github-token-counter" hreflang="en" lang="en">English</a></nav>
     <main>
-      <p class="meta">更新于 2026-12-20 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">更新于 2026-12-26 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>GitHub 仓库 Token 估算指南</h1>
       <p class="answer">估算一个 GitHub 仓库大约包含多少 LLM token，可以先取实测<strong>代码行数（code lines）</strong>并乘以 10 作为粗略规划值。OctoCounts 基于公开仓库的确定提交统计代码行数，让估算有可复现的输入，而不是凭印象猜测。例如，60,000 行代码的仓库估算起点约为 600,000 个 token。这不是精确的分词器结果：标识符命名、注释、空白、语言语法和具体分词器都会影响真实数值。建议用它做上下文窗口规划和检索方案设计，在设置硬性上限前再用目标模型的分词器测量代表性文件。将仓库链接粘贴到 <a href="/zh">OctoCounts 分析器</a>，即可获得固定提交的代码行数与 token 估算。</p>
       <p class="note">经验公式：<strong>估算 token 数 = 统计代码行数 × 10</strong>。这是规划用的启发式估算，不是特定模型的精确分词保证。</p>
@@ -140,7 +140,7 @@
       <p>每份 OctoCounts 报告在 HTML 页面和 Markdown 版本中都会显示估算 token 数及上下文窗口适配说明。若要评估两个依赖项，可先在<a href="/compare">仓库对比工具</a>中查看它们的实测规模，再估算提示词容量。</p>
 
       <h2>估算方法与适用边界</h2>
-      <p>该启发式方法按每行统计代码约 10 个 token 计算。OctoCounts 在固定提交的源码归档上运行 tokei；规范公开选项默认排除文档、测试和生成目录，因此报告反映的是规范源码范围，而非 Git 仓库中的每一个文件。保留在报告中的数据格式和文本文件，其分词密度可能与编程语言明显不同。</p>
+      <p>该启发式方法按每行统计代码约 10 个 token 计算。OctoCounts 在固定提交的源码归档上运行 blood-tokei；规范公开选项默认排除文档、测试和生成目录，因此报告反映的是规范源码范围，而非 Git 仓库中的每一个文件。保留在报告中的数据格式和文本文件，其分词密度可能与编程语言明显不同。</p>
       <ul>
         <li><strong>不是精确分词结果：</strong>BPE 等分词器在不同模型和不同编程语言上的切分结果各不相同。</li>
         <li><strong>不等于仓库归档体积：</strong>二进制资源、模型权重、图片和被排除目录不会计入 token 估算。</li>

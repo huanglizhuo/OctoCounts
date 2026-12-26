@@ -57,7 +57,7 @@
       "headline": "OctoCounts API Docs",
       "description": "API documentation for public GitHub repository SLOC analysis, jobs, reports, badges, compare URLs, and diff URLs.",
       "datePublished": "2026-06-12",
-      "dateModified": "2026-12-08",
+      "dateModified": "2026-12-26",
       "mainEntityOfPage": "https://octocounts.com/docs/api",
       "speakable": {
         "@type": "SpeakableSpecification",
@@ -157,7 +157,7 @@
           "name": "What does an OctoCounts report contain?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "GET https://api.octocounts.com/api/reports/:reportId returns repository metadata, the pinned commit SHA, the tokei version used, the analysis key, the active analysis options, per-language rows, and totals for files, lines, code, comments, and blanks."
+            "text": "GET https://api.octocounts.com/api/reports/:reportId returns repository metadata, the pinned commit SHA, the engine version used, the analysis key, the active analysis options, per-language rows, and totals for files, lines, code, comments, and blanks."
           }
         },
         {
@@ -204,8 +204,8 @@
     <nav aria-label="Breadcrumb"><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / API</nav>
     <main>
     <h1>OctoCounts API Docs</h1>
-    <p class="answer">OctoCounts is a free API for counting source lines of code in public GitHub repositories. A client posts a repository URL and an optional branch, tag, or commit SHA to the analyze endpoint, polls the returned job, and fetches a report with files, total lines, code lines, comments, blanks, and per-language totals. No account or API token is required, and reports are cached by commit SHA, tokei version, and analysis options.</p>
-    <p class="meta">Updated December 8, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+    <p class="answer">OctoCounts is a free API for counting source lines of code in public GitHub repositories. A client posts a repository URL and an optional branch, tag, or commit SHA to the analyze endpoint, polls the returned job, and fetches a report with files, total lines, code lines, comments, blanks, and per-language totals. No account or API token is required, and reports are cached by commit SHA, engine version, and analysis options.</p>
+    <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
     <p class="note">OctoCounts analyzes public GitHub repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads.</p>
 
     <h2>How do I analyze a public GitHub repository?</h2>
@@ -246,7 +246,7 @@ Content-Type: application/json
 
     <h2>What does an OctoCounts report contain?</h2>
     <pre><code>GET https://api.octocounts.com/api/reports/:reportId</code></pre>
-    <p>Reports include repository metadata, pinned commit SHA, tokei version, analysis key, active analysis options, language rows, and totals for files, lines, code, comments, and blanks.</p>
+    <p>Reports include repository metadata, pinned commit SHA, engine version, analysis key, active analysis options, language rows, and totals for files, lines, code, comments, and blanks.</p>
 
     <h2>How should API and CI clients handle failures?</h2>
 <p>Use GET /api/jobs/:jobId?wait=20 to long-poll. The server caps wait at 25 seconds and responds on a status change; terminal jobs return immediately. Allow at least 30 seconds per request and a bounded total deadline. OctoCounts CLI, Action and MCP clients use a five-minute total deadline, including retries and polling.</p>
@@ -318,7 +318,7 @@ https://octocounts.com/diff?repo=...&amp;base=...&amp;head=...</code></pre>
     <p>Poll <code>GET https://api.octocounts.com/api/jobs/:jobId</code>. Jobs return <code>queued</code>, <code>running</code>, <code>completed</code>, or <code>failed</code>, and completed jobs include a <code>reportId</code> that you pass to the report endpoint.</p>
 
     <h3>What does an OctoCounts report contain?</h3>
-    <p><code>GET https://api.octocounts.com/api/reports/:reportId</code> returns repository metadata, the pinned commit SHA, the tokei version used, the analysis key, the active analysis options, per-language rows, and totals for files, lines, code, comments, and blanks.</p>
+    <p><code>GET https://api.octocounts.com/api/reports/:reportId</code> returns repository metadata, the pinned commit SHA, the engine version used, the analysis key, the active analysis options, per-language rows, and totals for files, lines, code, comments, and blanks.</p>
 
     <h3>How do I add a SLOC badge to my README?</h3>
     <p>Request <code>https://api.octocounts.com/badge/:owner/:repo</code> with optional <code>type</code> parameters (<code>code</code>, <code>lines</code>, <code>files</code>, <code>comments</code>, <code>languages</code>, <code>top-language</code>, or <code>ratio</code>) and optional branch, tag, or commit path segments. Wrap the badge URL in a Markdown image that links to the live OctoCounts report page.</p>

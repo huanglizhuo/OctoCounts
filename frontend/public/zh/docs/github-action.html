@@ -64,7 +64,7 @@
       "description": "配置 OctoCounts GitHub Action，在拉取请求中评论 base 与 head 的代码、注释和空白行变化，并链接两份完整 SLOC 报告。",
       "inLanguage": "zh-Hans",
       "datePublished": "2026-12-08",
-      "dateModified": "2026-12-08",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -141,7 +141,7 @@
           "name": "Action 会上传我的代码吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 tokei 统计。工作流不会为计数检出或上传代码。"
+            "text": "不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 blood-tokei 统计。工作流不会为计数检出或上传代码。"
           }
         },
         {
@@ -165,7 +165,7 @@
           "name": "Action 支持私有仓库吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 tokei 或 cloc。"
+            "text": "不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 blood-tokei 或 cloc。"
           }
         }
       ]
@@ -176,7 +176,7 @@
   <body>
     <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/docs">指南</a> / GitHub Action · <a href="/docs/github-action" hreflang="en" lang="en">English</a></nav>
     <main>
-      <p class="meta">更新于 2026-12-08 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">更新于 2026-12-26 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化</h1>
       <p class="answer">OctoCounts GitHub Action 会在拉取请求中评论 base 与 head ref 之间的源代码行数变化，包括变更前后的文件数、总行数、代码行、注释行和空白行，并链接完整 OctoCounts 报告。它在 <code>pull_request</code> 事件上运行，使用相同规则统计两个 ref，只需要 GitHub 已向工作流提供的令牌。Action 本身不会克隆仓库，两个 ref 都由 OctoCounts API 统计。</p>
       <p>规范页面：<a href="https://octocounts.com/zh/docs/github-action">https://octocounts.com/zh/docs/github-action</a> · <a href="https://octocounts.com/zh/docs/github-action.md">Markdown 版本</a> · <a href="https://octocounts.com/docs/github-action">English version</a></p>
@@ -220,13 +220,13 @@ jobs:
       <h3>OctoCounts GitHub Action 免费吗？</h3>
       <p>免费。它调用公开 OctoCounts API，统计公开 GitHub 仓库无需账户或令牌。API 会限制单个 IP 地址每分钟可启动的分析数量，详见 API 文档。</p>
       <h3>Action 会上传我的代码吗？</h3>
-      <p>不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 tokei 统计。工作流不会为计数检出或上传代码。</p>
+      <p>不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 blood-tokei 统计。工作流不会为计数检出或上传代码。</p>
       <h3>Action 比较哪些 ref？</h3>
       <p>默认比较拉取请求的 base SHA 和 head SHA。需要使用其他 ref 时，<code>base-ref</code> 和 <code>head-ref</code> 接受该仓库的任意分支、标签或 SHA。</p>
       <h3>可以不发布评论，只查看内容吗？</h3>
       <p>可以。设置 <code>comment: false</code> 后，Action 会打印原本要发布的 Markdown，而不写入拉取请求。</p>
       <h3>Action 支持私有仓库吗？</h3>
-      <p>不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 tokei 或 cloc。</p>
+      <p>不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 blood-tokei 或 cloc。</p>
       <nav aria-label="相关页面"><ul>
         <li><a href="/zh/docs/cli">OctoCounts CLI：在终端统计 SLOC</a></li>
         <li><a href="/zh/docs/mcp-server">面向 AI 编程助手的 MCP server</a></li>

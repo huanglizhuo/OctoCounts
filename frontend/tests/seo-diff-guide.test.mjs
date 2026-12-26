@@ -80,5 +80,5 @@ test("the diff guide states what the methodology page states", async () => {
   // Net change, not Git's added/deleted lines, and the zero-base rule, are
   // both defined on the methodology page.
   assert.match(methodology, /Diff reports a net size change between two counted trees \(head minus base\)\. It is not Git's added\/deleted line count\. Percentage change uses the base count; a zero base and positive head is shown as New\./);
-  assert.match(methodology, /Compare and diff check policy version, tokei version and effective rules/);
+  assert.match(methodology, /Compare and diff check policy version, engine version and effective rules/);
 });

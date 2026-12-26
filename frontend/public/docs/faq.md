@@ -1,8 +1,8 @@
 # OctoCounts FAQ
 
-Updated December 20, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code lines, comments, blanks, and per-language totals without cloning: the requested branch, tag, or commit SHA is resolved to an exact commit and counted with [tokei](https://github.com/XAMPPRocky/tokei), an open-source Rust line counter. No account is required, private repositories are not supported, and results can be exported as plain text, JSON, or a PNG card.
+OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code lines, comments, blanks, and per-language totals without cloning: the requested branch, tag, or commit SHA is resolved to an exact commit and counted with [blood-tokei](https://github.com/huanglizhuo/blood-tokei), an open-source Rust line counter. No account is required, private repositories are not supported, and results can be exported as plain text, JSON, or a PNG card.
 
 Frequently asked questions about OctoCounts, source lines of code counting, GitHub support, browser extensions, badges, and the API.
 
@@ -10,17 +10,17 @@ Frequently asked questions about OctoCounts, source lines of code counting, GitH
 
 ### What is OctoCounts?
 
-OctoCounts is a free, open-source source lines of code (SLOC) counter for public GitHub repositories. It shows file counts, total lines, code lines, comment lines, blank lines, and per-language totals without cloning: counts are pinned to an exact commit and computed with tokei, an open-source Rust line counter. It runs in the browser with no account, ships Chrome, Edge, and Firefox extensions, and exports results as plain text, JSON, or a shareable PNG card.
+OctoCounts is a free, open-source source lines of code (SLOC) counter for public GitHub repositories. It shows file counts, total lines, code lines, comment lines, blank lines, and per-language totals without cloning: counts are pinned to an exact commit and computed with blood-tokei, an open-source Rust line counter. It runs in the browser with no account, ships Chrome, Edge, and Firefox extensions, and exports results as plain text, JSON, or a shareable PNG card.
 
 ### What is SLOC?
 
 SLOC stands for Source Lines of Code. It is a software metric used to measure the size of a program by counting the lines in its source code. Unlike raw line count, SLOC distinguishes between code lines (actual instructions the compiler or interpreter processes), comment lines (documentation and explanations), and blank lines (whitespace). This breakdown matters because a 10,000-line file that is 40% comments tells a different story than one that is 95% code.
 
-Developers use SLOC to describe source-tree size, compare dependency footprints under matching rules, and track changes between revisions. It does not measure complexity, code quality, productivity, or developer effort. OctoCounts reports SLOC at two levels: per programming language and as aggregate totals across the entire repository. The underlying counter is tokei, an open-source line counter written in Rust that processes files in parallel. See the [methodology](https://octocounts.com/docs/methodology) for details.
+Developers use SLOC to describe source-tree size, compare dependency footprints under matching rules, and track changes between revisions. It does not measure complexity, code quality, productivity, or developer effort. OctoCounts reports SLOC at two levels: per programming language and as aggregate totals across the entire repository. The underlying counter is blood-tokei, an open-source line counter written in Rust that follows tokei 15.0.0's rules and adds languages. See the [methodology](https://octocounts.com/docs/methodology) for details.
 
 ### How do I count lines of code in a GitHub repository?
 
-Open octocounts.com, paste a public GitHub repository URL (for example `github.com/torvalds/linux`), optionally pick a branch, tag, or commit SHA, and click Analyze. OctoCounts resolves the ref to one pinned commit, downloads the source archive, runs tokei, and returns a sortable per-language breakdown with aggregate totals without a git clone. Analysis time depends on repository size, upstream access, and queue load. Every analysis gets a shareable report URL that can be shared, cited, or revisited later.
+Open octocounts.com, paste a public GitHub repository URL (for example `github.com/torvalds/linux`), optionally pick a branch, tag, or commit SHA, and click Analyze. OctoCounts resolves the ref to one pinned commit, downloads the source archive, runs blood-tokei, and returns a sortable per-language breakdown with aggregate totals without a git clone. Analysis time depends on repository size, upstream access, and queue load. Every analysis gets a shareable report URL that can be shared, cited, or revisited later.
 
 ### Is OctoCounts free?
 
@@ -38,7 +38,7 @@ A local cache lets repeat visits to the same repository and ref reuse saved coun
 
 ### What programming languages does OctoCounts support?
 
-OctoCounts uses tokei for language detection, which supports over 200 programming languages and file types, including Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, C#, Ruby, Swift, Kotlin, PHP, Scala, Haskell, Elixir, Erlang, Clojure, F#, Lua, R, Julia, Dart, Perl, Shell, Bash, PowerShell, HTML, CSS, SCSS, SQL, GraphQL, Dockerfile, YAML, JSON, TOML, XML, Markdown, and many more.
+OctoCounts uses blood-tokei for language detection, which supports over 200 programming languages and file types, including Rust, Python, JavaScript, TypeScript, Go, Java, C, C++, C#, Ruby, Swift, Kotlin, PHP, Scala, Haskell, Elixir, Erlang, Clojure, F#, Lua, R, Julia, Dart, Perl, Shell, Bash, PowerShell, HTML, CSS, SCSS, SQL, GraphQL, Dockerfile, YAML, JSON, TOML, XML, Markdown, and many more.
 
 Language detection is extension-based, with fallback to shebang lines and content-based detection for ambiguous files. OctoCounts excludes dependency, build, documentation, test and generated directories by default. These rule-based exclusions limit vendored and generated content; files outside those directories still count, so the result is not a claim that every remaining line is human-written.
 
@@ -60,19 +60,19 @@ Yes. The /compare page compares any two public GitHub repositories, branches, ta
 
 ### How does OctoCounts count lines of code?
 
-OctoCounts resolves the requested branch, tag, or commit SHA to one pinned commit, downloads that exact ref's GitHub source archive (a compressed tarball, not a full git clone), extracts it, and counts the source files with tokei. Dependency, build, documentation, test and generated directories such as `.git`, `node_modules`, `target`, `docs`, `tests`, and `generated` are excluded by default so vendored code, tests and docs do not inflate the count; files outside those directories still count. The full counting rules are documented in the [methodology](https://octocounts.com/docs/methodology).
+OctoCounts resolves the requested branch, tag, or commit SHA to one pinned commit, downloads that exact ref's GitHub source archive (a compressed tarball, not a full git clone), extracts it, and counts the source files with blood-tokei. Dependency, build, documentation, test and generated directories such as `.git`, `node_modules`, `target`, `docs`, `tests`, and `generated` are excluded by default so vendored code, tests and docs do not inflate the count; files outside those directories still count. The full counting rules are documented in the [methodology](https://octocounts.com/docs/methodology).
 
 ### How is OctoCounts different from GitHub's language bar?
 
 OctoCounts differs from GitHub's language bar by reporting absolute counts instead of percentages. GitHub's language bar shows each language's share of counted bytes, not file counts or lines. Linguist excludes files it identifies as generated, vendored, or documentation by default, subject to repository overrides. See [GitHub Linguist’s counting rules](https://github.com/github-linguist/linguist/blob/main/docs/how-linguist-works.md). OctoCounts reports actual numbers — files, total lines, code lines, comments, blanks, and per-language totals — pinned to a specific commit, with dependency, build, documentation, test and generated directories excluded by default. The result is a count a reviewer can reproduce: same commit, same engine version, same effective counting rules. OctoCounts also gives every analysis a shareable URL with a citation block, while GitHub's bar has no permalink. See the full [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative) comparison for a worked example (statements verified 2026).
 
-### How is OctoCounts different from running tokei or cloc locally?
+### How is OctoCounts different from running blood-tokei or cloc locally?
 
-OctoCounts downloads a compressed archive instead of doing a full git clone, requires no local installation, caches reports by commit SHA, and provides shareable report URLs, README badges, an API, a CLI, an MCP server, and a GitHub Action. For private repositories or custom analysis, running tokei or cloc locally is still the best option. See [OctoCounts vs cloc and tokei](https://octocounts.com/docs/octocounts-vs-cloc).
+OctoCounts downloads a compressed archive instead of doing a full git clone, requires no local installation, caches reports by commit SHA, and provides shareable report URLs, README badges, an API, a CLI, an MCP server, and a GitHub Action. For private repositories or custom analysis, running blood-tokei or cloc locally is still the best option. See [OctoCounts vs cloc and tokei](https://octocounts.com/docs/octocounts-vs-cloc).
 
 ### What is a cached report?
 
-A cached report is a stored SLOC result keyed by repository provider, owner, name, commit SHA, tokei version, and analysis options. A matching commit, engine version, and effective rules can reuse a saved result without re-downloading or recounting while that result remains cached.
+A cached report is a stored SLOC result keyed by repository provider, owner, name, commit SHA, engine version, and analysis options. A matching commit, engine version, and effective rules can reuse a saved result without re-downloading or recounting while that result remains cached.
 
 ### How accurate are OctoCounts reports?
 
@@ -82,7 +82,7 @@ Reports are exact for the downloaded source archive and selected analysis option
 
 ### Does OctoCounts support private repositories?
 
-No. OctoCounts analyzes public GitHub repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads. If you need to count lines of code in a private repository, run tokei locally: download it from github.com/XAMPPRocky/tokei, clone your repository, and run tokei in the repository root. tokei is free, open source, and reports code, comment, and blank lines; OctoCounts adds its own report fields and exports.
+No. OctoCounts analyzes public GitHub repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads. If you need to count lines of code in a private repository, run blood-tokei locally: install it from github.com/huanglizhuo/blood-tokei, clone your repository, and run bokei in the repository root. blood-tokei is free, open source, and reports code, comment, and blank lines; OctoCounts adds its own report fields and exports.
 
 ### Does OctoCounts store my source code?
 
@@ -98,11 +98,11 @@ Yes. The [OctoCounts GitHub Action](https://octocounts.com/docs/github-action) r
 
 ### What happens if a repository is too large?
 
-Very large repositories may exceed the analyzer's archive-size or time limits, in which case the analysis fails with a clear error instead of returning partial numbers. Workarounds: retry later, analyze a smaller branch or tag of the same repository, or run tokei locally where no download limits apply. Earlier successful reports can remain available while cached, but are subject to retention and size limits.
+Very large repositories may exceed the analyzer's archive-size or time limits, in which case the analysis fails with a clear error instead of returning partial numbers. Workarounds: retry later, analyze a smaller branch or tag of the same repository, or run blood-tokei locally where no download limits apply. Earlier successful reports can remain available while cached, but are subject to retention and size limits.
 
 ### How do I cite an OctoCounts report?
 
-For a fixed count, cite the saved-report URL containing reportId together with the full commit SHA, measurement date, tokei version, and effective counting rules. Export the report JSON or text for durable retention: saved reports remain subject to cache cleanup and replacement. Canonical repository and ref URLs follow live cached reports and can change. Every report page includes a recommended citation block; use ?format=md on a canonical report URL or &format=md on a saved-report URL that already has reportId to retrieve Markdown for the same result.
+For a fixed count, cite the saved-report URL containing reportId together with the full commit SHA, measurement date, engine version, and effective counting rules. Export the report JSON or text for durable retention: saved reports remain subject to cache cleanup and replacement. Canonical repository and ref URLs follow live cached reports and can change. Every report page includes a recommended citation block; use ?format=md on a canonical report URL or &format=md on a saved-report URL that already has reportId to retrieve Markdown for the same result.
 
 ### Who maintains OctoCounts?
 

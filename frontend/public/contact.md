@@ -18,7 +18,7 @@ Open an issue on GitHub; it is the fastest way to get a response.
 
 ## Before reporting a line count that looks wrong
 
-OctoCounts counts the source archive at one commit with tokei, under rules the report page prints: the commit SHA, the engine version and the excluded directories. A local tool on a different checkout, at a different version, or with different exclusions can report different totals. By default documentation, test and generated directories are excluded. The [counting methodology](https://octocounts.com/docs/methodology) explains each rule, and the [largest codebases guide](https://octocounts.com/docs/largest-codebases) shows how a count is cited with its commit and date.
+OctoCounts counts the source archive at one commit with blood-tokei, under rules the report page prints: the commit SHA, the engine version and the excluded directories. A local tool on a different checkout, at a different version, or with different exclusions can report different totals. By default documentation, test and generated directories are excluded. The [counting methodology](https://octocounts.com/docs/methodology) explains each rule, and the [largest codebases guide](https://octocounts.com/docs/largest-codebases) shows how a count is cited with its commit and date.
 
 ## Guides and documentation
 
@@ -43,4 +43,4 @@ To understand how counting rules, tool comparisons, and research datasets are ve
 
 Built by [huanglizhuo](https://github.com/huanglizhuo). You can also find me on [X (Twitter)](https://x.com/huang4fun).
 
-Updated December 20, 2026.
+Updated December 26, 2026.

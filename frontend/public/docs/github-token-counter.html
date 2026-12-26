@@ -64,7 +64,7 @@
       "headline": "GitHub Repository Token Counter",
       "description": "Estimate LLM tokens in public GitHub repositories from transparent, commit-pinned code-line counts.",
       "datePublished": "2026-12-09",
-      "dateModified": "2026-12-09",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -138,7 +138,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / GitHub token counter</nav>
     <main>
-      <p class="meta">Updated December 9, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>GitHub Repository Token Counter</h1>
       <p class="answer">To estimate how many LLM tokens a GitHub repository contains, start with its counted code lines and multiply by 10 for a rough planning figure. OctoCounts supplies that code-line count from a public repository's exact commit, so the estimate has a reproducible source instead of a guessed repository size. A 60,000-code-line repository therefore starts at approximately 600,000 tokens. This is not an exact tokenizer result: identifiers, comments, whitespace, language syntax, and the selected tokenizer change the real total. Use the estimate for context-window planning and retrieval design, then measure representative files with your model's tokenizer before enforcing a hard limit. Paste a repository URL into the <a href="/">OctoCounts analyzer</a> to get a commit-pinned count and its token estimate.</p>
       <p class="note">Rule of thumb: <strong>estimated tokens = counted code lines &times; 10</strong>. It is a planning heuristic, not a model-specific tokenization guarantee.</p>
@@ -153,7 +153,7 @@
       <p>Each OctoCounts report also displays an estimated token count and context-window fit in HTML and in its Markdown mirror. For two dependencies, use the <a href="/compare">repository comparison tool</a> to inspect their measured size before estimating prompt volume.</p>
 
       <h2>Methodology and boundaries</h2>
-      <p>The heuristic uses roughly 10 tokens per counted code line. OctoCounts counts source archives with tokei at an exact commit. Its canonical public options exclude documentation, test, and generated directories, so the report estimates the counted source scope rather than every file in the Git tree. Data and prose languages that remain in the report can tokenize differently from programming languages.</p>
+      <p>The heuristic uses roughly 10 tokens per counted code line. OctoCounts counts source archives with blood-tokei at an exact commit. Its canonical public options exclude documentation, test, and generated directories, so the report estimates the counted source scope rather than every file in the Git tree. Data and prose languages that remain in the report can tokenize differently from programming languages.</p>
       <ul>
         <li><strong>Not an exact tokenizer:</strong> BPE and other tokenizers split text differently across models and programming languages.</li>
         <li><strong>Not a repository archive size:</strong> binary assets, model weights, images, and excluded directories are not converted into a token estimate.</li>

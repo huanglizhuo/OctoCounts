@@ -65,7 +65,7 @@
       "headline": "OctoCounts MCP server: line counts for AI coding assistants",
       "description": "Give Claude, Cursor, or any MCP client the OctoCounts MCP server (npx octocounts-mcp) so it can analyze and compare public GitHub repositories by lines of code.",
       "datePublished": "2026-11-24",
-      "dateModified": "2026-11-24",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -149,7 +149,7 @@
           "name": "Can the MCP server count a private repository?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, run tokei locally on the checkout instead."
+            "text": "No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, run blood-tokei locally on the checkout instead."
           }
         },
         {
@@ -165,7 +165,7 @@
           "name": "Does the MCP server copy repository code to my machine?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. The server sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with tokei. Only the resulting numbers travel back to the client."
+            "text": "No. The server sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with blood-tokei. Only the resulting numbers travel back to the client."
           }
         }
       ]
@@ -195,7 +195,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / MCP server · <a href="/zh/docs/mcp-server" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav>
     <main>
-      <p class="meta">Updated November 24, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts MCP server: line counts for AI coding assistants</h1>
       <p class="answer">The OctoCounts MCP server gives an AI coding assistant two tools, <code>analyze_repo</code> and <code>compare_repos</code>, for counting the source lines of code of public GitHub repositories. The assistant calls a tool with a repository URL; the server asks the OctoCounts API, waits for the analysis, and returns the totals with the counting rules that produced them. It runs over stdio through <code>npx octocounts-mcp</code>, needs no account or token, and never clones the repository to your machine.</p>
       <h2>How do I add the OctoCounts MCP server to a client?</h2>
@@ -232,11 +232,11 @@
       <h3>Is the OctoCounts MCP server free?</h3>
       <p>Yes. It calls the public OctoCounts API, which counts public GitHub repositories without an account or token. The API rate-limits how many analyses one IP address may start per minute; see the API docs.</p>
       <h3>Can the MCP server count a private repository?</h3>
-      <p>No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, run tokei locally on the checkout instead.</p>
+      <p>No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, run blood-tokei locally on the checkout instead.</p>
       <h3>What is the difference between analyze_repo and compare_repos?</h3>
       <p>analyze_repo returns the line counts of one repository or ref. compare_repos analyzes two repositories or refs and returns both results side by side with their counting-policy compatibility, so the assistant can state whether the two counts are comparable.</p>
       <h3>Does the MCP server copy repository code to my machine?</h3>
-      <p>No. The server sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with tokei. Only the resulting numbers travel back to the client.</p>
+      <p>No. The server sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with blood-tokei. Only the resulting numbers travel back to the client.</p>
       <nav aria-label="Related OctoCounts pages"><ul>
         <li><a href="/docs/cli">OctoCounts CLI: count SLOC from a terminal</a></li>
         <li><a href="/docs/github-action">GitHub Action: SLOC diff on pull requests</a></li>

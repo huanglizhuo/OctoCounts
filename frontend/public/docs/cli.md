@@ -1,6 +1,6 @@
 # OctoCounts CLI: count lines of code from a terminal
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 `npx octocounts` counts the source lines of code of a public GitHub repository from a terminal. It sends the repository to the OctoCounts API, waits for the analysis, and prints files, total lines, code lines, comment lines and blank lines per language, or the whole report as JSON with `--json`. Nothing needs installing beyond Node.js, the repository is never cloned, and a repository that was already counted returns its cached report.
 
@@ -55,15 +55,15 @@ Yes. Counting public GitHub repositories is free and needs no account or API tok
 
 ### Does the CLI clone the repository?
 
-No. The CLI sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with tokei. No Git history is transferred to your machine and no source code is written to disk.
+No. The CLI sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with blood-tokei. No Git history is transferred to your machine and no source code is written to disk.
 
 ### Can the CLI count a private repository?
 
-No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, install tokei or cloc and run it on your checkout; the OctoCounts vs cloc guide shows the matching commands.
+No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, install blood-tokei or cloc and run it on your checkout; the OctoCounts vs cloc guide shows the matching commands.
 
 ### How do I get JSON from the OctoCounts CLI?
 
-Add --json. The CLI then prints the raw OctoCounts report JSON, which includes the per-language rows, the totals, the commit SHA, the tokei version, and the analysis options and counting policy that produced the numbers.
+Add --json. The CLI then prints the raw OctoCounts report JSON, which includes the per-language rows, the totals, the commit SHA, the engine version, and the analysis options and counting policy that produced the numbers.
 
 ### Can I try the CLI without a network connection?
 

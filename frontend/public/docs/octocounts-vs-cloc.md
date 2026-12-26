@@ -1,8 +1,8 @@
 # OctoCounts vs cloc
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-OctoCounts is a free web service for counting source lines of code in public GitHub repositories, while [cloc](https://github.com/AlDanial/cloc), [tokei](https://github.com/XAMPPRocky/tokei), and [scc](https://github.com/boyter/scc) are command-line tools that count local checkouts, including private code. OctoCounts runs tokei on a downloaded source archive, pins the report to a commit SHA, and adds caching, shareable report URLs, README badges, and an API — no installation required.
+OctoCounts is a free web service for counting source lines of code in public GitHub repositories, while [cloc](https://github.com/AlDanial/cloc), [tokei](https://github.com/XAMPPRocky/tokei), and [scc](https://github.com/boyter/scc) are command-line tools that count local checkouts, including private code. OctoCounts runs blood-tokei, a rewrite that follows tokei 15.0.0's rules, on a downloaded source archive, pins the report to a commit SHA, and adds caching, shareable report URLs, README badges, and an API — no installation required.
 
 OctoCounts is not a replacement for every SLOC workflow. This page explains how it differs from popular local line counters so you can choose the right tool for the job.
 
@@ -17,7 +17,7 @@ OctoCounts is not a replacement for every SLOC workflow. This page explains how 
 
 ## OctoCounts
 
-**OctoCounts is a free SLOC counter for public GitHub repositories.** You paste a GitHub URL, optionally pick a branch, tag, or commit SHA, and OctoCounts downloads the source archive, runs tokei, and returns a cached, shareable report.
+**OctoCounts is a free SLOC counter for public GitHub repositories.** You paste a GitHub URL, optionally pick a branch, tag, or commit SHA, and OctoCounts downloads the source archive, runs blood-tokei, and returns a cached, shareable report.
 
 - **No install:** works in a browser.
 - **Archive download:** no full git clone, so it is fast for a quick check.
@@ -36,7 +36,7 @@ OctoCounts is not a replacement for every SLOC workflow. This page explains how 
 
 ## tokei
 
-[tokei](https://github.com/XAMPPRocky/tokei) is a compiled Rust line counter with parallel file traversal. It is the same engine OctoCounts runs on the server, so running it locally matches OctoCounts' parser when you use the same version and exclusions.
+[tokei](https://github.com/XAMPPRocky/tokei) is a compiled Rust line counter with parallel file traversal. OctoCounts counts with blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages, so a local tokei run is close but can differ.
 
 - **Best for:** fast local counting, especially on large repositories.
 - **Strengths:** Rust performance, clean output, 200+ languages.
@@ -48,7 +48,7 @@ OctoCounts is not a replacement for every SLOC workflow. This page explains how 
 
 - **Best for:** local analysis where you also want complexity or duplicate-file filtering.
 - **Strengths:** very fast, additional metrics beyond raw line counts.
-- **Trade-off:** additional metrics may not match OctoCounts/tokei figures exactly.
+- **Trade-off:** additional metrics may not match OctoCounts or tokei figures exactly.
 
 ## Is there a cloc alternative that needs no install and no clone?
 
@@ -84,11 +84,11 @@ What cloc still does better: private repositories, offline environments, `--diff
 
 ### What is the difference between OctoCounts and cloc?
 
-cloc is a local command-line tool written in Perl. OctoCounts is a web service that runs tokei on GitHub archives and adds caching, badges, shareable URLs, an API, a CLI, and browser extensions.
+cloc is a local command-line tool written in Perl. OctoCounts is a web service that runs blood-tokei on GitHub archives and adds caching, badges, shareable URLs, an API, a CLI, and browser extensions.
 
 ### What is the difference between OctoCounts and tokei?
 
-tokei is the fast Rust-based line counter that OctoCounts uses under the hood. OctoCounts wraps tokei with a web app, archive downloads, commit pinning, caching, and integrations.
+tokei is a fast Rust-based command-line line counter. OctoCounts uses blood-tokei, a rewrite that follows its 15.0.0 rules and adds languages. OctoCounts wraps that engine with a web app, archive downloads, commit pinning, caching, and integrations.
 
 ### What is the difference between OctoCounts and scc?
 

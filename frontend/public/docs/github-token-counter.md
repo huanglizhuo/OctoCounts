@@ -1,6 +1,6 @@
 # GitHub Repository Token Counter
 
-Updated December 9, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 To estimate how many LLM tokens a GitHub repository contains, start with its counted code lines and multiply by 10 for a rough planning figure. OctoCounts supplies that code-line count from a public repository's exact commit, so the estimate has a reproducible source instead of a guessed repository size. A 60,000-code-line repository therefore starts at approximately 600,000 tokens. This is not an exact tokenizer result: identifiers, comments, whitespace, language syntax, and the selected tokenizer change the real total. Use the estimate for context-window planning and retrieval design, then measure representative files with your model's tokenizer before enforcing a hard limit. Paste a repository URL into the [OctoCounts analyzer](https://octocounts.com/) to get a commit-pinned count and its token estimate.
 
@@ -19,7 +19,7 @@ Each OctoCounts report also displays an estimated token count and context-window
 
 ## Methodology and boundaries
 
-The heuristic uses roughly 10 tokens per counted code line. OctoCounts counts source archives with tokei at an exact commit. Its canonical public options exclude documentation, test, and generated directories, so the report estimates the counted source scope rather than every file in the Git tree. Data and prose languages that remain in the report can tokenize differently from programming languages.
+The heuristic uses roughly 10 tokens per counted code line. OctoCounts counts source archives with blood-tokei at an exact commit. Its canonical public options exclude documentation, test, and generated directories, so the report estimates the counted source scope rather than every file in the Git tree. Data and prose languages that remain in the report can tokenize differently from programming languages.
 
 - **Not an exact tokenizer:** BPE and other tokenizers split text differently across models and programming languages.
 - **Not a repository archive size:** binary assets, model weights, images, and excluded directories are not converted into a token estimate.

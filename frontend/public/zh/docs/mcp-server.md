@@ -1,6 +1,6 @@
 # OctoCounts MCP server：为 AI 编程助手提供代码行数统计
 
-更新于 2026-12-08 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-26 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts MCP server 为 AI 编程助手提供 `analyze_repo` 和 `compare_repos` 两个工具，用于统计公开 GitHub 仓库的源代码行数。助手使用仓库 URL 调用工具，server 请求 OctoCounts API、等待分析，并返回总数及产生这些数值的统计规则。它通过 `npx octocounts-mcp` 在 stdio 上运行，无需账户或令牌，也不会把仓库克隆到你的机器。
 
@@ -56,7 +56,7 @@ server 只分析公开 GitHub 仓库，不支持私有仓库或源码上传，�
 
 ### MCP server 能统计私有仓库吗？
 
-不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请直接在本地检出中运行 tokei。
+不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请直接在本地检出中运行 blood-tokei。
 
 ### analyze_repo 和 compare_repos 有什么区别？
 
@@ -64,7 +64,7 @@ analyze_repo 返回一个仓库或 ref 的行数。compare_repos 分析两个仓
 
 ### MCP server 会把仓库代码复制到我的机器吗？
 
-不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计，只有统计数值会返回客户端。
+不会。server 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 blood-tokei 统计，只有统计数值会返回客户端。
 
 ## 相关页面
 

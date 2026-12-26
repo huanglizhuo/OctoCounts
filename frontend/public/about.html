@@ -109,7 +109,7 @@
           "description": "About OctoCounts, a free source lines of code counter for public GitHub repositories.",
           "url": "https://octocounts.com/about",
           "datePublished": "2026-08-29",
-          "dateModified": "2026-12-20",
+          "dateModified": "2026-12-26",
           "mainEntity": { "@id": "https://octocounts.com/#organization" },
           "breadcrumb": { "@id": "https://octocounts.com/about#breadcrumb" }
         },
@@ -129,7 +129,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / About</nav>
     <main>
-      <p class="meta">Updated December 20, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>About OctoCounts</h1>
       <p class="note">OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code, comments, blanks, and per-language totals without cloning.</p>
 
@@ -141,7 +141,7 @@
       <p>GitHub shows language percentages in the repository sidebar, but it does not show actual file counts or line counts. OctoCounts fills that gap by:</p>
       <ul>
         <li>Downloading a source archive for a pinned commit instead of cloning full git history.</li>
-        <li>Counting every source file with <a href="https://github.com/XAMPPRocky/tokei">tokei</a>.</li>
+        <li>Counting every source file with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>.</li>
         <li>Reporting files, total lines, code lines, comment lines, blank lines, and per-language totals.</li>
         <li>Caching reports by commit SHA, engine version, and options so matching requests can reuse a saved result while it remains cached.</li>
         <li>Offering shareable report URLs, README badges, PNG cards, JSON export, an API, a CLI, a GitHub Action, an MCP server, and browser extensions.</li>
@@ -157,7 +157,7 @@
       <h2 id="editorial-policy">Editorial &amp; Correction Policy</h2>
       <p>OctoCounts publishes counting rules, tool comparisons, and dated research datasets with an explicit audit trail:</p>
       <ul>
-        <li><strong>Counting rules and engine versions.</strong> Documentation states the pinned <code>tokei</code> version and the effective directory-exclusion policy. When an engine upgrade or rule change alters counts, the <a href="/docs/methodology">methodology page</a> records the change and its date.</li>
+        <li><strong>Counting rules and engine versions.</strong> Documentation states the pinned engine version and the effective directory-exclusion policy. When an engine upgrade or rule change alters counts, the <a href="/docs/methodology">methodology page</a> records the change and its date.</li>
         <li><strong>Research datasets.</strong> Archived studies on <a href="/research">/research</a> and <a href="/docs/largest-codebases">/docs/largest-codebases</a> remain pinned to their recorded commit SHAs, engine versions, and collection dates. New measurements are added as separate dated archives rather than silently overwriting historical rows.</li>
         <li><strong>Tool comparisons.</strong> Descriptions of third-party tools (such as <code>tokei</code>, <code>cloc</code>, and <code>scc</code>) rely on upstream documentation and verifiable technical traits rather than unmeasured speed rankings or subjective claims.</li>
         <li><strong>Corrections.</strong> To report a factual error, outdated command, or counting discrepancy, open an issue on <a href="https://github.com/huanglizhuo/OctoCounts/issues">GitHub Issues</a> with the page URL, repository commit SHA, and reproduction details. Confirmed fixes update both the HTML page and its Markdown twin alongside the page's visible update date and JSON-LD <code>dateModified</code>.</li>

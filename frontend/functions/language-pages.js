@@ -4,7 +4,7 @@
 // cannot drift. Facts only: every figure comes from /api/seo/languages and
 // /api/seo/language/:slug, which count public reports measured under the
 // canonical options.
-import { MIN_INDEXABLE_REPORT_FILES, readableDate } from "./report-copy.js";
+import { engineName, MIN_INDEXABLE_REPORT_FILES, readableDate } from "./report-copy.js";
 import { comparisonsForLanguage } from "./compare-registry.js";
 import { LANGUAGES_PATH, languageLeaderboardPath } from "./language-path.js";
 
@@ -55,7 +55,7 @@ export function languageHubModel(index) {
     title: LANGUAGE_HUB_TITLE,
     heading: "The largest codebases by programming language",
     description: "OctoCounts leaderboards of public GitHub repositories grouped by primary programming language and ranked by source lines of code.",
-    intro: `OctoCounts groups the public GitHub repositories it has measured by their primary programming language — the programming language with the most code lines in the repository — and ranks each group by source lines of code. ${formatNumber(languages.length)} languages have at least ${formatNumber(index.minRepositories)} measured repositories, ${formatNumber(measured)} repositories in all. Open a language to see its largest repositories; every count is pinned to the commit it counted, counted with tokei, and states its counting rules.`,
+    intro: `OctoCounts groups the public GitHub repositories it has measured by their primary programming language — the programming language with the most code lines in the repository — and ranks each group by source lines of code. ${formatNumber(languages.length)} languages have at least ${formatNumber(index.minRepositories)} measured repositories, ${formatNumber(measured)} repositories in all. Open a language to see its largest repositories; every count is pinned to the commit it counted and states its counting rules and engine version.`,
     columns,
     rows: languages.map((entry) => [
       { text: entry.language, href: `${LANGUAGES_PATH}/${entry.slug}` },
@@ -70,7 +70,7 @@ export function languageHubModel(index) {
       },
       {
         question: "How are repositories ranked inside a language?",
-        answer: "By source lines of code in their report, largest first. Every report is counted with tokei under OctoCounts' canonical public options, which exclude tests, docs and generated directories, and is pinned to the commit that was counted.",
+        answer: "By source lines of code in their report, largest first. Every report is counted under OctoCounts' canonical public options, which exclude tests, docs and generated directories, is pinned to the commit that was counted, and records the engine version that counted it.",
       },
       {
         question: "Why is a repository missing from these leaderboards?",
@@ -112,7 +112,7 @@ export function languageLeaderboardModel(page, index) {
     title: pageTitle(`${language} repositories by lines of code`, `${language} by lines of code`),
     heading: `The largest ${language} repositories by lines of code`,
     description,
-    intro: `OctoCounts has measured ${formatNumber(page.repositories)} public GitHub repositories whose primary programming language is ${language}. ${top.repoFullName} is the largest, with ${formatNumber(top.total.code)} code lines across ${formatNumber(top.total.files)} files, counted with tokei on ${readableDate(top.generatedAt)}. The table ranks the ${formatNumber(reports.length)} largest by code lines; each row links to a report pinned to the commit it counted.`,
+    intro: `OctoCounts has measured ${formatNumber(page.repositories)} public GitHub repositories whose primary programming language is ${language}. ${top.repoFullName} is the largest, with ${formatNumber(top.total.code)} code lines across ${formatNumber(top.total.files)} files, counted with ${engineName(top)} on ${readableDate(top.generatedAt)}. The table ranks the ${formatNumber(reports.length)} largest by code lines; each row links to a report pinned to the commit it counted.`,
     columns,
     rows,
     afterTable: `Ranking rule: a repository belongs to ${language} when ${language} is its largest programming language by code lines; data and prose formats such as ${DATA_FORMAT_EXAMPLES} do not count as a language for this rule. "${language} share" is the share of the repository's code lines written in ${language}. Code lines exclude comments and blank lines. Every report uses OctoCounts' canonical public options, with tests, docs and generated directories excluded, and reports were generated on different dates.`,

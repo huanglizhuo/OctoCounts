@@ -79,6 +79,7 @@ test("an unexpected job status fails immediately with the status value", async (
 
 test("queued and running keep polling and a completed job with reportId resolves", async () => {
   const statuses = [["queued"], ["running"], ["completed"]];
+  const started = Date.now();
   const { result, jobPolls } = await withFetch(
     (path) => {
       if (path.includes("/api/analyze")) return acceptedJob();
@@ -93,4 +94,5 @@ test("queued and running keep polling and a completed job with reportId resolves
   );
   assert.equal(result.id, "r1");
   assert.equal(jobPolls, 3, "queued and running each get one poll before the completed one");
+  assert.ok(Date.now() - started < 250, "a status change must not wait before the next long-poll");
 });

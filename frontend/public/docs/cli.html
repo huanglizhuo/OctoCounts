@@ -65,7 +65,7 @@
       "headline": "OctoCounts CLI: count lines of code from a terminal",
       "description": "Run npx octocounts on a public GitHub repository to print files, code, comment and blank lines per language in a terminal, with no clone and nothing to install.",
       "datePublished": "2026-11-24",
-      "dateModified": "2026-11-24",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -141,7 +141,7 @@
           "name": "Does the CLI clone the repository?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. The CLI sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with tokei. No Git history is transferred to your machine and no source code is written to disk."
+            "text": "No. The CLI sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with blood-tokei. No Git history is transferred to your machine and no source code is written to disk."
           }
         },
         {
@@ -149,7 +149,7 @@
           "name": "Can the CLI count a private repository?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, install tokei or cloc and run it on your checkout; the OctoCounts vs cloc guide shows the matching commands."
+            "text": "No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, install blood-tokei or cloc and run it on your checkout; the OctoCounts vs cloc guide shows the matching commands."
           }
         },
         {
@@ -157,7 +157,7 @@
           "name": "How do I get JSON from the OctoCounts CLI?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Add --json. The CLI then prints the raw OctoCounts report JSON, which includes the per-language rows, the totals, the commit SHA, the tokei version, and the analysis options and counting policy that produced the numbers."
+            "text": "Add --json. The CLI then prints the raw OctoCounts report JSON, which includes the per-language rows, the totals, the commit SHA, the engine version, and the analysis options and counting policy that produced the numbers."
           }
         },
         {
@@ -195,7 +195,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / CLI · <a href="/zh/docs/cli" hreflang="zh-Hans" lang="zh-Hans">简体中文</a></nav>
     <main>
-      <p class="meta">Updated November 24, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts CLI: count lines of code from a terminal</h1>
       <p class="answer"><code>npx octocounts</code> counts the source lines of code of a public GitHub repository from a terminal. It sends the repository to the OctoCounts API, waits for the analysis, and prints files, total lines, code lines, comment lines and blank lines per language, or the whole report as JSON with <code>--json</code>. Nothing needs installing beyond Node.js, the repository is never cloned, and a repository that was already counted returns its cached report.</p>
       <h2>How do I count a repository&#x27;s lines of code from the command line?</h2>
@@ -235,11 +235,11 @@ npx octocounts rust-lang/rust --json</code></pre>
       <h3>Is the OctoCounts CLI free?</h3>
       <p>Yes. Counting public GitHub repositories is free and needs no account or API token. The public API rate-limits how many analyses one IP address may start per minute; see the API docs.</p>
       <h3>Does the CLI clone the repository?</h3>
-      <p>No. The CLI sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with tokei. No Git history is transferred to your machine and no source code is written to disk.</p>
+      <p>No. The CLI sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with blood-tokei. No Git history is transferred to your machine and no source code is written to disk.</p>
       <h3>Can the CLI count a private repository?</h3>
-      <p>No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, install tokei or cloc and run it on your checkout; the OctoCounts vs cloc guide shows the matching commands.</p>
+      <p>No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, install blood-tokei or cloc and run it on your checkout; the OctoCounts vs cloc guide shows the matching commands.</p>
       <h3>How do I get JSON from the OctoCounts CLI?</h3>
-      <p>Add --json. The CLI then prints the raw OctoCounts report JSON, which includes the per-language rows, the totals, the commit SHA, the tokei version, and the analysis options and counting policy that produced the numbers.</p>
+      <p>Add --json. The CLI then prints the raw OctoCounts report JSON, which includes the per-language rows, the totals, the commit SHA, the engine version, and the analysis options and counting policy that produced the numbers.</p>
       <h3>Can I try the CLI without a network connection?</h3>
       <p>Yes. npx octocounts --sample prints a bundled sample report without calling the API. Every other command needs network access to the OctoCounts API.</p>
       <nav aria-label="Related OctoCounts pages"><ul>

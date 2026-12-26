@@ -1,8 +1,8 @@
 # GitHub SLOC Counter Guide
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-OctoCounts is a free SLOC counter for public GitHub repositories. Paste a repository URL, optionally pick a branch, tag, or commit SHA, and OctoCounts downloads the source archive, counts every file with [tokei](https://github.com/XAMPPRocky/tokei), and returns files, total lines, code lines, comments, blanks, and per-language totals. Reports are cached by commit SHA and can be exported as plain text, JSON, or a PNG card, or added to a README as a live badge.
+OctoCounts is a free SLOC counter for public GitHub repositories. Paste a repository URL, optionally pick a branch, tag, or commit SHA, and OctoCounts downloads the source archive, counts every file with [blood-tokei](https://github.com/huanglizhuo/blood-tokei), and returns files, total lines, code lines, comments, blanks, and per-language totals. Reports are cached by commit SHA and can be exported as plain text, JSON, or a PNG card, or added to a README as a live badge.
 
 > OctoCounts is a free source lines of code counter for public repositories. It works from a URL, does not clone git history, and reports files, total lines, code, comments, blanks, and language totals.
 
@@ -22,7 +22,7 @@ OctoCounts is one option among several. For head-to-head trade-offs see [OctoCou
 
 A worked example: the [live report for React](https://octocounts.com/github/react/react), counted October 15, 2026 at commit `99c106c43439` with the default public configuration (tests, docs, and generated files excluded), reads: **2,132 files, 460,757 total lines — 364,991 code, 59,409 comments, 36,357 blanks — across 11 languages, JavaScript leading at 63.5% of code**, with TypeScript, Rust, CSS, and the rest broken out per language in a table below the summary. Every report shows the same shape:
 
-- **Summary card:** files, total lines, code, comments, blanks, and language count, with the commit SHA and tokei version it was counted at.
+- **Summary card:** files, total lines, code, comments, blanks, and language count, with the commit SHA and engine version it was counted at.
 - **Per-language table:** files, total lines, code, comments, and blanks per language, sorted by code lines.
 - **Reproducibility block:** the analysis options that produced the numbers, so a reader can rerun them (see [methodology](https://octocounts.com/docs/methodology)).
 - **Exports and next steps:** text/JSON/PNG export, README [badges](https://octocounts.com/badges), per-repo compare and diff links.
@@ -31,25 +31,25 @@ A worked example: the [live report for React](https://octocounts.com/github/reac
 
 1. The repository URL is validated and the requested branch, tag, or commit SHA is resolved to an exact commit.
 2. The backend downloads the compressed source archive of that commit — not the git history.
-3. The extracted tree is counted with tokei under the default scope: dependency, build, documentation, test and generated directories such as `node_modules`, `target`, `docs`, `tests`, and `generated` are excluded unless a caller opts back in.
-4. The report is cached by repository, commit SHA, tokei version, and analysis options — matching retained entries can be reused when the engine version and effective rules also match.
+3. The extracted tree is counted with blood-tokei under the default scope: dependency, build, documentation, test and generated directories such as `node_modules`, `target`, `docs`, `tests`, and `generated` are excluded unless a caller opts back in.
+4. The report is cached by repository, commit SHA, engine version, and analysis options — matching retained entries can be reused when the engine version and effective rules also match.
 
 The full pipeline, including how counting policy metadata and optional repository-declared filtering (`.gitattributes` linguist markers) work, is documented in the [counting methodology](https://octocounts.com/docs/methodology).
 
 ## How accurate is an OctoCounts count?
 
-Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See [Git archive attribute semantics](https://git-scm.com/docs/git-archive).
+Matching counts require the same actual source tree, engine version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See [Git archive attribute semantics](https://git-scm.com/docs/git-archive).
 
 ## Supported Repository Hosts
 
 | Host | Support | Entry point |
 | --- | --- | --- |
 | GitHub public repositories | Web app, API, report pages, badges, Chrome extension, Edge extension, Firefox extension | `https://github.com/owner/repo` |
-| Private repositories | Not supported | Run `tokei` locally instead |
+| Private repositories | Not supported | Run `bokei` (blood-tokei) locally instead |
 
 ## tokei online, without installing anything
 
-tokei itself has no official web interface — it is a command-line tool. OctoCounts runs tokei online, free, at commit-pinned URLs: paste a public GitHub repository URL and get counts reproducible with the same source tree, tokei version, and effective filtering rules, pinned to an exact commit. The [tokei online guide](https://octocounts.com/docs/tokei-online) explains when an online run beats the CLI and how the two compare.
+tokei itself has no official web interface — it is a command-line tool. OctoCounts counts with blood-tokei online, free, at commit-pinned URLs: paste a public GitHub repository URL and get counts reproducible with the same source tree, engine version, and effective filtering rules, pinned to an exact commit. The [tokei online guide](https://octocounts.com/docs/tokei-online) explains when an online run beats the CLI and how the two compare.
 
 ## OctoCounts Docs Guides
 
@@ -64,7 +64,7 @@ Every guide in this section, with what each covers:
 - [tokei online](https://octocounts.com/docs/tokei-online) — run tokei on public GitHub repositories without installing it.
 - [tokei vs cloc vs scc](https://octocounts.com/docs/tokei-vs-cloc-vs-scc) — the three popular open-source counters compared side by side.
 - [OctoCounts vs cloc, scc, and tokei](https://octocounts.com/docs/octocounts-vs-cloc) — head-to-head trade-offs against the local counting tools.
-- [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei) — web reports vs the local CLI, same counting engine.
+- [OctoCounts vs tokei](https://octocounts.com/docs/octocounts-vs-tokei) — web reports vs the local CLI.
 - [OctoCounts vs scc](https://octocounts.com/docs/octocounts-vs-scc) — local complexity and COCOMO estimates vs shareable web reports.
 - [Best SLOC counter tools compared](https://octocounts.com/docs/best-sloc-counter-tools) — six tools including sloccount and GitHub's built-in language bar.
 - [GitHub language bar alternative](https://octocounts.com/docs/github-language-bar-alternative) — why GitHub's byte-based language bar is not a line count.
@@ -118,11 +118,11 @@ Yes. The web app, report pages, badges, API, CLI, GitHub Action, and MCP server 
 
 ### Does OctoCounts clone the repository?
 
-No. OctoCounts downloads the compressed source archive of the exact commit it resolves — not the full git history — a matching retained result can avoid a new count. Cold-run duration depends on repository size, upstream access, queueing, and deployment limits. The report records the commit SHA, the tokei version, and the analysis options it was counted with.
+No. OctoCounts downloads the compressed source archive of the exact commit it resolves — not the full git history — a matching retained result can avoid a new count. Cold-run duration depends on repository size, upstream access, queueing, and deployment limits. The report records the commit SHA, the engine version, and the analysis options it was counted with.
 
 ### Which repositories can OctoCounts count?
 
-Any public github.com repository, at a branch, tag, or commit SHA you choose. Private repositories are not supported and source uploads are not accepted; for private code, run tokei or cloc locally in your checkout.
+Any public github.com repository, at a branch, tag, or commit SHA you choose. Private repositories are not supported and source uploads are not accepted; for private code, run blood-tokei or cloc locally in your checkout.
 
 ### How do I cite an OctoCounts count?
 

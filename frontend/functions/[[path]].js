@@ -1,7 +1,7 @@
 import { renderExplore, explorePreloads, validateExploreList, validateExploreStats } from "../.generated/explore-ssr.js";
 import { trendingSloc, trendingReportPath, trendingIsStale, validateTrendingSnapshot } from "./trending-sloc.js";
 import { ORGANIZATION_LOGO, ORGANIZATION_SAME_AS, reportJsonLd } from "./report-schema.js";
-import { CORE_REPORT_INDEX_MIN_STARS, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, MIN_RELATED_PEER_CODE_LINES, primaryLanguage, primaryLanguagePhrase, readableDate, reportCapsuleText, reportFaq, reportHistorySummaryText, reportInsightsText, reportPageDescription, reportPageTitle, reportSourceLinks, reportTokenEstimateText } from "./report-copy.js";
+import { CORE_REPORT_INDEX_MIN_STARS, engineName, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, MIN_RELATED_PEER_CODE_LINES, primaryLanguage, primaryLanguagePhrase, readableDate, reportCapsuleText, reportFaq, reportHistorySummaryText, reportInsightsText, reportPageDescription, reportPageTitle, reportSourceLinks, reportTokenEstimateText } from "./report-copy.js";
 import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, STATS_DESCRIPTION, STATS_TITLE, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt, trendingTopRepositories } from "./explore-meta.js";
 import { comparePolicies } from "./counting-policy.js";
 import { adjacentComparisons, COMPARE_REGISTRY, findCuratedComparison, relatedComparisons } from "./compare-registry.js";
@@ -25,20 +25,20 @@ const BOOT_SCRIPT_HASH = "'sha256-FicpDD0E+LHnCtkOksH8XSyhcyVf9WTvN8AaGh5KJj8='"
 // page's content really changes — never blanket-refresh all of them (SG-07).
 const ZH_DOC_PAGES = new Set(["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools", "github-token-counter", "codebase-cost-estimator", "largest-codebases", "api", "tokei-vs-cloc-vs-scc"]);
 const STATIC_SITEMAP_ENTRIES = [
-  { loc: "https://octocounts.com/zh/docs/cli", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/zh/docs/mcp-server", lastmod: "2026-12-08" },
-  { loc: "https://octocounts.com/zh/docs/github-action", lastmod: "2026-12-08" },
-  { loc: "https://octocounts.com/zh/docs/best-sloc-counter-tools", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/zh/docs/methodology", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/zh/docs/github-sloc-counter", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/zh/docs/faq", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/zh/docs/github-token-counter", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/cli", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/mcp-server", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/github-action", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/best-sloc-counter-tools", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/methodology", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/github-sloc-counter", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/faq", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/github-token-counter", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh/docs/codebase-cost-estimator", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/zh/docs/largest-codebases", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/zh/docs/api", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/zh/docs/api", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/zh/docs/tokei-vs-cloc-vs-scc", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/", lastmod: "2026-12-09" },
+  { loc: "https://octocounts.com/", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/compare", lastmod: "2026-12-16" },
   { loc: "https://octocounts.com/diff", lastmod: "2026-11-24" },
   { loc: "https://octocounts.com/stats", lastmod: "2026-11-03" },
@@ -48,33 +48,33 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/hall-of-monoliths", lastmod: "2026-11-03" },
   { loc: "https://octocounts.com/badges", lastmod: "2026-12-09" },
   { loc: "https://octocounts.com/extension", lastmod: "2026-11-01" },
-  { loc: "https://octocounts.com/docs", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/docs/github-token-counter", lastmod: "2026-12-09" },
+  { loc: "https://octocounts.com/docs", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/github-token-counter", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/docs/codebase-cost-estimator", lastmod: "2026-12-09" },
-  { loc: "https://octocounts.com/docs/github-sloc-counter", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/api", lastmod: "2026-12-08" },
-  { loc: "https://octocounts.com/docs/cli", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/mcp-server", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/github-action", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/methodology", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/glossary", lastmod: "2026-11-05" },
-  { loc: "https://octocounts.com/docs/faq", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/docs/octocounts-vs-cloc", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/github-language-bar-alternative", lastmod: "2026-11-05" },
-  { loc: "https://octocounts.com/docs/best-sloc-counter-tools", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/tokei-online", lastmod: "2026-11-05" },
-  { loc: "https://octocounts.com/docs/count-lines-of-code-github", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/github-repository-size-checker", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/docs/octocounts-vs-tokei", lastmod: "2026-11-05" },
-  { loc: "https://octocounts.com/docs/octocounts-vs-scc", lastmod: "2026-11-05" },
-  { loc: "https://octocounts.com/docs/count-lines-without-cloning", lastmod: "2026-10-27" },
-  { loc: "https://octocounts.com/docs/github-api-count-lines", lastmod: "2026-11-05" },
-  { loc: "https://octocounts.com/docs/tokei-vs-cloc-vs-scc", lastmod: "2026-11-05" },
+  { loc: "https://octocounts.com/docs/github-sloc-counter", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/api", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/cli", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/mcp-server", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/github-action", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/methodology", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/glossary", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/faq", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/octocounts-vs-cloc", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/github-language-bar-alternative", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/best-sloc-counter-tools", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/tokei-online", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/count-lines-of-code-github", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/github-repository-size-checker", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/octocounts-vs-tokei", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/octocounts-vs-scc", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/count-lines-without-cloning", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/github-api-count-lines", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/docs/tokei-vs-cloc-vs-scc", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/docs/largest-codebases", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/research", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/about", lastmod: "2026-12-20" },
-  { loc: "https://octocounts.com/privacy", lastmod: "2026-11-24" },
-  { loc: "https://octocounts.com/contact", lastmod: "2026-12-20" },
+  { loc: "https://octocounts.com/about", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/privacy", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/contact", lastmod: "2026-12-26" },
 ];
 
 // llms.txt / llms-full.txt are intentionally absent from every XML sitemap:
@@ -1153,7 +1153,7 @@ ${totals}
 ${sources}${languages}${largest}
 This page publishes OctoCounts' own operating totals: how many source line count reports have been generated, how many distinct public GitHub repositories have been analyzed, how many lines have been counted in total, how many programming languages have been detected, which client each analysis arrived from, and the largest repositories measured so far. The figures are aggregate only and contain no user-level analytics.
 
-OctoCounts counts lines of code without cloning: it downloads a repository's source archive, runs [tokei](https://github.com/XAMPPRocky/tokei), and caches the result by commit SHA and analysis options.
+OctoCounts counts lines of code without cloning: it downloads a repository's source archive, runs [blood-tokei](https://github.com/huanglizhuo/blood-tokei), and caches the result by commit SHA and analysis options.
 
 ## Related OctoCounts pages
 
@@ -1331,8 +1331,8 @@ async function comparePageResponse(context, pathname, options = {}) {
   // "JavaScript runs ... so crawlers see a real page" sentence described the
   // site's plumbing to the very readers it existed for.
   const toolLine = isCompare
-    ? "<p>OctoCounts counts each repository with tokei — no cloning, no upload — and lays the results out side by side: files, code, comment, and blank lines, plus the language mix. Counts are pinned to the exact commit each side resolved.</p>"
-    : "<p>OctoCounts counts the same repository at two refs with tokei and reports what changed: files, code, comment, and blank lines per language, pinned to the two exact commits.</p>";
+    ? "<p>OctoCounts counts each repository with blood-tokei — no cloning, no upload — and lays the results out side by side: files, code, comment, and blank lines, plus the language mix. Counts are pinned to the exact commit each side resolved.</p>"
+    : "<p>OctoCounts counts the same repository at two refs with blood-tokei and reports what changed: files, code, comment, and blank lines per language, pinned to the two exact commits.</p>";
   const internalLinks = `<nav aria-label="Related OctoCounts pages"><ul>
     <li><a href="/recent">Recently analyzed repositories</a></li>
     <li><a href="/popular">Popular SLOC reports</a></li>
@@ -1601,7 +1601,7 @@ const PERSON_ID = "https://github.com/huanglizhuo";
 // in frontend/index.html. The edge function cannot read the repo at runtime,
 // so the version is mirrored here; seo-markdown-parity.test.mjs asserts this
 // constant equals extension/package.json's version so it can never drift.
-const EXTENSION_VERSION = "0.5.4";
+const EXTENSION_VERSION = "0.5.5";
 // ORGANIZATION_LOGO and ORGANIZATION_SAME_AS are imported from report-schema.js.
 const PERSON_SAME_AS = [PERSON_ID, "https://x.com/huang4fun"];
 
@@ -1615,7 +1615,7 @@ const EXTENSION_CONTENT = {
   description:
     "Install the OctoCounts extension for Chrome, Edge, or Firefox to see files, code, comments, and per-language line counts in the GitHub repository sidebar.",
   intro:
-    "OctoCounts is a free browser extension that adds a SLOC (source lines of code) card to public GitHub repository pages. The card shows the repository's total line count at a glance; clicking it opens a full panel with files, code lines, comment lines, blank lines, and a per-language breakdown — the same counts the OctoCounts web app produces with tokei, pinned to an exact commit.",
+    "OctoCounts is a free browser extension that adds a SLOC (source lines of code) card to public GitHub repository pages. The card shows the repository's total line count at a glance; clicking it opens a full panel with files, code lines, comment lines, blank lines, and a per-language breakdown — the same counts the OctoCounts web app produces with blood-tokei, pinned to an exact commit.",
   steps: [
     "Install OctoCounts from the Chrome Web Store, Microsoft Edge Add-ons, or Firefox Add-ons — one click, no account.",
     "Open any public GitHub repository page in your browser.",
@@ -1737,7 +1737,7 @@ async function extensionPageResponse(context, options = {}) {
           },
         ],
       },
-      bodyContent: `<section>${ssrBreadcrumbNav([{ name: "OctoCounts", href: "/" }, { name: "Browser extension" }])}<h1>${escapeHtml(content.heading)}</h1><p>${escapeHtml(content.intro)}</p><p>${installButtons}</p><h2>Install in three steps</h2>${steps}<h2>Permissions and data handling</h2><p>${escapeHtml(content.permissions)}</p><h2>Supported repositories</h2><p>Public GitHub repositories. Private repositories and source-code uploads are not supported; to count private code, run <a href="https://github.com/XAMPPRocky/tokei">tokei</a> locally.</p>${faqHtml}<p>Extension source code: <a href="${escapeAttr(content.sourceUrl)}" rel="noreferrer">${escapeHtml(content.sourceUrl)}</a>.</p>${internalLinks}</section>`,
+      bodyContent: `<section>${ssrBreadcrumbNav([{ name: "OctoCounts", href: "/" }, { name: "Browser extension" }])}<h1>${escapeHtml(content.heading)}</h1><p>${escapeHtml(content.intro)}</p><p>${installButtons}</p><h2>Install in three steps</h2>${steps}<h2>Permissions and data handling</h2><p>${escapeHtml(content.permissions)}</p><h2>Supported repositories</h2><p>Public GitHub repositories. Private repositories and source-code uploads are not supported; to count private code, run <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> locally.</p>${faqHtml}<p>Extension source code: <a href="${escapeAttr(content.sourceUrl)}" rel="noreferrer">${escapeHtml(content.sourceUrl)}</a>.</p>${internalLinks}</section>`,
     }),
     "public, s-maxage=300, stale-while-revalidate=600"
   );
@@ -1770,7 +1770,7 @@ ${content.permissions}
 
 ## Supported repositories
 
-Public GitHub repositories. Private repositories and source-code uploads are not supported; to count private code, run [tokei](https://github.com/XAMPPRocky/tokei) locally.
+Public GitHub repositories. Private repositories and source-code uploads are not supported; to count private code, run [blood-tokei](https://github.com/huanglizhuo/blood-tokei) locally.
 
 ## Extension FAQ
 
@@ -1993,8 +1993,8 @@ async function buildCompareViewModel(entry, left, right, editorialMap) {
     // Meta description ~120-140 chars for typical registry names (SEO audit
     // H5): the old template's closing clause ("Totals, language mix, and
     // methodology compared.") pushed every /compare/* page to 174-178 chars.
-    // Both headline number pairs and the tokei attribution stay.
-    description: trimToLimit(`${left.repoFullName} has ${formatNumber(left.total.lines)} total lines (${formatNumber(left.total.code)} code); ${right.repoFullName} has ${formatNumber(right.total.lines)} total lines (${formatNumber(right.total.code)} code), counted with tokei.`),
+    // Both headline number pairs and the engine attribution stay.
+    description: trimToLimit(`${left.repoFullName} has ${formatNumber(left.total.lines)} total lines (${formatNumber(left.total.code)} code); ${right.repoFullName} has ${formatNumber(right.total.lines)} total lines (${formatNumber(right.total.code)} code), counted with ${engineName(left, right)}.`),
     interactiveHref,
     prefill,
     left: side(left, leftDate),
@@ -2550,7 +2550,7 @@ function reportPolicyText(report) {
 }
 
 function compareMethodologyText(left, right, leftDate, rightDate) {
-  return `Methodology: both counts come from cached OctoCounts reports generated with tokei. ${left.repoFullName} was counted at ref ${left.refName} (commit ${left.commitSha.slice(0, 12)}) on ${leftDate}; ${right.repoFullName} was counted at ref ${right.refName} (commit ${right.commitSha.slice(0, 12)}) on ${rightDate}. See the counting methodology for ignored directories and analysis options.`;
+  return `Methodology: both counts come from cached OctoCounts reports generated with ${engineName(left, right)}. ${left.repoFullName} was counted at ref ${left.refName} (commit ${left.commitSha.slice(0, 12)}) on ${leftDate}; ${right.repoFullName} was counted at ref ${right.refName} (commit ${right.commitSha.slice(0, 12)}) on ${rightDate}. See the counting methodology for ignored directories and analysis options.`;
 }
 
 /// Question-answer cluster every /compare/* page renders, matching the
@@ -3329,7 +3329,7 @@ function injectReport(index, report, apiBaseUrl, relatedReports = [], knownLangu
   // (plan §7): the report payload this function sees carries no SLOC history
   // samples, so the sentence sticks to what the report itself knows — the
   // first/last sample numbers render client-side and are never invented here.
-  const growthSsrHtml = `<p class="growth-ssr">Play the growth animation for ${escapeHtml(report.repoFullName)} on this page — ${formatNumber(report.total.code)} code lines across ${formatNumber(languageCount(report))} languages, counted by tokei.</p>`;
+  const growthSsrHtml = `<p class="growth-ssr">Play the growth animation for ${escapeHtml(report.repoFullName)} on this page — ${formatNumber(report.total.code)} code lines across ${formatNumber(languageCount(report))} languages, counted by ${engineName(report)}.</p>`;
   // Aligned with the backend's sitemap tiering (CORE_REPORT_INDEX_MIN_STARS):
   // the long tail is a report with no known star count, fewer than 1,000
   // stars, or fewer than 500 counted code lines — except curated-comparison
@@ -3384,7 +3384,7 @@ function reportLanguageLine(report) {
 /// section to the ~150-word band that correlates with citation, covering
 /// method and reproducibility without depending on the rest of the page.
 function reportLeadText(report) {
-  return `OctoCounts produced this report by resolving ${report.repoFullName} to commit ${report.commitSha.slice(0, 12)}, downloading the repository source archive, and counting files selected by the effective rules with tokei, the open-source line counter written in Rust. The table below breaks the count down by programming language into files, total lines, code lines, comment lines, and blank lines, so the figures can be compared across languages and projects. Results are cached by commit, tokei version, and analysis options; an exact reproduction needs the same commit, engine version, and effective counting rules.${report.analysisOptions ? "" : " Older reports with unknown rules cannot promise exact reproduction."}`;
+  return `OctoCounts produced this report by resolving ${report.repoFullName} to commit ${report.commitSha.slice(0, 12)}, downloading the repository source archive, and counting files selected by the effective rules with ${engineName(report)}, an open-source line counter written in Rust. The table below breaks the count down by programming language into files, total lines, code lines, comment lines, and blank lines, so the figures can be compared across languages and projects. Results are cached by commit, engine version, and analysis options; an exact reproduction needs the same commit, engine version, and effective counting rules.${report.analysisOptions ? "" : " Older reports with unknown rules cannot promise exact reproduction."}`;
 }
 
 /// Reproducibility block for report pages, rendered by the HTML page and the

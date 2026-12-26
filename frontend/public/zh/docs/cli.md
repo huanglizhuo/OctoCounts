@@ -1,6 +1,6 @@
 # OctoCounts CLI：在终端统计代码行数
 
-更新于 2026-12-20 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-26 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 `npx octocounts` 可以在终端统计公开 GitHub 仓库的源代码行数（SLOC）。它把仓库提交给 OctoCounts API，等待分析完成，然后按语言输出文件数、总行数、代码行、注释行和空白行；使用 `--json` 可输出完整 JSON 报告。除 Node.js 外无需安装其他工具，仓库不会被克隆，已有匹配缓存的报告可以直接复用。
 
@@ -55,15 +55,15 @@ CLI 与 OctoCounts 的所有入口使用同一默认统计口径：排除文档�
 
 ### CLI 会克隆仓库吗？
 
-不会。CLI 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 tokei 统计。Git 历史不会传输到你的机器，源码也不会写入本地磁盘。
+不会。CLI 将仓库 URL 发送给 OctoCounts API，由 API 下载指定提交的源码归档并使用 blood-tokei 统计。Git 历史不会传输到你的机器，源码也不会写入本地磁盘。
 
 ### CLI 能统计私有仓库吗？
 
-不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请在本地检出后安装并运行 tokei 或 cloc；OctoCounts 与 cloc 对比指南列出了对应命令。
+不能。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。私有代码请在本地检出后安装并运行 blood-tokei 或 cloc；OctoCounts 与 cloc 对比指南列出了对应命令。
 
 ### 如何让 OctoCounts CLI 输出 JSON？
 
-添加 --json。CLI 随即输出原始 OctoCounts JSON 报告，其中包含各语言数据、总计、提交 SHA、tokei 版本，以及产生这些数值的分析选项和统计策略。
+添加 --json。CLI 随即输出原始 OctoCounts JSON 报告，其中包含各语言数据、总计、提交 SHA、引擎版本，以及产生这些数值的分析选项和统计策略。
 
 ### 没有网络时能试用 CLI 吗？
 

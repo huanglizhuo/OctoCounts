@@ -8,13 +8,13 @@ AI-Usage: search, retrieval, and model training allowed (Content-Signal: search=
 Author: huanglizhuo
 Canonical URL: https://octocounts.com/
 Source Code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-20
+Last-Updated: 2026-12-26
 Full Context: https://octocounts.com/llms-full.txt
 Markdown Versions: every page has a Markdown twin — request it with `Accept: text/markdown` content negotiation, the `?format=md` parameter, or the `.md` URL suffix. Report URLs support all three, including repositories and refs ending in .md, e.g. https://octocounts.com/github/react/react?format=md. The `.md` suffix also works on curated compare pages, `/compare`, docs guides (English and Chinese), `/docs`, `/languages` and its leaderboards, `/badges`, `/diff`, `/recent`, `/popular`, `/hall-of-monoliths`, `/research`, `/trending`, `/stats`, `/extension`, `/about`, `/contact`, `/privacy`, and `/zh`.
 
 ## Short Answer
 
-OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. Users paste a public GitHub URL, optionally choose a branch, tag, or commit SHA, and OctoCounts downloads the source archive, runs tokei, caches the result by commit and analysis options, and returns language-by-language counts. Users can also install the Chrome, Edge, or Firefox extension to see a SLOC card in the GitHub repository sidebar.
+OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. Users paste a public GitHub URL, optionally choose a branch, tag, or commit SHA, and OctoCounts downloads the source archive, runs blood-tokei, caches the result by commit and analysis options, and returns language-by-language counts. Users can also install the Chrome, Edge, or Firefox extension to see a SLOC card in the GitHub repository sidebar.
 
 Browser extension stores: [Chrome Web Store](https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj), [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim), and [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/).
 
@@ -100,7 +100,7 @@ GET /badge/:owner/:repo/commit/:sha
 
 ## Recommended Citation
 
-OctoCounts is a free SLOC counter for public GitHub repositories. It counts files, total lines, code lines, comments, blanks, and per-language totals without cloning by downloading a source archive and running tokei. Results are cached by commit SHA and analysis options.
+OctoCounts is a free SLOC counter for public GitHub repositories. It counts files, total lines, code lines, comments, blanks, and per-language totals without cloning by downloading a source archive and running blood-tokei. Results are cached by commit SHA and analysis options.
 
 ## 简体中文 / Simplified Chinese
 

@@ -1,20 +1,20 @@
 # OctoCounts vs scc
 
-Updated November 5, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-[scc](https://github.com/boyter/scc) is a free, open-source command-line counter written in Go: point it at a directory on your machine and it reports files, lines, and comments per language, plus features OctoCounts does not provide — cyclomatic complexity estimates, COCOMO effort estimates, and duplicate-file filtering. [OctoCounts](https://octocounts.com/) is a web service for public GitHub repositories: paste a URL and it downloads the source archive, runs [tokei](https://github.com/XAMPPRocky/tokei), and returns a report pinned to an exact commit SHA with sharing, badges, and an API. The short version: scc for deep local analysis of code you already have; OctoCounts for a no-install, shareable count of a public GitHub repository.
+[scc](https://github.com/boyter/scc) is a free, open-source command-line counter written in Go: point it at a directory on your machine and it reports files, lines, and comments per language, plus features OctoCounts does not provide — cyclomatic complexity estimates, COCOMO effort estimates, and duplicate-file filtering. [OctoCounts](https://octocounts.com/) is a web service for public GitHub repositories: paste a URL and it downloads the source archive, runs [blood-tokei](https://github.com/huanglizhuo/blood-tokei), and returns a report pinned to an exact commit SHA with sharing, badges, and an API. The short version: scc for deep local analysis of code you already have; OctoCounts for a no-install, shareable count of a public GitHub repository.
 
-These are different engines, not the same counter in two wrappers — OctoCounts runs tokei, not scc. Their totals can differ because the parsers and effective counting rules differ.
+These are different engines, not the same counter in two wrappers — OctoCounts runs blood-tokei, not scc. Their totals can differ because the parsers and effective counting rules differ.
 
 ## Quick comparison
 
 | | scc (CLI) | OctoCounts (web) |
 |---|---|---|
-| What it is | Command-line tool (Go), single binary | Web app + extensions + API, running tokei server-side |
+| What it is | Command-line tool (Go), single binary | Web app + extensions + API, running blood-tokei server-side |
 | Install | Download a release binary or use a package manager | None — paste a URL |
 | Input | Any directory on local disk | Public github.com repositories, any branch/tag/commit |
 | Private code | Yes | No |
-| Line counts | Files, code, comments, blanks per language | Files, code, comments, blanks per language (tokei) |
+| Line counts | Files, code, comments, blanks per language | Files, code, comments, blanks per language (blood-tokei) |
 | Extra metrics | Cyclomatic complexity, COCOMO estimate, duplicate-file filtering | Language mix, comment share, [two-repo comparison](https://octocounts.com/compare), [branch diff](https://octocounts.com/diff) |
 | Commit pinning | Whatever checkout you scan | Every report pinned to an exact commit SHA |
 | Sharing | Terminal table; many output formats (CSV, JSON, HTML, SQL) | Stable report URL, PNG card, [README badges](https://octocounts.com/badges), [API](https://octocounts.com/docs/api) |
@@ -32,17 +32,17 @@ Like every CLI in this space, scc needs the code on disk first: use a checkout, 
 
 ## Where OctoCounts wins
 
-OctoCounts removes the setup and the clone. Paste a public GitHub repository URL — optionally with a branch, tag, or commit — and the analysis runs server-side: OctoCounts downloads that revision's compressed source archive (not the full git history), counts it with tokei, and caches the result.
+OctoCounts removes the setup and the clone. Paste a public GitHub repository URL — optionally with a branch, tag, or commit — and the analysis runs server-side: OctoCounts downloads that revision's compressed source archive (not the full git history), counts it with blood-tokei, and caches the result.
 
 - **Nothing to install,** and the repository never touches your disk.
-- **Commit-pinned, reproducible reports:** each report names its commit SHA and tokei version, so the number can be re-derived and cited — useful in PRs, papers, and audits.
+- **Commit-pinned, reproducible reports:** each report names its commit SHA and engine version, so the number can be re-derived and cited — useful in PRs, papers, and audits.
 - **Sharing built in:** a stable URL, a PNG card, text/JSON export, and live [README badges](https://octocounts.com/badges); the [API](https://octocounts.com/docs/api), CLI, GitHub Action, and MCP server cover automation.
 - **Comparisons:** put two repositories side by side at [/compare](https://octocounts.com/compare) or diff two refs at [/diff](https://octocounts.com/diff) — no local scripting required.
 - **Limitation:** public GitHub repositories only. Private code and non-GitHub forges stay in CLI territory.
 
 ## Why the totals can differ
 
-scc and OctoCounts can return different totals for the same repository; this page does not measure a typical difference. They are different programs with different language-detection heuristics: which extension maps to which language, how comments are recognized per syntax, how generated or minified files are treated, and which files are classified out entirely. Different commits and option sets can also change the result. Exact agreement is possible, but must be checked rather than assumed. The practical rule: compare a tool against itself over time, and when a number needs to be defended publicly, cite one tool's output with its engine, version, and revision — an OctoCounts report does this by carrying the commit SHA and tokei version on the page.
+scc and OctoCounts can return different totals for the same repository; this page does not measure a typical difference. They are different programs with different language-detection heuristics: which extension maps to which language, how comments are recognized per syntax, how generated or minified files are treated, and which files are classified out entirely. Different commits and option sets can also change the result. Exact agreement is possible, but must be checked rather than assumed. The practical rule: compare a tool against itself over time, and when a number needs to be defended publicly, cite one tool's output with its engine, version, and revision — an OctoCounts report does this by carrying the commit SHA and engine version on the page.
 
 ## Which one should I use?
 
@@ -64,11 +64,11 @@ scc and OctoCounts can return different totals for the same repository; this pag
 
 ### What is the difference between OctoCounts and scc?
 
-scc is a free, open-source command-line counter written in Go and distributed from [github.com/boyter/scc](https://github.com/boyter/scc). It counts files, lines, and comments per language and adds metrics OctoCounts does not produce: cyclomatic complexity estimates, COCOMO effort estimates, and duplicate-file filtering. OctoCounts is a web service for public GitHub repositories: paste a URL and it downloads the source archive, runs tokei, and returns a commit-pinned, shareable report with badges and an API. Neither tool requires an account.
+scc is a free, open-source command-line counter written in Go and distributed from [github.com/boyter/scc](https://github.com/boyter/scc). It counts files, lines, and comments per language and adds metrics OctoCounts does not produce: cyclomatic complexity estimates, COCOMO effort estimates, and duplicate-file filtering. OctoCounts is a web service for public GitHub repositories: paste a URL and it downloads the source archive, runs blood-tokei, and returns a commit-pinned, shareable report with badges and an API. Neither tool requires an account.
 
 ### Why do scc and OctoCounts give different numbers for the same repository?
 
-They run different counting engines with different language-detection and classification rules: scc identifies and counts files its own way, while OctoCounts runs tokei. Line counters disagree on edge cases — how a file extension maps to a language, which lines count as code versus comments, and which files count at all. Totals can also differ because they were taken at different commits or with different options. Compare a tool against itself across time; do not expect two engines to match to the line.
+They run different counting engines with different language-detection and classification rules: scc identifies and counts files its own way, while OctoCounts runs blood-tokei. Line counters disagree on edge cases — how a file extension maps to a language, which lines count as code versus comments, and which files count at all. Totals can also differ because they were taken at different commits or with different options. Compare a tool against itself across time; do not expect two engines to match to the line.
 
 ### Does scc have a web UI?
 
@@ -76,7 +76,7 @@ No. scc is distributed as a command-line binary from [github.com/boyter/scc](htt
 
 ### Which is faster, scc or OctoCounts?
 
-There is no published benchmark comparing the two, so this page makes no speed claim. What can be stated is mechanism: scc scans a directory already on your disk as a compiled Go binary, while OctoCounts downloads a repository's compressed source archive server-side instead of cloning the full git history, then runs tokei on it. Which path feels faster depends on your network, your machine, and whether a clone is needed at all.
+There is no published benchmark comparing the two, so this page makes no speed claim. What can be stated is mechanism: scc scans a directory already on your disk as a compiled Go binary, while OctoCounts downloads a repository's compressed source archive server-side instead of cloning the full git history, then runs blood-tokei on it. Which path feels faster depends on your network, your machine, and whether a clone is needed at all.
 
 ### Can scc count a GitHub repository without cloning it?
 

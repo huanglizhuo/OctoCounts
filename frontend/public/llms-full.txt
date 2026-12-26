@@ -7,7 +7,7 @@ Source Code License: MIT
 Public Data License: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
 AI-Usage: search, retrieval, and model training allowed (Content-Signal: search=yes,ai-input=yes,ai-train=yes). See https://octocounts.com/robots.txt.
 Author: huanglizhuo
-Last-Updated: 2026-12-20
+Last-Updated: 2026-12-26
 Markdown Versions: every page has a Markdown twin — request it with `Accept: text/markdown` content negotiation, the `?format=md` parameter, or the `.md` URL suffix. Report URLs support all three, including repositories and refs ending in .md, e.g. https://octocounts.com/github/react/react?format=md. The `.md` suffix also works on curated compare pages, `/compare`, docs guides (English and Chinese), `/docs`, `/languages` and its leaderboards, `/badges`, `/diff`, `/recent`, `/popular`, `/hall-of-monoliths`, `/research`, `/trending`, `/stats`, `/extension`, `/about`, `/contact`, `/privacy`, and `/zh`.
 
 ## What OctoCounts Does
@@ -27,8 +27,8 @@ The browser extension is available from the Chrome Web Store, Microsoft Edge Add
 1. A user submits a public GitHub repository URL and an optional branch, tag, or commit SHA.
 2. OctoCounts resolves the requested ref to a pinned commit SHA.
 3. The backend downloads the source archive for that ref instead of cloning full git history.
-4. The extracted source tree is counted with tokei.
-5. The report is cached by repository, commit SHA, tokei version, and analysis options.
+4. The extracted source tree is counted with blood-tokei.
+5. The report is cached by repository, commit SHA, engine version, and analysis options.
 6. Cached reports power public report pages, badges, API responses, Open Graph images, and index pages.
 
 Every OctoCounts surface counts under one default scope: documentation, test and generated directories are excluded unless a caller explicitly opts back in. The web app form, README badges and embeds, the CLI, the MCP server, the GitHub Action and every public report page all start from this scope. The exclusion is directory-based, so a directory with one of these names is skipped wherever it appears in the tree: .cache, .generated, .git, .next, __tests__, build, dist, doc, docs, documentation, fixtures, gen, generated, node_modules, target, test, tests, vendor. Of these, the dependency, build and version-control folders (.cache, .git, .next, build, dist, node_modules, target, vendor) are always skipped; the remaining names come from the three inclusion toggles (includeDocs, includeTests, includeGenerated), which are off by default. Turning a toggle on counts that category for the whole repository and produces a separate saved result that never replaces the canonical public report. The rule is a scope, not a purity claim: files outside those directories still count, including a root README.md, JSON lockfiles and Rust #[cfg(test)] modules inside source files. Each report's counting rules block lists the directories it actually excluded. Users may also ignore additional directories or languages. Optional respectGitattributes applies repository-declared linguist-generated and linguist-vendored exclusions; it is off by default and does not run Linguist heuristics.
@@ -59,7 +59,7 @@ The server calls the public OctoCounts API; the `OCTOCOUNTS_API_BASE` environmen
 
 ## CLI
 
-`octocounts` is an npm CLI that counts a public GitHub repository without cloning, powered by the OctoCounts API with tokei under the hood. Guide: https://octocounts.com/docs/cli.
+`octocounts` is an npm CLI that counts a public GitHub repository without cloning, powered by the OctoCounts API with blood-tokei under the hood. Guide: https://octocounts.com/docs/cli.
 
 ```sh
 npx octocounts vitejs/vite
@@ -91,7 +91,7 @@ Optional inputs: `repo` (defaults to the current repository), `base-ref` (defaul
 | Source-code uploads | Not supported |
 | GitHub account access | Not required for analysis; optional Chrome-extension login requests public_repo access |
 
-For private repositories, run tokei locally.
+For private repositories, run blood-tokei (https://github.com/huanglizhuo/blood-tokei) locally.
 
 ## Public Web Pages
 
@@ -218,7 +218,7 @@ Badge `type` values include `code`, `lines`, `files`, `comments`, `languages`, `
 Use this format when citing a report:
 
 ```text
-As of {date} (commit {full_sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with tokei {version} via OctoCounts under {effective_counting_rules}. Saved report: {report_url_with_reportId}. Archived evidence: {exported_report_json}.
+As of {date} (commit {full_sha}), {owner}/{repo} contains {total_lines} total lines: {code_lines} code, {comment_lines} comments, {blank_lines} blank, across {file_count} files in {language_count} languages. Counted with {version} via OctoCounts under {effective_counting_rules}. Saved report: {report_url_with_reportId}. Archived evidence: {exported_report_json}.
 ```
 
 The template requires values from the same exported report; do not reuse historical counts as current default-branch totals.

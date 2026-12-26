@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>OctoCounts vs tokei: web vs CLI SLOC counting | OctoCounts</title>
-    <meta name="description" content="OctoCounts vs tokei: there is no official tokei web UI, so OctoCounts runs the same tokei engine server-side on public GitHub repos, pinned to commits." />
+    <meta name="description" content="OctoCounts vs tokei: there is no official tokei web UI; OctoCounts counts public GitHub repos server-side with a rewrite that follows tokei's rules." />
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
     <link rel="canonical" href="https://octocounts.com/docs/octocounts-vs-tokei" />
     <link rel="alternate" type="text/markdown" href="https://octocounts.com/docs/octocounts-vs-tokei.md" />
@@ -13,7 +13,7 @@
     <meta property="og:site_name" content="OctoCounts" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:title" content="OctoCounts vs tokei: web vs CLI SLOC counting | OctoCounts" />
-    <meta property="og:description" content="OctoCounts runs the same tokei engine server-side on public GitHub repositories — commit-pinned, cached, shareable — while the tokei CLI counts local checkouts, including private code." />
+    <meta property="og:description" content="OctoCounts counts public GitHub repositories server-side under tokei's rules — commit-pinned, cached, shareable — while the tokei CLI counts local checkouts, including private code." />
     <meta property="og:url" content="https://octocounts.com/docs/octocounts-vs-tokei" />
     <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -22,7 +22,7 @@
     <meta property="og:image:alt" content="OctoCounts source line count report preview" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="OctoCounts vs tokei: web vs CLI SLOC counting | OctoCounts" />
-    <meta name="twitter:description" content="Same counting engine, different workflow: when to use OctoCounts and when to run the tokei CLI." />
+    <meta name="twitter:description" content="Same counting rules, different workflow: when to use OctoCounts and when to run the tokei CLI." />
     <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
     <meta name="twitter:image:alt" content="OctoCounts source line count report preview" />
     <style>
@@ -60,9 +60,9 @@
       "@id": "https://octocounts.com/docs/octocounts-vs-tokei#article",
       "image": "https://octocounts.com/og-image.jpg",
       "headline": "OctoCounts vs tokei: web vs CLI SLOC counting",
-      "description": "OctoCounts vs tokei: there is no official tokei web UI, so OctoCounts runs the same tokei engine server-side on public GitHub repos, pinned to commits.",
+      "description": "OctoCounts vs tokei: there is no official tokei web UI; OctoCounts counts public GitHub repos server-side with a rewrite that follows tokei's rules.",
       "datePublished": "2026-10-07",
-      "dateModified": "2026-11-05",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -130,7 +130,7 @@
           "name": "Is there an official tokei web UI?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. tokei is distributed as a command-line tool from github.com/XAMPPRocky/tokei, and its repository ships no official web service. OctoCounts is an independent web app that runs tokei as its server-side counting engine: paste a public GitHub repository URL and the web app downloads the source archive, runs tokei, and publishes the result as a shareable report. The CLI remains the tool of record for local code."
+            "text": "No. tokei is distributed as a command-line tool from github.com/XAMPPRocky/tokei, and its repository ships no official web service. OctoCounts is an independent web app that counts server-side with blood-tokei, a rewrite of tokei: paste a public GitHub repository URL and the web app downloads the source archive, runs blood-tokei, and publishes the result as a shareable report. The CLI remains the tool of record for local code."
           }
         },
         {
@@ -138,15 +138,15 @@
           "name": "Do OctoCounts and local tokei produce the same numbers?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See Git archive attribute semantics."
+            "text": "Matching counts require the same actual source tree, engine version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See Git archive attribute semantics."
           }
         },
         {
           "@type": "Question",
-          "name": "Which tokei version does OctoCounts run?",
+          "name": "Which engine version does OctoCounts run?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Production currently runs tokei 15.0.0, and every report displays the exact tokei version that produced its numbers next to the commit SHA. Because the version is pinned per report, an old report keeps describing the version that actually counted it, and a citation from OctoCounts names both the commit and the engine version without extra work."
+            "text": "Production currently runs blood-tokei (bokei 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages, and every report displays the exact engine version that produced its numbers next to the commit SHA. Because the version is pinned per report, an old report keeps describing the version that actually counted it, and a citation from OctoCounts names both the commit and the engine version without extra work."
           }
         },
         {
@@ -162,7 +162,7 @@
           "name": "Does OctoCounts replace tokei?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No — it wraps tokei for one workflow. OctoCounts downloads a public GitHub repository's archive, runs tokei, and adds commit pinning, caching, shareable URLs, badges, JSON/text/PNG export, an API, and browser extensions. tokei itself is unchanged: install it with cargo install tokei or a package manager and count anything on your machine, private code included."
+            "text": "No — it covers one workflow with a tokei-compatible engine. OctoCounts downloads a public GitHub repository's archive, runs blood-tokei, and adds commit pinning, caching, shareable URLs, badges, JSON/text/PNG export, an API, and browser extensions. tokei itself is unchanged: install it with cargo install tokei or a package manager and count anything on your machine, private code included."
           }
         }
       ]
@@ -193,10 +193,10 @@
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / vs tokei</nav>
     <main>
-      <p class="meta">Updated November 5, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>OctoCounts vs tokei</h1>
-      <p class="answer">tokei is a fast, open-source line counter written in Rust, distributed as a command-line tool from <a href="https://github.com/XAMPPRocky/tokei">github.com/XAMPPRocky/tokei</a> — it counts files, code, comment, and blank lines per language on whatever checkout you point it at. <a href="/">OctoCounts</a> is a web app that runs that same tokei engine server-side on public GitHub repositories: paste a URL, get a report pinned to an exact commit SHA. There is no official tokei web UI, so the choice is not two competing counters but two workflows: install the CLI when the code is on your machine, use the web app when the code is on GitHub and the result needs to be shared.</p>
-      <p class="note">This is not a matchup of rival engines — OctoCounts runs tokei under the hood. The comparison below is about workflow: where the code lives, how the result is pinned, and what you can do with the numbers afterward.</p>
+      <p class="answer">tokei is a fast, open-source line counter written in Rust, distributed as a command-line tool from <a href="https://github.com/XAMPPRocky/tokei">github.com/XAMPPRocky/tokei</a> — it counts files, code, comment, and blank lines per language on whatever checkout you point it at. <a href="/">OctoCounts</a> is a web app that counts public GitHub repositories server-side with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, a rewrite that follows tokei 15.0.0's rules and adds languages: paste a URL, get a report pinned to an exact commit SHA. There is no official tokei web UI, so the choice is mostly between two workflows: install the CLI when the code is on your machine, use the web app when the code is on GitHub and the result needs to be shared.</p>
+      <p class="note">The engines are closely related — OctoCounts runs blood-tokei, which follows tokei's rules. The comparison below is about workflow: where the code lives, how the result is pinned, and what you can do with the numbers afterward.</p>
 
       <h2>Quick comparison</h2>
       <table>
@@ -204,29 +204,29 @@
           <tr><th></th><th>tokei (CLI)</th><th>OctoCounts (web)</th></tr>
         </thead>
         <tbody>
-          <tr><td>What it is</td><td>Command-line tool (Rust)</td><td>Web app + extensions + API, running tokei server-side</td></tr>
+          <tr><td>What it is</td><td>Command-line tool (Rust)</td><td>Web app + extensions + API, running blood-tokei server-side</td></tr>
           <tr><td>Install</td><td><code>cargo install tokei</code>, brew, or a release binary</td><td>None — paste a URL</td></tr>
           <tr><td>Input</td><td>Any directory on your machine</td><td>Public github.com repositories, any branch/tag/commit</td></tr>
           <tr><td>Private code</td><td>Yes</td><td>No</td></tr>
           <tr><td>Commit pinning</td><td>Whatever checkout you run it on</td><td>Every report pinned to an exact commit SHA</td></tr>
           <tr><td>Output</td><td>Terminal table (text/JSON formats)</td><td>Linkable report page, PNG card, text/JSON export</td></tr>
           <tr><td>Sharing</td><td>Copy-paste yourself</td><td>Stable URL, <a href="/badges">README badges</a>, <a href="/docs/api">API</a></td></tr>
-          <tr><td>Caching</td><td>None — each run recounts</td><td>Cached by commit + tokei version + options</td></tr>
+          <tr><td>Caching</td><td>None — each run recounts</td><td>Cached by commit + engine version + options</td></tr>
         </tbody>
       </table>
 
       <h2>The web side: what OctoCounts adds around tokei</h2>
-      <p>OctoCounts takes a public GitHub repository URL, resolves the requested branch, tag, or commit, downloads that revision's compressed source archive (not the full git history), and runs tokei on it. The report you get back states the commit SHA and the exact tokei version used, breaks out files, total lines, code, comments, and blanks per language, and lives at a stable URL you can paste into a pull request, README, or issue.</p>
+      <p>OctoCounts takes a public GitHub repository URL, resolves the requested branch, tag, or commit, downloads that revision's compressed source archive (not the full git history), and runs blood-tokei on it. The report you get back states the commit SHA and the exact engine version used, breaks out files, total lines, code, comments, and blanks per language, and lives at a stable URL you can paste into a pull request, README, or issue.</p>
       <ul>
         <li><strong>No install and no clone:</strong> the archive download happens server-side; your disk never touches the repository.</li>
         <li><strong>Commit-pinned citations:</strong> use the saved-report link and export the JSON to retain a particular analysis; live repository and ref URLs can change, and saved reports remain subject to retention.</li>
-        <li><strong>Reproducibility:</strong> results are cached by repository, commit SHA, tokei version, and effective counting rules. Matching retained entries can be reused; cache expiry or changed rules require another analysis.</li>
+        <li><strong>Reproducibility:</strong> results are cached by repository, commit SHA, engine version, and effective counting rules. Matching retained entries can be reused; cache expiry or changed rules require another analysis.</li>
         <li><strong>Integrations:</strong> browser extensions for Chrome, Edge, and Firefox show a SLOC card in the GitHub sidebar; a CLI, GitHub Action, and MCP server cover automated use.</li>
         <li><strong>Limitation:</strong> public GitHub repositories only — no private repositories, no other forges, no source uploads.</li>
       </ul>
 
       <h2>The CLI side: what tokei does on its own</h2>
-      <p><a href="https://github.com/XAMPPRocky/tokei">tokei</a> is the counting engine itself. It is written in Rust, recognizes hundreds of languages, and reports files, code, comment, and blank lines grouped by language. Installed with <code>cargo install tokei</code>, a system package manager, or a prebuilt release binary, it runs against any directory — a git checkout, an extracted source archive, or a folder with no version control at all.</p>
+      <p><a href="https://github.com/XAMPPRocky/tokei">tokei</a> is the counter whose rules OctoCounts' engine follows. It is written in Rust, recognizes hundreds of languages, and reports files, code, comment, and blank lines grouped by language. Installed with <code>cargo install tokei</code>, a system package manager, or a prebuilt release binary, it runs against any directory — a git checkout, an extracted source archive, or a folder with no version control at all.</p>
       <ul>
         <li><strong>Private and local code:</strong> the only path of the two for closed-source projects, local-only experiments, and non-GitHub forges.</li>
         <li><strong>Works offline:</strong> once installed, counting needs no network at all.</li>
@@ -236,7 +236,7 @@
       </ul>
 
       <h2>Do the numbers match?</h2>
-      <p>Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See <a href="https://git-scm.com/docs/git-archive">Git archive attribute semantics</a>.</p>
+      <p>Matching counts require the same actual source tree, engine version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See <a href="https://git-scm.com/docs/git-archive">Git archive attribute semantics</a>.</p>
 
       <h2>Which one should I use?</h2>
       <table>
@@ -246,7 +246,7 @@
         <tbody>
           <tr><td>Check a public repo's size from someone else's machine or a locked-down laptop</td><td>OctoCounts</td></tr>
           <tr><td>Link a count in a PR or issue so others can verify it later</td><td>OctoCounts (commit-pinned URL)</td></tr>
-          <tr><td>Cite a codebase size in a paper or report with engine and version named</td><td>OctoCounts (report carries tokei version + SHA)</td></tr>
+          <tr><td>Cite a codebase size in a paper or report with engine and version named</td><td>OctoCounts (report carries engine version + SHA)</td></tr>
           <tr><td>Live badge in a README that follows the cached report</td><td>OctoCounts <a href="/badges">badges</a></td></tr>
           <tr><td>Count private or closed-source code</td><td>tokei CLI</td></tr>
           <tr><td>Count a working tree mid-edit, before any commit exists</td><td>tokei CLI</td></tr>
@@ -255,24 +255,24 @@
           <tr><td>Code hosted outside github.com</td><td>tokei CLI</td></tr>
         </tbody>
       </table>
-      <p class="note"><strong>Bottom line:</strong> the code's location decides. On GitHub and public → OctoCounts gives you the same tokei numbers with sharing, pinning, and badges for free; on your machine, private, or mid-edit → install the CLI. You can count locally during development and use an OctoCounts report when you need a public link.</p>
+      <p class="note"><strong>Bottom line:</strong> the code's location decides. On GitHub and public → OctoCounts gives you counts under tokei 15.0.0's rules, plus its added languages, with sharing, pinning, and badges for free; on your machine, private, or mid-edit → install the CLI. You can count locally during development and use an OctoCounts report when you need a public link.</p>
 
       <h2>Frequently Asked Questions</h2>
 
       <h3>Is there an official tokei web UI?</h3>
-      <p>No. tokei is distributed as a command-line tool from <a href="https://github.com/XAMPPRocky/tokei">github.com/XAMPPRocky/tokei</a>, and its repository ships no official web service. OctoCounts is an independent web app that runs tokei as its server-side counting engine: paste a public GitHub repository URL and the web app downloads the source archive, runs tokei, and publishes the result as a shareable report. The CLI remains the tool of record for local code.</p>
+      <p>No. tokei is distributed as a command-line tool from <a href="https://github.com/XAMPPRocky/tokei">github.com/XAMPPRocky/tokei</a>, and its repository ships no official web service. OctoCounts is an independent web app that counts server-side with blood-tokei, a rewrite of tokei: paste a public GitHub repository URL and the web app downloads the source archive, runs blood-tokei, and publishes the result as a shareable report. The CLI remains the tool of record for local code.</p>
 
       <h3>Do OctoCounts and local tokei produce the same numbers?</h3>
-      <p>Matching counts require the same actual source tree, tokei version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See <a href="https://git-scm.com/docs/git-archive">Git archive attribute semantics</a>.</p>
+      <p>Matching counts require the same actual source tree, engine version, and effective counting rules, including extraction exclusions and repository attributes. A local checkout at the same commit may differ from an archive: export-ignore can omit paths and export-subst can change file contents. Record the full commit SHA, engine version, options, effective policy, and measurement date; retain the exported JSON and a saved-report link while available. Older reports may lack a complete policy. The filtering pilot measures option effects, not local-versus-server parity. See <a href="https://git-scm.com/docs/git-archive">Git archive attribute semantics</a>.</p>
 
-      <h3>Which tokei version does OctoCounts run?</h3>
-      <p>Production currently runs tokei 15.0.0, and every report displays the exact tokei version that produced its numbers next to the commit SHA. Because the version is pinned per report, an old report keeps describing the version that actually counted it, and a citation from OctoCounts names both the commit and the engine version without extra work.</p>
+      <h3>Which engine version does OctoCounts run?</h3>
+      <p>Production currently runs blood-tokei (bokei 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages, and every report displays the exact engine version that produced its numbers next to the commit SHA. Because the version is pinned per report, an old report keeps describing the version that actually counted it, and a citation from OctoCounts names both the commit and the engine version without extra work.</p>
 
       <h3>When is the tokei CLI the only option?</h3>
       <p>Four cases belong to the CLI: code that is private or not hosted on GitHub (OctoCounts analyzes public GitHub repositories only), machines without reliable network access, counting a working tree mid-edit before anything is committed, and scripted pipelines that must run on your own infrastructure. OctoCounts covers the public-GitHub, share-the-result side of that split.</p>
 
       <h3>Does OctoCounts replace tokei?</h3>
-      <p>No — it wraps tokei for one workflow. OctoCounts downloads a public GitHub repository's archive, runs tokei, and adds commit pinning, caching, shareable URLs, badges, JSON/text/PNG export, an API, and browser extensions. tokei itself is unchanged: install it with <code>cargo install tokei</code> or a package manager and count anything on your machine, private code included.</p>
+      <p>No — it covers one workflow with a tokei-compatible engine. OctoCounts downloads a public GitHub repository's archive, runs blood-tokei, and adds commit pinning, caching, shareable URLs, badges, JSON/text/PNG export, an API, and browser extensions. tokei itself is unchanged: install it with <code>cargo install tokei</code> or a package manager and count anything on your machine, private code included.</p>
 
       <h2>Related reading</h2>
       <ul>

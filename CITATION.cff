@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use OctoCounts software or its public SLOC datasets, please cite them as below."
 type: software
 title: "OctoCounts: GitHub SLOC Counter"
-abstract: "Free source lines of code (SLOC) counter for public GitHub repositories. Downloads a commit-pinned source archive without cloning, runs tokei under canonical default exclusions (docs, tests, and generated directories excluded), caches results, and serves reports via web app, browser extensions, CLI, MCP server, GitHub Action, README badges, SLOC History SVG charts, and API."
+abstract: "Free source lines of code (SLOC) counter for public GitHub repositories. Downloads a commit-pinned source archive without cloning, runs blood-tokei under canonical default exclusions (docs, tests, and generated directories excluded), caches results, and serves reports via web app, browser extensions, CLI, MCP server, GitHub Action, README badges, and API."
 authors:
   - name: "huanglizhuo"
     alias: "huanglizhuo"

@@ -14,7 +14,7 @@
 
 GitHub's sidebar shows language percentages, but misses actual file and line counts. OctoCounts adds this missing SLOC (Source Lines of Code) view to public repos without cloning.
 
-Install the extension for stats directly on GitHub, or use the web app for public GitHub repositories. It downloads the repo archive, runs [tokei](https://github.com/XAMPPRocky/tokei), and caches the results without downloading Git history.
+Install the extension for stats directly on GitHub, or use the web app for public GitHub repositories. It downloads the repo archive, runs [blood-tokei](https://github.com/huanglizhuo/blood-tokei) (`bokei`, a rewrite that follows tokei 15.0.0's rules and adds languages), and caches the results without downloading Git history.
 
 ## Use OctoCounts
 
@@ -46,8 +46,8 @@ Sometimes you just want to know whether a repo is 2k lines, 200k lines, or a wee
 - Provides a web app where you can paste any public GitHub repo URL
 - Resolves any branch, tag, or commit SHA — pins results to an exact commit so the cache is actually meaningful
 - Downloads the GitHub archive tarball instead of cloning, without Git history
-- Counts files, lines, code, comments, and blanks per language via tokei
-- Caches reports by repository, commit, tokei version, and analysis options — matching runs can reuse saved results
+- Counts files, lines, code, comments, and blanks per language via blood-tokei
+- Caches reports by repository, commit, engine version, and analysis options — matching runs can reuse saved results
 - Queues analysis jobs so concurrent requests don't bring the server to its knees
 - Exports reports as plain text, JSON, or a shareable PNG card
 
@@ -77,7 +77,7 @@ A 10-repository study of how this filtering moves SLOC counts is on the [researc
 
 | Layer | Tech |
 |---|---|
-| Backend | Rust · Axum · Tokio · SQLx · Postgres · tokei |
+| Backend | Rust · Axum · Tokio · SQLx · Postgres · blood-tokei |
 | Frontend | React · TypeScript · Vite · TanStack Query |
 | Infra | Cloudflare Pages (Pages Functions SSR) · GHCR image + sloc-infra dual VPS (VPS-A/VPS-B) + Cloudflare Tunnel · Postgres on VPS-B (nightly backups to VPS-A) · Docker Compose (local dev only) |
 
@@ -109,13 +109,6 @@ Add `?lang=<language>` to any of the above to get a per-language badge instead:
 
 Language names are case-insensitive (`rust`, `Rust`, and `RUST` all work). Add `?type=<metric>` to switch the badge metric (`code`, `lines`, `files`, `comments`, `languages`, `top-language`, or `ratio`). If a language is not found in the report the badge shows `—`. While a fresh analysis is running the badge shows `···` — most badge CDNs will retry automatically.
 
-You can also embed a SLOC History SVG chart directly in a README:
-
-```markdown
-[![SLOC History](https://api.octocounts.com/chart/:owner/:repo.svg)](https://octocounts.com/github/:owner/:repo)
-[![SLOC History (dark, code lines)](https://api.octocounts.com/chart/:owner/:repo.svg?theme=dark&metric=code)](https://octocounts.com/github/:owner/:repo)
-```
-
 | Cache behaviour | Header |
 |---|---|
 | Default branch / branch | `max-age=300, s-maxage=86400, stale-while-revalidate=3600` |
@@ -133,10 +126,9 @@ GET  /badge/:owner/:repo
 GET  /badge/:owner/:repo/branch/:branch
 GET  /badge/:owner/:repo/tag/:tag
 GET  /badge/:owner/:repo/commit/:sha
-GET  /chart/:owner/:repo.svg?theme=light|dark&metric=lines|code
 ```
 
-All badge routes accept an optional `?lang=<language>` query parameter (per-language shields.io-style badge) or `?type=<metric>` (`code`, `lines`, `files`, `comments`, `languages`, `top-language`, `ratio`). `/chart/:owner/:repo.svg` returns an embeddable SLOC history SVG (`theme` defaults to `light`, `metric` to `lines`).
+All badge routes accept an optional `?lang=<language>` query parameter (per-language shields.io-style badge) or `?type=<metric>` (`code`, `lines`, `files`, `comments`, `languages`, `top-language`, `ratio`).
 
 
 ## Running it
@@ -152,3 +144,7 @@ Popular public repositories are listed in [`data/popular-repos.txt`](data/popula
 ## License
 
 Source code is licensed under [MIT](LICENSE). Public statistics and research datasets — including `/research`, `/stats`, `/docs/largest-codebases`, and public report summaries — are released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Acknowledgements
+
+OctoCounts originally counted code with [tokei](https://github.com/XAMPPRocky/tokei). It now uses [blood-tokei](https://github.com/huanglizhuo/blood-tokei), which follows tokei's counting rules. Thank you to [XAMPPRocky](https://github.com/XAMPPRocky) and all of tokei's contributors.

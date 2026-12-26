@@ -1,6 +1,6 @@
 # OctoCounts GitHub Action: comment SLOC changes on pull requests
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 The OctoCounts GitHub Action comments on a pull request with the change in source lines of code between the base and head refs: files, total lines, code lines, comment lines and blank lines before and after, with a link to the full OctoCounts report. It runs on pull_request events, counts both refs under the same rules, and needs only the token GitHub already provides to the workflow. The repository is never cloned by the action itself; the OctoCounts API counts both refs.
 
@@ -65,7 +65,7 @@ Yes. It calls the public OctoCounts API, which counts public GitHub repositories
 
 ### Does the action upload my code?
 
-No. The action sends the repository name and the two refs to the OctoCounts API, which downloads the source archives from GitHub and counts them with tokei. The workflow does not check out or upload the code for the count.
+No. The action sends the repository name and the two refs to the OctoCounts API, which downloads the source archives from GitHub and counts them with blood-tokei. The workflow does not check out or upload the code for the count.
 
 ### Which refs does the action compare?
 
@@ -77,7 +77,7 @@ Yes. Set comment: false and the action prints the Markdown it would have posted 
 
 ### Does the action work on private repositories?
 
-No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. To measure a private repository inside CI, run tokei or cloc on the checked-out code instead.
+No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. To measure a private repository inside CI, run blood-tokei or cloc on the checked-out code instead.
 
 ## Related OctoCounts pages
 

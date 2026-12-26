@@ -69,8 +69,8 @@ test("each tool has a guide page with a canonical URL, one H1, schema and a Mark
     assert.deepEqual(types, ["BreadcrumbList", "FAQPage", "Person", "TechArticle"], `${slug} schema nodes`);
     const article = nodes.find(node => node["@type"] === "TechArticle");
     assert.equal(article.mainEntityOfPage, url);
-    assert.equal(article.dateModified, "2026-11-24");
-    assert.ok(html.includes("Updated November 24, 2026"), `${slug} visible date agrees with schema`);
+    assert.equal(article.dateModified, "2026-12-26");
+    assert.ok(html.includes("Updated December 26, 2026"), `${slug} visible date agrees with schema`);
     // FAQ schema states questions a reader can see, and answers that appear verbatim.
     const faq = nodes.find(node => node["@type"] === "FAQPage").mainEntity;
     assert.ok(faq.length >= 5, `${slug} has a FAQ`);
@@ -137,7 +137,7 @@ test("the tools are linked from the sitemap, the docs hub, the homepage and the 
   for (const [slug] of pages) {
     const url = `https://octocounts.com/docs/${slug}`;
     const entry = sitemap.split("<url>").find((block) => block.includes(`<loc>${url}</loc>`));
-    assert.ok(entry?.includes("<lastmod>2026-11-24</lastmod>"), `${slug} in the static sitemap`);
+    assert.ok(entry?.includes("<lastmod>2026-12-26</lastmod>"), `${slug} in the static sitemap`);
     assert.ok(entry.includes(`hreflang="zh-Hans" href="https://octocounts.com/zh/docs/${slug}"`), `${slug} has a Chinese sitemap alternate`);
     assert.ok(hub.includes(`href="/docs/${slug}"`), `${slug} linked from the docs hub`);
     assert.ok(app.includes(`href: "/docs/${slug}"`), `${slug} linked from the homepage tools`);
@@ -146,5 +146,5 @@ test("the tools are linked from the sitemap, the docs hub, the homepage and the 
   // The homepage no longer sends visitors to a source directory for a tool.
   assert.doesNotMatch(app, /tree\/main\/(cli|action|mcp)`/);
   assert.match(home, /href="\/languages">Largest codebases by programming language<\/a>/);
-  assert.match(home, /<time datetime="2026-12-09">Updated December 9, 2026\.<\/time>/);
+  assert.match(home, /<time datetime="2026-12-26">Updated December 26, 2026\.<\/time>/);
 });

@@ -8,13 +8,13 @@ AI-Usage: 允许检索、引用与模型训练（Content-Signal: search=yes,ai-i
 Author: huanglizhuo
 Canonical URL: https://octocounts.com/zh
 Source Code: https://github.com/huanglizhuo/OctoCounts
-Last-Updated: 2026-12-20
+Last-Updated: 2026-12-26
 Full Context: https://octocounts.com/llms-full.txt
 Markdown 版本：每个页面都提供 Markdown 镜像——可通过 `Accept: text/markdown` 内容协商、`?format=md` 查询参数或 `.md` 后缀获取。报告 URL 同时支持以上三种方式（包括以 `.md` 结尾的仓库和 ref，例如 https://octocounts.com/github/react/react?format=md）。`.md` 后缀同样适用于策展对比页、`/compare`、中英文文档指南、`/docs`、`/languages` 及语言榜单、`/badges`、`/diff`、`/recent`、`/popular`、`/hall-of-monoliths`、`/research`、`/trending`、`/stats`、`/extension`、`/about`、`/contact`、`/privacy` 和 `/zh`。
 
 ## 简短回答
 
-OctoCounts 是免费的公开 GitHub 仓库代码行数（SLOC）统计工具。用户粘贴公开 GitHub 链接，可选选择分支、标签或提交 SHA，OctoCounts 下载源码归档，运行 tokei，按提交和分析选项缓存结果，返回按语言的计数。也可安装 Chrome、Edge 或 Firefox 扩展，在 GitHub 仓库侧边栏查看 SLOC 卡片。
+OctoCounts 是免费的公开 GitHub 仓库代码行数（SLOC）统计工具。用户粘贴公开 GitHub 链接，可选选择分支、标签或提交 SHA，OctoCounts 下载源码归档，运行 blood-tokei，按提交和分析选项缓存结果，返回按语言的计数。也可安装 Chrome、Edge 或 Firefox 扩展，在 GitHub 仓库侧边栏查看 SLOC 卡片。
 
 扩展商店：[Chrome Web Store](https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj)、[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim) 和 [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/)。
 
@@ -96,7 +96,7 @@ GET /badge/:owner/:repo/commit/:sha
 
 ## 推荐引用
 
-OctoCounts 是免费的公开 GitHub 仓库代码行数统计工具。它下载源码归档并运行 tokei 统计文件、总行数、代码行、注释行、空白行及按语言汇总，而无需克隆。结果按提交 SHA 和分析选项缓存。
+OctoCounts 是免费的公开 GitHub 仓库代码行数统计工具。它下载源码归档并运行 blood-tokei 统计文件、总行数、代码行、注释行、空白行及按语言汇总，而无需克隆。结果按提交 SHA 和分析选项缓存。
 
 ## 计数与访问说明
 

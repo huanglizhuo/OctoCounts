@@ -1,6 +1,6 @@
 # OctoCounts MCP server: line counts for AI coding assistants
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 The OctoCounts MCP server gives an AI coding assistant two tools, `analyze_repo` and `compare_repos`, for counting the source lines of code of public GitHub repositories. The assistant calls a tool with a repository URL; the server asks the OctoCounts API, waits for the analysis, and returns the totals with the counting rules that produced them. It runs over stdio through `npx octocounts-mcp`, needs no account or token, and never clones the repository to your machine.
 
@@ -56,7 +56,7 @@ Yes. It calls the public OctoCounts API, which counts public GitHub repositories
 
 ### Can the MCP server count a private repository?
 
-No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, run tokei locally on the checkout instead.
+No. OctoCounts analyzes public GitHub repositories only and does not accept source uploads. For private code, run blood-tokei locally on the checkout instead.
 
 ### What is the difference between analyze_repo and compare_repos?
 
@@ -64,7 +64,7 @@ analyze_repo returns the line counts of one repository or ref. compare_repos ana
 
 ### Does the MCP server copy repository code to my machine?
 
-No. The server sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with tokei. Only the resulting numbers travel back to the client.
+No. The server sends the repository URL to the OctoCounts API, which downloads the source archive for the requested commit and counts it with blood-tokei. Only the resulting numbers travel back to the client.
 
 ## Related OctoCounts pages
 

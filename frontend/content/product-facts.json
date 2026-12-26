@@ -16,7 +16,7 @@
     },
     "privateRepositories": {
       "value": false,
-      "claim": "Private repositories are not supported; run tokei locally for private code.",
+      "claim": "Private repositories are not supported; run blood-tokei locally for private code.",
       "sources": [
         "frontend/public/docs/api.html — \"does not support private repositories\"",
         "frontend/public/llms-full.txt — Scope and Limitations"
@@ -47,10 +47,10 @@
       ]
     },
     "countingEngine": {
-      "value": "tokei (open source, Rust); every report carries its tokei version",
-      "claim": "Counts are produced by tokei, the open-source line counter written in Rust.",
+      "value": "blood-tokei (bokei, open source, Rust); every report carries its engine version",
+      "claim": "OctoCounts counts with blood-tokei (bokei 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages.",
       "sources": [
-        "https://github.com/XAMPPRocky/tokei",
+        "https://github.com/huanglizhuo/blood-tokei",
         "frontend/public/docs/methodology.html",
         "backend SeoReport.tokeiVersion (backend/src/seo.rs)"
       ]
@@ -150,7 +150,7 @@
       ]
     },
     "cacheKey": {
-      "value": "repository + commit SHA + tokei version + analysis options",
+      "value": "repository + commit SHA + engine version + analysis options",
       "claim": "Results are reproducible for the same commit SHA, engine version, and effective counting rules.",
       "sources": [
         "frontend/public/docs/methodology.html",

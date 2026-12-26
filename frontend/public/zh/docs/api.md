@@ -1,10 +1,10 @@
 # OctoCounts API 文档
 
-更新于 2026-12-20 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-26 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 规范页面：https://octocounts.com/zh/docs/api
 
-OctoCounts 提供免费的公开 HTTP API，用于统计公开 GitHub 仓库的源代码行数。客户端向分析端点提交仓库 URL（及可选的分支、标签或提交 SHA），轮询任务状态，然后获取包含文件数、总行数、代码行、注释行、空白行与各语言明细的 JSON 报告。无需注册账户或 API 密钥；报告按提交 SHA、tokei 版本和分析选项缓存。
+OctoCounts 提供免费的公开 HTTP API，用于统计公开 GitHub 仓库的源代码行数。客户端向分析端点提交仓库 URL（及可选的分支、标签或提交 SHA），轮询任务状态，然后获取包含文件数、总行数、代码行、注释行、空白行与各语言明细的 JSON 报告。无需注册账户或 API 密钥；报告按提交 SHA、引擎版本和分析选项缓存。
 
 > OctoCounts 仅分析公开 GitHub 仓库，不要求 GitHub 授权，不支持私有仓库，也不接受源码上传。
 

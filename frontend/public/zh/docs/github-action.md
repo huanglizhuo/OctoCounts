@@ -1,6 +1,6 @@
 # OctoCounts GitHub Action：在拉取请求中评论 SLOC 变化
 
-更新于 2026-12-08 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
+更新于 2026-12-26 · 维护者：[huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts GitHub Action 会在拉取请求中评论 base 与 head ref 之间的源代码行数变化，包括变更前后的文件数、总行数、代码行、注释行和空白行，并链接完整 OctoCounts 报告。它在 `pull_request` 事件上运行，使用相同规则统计两个 ref，只需要 GitHub 已向工作流提供的令牌。Action 本身不会克隆仓库，两个 ref 都由 OctoCounts API 统计。
 
@@ -65,7 +65,7 @@ Action 适用于公开 GitHub 仓库，不支持私有仓库或源码上传，�
 
 ### Action 会上传我的代码吗？
 
-不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 tokei 统计。工作流不会为计数检出或上传代码。
+不会。Action 将仓库名和两个 ref 发送给 OctoCounts API，由 API 从 GitHub 下载源码归档并使用 blood-tokei 统计。工作流不会为计数检出或上传代码。
 
 ### Action 比较哪些 ref？
 
@@ -77,7 +77,7 @@ Action 适用于公开 GitHub 仓库，不支持私有仓库或源码上传，�
 
 ### Action 支持私有仓库吗？
 
-不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 tokei 或 cloc。
+不支持。OctoCounts 只分析公开 GitHub 仓库，也不接受源码上传。需要在 CI 中统计私有仓库时，请在已检出的代码上运行 blood-tokei 或 cloc。
 
 ## 相关页面
 

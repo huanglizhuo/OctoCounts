@@ -1,8 +1,8 @@
 # OctoCounts API Docs
 
-OctoCounts is a free API for counting source lines of code in public GitHub repositories. A client posts a repository URL and an optional branch, tag, or commit SHA to the analyze endpoint, polls the returned job, and fetches a report with files, total lines, code lines, comments, blanks, and per-language totals. No account or API token is required, and reports are cached by commit SHA, tokei version, and analysis options.
+OctoCounts is a free API for counting source lines of code in public GitHub repositories. A client posts a repository URL and an optional branch, tag, or commit SHA to the analyze endpoint, polls the returned job, and fetches a report with files, total lines, code lines, comments, blanks, and per-language totals. No account or API token is required, and reports are cached by commit SHA, engine version, and analysis options.
 
-Updated December 8, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 > OctoCounts analyzes public GitHub repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads.
 
@@ -64,7 +64,7 @@ Jobs return `queued`, `running`, `completed`, or `failed`. Completed jobs includ
 GET https://api.octocounts.com/api/reports/:reportId
 ```
 
-Reports include repository metadata, pinned commit SHA, tokei version, analysis key, active analysis options, language rows, and totals for files, lines, code, comments, and blanks.
+Reports include repository metadata, pinned commit SHA, engine version, analysis key, active analysis options, language rows, and totals for files, lines, code, comments, and blanks.
 
 ## How should API and CI clients handle failures?
 
@@ -172,7 +172,7 @@ Poll `GET https://api.octocounts.com/api/jobs/:jobId`. Jobs return `queued`, `ru
 
 ### What does an OctoCounts report contain?
 
-`GET https://api.octocounts.com/api/reports/:reportId` returns repository metadata, the pinned commit SHA, the tokei version used, the analysis key, the active analysis options, per-language rows, and totals for files, lines, code, comments, and blanks.
+`GET https://api.octocounts.com/api/reports/:reportId` returns repository metadata, the pinned commit SHA, the engine version used, the analysis key, the active analysis options, per-language rows, and totals for files, lines, code, comments, and blanks.
 
 ### How do I add a SLOC badge to my README?
 

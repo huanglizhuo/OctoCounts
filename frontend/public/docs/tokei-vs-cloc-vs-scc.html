@@ -65,7 +65,7 @@
       "headline": "tokei vs cloc vs scc: which line counter?",
       "description": "tokei vs cloc vs scc compared: implementation language, speed profile, output formats, extras like complexity and diff mode, and which to pick for your tree.",
       "datePublished": "2026-10-15",
-      "dateModified": "2026-11-05",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -149,7 +149,7 @@
           "name": "Can I run tokei without installing it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes — OctoCounts runs tokei server-side on public GitHub repositories: paste a URL and get counts reproducible with the same source tree, tokei version, and effective filtering rules, pinned to an exact commit, with shareable report pages, README badges, and a JSON API. For private repositories, install the CLI; the tokei online guide explains when each route fits."
+            "text": "Yes — OctoCounts counts public GitHub repositories server-side with blood-tokei, which follows tokei's rules: paste a URL and get counts reproducible with the same source tree, engine version, and effective filtering rules, pinned to an exact commit, with shareable report pages, README badges, and a JSON API. For private repositories, install the CLI; the tokei online guide explains when each route fits."
           }
         },
         {
@@ -157,7 +157,7 @@
           "name": "Which line counter should you use?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bottom line: for local counting the three tools overlap far more than they differ — pick by extras (scc), language coverage and diffing (cloc), or output formats and configuration (tokei). When the tree is a public GitHub repository and the goal is a number you can share and cite, running tokei online through OctoCounts skips the install and pins the result to a commit."
+            "text": "Bottom line: for local counting the three tools overlap far more than they differ — pick by extras (scc), language coverage and diffing (cloc), or output formats and configuration (tokei). When the tree is a public GitHub repository and the goal is a number you can share and cite, running tokei-style counts online through OctoCounts skips the install and pins the result to a commit."
           }
         }
       ]
@@ -188,7 +188,7 @@
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / tokei vs cloc vs scc</nav>
     <main>
-      <p class="meta">Updated November 5, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>tokei vs cloc vs scc: which line counter?</h1>
       <p class="answer"><a href="https://github.com/XAMPPRocky/tokei">tokei</a>, <a href="https://github.com/AlDanial/cloc">cloc</a>, and <a href="https://github.com/boyter/scc">scc</a> are three open-source line counters, and all three split a local source tree into code, comment, and blank lines. The differences: <strong>tokei</strong> (Rust) is built for fast counting with compact output; <strong>cloc</strong> (Perl) has a long history and a diff mode; <strong>scc</strong> (Go) adds cyclomatic complexity estimates, COCOMO effort projections, and duplicate-file filtering on top of the counts.</p>
 
@@ -210,7 +210,7 @@
       <p>All three run on Linux, macOS, and Windows, and all three read a local checkout &mdash; none of them talks to a hosted repository by URL.</p>
 
       <h2>tokei</h2>
-      <p><a href="https://github.com/XAMPPRocky/tokei">tokei</a> is the counter to reach for when the job is "count this tree, fast, without ceremony." Output is a compact per-language table; <code>--output json</code> emits machine-readable totals via serde, and a <code>tokei.toml</code> can carry a shared configuration. It supports 200+ languages and is the engine OctoCounts runs server-side &mdash; the <a href="/docs/octocounts-vs-tokei">OctoCounts vs tokei page</a> covers the split of labor between the CLI and the web service.</p>
+      <p><a href="https://github.com/XAMPPRocky/tokei">tokei</a> is the counter to reach for when the job is "count this tree, fast, without ceremony." Output is a compact per-language table; <code>--output json</code> emits machine-readable totals via serde, and a <code>tokei.toml</code> can carry a shared configuration. It supports 200+ languages and OctoCounts' engine, blood-tokei, follows its rules server-side &mdash; the <a href="/docs/octocounts-vs-tokei">OctoCounts vs tokei page</a> covers the split of labor between the CLI and the web service.</p>
 
       <h2>cloc</h2>
       <p><a href="https://github.com/AlDanial/cloc">cloc</a> has been counting trees since the mid-2000s and supports many languages &mdash; the usual pick when a tree contains less common languages. Its signature extra is <code>cloc --diff</code>, which counts what changed between two directories, archives, or git revisions &mdash; useful for release reports. Measure execution time on your own source tree with pinned tool versions if speed matters.</p>
@@ -225,7 +225,7 @@
       <p>Not necessarily. Tools use different language definitions, comment parsing, and exclusion defaults, so totals can differ on the same checkout. No universal percentage difference follows from those implementation differences. For a verifiable citation, record the tool and version, exact source tree and commit, effective counting rules, and measurement date. Complexity estimates are separate metrics from line counts.</p>
 
       <h2>Can I run tokei without installing it?</h2>
-      <p>Yes &mdash; <a href="/">OctoCounts</a> runs tokei server-side on public GitHub repositories: paste a URL and get counts reproducible with the same source tree, tokei version, and effective filtering rules, pinned to an exact commit, with shareable report pages, README badges, and a JSON API. For private repositories, install the CLI; the <a href="/docs/tokei-online">tokei online guide</a> explains when each route fits.</p>
+      <p>Yes &mdash; <a href="/">OctoCounts</a> counts public GitHub repositories server-side with blood-tokei, which follows tokei's rules: paste a URL and get counts reproducible with the same source tree, engine version, and effective filtering rules, pinned to an exact commit, with shareable report pages, README badges, and a JSON API. For private repositories, install the CLI; the <a href="/docs/tokei-online">tokei online guide</a> explains when each route fits.</p>
 
       <h2>Which line counter should you use?</h2>
       <table>
@@ -236,12 +236,12 @@
           <tr><td>Fast, clean counting of a local checkout or CI step</td><td>tokei</td></tr>
           <tr><td>Rare languages, or diffing two trees with <code>--diff</code></td><td>cloc</td></tr>
           <tr><td>Counts plus complexity, COCOMO, or duplicate-file filtering</td><td>scc</td></tr>
-          <tr><td>Public GitHub repo, no install, shareable commit-pinned report</td><td><a href="/">OctoCounts</a> (runs tokei server-side)</td></tr>
+          <tr><td>Public GitHub repo, no install, shareable commit-pinned report</td><td><a href="/">OctoCounts</a> (runs blood-tokei server-side)</td></tr>
           <tr><td>Private or sensitive code</td><td>tokei, cloc, or scc locally</td></tr>
         </tbody>
       </table>
 
-      <p class="note"><strong>Bottom line:</strong> for local counting the three tools overlap far more than they differ &mdash; pick by extras (scc), language coverage and diffing (cloc), or output formats and configuration (tokei). When the tree is a public GitHub repository and the goal is a number you can share and cite, running tokei online through <a href="/">OctoCounts</a> skips the install and pins the result to a commit.</p>
+      <p class="note"><strong>Bottom line:</strong> for local counting the three tools overlap far more than they differ &mdash; pick by extras (scc), language coverage and diffing (cloc), or output formats and configuration (tokei). When the tree is a public GitHub repository and the goal is a number you can share and cite, running tokei-style counts online through <a href="/">OctoCounts</a> skips the install and pins the result to a commit.</p>
 
       <nav aria-label="Related OctoCounts pages"><ul>
         <li><a href="/docs/octocounts-vs-cloc">OctoCounts vs cloc, scc, and tokei</a></li>

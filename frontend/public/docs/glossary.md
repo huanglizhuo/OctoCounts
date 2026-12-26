@@ -1,10 +1,10 @@
 # SLOC Glossary
 
-Updated November 5, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-OctoCounts is a free SLOC counter for public GitHub repositories, and this glossary defines the terms its reports use. Every count comes from [tokei](https://github.com/XAMPPRocky/tokei), an open-source line counter written in Rust, run against the source archive of a pinned commit, and every report separates code lines, comment lines, and blank lines per language so totals reconcile.
+OctoCounts is a free SLOC counter for public GitHub repositories, and this glossary defines the terms its reports use. Every count comes from [blood-tokei](https://github.com/huanglizhuo/blood-tokei), an open-source line counter written in Rust that follows tokei 15.0.0's rules, run against the source archive of a pinned commit, and every report separates code lines, comment lines, and blank lines per language so totals reconcile.
 
-> Precise definitions of source lines of code terms, and how each one appears in OctoCounts reports. OctoCounts counts public GitHub repositories with [tokei](https://github.com/XAMPPRocky/tokei) at a pinned commit; see the [methodology](https://octocounts.com/docs/methodology) for the full counting policy.
+> Precise definitions of source lines of code terms, and how each one appears in OctoCounts reports. OctoCounts counts public GitHub repositories with [blood-tokei](https://github.com/huanglizhuo/blood-tokei) at a pinned commit; see the [methodology](https://octocounts.com/docs/methodology) for the full counting policy.
 
 Canonical page: https://octocounts.com/docs/glossary
 
@@ -14,7 +14,7 @@ SLOC (Source Lines of Code) is a measure of software size obtained by counting t
 
 ## Physical vs Logical SLOC
 
-Physical SLOC is a count of the raw text lines in source files, while logical SLOC counts executable statements rather than lines. One logical statement can span several physical lines, and one physical line can hold several statements, so the two figures diverge most in languages with flexible formatting. Physical SLOC is cheaper to compute and far more reproducible across tools, which is why most counters default to it. OctoCounts reports physical line counts, split by tokei into code, comments, and blanks.
+Physical SLOC is a count of the raw text lines in source files, while logical SLOC counts executable statements rather than lines. One logical statement can span several physical lines, and one physical line can hold several statements, so the two figures diverge most in languages with flexible formatting. Physical SLOC is cheaper to compute and far more reproducible across tools, which is why most counters default to it. OctoCounts reports physical line counts, split by blood-tokei into code, comments, and blanks.
 
 ## Code lines
 
@@ -34,11 +34,11 @@ Comment ratio is the share of a codebase made up of comment lines, usually expre
 
 ## tokei
 
-tokei is a fast, open-source code statistics tool written in Rust that counts files, total lines, code lines, comments, and blanks across many programming languages. It uses language-specific rules to classify each line and processes directories in parallel, which makes it quick on large trees. Because its counting rules are explicit and stable per version, results can be reproduced by pinning the tool version. OctoCounts runs tokei on the extracted source archive of a pinned commit and includes the tokei version in every report's cache key.
+tokei is a fast, open-source code statistics tool written in Rust that counts files, total lines, code lines, comments, and blanks across many programming languages. It uses language-specific rules to classify each line and processes directories in parallel, which makes it quick on large trees. Because its counting rules are explicit and stable per version, results can be reproduced by pinning the tool version. OctoCounts runs blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages, on the extracted source archive of a pinned commit and includes the engine version in every report's cache key.
 
 ## cloc
 
-[cloc](https://github.com/AlDanial/cloc) (Count Lines of Code) is an open-source command-line tool written in Perl that counts blank lines, comment lines, and physical lines of source code in many programming languages. Released in 2006, it is one of the longest-running CLI counters and is commonly used as a baseline for cross-checking code-counting results. Like tokei, it classifies lines with language-specific rules, so its figures may differ slightly from other tools on ambiguous lines. OctoCounts uses tokei rather than cloc, but the reported metrics map one-to-one, so cloc output for the same tree is a reasonable cross-check.
+[cloc](https://github.com/AlDanial/cloc) (Count Lines of Code) is an open-source command-line tool written in Perl that counts blank lines, comment lines, and physical lines of source code in many programming languages. Released in 2006, it is one of the longest-running CLI counters and is commonly used as a baseline for cross-checking code-counting results. Like tokei, it classifies lines with language-specific rules, so its figures may differ slightly from other tools on ambiguous lines. OctoCounts uses blood-tokei rather than cloc, but the reported metrics map one-to-one, so cloc output for the same tree is a reasonable cross-check.
 
 ## scc
 
@@ -64,11 +64,11 @@ SLOC (Source Lines of Code) is a measure of software size obtained by counting t
 
 ### What is the difference between physical and logical SLOC?
 
-Physical SLOC counts raw text lines in source files; logical SLOC counts executable statements, so one logical statement may span several physical lines. OctoCounts and tokei report physical line counts split into code, comments, and blanks.
+Physical SLOC counts raw text lines in source files; logical SLOC counts executable statements, so one logical statement may span several physical lines. OctoCounts and tokei both report physical line counts split into code, comments, and blanks.
 
 ### Which tool does OctoCounts use to count lines of code?
 
-OctoCounts counts public GitHub repositories with tokei, a fast code statistics tool written in Rust, run against the source archive of a pinned commit.
+OctoCounts counts public GitHub repositories with blood-tokei, a fast code statistics tool written in Rust, run against the source archive of a pinned commit.
 
 ## Related OctoCounts pages
 

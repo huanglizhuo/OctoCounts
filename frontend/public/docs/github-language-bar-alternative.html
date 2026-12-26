@@ -62,7 +62,7 @@
       "headline": "GitHub Language Bar Alternative: Real Line Counts",
       "description": "GitHub's language bar shows byte percentages, not line counts. OctoCounts is a free alternative showing real files, lines, code, comments, and blanks.",
       "datePublished": "2026-08-29",
-      "dateModified": "2026-11-05",
+      "dateModified": "2026-12-26",
       "author": {
         "@type": "Person",
         "@id": "https://github.com/huanglizhuo",
@@ -138,7 +138,7 @@
           "name": "Why doesn't GitHub just show line counts instead of the language bar?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "GitHub's repository language statistics measure bytes, not source lines. That describes the published metric; it does not establish why GitHub chose it or whether it is cheaper to compute. For a code/comment/blank breakdown, count the source tree with a line counter such as tokei, locally or through OctoCounts. See the GitHub REST languages endpoint and Linguist counting rules."
+            "text": "GitHub's repository language statistics measure bytes, not source lines. That describes the published metric; it does not establish why GitHub chose it or whether it is cheaper to compute. For a code/comment/blank breakdown, count the source tree with a line counter such as blood-tokei, locally or through OctoCounts. See the GitHub REST languages endpoint and Linguist counting rules."
           }
         },
         {
@@ -176,16 +176,16 @@
   <body>
     <nav><a href="/">OctoCounts</a> / <a href="/docs">Docs</a> / GitHub language bar alternative</nav>
     <main>
-      <p class="meta">Updated November 5, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <p class="meta">Updated December 26, 2026 &middot; Maintained by <a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
       <h1>GitHub Language Bar Alternative: Real Line Counts</h1>
-      <p class="answer">OctoCounts is a free alternative to GitHub's language bar for public GitHub repositories. GitHub's bar shows byte-based language percentages; OctoCounts downloads the source archive at a pinned commit, counts lines with <a href="https://github.com/XAMPPRocky/tokei">tokei</a>, and reports actual files, total lines, code lines, comments, and blanks per language, with exportable results and a browser extension that shows the same counts on GitHub repository pages.</p>
+      <p class="answer">OctoCounts is a free alternative to GitHub's language bar for public GitHub repositories. GitHub's bar shows byte-based language percentages; OctoCounts downloads the source archive at a pinned commit, counts lines with <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, and reports actual files, total lines, code lines, comments, and blanks per language, with exportable results and a browser extension that shows the same counts on GitHub repository pages.</p>
       <p class="note">OctoCounts is a free alternative to GitHub's language bar. It shows actual files, total lines, code lines, comments, and blanks per language for any public repository, instead of a single byte-based percentage bar.</p>
 
       <h2>What does GitHub's language bar actually measure?</h2>
       <p>GitHub's language bar shows the percentage of a repository's bytes attributed to each detected language, not lines of code, not files, and not a code/comment/blank breakdown. A repository that is 80% JavaScript by bytes could still have more actual lines of Python if the Python files are terser or more heavily commented. The bar also excludes files GitHub's Linguist classifies as vendored, generated, or documentation, which can shift the percentages away from what a contributor would experience reading the codebase.</p>
 
       <h2>How is OctoCounts different from the GitHub language bar?</h2>
-      <p>OctoCounts reports files, total lines, code lines, comment lines, and blank lines per language, pinned to a specific commit, instead of a single byte-based percentage bar. It downloads the repository's source archive, runs <a href="https://github.com/XAMPPRocky/tokei">tokei</a>, and returns numbers you can sort, export, badge, or cite, rather than a fixed-width colored bar with no underlying counts.</p>
+      <p>OctoCounts reports files, total lines, code lines, comment lines, and blank lines per language, pinned to a specific commit, instead of a single byte-based percentage bar. It downloads the repository's source archive, runs <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>, and returns numbers you can sort, export, badge, or cite, rather than a fixed-width colored bar with no underlying counts.</p>
       <table>
         <thead><tr><th></th><th>GitHub language bar</th><th>OctoCounts</th></tr></thead>
         <tbody>
@@ -198,7 +198,7 @@
       </table>
 
       <h2>Why doesn't GitHub just show line counts instead of the language bar?</h2>
-      <p>GitHub's repository language statistics measure bytes, not source lines. That describes the published metric; it does not establish why GitHub chose it or whether it is cheaper to compute. For a code/comment/blank breakdown, count the source tree with a line counter such as tokei, locally or through OctoCounts. See the <a href="https://docs.github.com/en/rest/repos/repos#list-repository-languages">GitHub REST languages endpoint</a> and <a href="https://github.com/github-linguist/linguist/blob/main/docs/how-linguist-works.md">Linguist counting rules</a>.</p>
+      <p>GitHub's repository language statistics measure bytes, not source lines. That describes the published metric; it does not establish why GitHub chose it or whether it is cheaper to compute. For a code/comment/blank breakdown, count the source tree with a line counter such as blood-tokei, locally or through OctoCounts. See the <a href="https://docs.github.com/en/rest/repos/repos#list-repository-languages">GitHub REST languages endpoint</a> and <a href="https://github.com/github-linguist/linguist/blob/main/docs/how-linguist-works.md">Linguist counting rules</a>.</p>
 
       <h2>Can I see line counts directly on GitHub's repository page?</h2>
       <p>Install the OctoCounts browser extension for <a href="https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj">Chrome</a>, <a href="https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim">Edge</a>, or <a href="https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc">Firefox</a> to add a SLOC card directly to GitHub's repository sidebar, next to where the language bar already appears. No account or configuration is required. You can also paste any public repository URL into the <a href="/">OctoCounts web app</a> for the same breakdown without installing anything.</p>

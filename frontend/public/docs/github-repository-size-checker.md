@@ -1,10 +1,10 @@
 # GitHub repo size checker: check before cloning
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 There are five practical ways to check how big a GitHub repository is before you clone it: GitHub's REST API `size` field (a one-line `curl`, no clone), a shallow clone (`git clone --depth 1`), GitHub's git-sizer tool on a full clone, a local line counter such as [tokei](https://github.com/XAMPPRocky/tokei) or [cloc](https://github.com/AlDanial/cloc) on a checkout, and a no-clone SLOC report from [OctoCounts](https://octocounts.com/). They answer different questions — bytes of history, snapshot download cost, or lines of source code — so this page shows when each one is the right check, with real numbers for torvalds/linux, mozilla-firefox/firefox, and kubernetes/kubernetes.
 
-Every number on this page was checked on October 7, 2026. SLOC figures come from OctoCounts reports that name their exact commit SHA and tokei version; byte figures come from GitHub's REST API `size` field, which GitHub documents as calculated hourly.
+Every number on this page was checked on October 7, 2026. SLOC figures come from OctoCounts reports that name their exact commit SHA and engine version; byte figures come from GitHub's REST API `size` field, which GitHub documents as calculated hourly.
 
 ## Why check a repository's size before cloning?
 
@@ -47,7 +47,7 @@ If a checkout already exists locally, a line counter turns it into source-level 
 
 ## Method 5: a no-clone SLOC report from OctoCounts
 
-[OctoCounts](https://octocounts.com/) is the check designed to run before any clone: paste a public GitHub repository URL and it downloads the repository's compressed source archive for the requested branch, tag, or commit — not the full git history — runs [tokei](https://github.com/XAMPPRocky/tokei) on it, and returns a cached, shareable report with files, total lines, code, comments, blanks, and per-language totals, pinned to an exact commit SHA. Each report also carries its tokei version, so the numbers are reproducible and citable. For the scale question ("is this codebase a hundred thousand lines or thirty million?") it is the only method here that needs nothing on your disk; for the byte question it says nothing, which is why the two kinds of check complement each other. Try it on [torvalds/linux](https://octocounts.com/github/torvalds/linux) or [mozilla-firefox/firefox](https://octocounts.com/github/mozilla-firefox/firefox).
+[OctoCounts](https://octocounts.com/) is the check designed to run before any clone: paste a public GitHub repository URL and it downloads the repository's compressed source archive for the requested branch, tag, or commit — not the full git history — runs [blood-tokei](https://github.com/huanglizhuo/blood-tokei) on it, and returns a cached, shareable report with files, total lines, code, comments, blanks, and per-language totals, pinned to an exact commit SHA. Each report also carries its engine version, so the numbers are reproducible and citable. For the scale question ("is this codebase a hundred thousand lines or thirty million?") it is the only method here that needs nothing on your disk; for the byte question it says nothing, which is why the two kinds of check complement each other. Try it on [torvalds/linux](https://octocounts.com/github/torvalds/linux) or [mozilla-firefox/firefox](https://octocounts.com/github/mozilla-firefox/firefox).
 
 ## SLOC size versus disk size: different questions
 

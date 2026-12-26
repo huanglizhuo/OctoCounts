@@ -1,6 +1,6 @@
 # About OctoCounts
 
-Updated December 20, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
 OctoCounts is a free source lines of code (SLOC) counter for public GitHub repositories. It shows files, total lines, code, comments, blanks, and per-language totals without cloning.
 
@@ -15,7 +15,7 @@ So I built OctoCounts to skip the clone: paste a GitHub URL, get the real number
 GitHub shows language percentages in the repository sidebar, but it does not show actual file counts or line counts. OctoCounts fills that gap by:
 
 - Downloading a source archive for a pinned commit instead of cloning full git history.
-- Counting every source file with [tokei](https://github.com/XAMPPRocky/tokei).
+- Counting every source file with [blood-tokei](https://github.com/huanglizhuo/blood-tokei).
 - Reporting files, total lines, code lines, comment lines, blank lines, and per-language totals.
 - Caching reports by commit SHA, engine version, and options so matching requests can reuse a saved result while it remains cached.
 - Offering shareable report URLs, README badges, PNG cards, JSON export, an API, a CLI, a GitHub Action, an MCP server, and browser extensions.
@@ -34,7 +34,7 @@ OctoCounts public statistics and research datasets—including data from [/resea
 
 OctoCounts publishes counting rules, tool comparisons, and dated research datasets with an explicit audit trail:
 
-- **Counting rules and engine versions.** Documentation states the pinned `tokei` version and the effective directory-exclusion policy. When an engine upgrade or rule change alters counts, the [methodology page](https://octocounts.com/docs/methodology) records the change and its date.
+- **Counting rules and engine versions.** Documentation states the pinned engine version and the effective directory-exclusion policy. When an engine upgrade or rule change alters counts, the [methodology page](https://octocounts.com/docs/methodology) records the change and its date.
 - **Research datasets.** Archived studies on [/research](https://octocounts.com/research) and [/docs/largest-codebases](https://octocounts.com/docs/largest-codebases) remain pinned to their recorded commit SHAs, engine versions, and collection dates. New measurements are added as separate dated archives rather than silently overwriting historical rows.
 - **Tool comparisons.** Descriptions of third-party tools (such as `tokei`, `cloc`, and `scc`) rely on upstream documentation and verifiable technical traits rather than unmeasured speed rankings or subjective claims.
 - **Corrections.** To report a factual error, outdated command, or counting discrepancy, open an issue on [GitHub Issues](https://github.com/huanglizhuo/OctoCounts/issues) with the page URL, repository commit SHA, and reproduction details. Confirmed fixes update both the HTML page and its Markdown twin alongside the page's visible update date and JSON-LD `dateModified`.

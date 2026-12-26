@@ -23,8 +23,8 @@ test("guide modification dates agree across visible HTML, Markdown, and article 
 
 test("citation and reproduction answers keep the same qualifications in all published formats", async () => {
   for (const [slug, question, required] of [
-    ["faq", "How do I cite an OctoCounts report?", ["reportId", "full commit SHA", "tokei version", "effective counting rules", "cache cleanup and replacement"]],
-    ["tokei-online", "Is OctoCounts really running tokei?", ["same source tree", "tokei version", "effective counting rules", "countingPolicy"]],
+    ["faq", "How do I cite an OctoCounts report?", ["reportId", "full commit SHA", "engine version", "effective counting rules", "cache cleanup and replacement"]],
+    ["tokei-online", "Is OctoCounts really running tokei?", ["same source tree", "engine version", "effective counting rules", "countingPolicy"]],
   ]) {
     const html = await readFile(new URL(`docs/${slug}.html`, publicRoot), "utf8");
     const markdown = await readFile(new URL(`docs/${slug}.md`, publicRoot), "utf8");

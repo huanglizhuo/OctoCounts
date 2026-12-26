@@ -1,6 +1,6 @@
 # OctoCounts Privacy Policy
 
-Last updated November 24, 2026.
+Last updated December 26, 2026.
 
 ## Data Collection
 
@@ -24,7 +24,7 @@ When you analyze a repository, OctoCounts sends the repository URL to the public
 
 ## Data Storage
 
-SLOC reports are cached by repository owner, name, commit SHA, tokei version, and analysis options. This cache contains public repository metadata and language statistics. Cached public reports can be accessed by anyone who knows the repository URL and commit.
+SLOC reports are cached by repository owner, name, commit SHA, engine version, and analysis options. This cache contains public repository metadata and language statistics. Cached public reports can be accessed by anyone who knows the repository URL and commit.
 
 ## Source Code
 

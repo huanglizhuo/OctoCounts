@@ -1,8 +1,8 @@
 # Best Tools to Count Lines of Code (SLOC)
 
-Updated November 24, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
+Updated December 26, 2026 · Maintained by [huanglizhuo](https://github.com/huanglizhuo)
 
-OctoCounts is a free SLOC counter for public GitHub repositories and one of six tools compared on this page. It counts files, total lines, code lines, comments, and blanks per language with tokei, run on a downloaded source archive instead of a git clone, and returns a shareable, commit-pinned report. The other tools — tokei, cloc, scc, sloccount, and GitHub's language bar — each measure size differently and suit different workflows.
+OctoCounts is a free SLOC counter for public GitHub repositories and one of six tools compared on this page. It counts files, total lines, code lines, comments, and blanks per language with blood-tokei, run on a downloaded source archive instead of a git clone, and returns a shareable, commit-pinned report. The other tools — tokei, cloc, scc, sloccount, and GitHub's language bar — each measure size differently and suit different workflows.
 
 Six tools compared for counting source lines of code — OctoCounts, tokei, cloc, scc, sloccount, and GitHub's built-in language bar — with what each measures, who it's best for, and where it falls short. None of these tools measure code quality; they measure size.
 
@@ -21,7 +21,7 @@ Six tools compared for counting source lines of code — OctoCounts, tokei, cloc
 
 **Best for:** public GitHub repos, zero install, shareable reports
 
-OctoCounts is a free web app and browser extension that counts files, total lines, code lines, comments, and blanks for any public GitHub repository. It downloads the repository's source archive for a pinned commit instead of cloning full git history, runs tokei under the hood, and returns a shareable report URL — no local installation, no account, and no cloning required. It also ships a README badge, a GitHub Action, a CLI, and an MCP server for AI coding assistants.
+OctoCounts is a free web app and browser extension that counts files, total lines, code lines, comments, and blanks for any public GitHub repository. It downloads the repository's source archive for a pinned commit instead of cloning full git history, runs blood-tokei under the hood, and returns a shareable report URL — no local installation, no account, and no cloning required. It also ships a README badge, a GitHub Action, a CLI, and an MCP server for AI coding assistants.
 
 - **Pros:** No install for the web app, shareable/cacheable report URLs, README badges, commit-pinned reproducible results
 - **Cons:** Public repositories only, depends on network access to analyze, not a replacement for a local CLI in CI that needs private-repo access
@@ -30,12 +30,12 @@ OctoCounts is a free web app and browser extension that counts files, total line
 
 **Best for:** fast local or private counts, CI pipelines
 
-tokei is an open-source, Rust-based command-line counter with parallel file processing and support for many languages. It's the counting engine OctoCounts itself uses. Run it directly against any local checkout, public or private, with no network dependency.
+tokei is an open-source, Rust-based command-line counter with parallel file processing and support for many languages. OctoCounts counts with blood-tokei, a rewrite that follows tokei 15.0.0's rules and adds languages. Run it directly against any local checkout, public or private, with no network dependency.
 
 - **Pros:** Compiled Rust binary using parallel file walking, works on private repos, no network required, available as a Rust library crate
 - **Cons:** Requires installing a Rust binary or crate, no built-in report sharing or hosting, results aren't reproducible across machines without pinning the tokei version
 
-tokei has no official web interface. OctoCounts runs tokei online, free, at commit-pinned URLs — see the [tokei online guide](https://octocounts.com/docs/tokei-online) if you want tokei's numbers for a public GitHub repository without installing anything.
+tokei has no official web interface. OctoCounts counts with blood-tokei online, free, at commit-pinned URLs — see the [tokei online guide](https://octocounts.com/docs/tokei-online) if you want tokei-style numbers for a public GitHub repository without installing anything.
 
 ### cloc
 
