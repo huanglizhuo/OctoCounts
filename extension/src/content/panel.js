@@ -9,6 +9,7 @@ import { errorMessage } from '../shared/errors.js';
 import { layoutTreemap, findTrail, nodeMetric, canDrill, nodeKey, inkForColor } from '../shared/treemap.js';
 import { observeTheme } from './theme.js';
 import { loadTree, getCachedTree } from './tree-cache.js';
+import { pollDelay } from '../shared/poll.js';
 
 let _panelHost = null;
 let _prevFocus = null;
@@ -314,12 +315,6 @@ function renderProfileChrome(session) {
   shadow.querySelector('.oc-panel')?.classList.toggle('loading', session.loading);
 }
 
-function panelPollDelay(elapsedMs) {
-  if (elapsedMs < 5_000) return 1_200;
-  if (elapsedMs < 30_000) return 2_500;
-  return 5_000;
-}
-
 async function sendAnalyze(session, profile, forceRefresh) {
   return chrome.runtime.sendMessage({
     type: 'ANALYZE',
@@ -353,18 +348,9 @@ async function requestPanelReport(session, profile, forceRefresh, isAlive) {
 
   const jobId = first.jobId;
   const startedAt = Date.now();
+  let lastStatus;
   while (isAlive() && Date.now() - startedAt < PANEL_PROFILE_TIMEOUT_MS) {
-    const delay = panelPollDelay(Date.now() - startedAt);
-    await new Promise(resolve => {
-      session.pollTimer = setTimeout(() => {
-        session.pollTimer = null;
-        session.pollWake = null;
-        resolve();
-      }, delay);
-      session.pollWake = resolve;
-    });
-    if (!isAlive()) return null;
-
+    const sentAt = Date.now();
     const poll = await chrome.runtime.sendMessage({
       type: 'POLL',
       jobId,
@@ -380,6 +366,17 @@ async function requestPanelReport(session, profile, forceRefresh, isAlive) {
     if (poll?.type !== 'PENDING' || !PANEL_POLLABLE_STATUSES.has(poll.status)) {
       throw { message: t('card.error.title') };
     }
+
+    const delay = pollDelay(Date.now() - startedAt, Date.now() - sentAt, poll.status !== lastStatus);
+    lastStatus = poll.status;
+    await new Promise(resolve => {
+      session.pollTimer = setTimeout(() => {
+        session.pollTimer = null;
+        session.pollWake = null;
+        resolve();
+      }, delay);
+      session.pollWake = resolve;
+    });
   }
   if (!isAlive()) return null;
   throw { code: 'timeout', message: t('card.error.timedOut') };

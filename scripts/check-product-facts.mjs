@@ -274,27 +274,27 @@ if (!scope?.statement || !scope?.statementZh || !sameList(scope?.value?.excluded
   }
 }
 
-// ---------- the running tokei version ----------
-// These pages state which tokei production counts with. The locked crate is
-// what actually counts, so a tokei bump (Dependabot or not) cannot merge while
+// ---------- the running engine version ----------
+// These pages state which bokei release production counts with. The pin in
+// install-bokei.sh is what gets installed, so a release bump cannot merge while
 // they still cite the previous version.
 
-const lock = await readFile(path.join(ROOT, "backend", "Cargo.lock"), "utf8");
-const lockedTokei = lock.match(/\[\[package\]\]\nname = "tokei"\nversion = "([^"]+)"/)?.[1];
-if (!lockedTokei) note("backend/Cargo.lock: no tokei package found");
-for (const [file, pattern] of [
-  ["frontend/public/docs/methodology.md", /currently runs \[tokei\]\([^)]*\) (\d+\.\d+\.\d+)/g],
-  ["frontend/public/docs/methodology.html", /currently runs <a [^>]*>tokei<\/a> (\d+\.\d+\.\d+)/g],
-  ["frontend/public/zh/docs/methodology.md", /生产代码使用 tokei (\d+\.\d+\.\d+)/g],
-  ["frontend/public/zh/docs/methodology.html", /生产代码使用 tokei (\d+\.\d+\.\d+)/g],
-  ["frontend/public/docs/octocounts-vs-tokei.md", /currently runs tokei (\d+\.\d+\.\d+)/g],
-  ["frontend/public/docs/octocounts-vs-tokei.html", /currently runs tokei (\d+\.\d+\.\d+)/g],
+const install = await readFile(path.join(ROOT, "backend", "install-bokei.sh"), "utf8");
+const pinnedBokei = install.match(/^BOKEI_VERSION=(\d+\.\d+\.\d+)$/m)?.[1];
+if (!pinnedBokei) note("backend/install-bokei.sh: no BOKEI_VERSION pin found");
+for (const file of [
+  "frontend/public/docs/methodology.md",
+  "frontend/public/docs/methodology.html",
+  "frontend/public/zh/docs/methodology.md",
+  "frontend/public/zh/docs/methodology.html",
+  "frontend/public/docs/octocounts-vs-tokei.md",
+  "frontend/public/docs/octocounts-vs-tokei.html",
 ]) {
-  const stated = [...(await readFile(path.join(ROOT, file), "utf8")).matchAll(pattern)].map((m) => m[1]);
-  if (stated.length === 0) note(`${file}: the "production runs tokei <version>" statement is missing`);
+  const stated = [...(await readFile(path.join(ROOT, file), "utf8")).matchAll(/bokei(?:`|<\/code>)? (\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+  if (stated.length === 0) note(`${file}: the "production runs bokei <version>" statement is missing`);
   for (const version of stated) {
-    if (lockedTokei && version !== lockedTokei) {
-      note(`${file}: says production runs tokei ${version}, but backend/Cargo.lock has ${lockedTokei}`);
+    if (pinnedBokei && version !== pinnedBokei) {
+      note(`${file}: says production runs bokei ${version}, but backend/install-bokei.sh pins ${pinnedBokei}`);
     }
   }
 }

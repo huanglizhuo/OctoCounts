@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 
+import { pollDelay } from "../extension/src/shared/poll.js";
 import { handleRequest } from "../mcp/src/core.js";
 
 test("MCP initialize negotiates the protocol version the spec way", async () => {
@@ -53,16 +54,18 @@ test("MCP stdio accepts ping and cancellation while an analysis is pending", asy
 async function cardRequests(sendMessage) {
   const source = await readFile(new URL("../extension/src/content/card.js", import.meta.url), "utf8");
   const start = source.indexOf("function stopPolling() {");
-  const end = source.indexOf("\n}", source.indexOf("async function startAnalysis(", start)) + 2;
+  const declaration = source.indexOf("function startAnalysis(", start);
+  assert.ok(start >= 0 && declaration > start, "card.js request functions moved; update this harness");
+  const end = source.indexOf("\n}", declaration) + 2;
   const timers = new Map();
   let nextTimer = 0;
   const context = vm.createContext({
     chrome: { runtime: { sendMessage } }, Date, encodeURIComponent,
-    t: (key) => key,
+    t: (key) => key, pollDelay,
     setTimeout: (callback, ms) => { const id = ++nextTimer; timers.set(id, { callback, ms }); return id; },
     clearTimeout: (id) => timers.delete(id),
   });
-  vm.runInContext(`let _pollOperation = 0, _pollTimer = null, _deadlineTimer = null, _pollStart = null; const POLL_TIMEOUT_MS = 300000; ${source.slice(start, end)}`, context);
+  vm.runInContext(`let _pollOperation = 0, _pollTimer = null, _deadlineTimer = null, _pollStart = null, _pollSettle = null; const POLL_TIMEOUT_MS = 300000; const POLLABLE_JOB_STATUSES = new Set(["queued", "running", "pending"]); ${source.slice(start, end)}`, context);
   return { start: context.startAnalysis, stop: context.stopPolling, timers };
 }
 
@@ -76,9 +79,8 @@ test("extension does not resubmit an ambiguous POST or failed job read", async (
   assert.equal(card.timers.size, 0);
 
   const polling = await cardRequests(async (message) => { calls.push(message); return message.type === "ANALYZE" ? { type: "JOB", jobId: "recover-me" } : { error: { code: "not_found" } }; });
+  // The first long-poll is sent at once, with no timer before it.
   await polling.start({ owner: "example", repo: "repo", onError: (error) => errors.push(error) });
-  const poll = [...polling.timers.values()].find((timer) => timer.ms < 300000);
-  await poll.callback();
   assert.equal(calls.length, 3);
   assert.equal(calls[2].type, "POLL");
   assert.match(errors[1].detail, /recover-me.*GET \/api\/jobs/);

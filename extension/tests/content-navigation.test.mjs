@@ -191,6 +191,23 @@ test('an unrecognized job status is terminal, not an endless analyzing spinner',
     'a status outside queued/running/pending must not be polled again');
 });
 
+test('polls at once, and backs off when the server does not hold the request', async () => {
+  const h = await harness();
+  h.requests[0].resolve({ type: 'JOB', jobId: 'job-1' });
+  await h.tick(0);
+  const polls = () => h.requests.filter(r => r.type === 'POLL');
+  assert.equal(polls().length, 1, 'the first poll waits for no timer');
+
+  // Ten seconds of immediate, unchanged answers (a backend ignoring `wait`).
+  for (let elapsed = 0; elapsed < 10_000; elapsed += 250) {
+    polls().at(-1).resolve({ type: 'PENDING', status: 'running' });
+    await h.tick(250);
+  }
+  // Real time barely moves here, so the gap stays at the first step, 1.2 s.
+  assert.ok(polls().length <= 10, `tight loop: ${polls().length} polls in 10 s`);
+  assert.ok(polls().length >= 4, 'polling must continue');
+});
+
 test('a running job keeps polling to completion', async () => {
   const h = await harness();
   h.requests[0].resolve({ type: 'JOB', jobId: 'job-1' });
@@ -248,4 +265,10 @@ test('sidebar replacement restores a retryable error without submitting a second
   await h.tick();
   assert.equal(h.card().getAttribute('data-state'), 'completed');
   assert.equal(h.pageStatus().mountState, 'mounted');
+});
+
+test('a status change polls again at once, an unchanged one backs off', async () => {
+  const { pollDelay } = await import('../src/shared/poll.js');
+  assert.equal(pollDelay(0, 0, true), 0);
+  assert.ok(pollDelay(0, 0, false) >= 250);
 });

@@ -8,6 +8,7 @@ import { getAuthState } from '../shared/github-auth.js';
 import { errorMessage } from '../shared/errors.js';
 import { buildStarHistoryHTML } from './star-chart.js';
 import { loadTree } from './tree-cache.js';
+import { pollDelay } from '../shared/poll.js';
 
 const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 const STAR_SUCCESS_COUNT_KEY = 'starPromptSuccessCount';
@@ -616,12 +617,6 @@ function stopPolling() {
   settle?.({ ok: false, cancelled: true });
 }
 
-function pollingInterval(elapsedMs) {
-  if (elapsedMs < 5_000) return 1_200;
-  if (elapsedMs < 30_000) return 2_500;
-  return 5_000;
-}
-
 function treemapWebUrl(report, owner, repo) {
   const base = `https://octocounts.com/github/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
   if (report?.refName && report.refName !== '') {
@@ -740,15 +735,19 @@ function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, o
         }
         if (res?.type !== 'JOB' || !res.jobId) { handleError({ code: 'unknown', message: t('card.error.title') }); return; }
         jobId = res.jobId;
-        onStatus?.('queued');
+        // Not 'queued': the first long-poll of a job that is already running
+        // stays open until it finishes, so nothing would correct the label.
+        onStatus?.('analyzing');
+        let lastStatus;
 
         const pollUntilDone = async () => {
           if (operation !== _pollOperation) { settle({ ok: false, cancelled: true }); return; }
           let poll;
+          const sentAt = Date.now();
           try {
             poll = await chrome.runtime.sendMessage({ type: 'POLL', jobId, owner, repo, ref, ...profileField });
           } catch (_) {
-            if (operation === _pollOperation && !settled) _pollTimer = setTimeout(pollUntilDone, pollingInterval(Date.now() - _pollStart));
+            if (operation === _pollOperation && !settled) _pollTimer = setTimeout(pollUntilDone, pollDelay(Date.now() - _pollStart, 0, false));
             else settle({ ok: false, cancelled: true });
             return;
           }
@@ -760,7 +759,9 @@ function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, o
               return;
             }
             onStatus?.(poll.status === 'queued' ? 'queued' : 'running');
-            _pollTimer = setTimeout(pollUntilDone, pollingInterval(Date.now() - _pollStart));
+            const delay = pollDelay(Date.now() - _pollStart, Date.now() - sentAt, poll.status !== lastStatus);
+            lastStatus = poll.status;
+            _pollTimer = setTimeout(pollUntilDone, delay);
           } else if (poll.type === 'FAILED') {
             handleError(poll.error || { code: 'unknown', message: t('card.error.title') });
           } else if (poll.type === 'COMPLETED') {
@@ -769,7 +770,7 @@ function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, o
             handleError({ code: 'unknown', message: t('card.error.title') });
           }
         };
-        _pollTimer = setTimeout(pollUntilDone, pollingInterval(0));
+        pollUntilDone();
       } catch (err) {
         handleError({ code: 'unknown', message: err.message || t('card.error.title') });
       }

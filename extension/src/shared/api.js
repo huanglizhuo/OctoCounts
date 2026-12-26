@@ -1,7 +1,7 @@
 const BASE = 'https://api.octocounts.com';
 const FETCH_TIMEOUT_MS = 15000;
 
-export async function fetchJson(url, init = {}, { signal = init.signal, deadline = Date.now() + 30_000 } = {}) {
+export async function fetchJson(url, init = {}, { signal = init.signal, deadline = Date.now() + 30_000, timeoutMs = FETCH_TIMEOUT_MS } = {}) {
   const isGet = !init.method || init.method === "GET";
   for (let attempt = 0; ; attempt += 1) {
     signal?.throwIfAborted();
@@ -9,7 +9,7 @@ export async function fetchJson(url, init = {}, { signal = init.signal, deadline
     const controller = new AbortController();
     const abort = () => controller.abort(signal.reason);
     signal?.addEventListener("abort", abort, { once: true });
-    const timer = setTimeout(() => controller.abort(new DOMException("OctoCounts request timed out", "TimeoutError")), Math.min(FETCH_TIMEOUT_MS, deadline - Date.now()));
+    const timer = setTimeout(() => controller.abort(new DOMException("OctoCounts request timed out", "TimeoutError")), Math.min(timeoutMs, deadline - Date.now()));
     let failure;
     try {
       return await readJsonResponse(await fetch(url, { ...init, signal: controller.signal }));
@@ -84,8 +84,16 @@ export function analyze(owner, repo, ref, forceRefresh = false, options = undefi
   });
 }
 
+// The same long-poll as the web app: the API answers when the job's status
+// changes, or after `wait` seconds, and a completed job carries its report.
+// Chrome stops a service worker whose fetch gets no response for 30 s, so the
+// wait stays well under that and the client timeout above the wait.
 export function pollJob(jobId) {
-  return fetchJson(`${BASE}/api/jobs/${encodeURIComponent(jobId)}?wait=10`);
+  return fetchJson(
+    `${BASE}/api/jobs/${encodeURIComponent(jobId)}?wait=20&includeReport=true`,
+    {},
+    { timeoutMs: 30_000, deadline: Date.now() + 60_000 },
+  );
 }
 
 export function fetchReport(reportId) {

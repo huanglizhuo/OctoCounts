@@ -142,6 +142,24 @@ test('cache write failure still delivers cached and newly completed reports', as
   assert.equal(completed.report.id, report.id);
 });
 
+test('a completed poll takes the report from the long-poll, or fetches it when absent', async () => {
+  const report = { id: 'report', total: { code: 42 } };
+  for (const embedded of [report, undefined]) {
+    const urls = [];
+    const h = await harness(async url => {
+      urls.push(url);
+      if (url.includes('/jobs/')) return jsonResponse({ status: 'completed', reportId: report.id, report: embedded });
+      if (url.includes('/reports/')) return jsonResponse(report);
+      return jsonResponse({ kind: 'job', jobId: 'done' });
+    });
+    await h.send({ type: 'ANALYZE', ...repo });
+    const completed = await h.send({ type: 'POLL', jobId: 'done', ...repo });
+    assert.equal(completed.report.id, report.id);
+    assert.ok(urls[1].endsWith('/api/jobs/done?wait=20&includeReport=true'), urls[1]);
+    assert.equal(urls.some(url => url.includes('/reports/')), !embedded);
+  }
+});
+
 for (const status of ['failed', 'completed', 'missing']) {
   test(`a late ${status} poll cannot remove its successor or serve a stale cached report`, async () => {
     let id = 'old';

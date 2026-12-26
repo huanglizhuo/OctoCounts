@@ -1,7 +1,7 @@
 # OctoCounts CLI
 
 Count source lines of code (SLOC) for any public GitHub repository — no clone needed.
-Powered by the [OctoCounts](https://octocounts.com) API (tokei under the hood).
+Powered by the [OctoCounts](https://octocounts.com) API (blood-tokei under the hood).
 
 ## Usage
 

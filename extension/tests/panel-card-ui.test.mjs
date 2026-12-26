@@ -667,3 +667,20 @@ test("panel profile switch auto-promotes analysis_required to a real forceRefres
   assert.equal(shadow.querySelector(".oc-pp-status.error") ? false : true, true);
   h.api.unmountPanel();
 });
+
+test("panel polling backs off when the server does not hold the request", async () => {
+  const h = createHarness();
+  let polls = 0;
+  h.setMessageHandler(msg => {
+    if (msg.type === "ANALYZE") return { type: "JOB", jobId: "slow" };
+    if (msg.type === "POLL") { polls++; return { type: "PENDING", status: "running" }; }
+    return {};
+  });
+  h.api.mountPanel({ report: makeReport({ id: "p-std" }), owner: "octo", repo: "demo", ref: "main", theme: "dark" });
+  h.flushRafs();
+  h.flushRafs();
+  panelShadow(h).shadow.querySelector(".oc-pp-btn[data-profile=production]").click();
+  await h.tick(10_000);
+  assert.ok(polls >= 4 && polls <= 10, `${polls} polls in 10 s`);
+  h.api.unmountPanel();
+});

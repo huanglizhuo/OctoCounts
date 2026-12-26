@@ -78,8 +78,11 @@ async function handleMessage(msg) {
       }
 
       if (job.status === 'completed' && job.reportId) {
-        const report = await fetchReport(job.reportId);
-        if (await clearInflight(owner, repo, ref, jobId, profile)) await cacheReport(owner, repo, ref, report, profile);
+        const report = job.report?.id === job.reportId ? job.report : await fetchReport(job.reportId);
+        if (await clearInflight(owner, repo, ref, jobId, profile)) {
+          await cacheReport(owner, repo, ref, report, profile);
+          await cachePresetReports(owner, repo, ref, job.presetReports);
+        }
         return { type: 'COMPLETED', report };
       }
 
@@ -183,7 +186,7 @@ function findNodeByFolder(root, folder) {
 }
 
 function classifyError(err) {
-  // fetchJson() aborts requests after 15s; surface that as a timeout rather
+  // fetchJson() aborts requests that run too long; surface that as a timeout rather
   // than an opaque unknown error.
   if (err?.name === 'TimeoutError' || err?.name === 'AbortError') {
     return { code: 'timeout', status: err.status, detail: err.responseText || '' };
