@@ -3,8 +3,7 @@ use std::{
     path::{Component, Path},
 };
 
-use tokei::Languages;
-
+use super::engine::Languages;
 use crate::models::{DirectoryLanguageStat, DirectoryNode, DirectoryTree, LanguageStats};
 
 pub const TREE_MAX_DEPTH: usize = 4;
@@ -146,8 +145,7 @@ pub fn build_directory_tree_with_limits(
     let mut root_acc = DirAccumulator::default();
     let mut truncated = false;
 
-    for (language_type, language) in languages.iter() {
-        let language_name = language_type.name();
+    for (language_name, language) in languages {
         if ignored_languages
             .iter()
             .any(|ignored| ignored == &language_name.to_lowercase())
@@ -306,12 +304,7 @@ fn max_node_depth(node: &DirectoryNode) -> usize {
     if node.children.is_empty() {
         return 0;
     }
-    1 + node
-        .children
-        .iter()
-        .map(max_node_depth)
-        .max()
-        .unwrap_or(0)
+    1 + node.children.iter().map(max_node_depth).max().unwrap_or(0)
 }
 
 fn clear_children_at_depth(node: &mut DirectoryNode, current_depth: usize, clear_at: usize) {
@@ -328,7 +321,6 @@ fn clear_children_at_depth(node: &mut DirectoryNode, current_depth: usize, clear
 mod tests {
     use super::*;
     use std::fs;
-    use tokei::Config;
 
     fn scan_temp_dir(files: &[(&str, &str)]) -> (tempfile::TempDir, Languages) {
         let dir = tempfile::TempDir::new().unwrap();
@@ -339,8 +331,10 @@ mod tests {
             }
             fs::write(full, content).unwrap();
         }
-        let mut languages = Languages::new();
-        languages.get_statistics(&[dir.path()], &[], &Config::default());
+        let work = tempfile::TempDir::new().unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        let languages =
+            super::super::engine::count(work.path(), dir.path(), &[], deadline).unwrap();
         (dir, languages)
     }
 
@@ -348,8 +342,14 @@ mod tests {
     fn builds_hierarchical_tree_with_direct_files_bucket() {
         let (dir, languages) = scan_temp_dir(&[
             ("main.rs", "fn main() {\n    println!(\"hi\");\n}\n"),
-            ("src/lib.rs", "pub fn a() -> i32 { 1 }\npub fn b() -> i32 { 2 }\n"),
-            ("src/ui/app.ts", "export const x = 1;\nexport const y = 2;\nexport const z = 3;\n"),
+            (
+                "src/lib.rs",
+                "pub fn a() -> i32 { 1 }\npub fn b() -> i32 { 2 }\n",
+            ),
+            (
+                "src/ui/app.ts",
+                "export const x = 1;\nexport const y = 2;\nexport const z = 3;\n",
+            ),
         ]);
 
         let tree = build_directory_tree("rep-1", "demo", dir.path(), &languages, &[]);

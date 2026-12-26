@@ -68,6 +68,15 @@ struct Submission<'a> {
     url_list: &'a [String],
 }
 
+/// Every request from here names itself: Cloudflare answers 403 to a request
+/// with no User-Agent, which is what the core sitemap reads run into.
+fn http_client(timeout: std::time::Duration) -> reqwest::Result<Client> {
+    Client::builder()
+        .user_agent(concat!("octocounts-indexnow/", env!("CARGO_PKG_VERSION")))
+        .timeout(timeout)
+        .build()
+}
+
 /// Fire-and-forget IndexNow submitter. All work happens on a background
 /// worker; failures are logged and never propagated to callers.
 #[derive(Clone)]
@@ -87,7 +96,7 @@ impl IndexNowService {
             );
             return None;
         }
-        let client = match Client::builder().timeout(config.timeout).build() {
+        let client = match http_client(config.timeout) {
             Ok(client) => client,
             Err(error) => {
                 tracing::warn!(%error, "failed to build IndexNow HTTP client; submissions disabled");
@@ -150,7 +159,7 @@ impl IndexNowService {
     /// Reads the core sitemaps and pins their contents to this build. The
     /// caller can persist the fingerprint before deciding whether to submit.
     pub async fn prepare_core_urls(&self, build: &str) -> anyhow::Result<CoreSitemapSubmission> {
-        let client = Client::builder().timeout(self.config.timeout).build()?;
+        let client = http_client(self.config.timeout)?;
         let base = self.site_base();
         self.prepare_sitemaps(&client, &base, build).await
     }
@@ -194,7 +203,9 @@ impl IndexNowService {
             }
             bodies.push(body);
         }
-        Ok(CoreSitemapSubmission::new(build, bodies, entries, discovered))
+        Ok(CoreSitemapSubmission::new(
+            build, bodies, entries, discovered,
+        ))
     }
 
     #[cfg(test)]
@@ -308,7 +319,7 @@ impl CoreSitemapSubmission {
             );
             return Ok(());
         }
-        let client = Client::builder().timeout(service.config.timeout).build()?;
+        let client = http_client(service.config.timeout)?;
         for batch in urls.chunks(service.config.batch_size) {
             post_batch(&client, &service.config, batch).await?;
         }
@@ -772,6 +783,22 @@ mod tests {
         assert_eq!(request_count(&requests), 0);
     }
 
+    #[tokio::test]
+    async fn outgoing_requests_carry_a_user_agent() {
+        // Answers like Cloudflare does: no User-Agent, no content.
+        let app = Router::new().fallback(|headers: axum::http::HeaderMap| async move {
+            match headers.get(axum::http::header::USER_AGENT) {
+                Some(_) => StatusCode::OK,
+                None => StatusCode::FORBIDDEN,
+            }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let client = http_client(Duration::from_secs(5)).unwrap();
+        assert_eq!(client.get(url).send().await.unwrap().status().as_u16(), 200);
+    }
+
     /// One server answers both the sitemaps and IndexNow.
     async fn start_site_mock(
         sitemaps: std::collections::HashMap<&'static str, (&'static str, StatusCode)>,
@@ -989,7 +1016,10 @@ mod tests {
             .unwrap();
 
         let previous = BTreeMap::from([
-            ("https://octocounts.com/".to_string(), "2026-12-01".to_string()),
+            (
+                "https://octocounts.com/".to_string(),
+                "2026-12-01".to_string(),
+            ),
             (
                 "https://octocounts.com/trending".to_string(),
                 "2026-12-01".to_string(),
@@ -1020,7 +1050,9 @@ mod tests {
             ]
         );
         assert_eq!(
-            next_state.get("https://octocounts.com/trending").map(String::as_str),
+            next_state
+                .get("https://octocounts.com/trending")
+                .map(String::as_str),
             Some("2026-12-02")
         );
 

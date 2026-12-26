@@ -650,13 +650,12 @@ pub const CORE_SITEMAP_MIN_CODE_LINES: i64 = 500;
 fn curated_compare_repos() -> &'static std::collections::HashSet<String> {
     static SET: OnceLock<std::collections::HashSet<String>> = OnceLock::new();
     SET.get_or_init(|| {
-        let mut set: std::collections::HashSet<String> =
-            include_str!("curated_compare_repos.txt")
-                .lines()
-                .map(str::trim)
-                .filter(|line| !line.is_empty() && !line.starts_with('#'))
-                .map(str::to_ascii_lowercase)
-                .collect();
+        let mut set: std::collections::HashSet<String> = include_str!("curated_compare_repos.txt")
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .map(str::to_ascii_lowercase)
+            .collect();
         if let Ok(extra) = std::env::var("CURATED_COMPARE_REPOS") {
             for item in extra.split(',').map(str::trim).filter(|s| !s.is_empty()) {
                 set.insert(item.to_ascii_lowercase());
@@ -710,8 +709,6 @@ pub struct SitemapInventory {
     raw: Vec<SitemapEntry>,
     raw_json: OnceLock<Bytes>,
     eligible: std::collections::BTreeMap<String, usize>,
-    /// Every eligible report, in the raw ordering.
-    ordered: Vec<usize>,
     core: Vec<usize>,
     tail: Vec<usize>,
     shards: Vec<SitemapShard>,
@@ -735,9 +732,7 @@ impl SitemapInventory {
                 .strip_prefix("https://octocounts.com")
                 .and_then(github_slug_from_public_path)
             {
-                Some((owner, repo)) => {
-                    is_core_report(owner, repo, entry.stars, entry.total.code)
-                }
+                Some((owner, repo)) => is_core_report(owner, repo, entry.stars, entry.total.code),
                 None => {
                     entry
                         .stars
@@ -767,7 +762,6 @@ impl SitemapInventory {
             raw,
             raw_json: OnceLock::new(),
             eligible,
-            ordered,
             core,
             tail,
             shards,
@@ -953,9 +947,9 @@ fn sitemap_shards_cover_eligible_urls_once() {
     assert_eq!(inventory.page(None, 1).len(), eligible.div_ceil(2));
     assert!(inventory.page(None, 2).is_empty());
     assert!(inventory.page(None, usize::MAX).is_empty());
-    assert_eq!(inventory.ordered.len(), eligible);
-    assert!(inventory
-        .ordered
+    let ordered: Vec<usize> = inventory.eligible.values().copied().collect();
+    assert_eq!(ordered.len(), eligible);
+    assert!(ordered
         .windows(2)
         .all(|pair| inventory.raw[pair[0]].loc < inventory.raw[pair[1]].loc));
     assert_eq!(
@@ -965,9 +959,9 @@ fn sitemap_shards_cover_eligible_urls_once() {
     let rotating = inventory.rotating(1);
     assert_eq!(rotating.len(), ROTATING_LINKS);
     assert!(
-        rotating.iter().all(|entry| entry
-            .stars
-            .is_some_and(|s| s >= CORE_SITEMAP_MIN_STARS)),
+        rotating
+            .iter()
+            .all(|entry| entry.stars.is_some_and(|s| s >= CORE_SITEMAP_MIN_STARS)),
         "rotating hub links must only point to core reports"
     );
 
@@ -981,7 +975,7 @@ fn sitemap_shards_cover_eligible_urls_once() {
     assert!(tail.iter().all(|&i| inventory.raw[i].stars.is_none()));
     let mut covered: Vec<usize> = core.iter().chain(tail).copied().collect();
     covered.sort_unstable();
-    let mut every: Vec<usize> = inventory.ordered.clone();
+    let mut every = ordered;
     every.sort_unstable();
     assert_eq!(covered, every);
     assert_eq!(
@@ -1039,8 +1033,18 @@ fn sitemap_tier_follows_the_star_floor() {
             CORE_SITEMAP_MIN_CODE_LINES,
         ),
         entry("o", "no-count", None, CORE_SITEMAP_MIN_CODE_LINES),
-        entry("o", "low-code", Some(50_000), CORE_SITEMAP_MIN_CODE_LINES - 1),
-        entry("o", "huge", Some(i64::MAX), CORE_SITEMAP_MIN_CODE_LINES * 10),
+        entry(
+            "o",
+            "low-code",
+            Some(50_000),
+            CORE_SITEMAP_MIN_CODE_LINES - 1,
+        ),
+        entry(
+            "o",
+            "huge",
+            Some(i64::MAX),
+            CORE_SITEMAP_MIN_CODE_LINES * 10,
+        ),
         // Curated compare repo below code/star floor still joins core.
         entry("Laravel", "Laravel", None, 100),
     ]);
@@ -1055,7 +1059,11 @@ fn sitemap_tier_follows_the_star_floor() {
         [(SitemapTier::Core, 3), (SitemapTier::Tail, 3)]
     );
     // Rotating links only include core reports.
-    let rotating: Vec<&str> = inventory.rotating(0).iter().map(|e| e.loc.as_str()).collect();
+    let rotating: Vec<&str> = inventory
+        .rotating(0)
+        .iter()
+        .map(|e| e.loc.as_str())
+        .collect();
     assert_eq!(rotating.len(), 3);
     assert!(rotating.contains(&"https://octocounts.com/github/Laravel/Laravel"));
     assert!(rotating.contains(&"https://octocounts.com/github/o/at-floor"));
@@ -1146,7 +1154,7 @@ pub struct LanguagePage {
     pub reports: Vec<LanguageLeaderboardEntry>,
 }
 
-/// URL path segment for a tokei language name. Lowercase, digits and hyphens;
+/// URL path segment for a line-counter language name. Lowercase, digits and hyphens;
 /// the `#`/`++` families get the spelling people search for.
 pub fn language_slug(name: &str) -> String {
     let lower = name.trim().to_lowercase();
@@ -1580,7 +1588,7 @@ fn seo_report_with_history(
         }
     );
     let citation = format!(
-        "As of {} (commit {}), {} contains {} total lines: {} code, {} comments, {} blank, across {} files in {} languages{}.{} Counted with tokei via OctoCounts.",
+        "As of {} (commit {}), {} contains {} total lines: {} code, {} comments, {} blank, across {} files in {} languages{}.{} Counted with {} via OctoCounts.",
         card.generated_at.date_naive(),
         card.commit_sha.chars().take(12).collect::<String>(),
         repo_full_name,
@@ -1591,7 +1599,8 @@ fn seo_report_with_history(
         format_number(card.total.files),
         format_number(card.language_count),
         if language_phrase.is_empty() { String::new() } else { format!(" ({language_phrase})") },
-        configuration
+        configuration,
+        card.tokei_version
     );
 
     let snapshot_url = card
@@ -1695,13 +1704,15 @@ fn snapshot_url(
     ))
 }
 
-/// Data and prose formats by tokei display name (GitHub Linguist's "data" and
+/// Data and prose formats by line-counter display name (GitHub Linguist's "data" and
 /// "prose" types). They stay in every count and table; they are only skipped
 /// when naming a report's top programming language. Mirrored by
 /// DATA_AND_PROSE_LANGUAGES in frontend/functions/report-copy.js (seo.test.mjs
 /// asserts the two lists match).
 pub(crate) const DATA_AND_PROSE_LANGUAGES: &[&str] = &[
     "AsciiDoc",
+    "Diff",
+    "Generic config",
     "INI",
     "JSON",
     "Markdown",

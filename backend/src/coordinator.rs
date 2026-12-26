@@ -405,6 +405,11 @@ impl AnalysisCoordinator {
         request: AnalyzeRequest,
         kind: &'static str,
     ) -> Result<AnalyzeResponse, ApiError> {
+        // Handshake with the archive host while the ref resolves. A lookup
+        // never downloads.
+        if kind != "lookup" {
+            self.github.warm_archive_connection();
+        }
         let repo_ref = self
             .github
             .resolve_ref(&request.repo_url, request.ref_name, request.force_refresh)
@@ -466,13 +471,18 @@ impl AnalysisCoordinator {
 
         // Record every resolved alias before the cache/active-job shortcuts.
         // SEO bookkeeping must not turn an otherwise successful analysis into an error.
-        if let Err(error) = self.store.record_repository_ref(&repo_ref).await {
-            tracing::warn!(%error, "could not record resolved repository ref");
-        }
-
-        if kind != "repair" {
-            if let Some(report) = self
-                .store
+        // Neither it nor the cache lookup reads what the other touches, so they
+        // share one round trip.
+        let record_ref = async {
+            if let Err(error) = self.store.record_repository_ref(&repo_ref).await {
+                tracing::warn!(%error, "could not record resolved repository ref");
+            }
+        };
+        let cached = async {
+            if kind == "repair" {
+                return Ok(None);
+            }
+            self.store
                 .cached_report_for_provider(
                     repo_ref.provider,
                     &repo_ref.owner,
@@ -481,23 +491,29 @@ impl AnalysisCoordinator {
                     &analysis_key,
                 )
                 .await
-                .map_err(ApiError::internal)?
-            {
+        };
+        let ((), cached) = tokio::join!(record_ref, cached);
+
+        if kind != "repair" {
+            if let Some(report) = cached.map_err(ApiError::internal)? {
                 self.metrics.record_cache_hit();
-                if kind == "interactive"
-                    && repo_ref.default_head
-                    && options == crate::models::AnalysisOptions::canonical()
-                {
-                    self.record_observation(&report, &repo_ref.ref_name).await;
-                }
-                let preset_reports = self
-                    .load_preset_reports(
+                let observe = async {
+                    if kind == "interactive"
+                        && repo_ref.default_head
+                        && options == crate::models::AnalysisOptions::canonical()
+                    {
+                        self.record_observation(&report, &repo_ref.ref_name).await;
+                    }
+                };
+                let ((), preset_reports) = tokio::join!(
+                    observe,
+                    self.load_preset_reports(
                         report.repository.provider,
                         &report.repository.owner,
                         &report.repository.name,
                         &report.commit_sha,
                     )
-                    .await;
+                );
                 return Ok(AnalyzeResponse::Cached {
                     report_id: report.id.clone(),
                     report,
@@ -604,11 +620,10 @@ impl AnalysisCoordinator {
             return;
         };
 
-        self.set_job_running(job_id).await;
-
         if source == AnalysisSource::SlocBackfill
             && !self.history_enabled(kind, &repo_ref.owner, &repo_ref.repo)
         {
+            self.set_job_running(job_id).await;
             self.set_job_failed(
                 job_id,
                 "sampling_paused",
@@ -620,36 +635,45 @@ impl AnalysisCoordinator {
         let observed = kind == "interactive"
             && repo_ref.default_head
             && options == crate::models::AnalysisOptions::canonical();
-        let credit = match self.policy.reserve(kind) {
-            Ok(credit) => credit,
-            Err(error) => {
-                tracing::warn!(%error, %job_id, kind, "archive admission deferred");
-                self.set_job_failed(
-                    job_id,
-                    "bandwidth_budget",
-                    "Download budget unavailable; please try again later",
+        // The download does not need the running update, so neither waits for
+        // the other. Both are over before a failure is written, so "running"
+        // can never land after "failed". No request goes out without credit.
+        let download = async {
+            let policy = self.policy.clone();
+            // Off the async thread: its fsyncs would hold up the update too.
+            let credit = tokio::task::spawn_blocking(move || policy.reserve(kind))
+                .await
+                .map_err(std::io::Error::other)
+                .and_then(|reserved| reserved)
+                .map_err(|error| {
+                    tracing::warn!(%error, %job_id, kind, "archive admission deferred");
+                    (
+                        "bandwidth_budget".to_string(),
+                        "Download budget unavailable; please try again later".to_string(),
+                    )
+                })?;
+            let archive = self
+                .github
+                .archive_reader(
+                    &repo_ref.provider,
+                    &repo_ref.owner,
+                    &repo_ref.repo,
+                    &repo_ref.commit_sha,
+                    analyzer::max_archive_bytes(),
                 )
-                .await;
-                return;
-            }
+                .await
+                .map_err(|error| {
+                    tracing::warn!(%error, "archive download failed");
+                    let body = ApiError::from(error).body().clone();
+                    (body.code, body.message)
+                })?;
+            Ok::<_, (String, String)>((credit, archive))
         };
-        let archive = match self
-            .github
-            .archive_reader(
-                &repo_ref.provider,
-                &repo_ref.owner,
-                &repo_ref.repo,
-                &repo_ref.commit_sha,
-                analyzer::max_archive_bytes(),
-            )
-            .await
-        {
-            Ok(archive) => archive,
-            Err(error) => {
-                tracing::warn!(%error, "archive download failed");
-                let api_error = ApiError::from(error);
-                self.set_job_failed(job_id, &api_error.body().code, &api_error.body().message)
-                    .await;
+        let ((), download) = tokio::join!(self.set_job_running(job_id), download);
+        let (credit, archive) = match download {
+            Ok(download) => download,
+            Err((code, message)) => {
+                self.set_job_failed(job_id, &code, &message).await;
                 return;
             }
         };
@@ -673,12 +697,12 @@ impl AnalysisCoordinator {
         let result = if is_named_preset {
             analyzer::analyze_presets_with_tree(input).await
         } else {
-            analyzer::analyze_with_tree(input)
-                .await
-                .map(|requested| analyzer::MultiPresetAnalysisOutput {
+            analyzer::analyze_with_tree(input).await.map(|requested| {
+                analyzer::MultiPresetAnalysisOutput {
                     requested,
                     presets: Vec::new(),
-                })
+                }
+            })
         };
         match result {
             Ok(multi) => {
@@ -749,39 +773,50 @@ async fn complete_job(
     observed: bool,
 ) {
     let report_id = report.id.clone();
-    if let Err(error) = coordinator.store.save_report(&report, source).await {
+    // Everything a client may ask for as soon as the job reads completed is
+    // stored first: the report, its sibling presets and their directory trees.
+    // Each tree references its report, so those two stay in order; the three
+    // pairs run at once, on one pool connection each.
+    let store = &coordinator.store;
+    let save_requested = async {
+        store.save_report(&report, source).await?;
+        if let Some(tree) = &tree {
+            if let Err(error) = store.save_report_tree(tree).await {
+                tracing::warn!(%error, %report_id, "failed to save report directory tree");
+            }
+        }
+        anyhow::Ok(())
+    };
+    // Persist the sibling named presets produced by the single-pass scan so
+    // future switches / share links / badges hit cache immediately.
+    let save_siblings = futures::future::join_all(presets.iter().map(|(preset_name, output)| {
+        let report_id = &report_id;
+        async move {
+            if output.report.id != *report_id {
+                if let Err(error) = store.save_report(&output.report, source).await {
+                    tracing::warn!(%error, preset = preset_name, "failed to save sibling preset report");
+                    return None;
+                }
+                if let Err(error) = store.save_report_tree(&output.tree).await {
+                    tracing::warn!(%error, preset = preset_name, report_id = %output.report.id, "failed to save sibling preset directory tree");
+                }
+            }
+            (*preset_name == "standard").then_some(&output.report)
+        }
+    }));
+    let (saved, siblings) = tokio::join!(save_requested, save_siblings);
+    if let Err(error) = saved {
         tracing::error!(%error, "failed to save report");
         coordinator
             .set_job_failed(job_id, "internal", "failed to save report")
             .await;
         return;
     }
-    if let Some(tree) = tree {
-        if let Err(error) = coordinator.store.save_report_tree(&tree).await {
-            tracing::warn!(%error, %report_id, "failed to save report directory tree");
-        }
-    }
-    // Persist the sibling named presets produced by the single-pass scan so
-    // future switches / share links / badges hit cache immediately.
-    let mut standard_report: Option<&crate::models::Report> = None;
-    for (preset_name, output) in &presets {
-        if output.report.id == report_id {
-            if *preset_name == "standard" {
-                standard_report = Some(&output.report);
-            }
-            continue;
-        }
-        if let Err(error) = coordinator.store.save_report(&output.report, source).await {
-            tracing::warn!(%error, preset = preset_name, "failed to save sibling preset report");
-            continue;
-        }
-        if let Err(error) = coordinator.store.save_report_tree(&output.tree).await {
-            tracing::warn!(%error, preset = preset_name, report_id = %output.report.id, "failed to save sibling preset directory tree");
-        }
-        if *preset_name == "standard" {
-            standard_report = Some(&output.report);
-        }
-    }
+    coordinator
+        .set_job_completed(job_id, report_id.clone())
+        .await;
+
+    // Nobody waits on the rest. The caller still holds the worker slot.
     if observed {
         coordinator
             .record_observation(&report, &report.ref_name)
@@ -789,6 +824,7 @@ async fn complete_job(
     }
     // Use the public query's canonical-options/history eligibility before notifying crawlers.
     if let Some(indexnow) = &coordinator.indexnow {
+        let standard_report = siblings.into_iter().flatten().next();
         let candidate = standard_report.unwrap_or(&report);
         match coordinator
             .store
@@ -806,7 +842,6 @@ async fn complete_job(
             _ => {}
         }
     }
-    coordinator.set_job_completed(job_id, report_id).await;
 }
 
 #[cfg(test)]
@@ -1377,6 +1412,176 @@ mod tests {
 
         assert!(job.is_none());
         assert_eq!(harness.coordinator.events.tracked_jobs(), 0);
+        harness.drop_schema().await;
+    }
+
+    /// What a client asks for right after "completed" has to be there already.
+    #[tokio::test]
+    async fn completion_follows_every_report_and_tree() {
+        let Some(harness) = harness().await else {
+            return;
+        };
+        let coordinator = harness.coordinator.clone();
+        let reference = RepoRef {
+            default_head: true,
+            provider: RepositoryProvider::GitHub,
+            owner: "octo".into(),
+            repo: "done".into(),
+            ref_name: "main".into(),
+            commit_sha: "abc123".into(),
+            html_url: "https://github.com/octo/done".into(),
+            stars: None,
+            renamed_from: None,
+        };
+        coordinator
+            .store
+            .record_repository_ref(&reference)
+            .await
+            .unwrap();
+        let output = |name: &str, options: AnalysisOptions| {
+            analyzer::AnalysisOutput {
+            report: Report {
+                id: format!("{name}-report"),
+                repository: Repository {
+                    provider: reference.provider,
+                    owner: reference.owner.clone(),
+                    name: reference.repo.clone(),
+                    html_url: reference.html_url.clone(),
+                    stars: None,
+                },
+                ref_name: reference.ref_name.clone(),
+                commit_sha: reference.commit_sha.clone(),
+                generated_at: chrono::Utc::now(),
+                duration_ms: 0,
+                cached: false,
+                tokei_version: "test".into(),
+                analysis_key: analyzer::analysis_key(&options),
+                analysis_options: options,
+                counting_policy: None,
+                languages: vec![],
+                total: Default::default(),
+            },
+            tree: serde_json::from_value(serde_json::json!({
+                "reportId": format!("{name}-report"),
+                "maxDepth": 1,
+                "maxChildrenPerDir": 1,
+                "totalDirs": 0,
+                "truncated": false,
+                "root": {"name": "done", "path": "", "stats": crate::models::LanguageStats::default()},
+            }))
+            .unwrap(),
+        }
+        };
+        let presets: Vec<_> = AnalysisOptions::named_presets()
+            .into_iter()
+            .map(|(name, options)| (name, output(name, options)))
+            .collect();
+        let requested = output("standard", AnalysisOptions::canonical());
+
+        let job_id = harness.queued_job().await;
+        let worker = tokio::spawn({
+            let coordinator = coordinator.clone();
+            async move {
+                complete_job(
+                    &coordinator,
+                    job_id,
+                    requested.report,
+                    Some(requested.tree),
+                    presets,
+                    AnalysisSource::Web,
+                    true,
+                )
+                .await
+            }
+        });
+        let job = coordinator
+            .await_job(job_id, Duration::from_secs(30), |job| {
+                job_is_finished(job.status)
+            })
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(job.status, JobStatus::Completed);
+        assert_eq!(job.report_id.as_deref(), Some("standard-report"));
+        let saved = coordinator
+            .load_preset_reports(reference.provider, "octo", "done", "abc123")
+            .await
+            .unwrap();
+        assert_eq!(saved.len(), 3);
+        for report in saved.values() {
+            assert!(coordinator
+                .store
+                .report_tree_json(&report.id)
+                .await
+                .unwrap()
+                .is_some());
+        }
+
+        worker.await.unwrap();
+        let history = coordinator
+            .store
+            .sloc_history(reference.provider, "octo", "done")
+            .await
+            .unwrap();
+        assert_eq!(history.len(), 1);
+
+        // The requested report failing to save still fails the job: an id may
+        // not be reused for different numbers.
+        let mut changed = output("standard", AnalysisOptions::canonical()).report;
+        changed.total.code = 1;
+        let job_id = harness.queued_job().await;
+        complete_job(
+            &coordinator,
+            job_id,
+            changed,
+            None,
+            Vec::new(),
+            AnalysisSource::Web,
+            false,
+        )
+        .await;
+        let job = coordinator.store.job(job_id).await.unwrap().unwrap();
+        assert_eq!(job.status, JobStatus::Failed);
+
+        harness.drop_schema().await;
+    }
+
+    #[tokio::test]
+    async fn a_refused_reservation_fails_the_job() {
+        let Some(harness) = harness().await else {
+            return;
+        };
+        let coordinator = harness
+            .coordinator
+            .clone()
+            .with_policy(crate::bandwidth::Policy {
+                dir: Some("/nonexistent/octocounts-budget".into()),
+                tracked: Vec::new(),
+            });
+        let job_id = harness.queued_job().await;
+        coordinator
+            .run_analysis_job(
+                job_id,
+                RepoRef {
+                    default_head: true,
+                    provider: RepositoryProvider::GitHub,
+                    owner: "octo".into(),
+                    repo: "broke".into(),
+                    ref_name: "main".into(),
+                    commit_sha: "abc123".into(),
+                    html_url: "https://github.com/octo/broke".into(),
+                    stars: None,
+                    renamed_from: None,
+                },
+                AnalysisOptions::canonical(),
+                "key".into(),
+                (AnalysisSource::Web, "interactive"),
+            )
+            .await;
+        let job = coordinator.store.job(job_id).await.unwrap().unwrap();
+        assert_eq!(job.status, JobStatus::Failed);
+        assert_eq!(job.error.unwrap().code, "bandwidth_budget");
+
         harness.drop_schema().await;
     }
 }

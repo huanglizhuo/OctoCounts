@@ -820,7 +820,7 @@ fn render_compare_svg(card: Option<&CompareCard>) -> String {
 <circle cx="130" cy="73" r="8" fill="#78ff5b" />
 <text x="1086" y="80" class="muted end">octocounts.com</text>
 <text x="88" y="166" class="title">{title}</text>
-<text x="88" y="204" class="muted">source lines of code, counted with tokei under the same rules</text>
+<text x="88" y="204" class="muted">source lines of code, counted under the same rules</text>
 {left}{right}
 </svg>"##,
         title = escape_xml(&title),
@@ -890,7 +890,7 @@ fn render_trending_svg(card: &TrendingCard) -> String {
         .unwrap_or_else(|| "Daily SLOC report links".to_string());
     let rows = if card.top.is_empty() {
         r#"<text x="104" y="310" class="row">Repositories ranked by GitHub Trending</text>
-<text x="104" y="374" class="muted">Source lines counted with tokei at pinned commits</text>
+<text x="104" y="374" class="muted">Source lines counted at pinned commits</text>
 <text x="104" y="438" class="accent">octocounts.com/trending</text>"#
             .to_string()
     } else {

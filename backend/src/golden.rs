@@ -500,34 +500,27 @@ async fn seo_sitemap_matches_golden() {
         let view: serde_json::Value = serde_json::from_str(&view).unwrap();
         assert_eq!(view["entries"], serde_json::json!([body[1]]));
         if query.starts_with("view=index") {
-            // The fixture repository has no star count, so it is long tail.
+            // The fixture repository has no star count, but it anchors the
+            // curated compare registry, which puts it in the core tier.
             assert_eq!(
                 view["shards"],
-                serde_json::json!([{ "tier": "tail", "page": 1, "lastmod": "2024-03-14", "urls": 1 }])
+                serde_json::json!([{ "tier": "core", "page": 1, "lastmod": "2024-03-14", "urls": 1 }])
             );
         }
     }
-    // The tail shard still lists the fixture repository.
-    let (status, view) = harness
-        .get("/api/seo/sitemap?view=page&tier=tail&page=1")
-        .await;
-    assert_eq!(status, StatusCode::OK);
-    let view: serde_json::Value = serde_json::from_str(&view).unwrap();
-    assert_eq!(view["entries"], serde_json::json!([body[1]]));
-    // The legacy untiered list serves the core tier only, so the flat
-    // /sitemap-reports-N.xml files never answer with a noindex URL. The
-    // fixture repository has no star count, so it is long tail and absent.
-    let (status, view) = harness.get("/api/seo/sitemap?view=page&page=1").await;
-    assert_eq!(status, StatusCode::OK);
-    let view: serde_json::Value = serde_json::from_str(&view).unwrap();
-    assert_eq!(view["entries"], serde_json::json!([]));
-    // The core shard lists only repositories at or above the star floor.
-    let (status, view) = harness
-        .get("/api/seo/sitemap?view=page&tier=core&page=1")
-        .await;
-    assert_eq!(status, StatusCode::OK);
-    let view: serde_json::Value = serde_json::from_str(&view).unwrap();
-    assert_eq!(view["entries"], serde_json::json!([]));
+    // The core shard and the legacy untiered list (core only) both serve it;
+    // the tail shard is empty. Long-tail exclusion from the flat list is
+    // covered by the inventory tests in `seo.rs`.
+    for (query, expected) in [
+        ("view=page&tier=core&page=1", serde_json::json!([body[1]])),
+        ("view=page&page=1", serde_json::json!([body[1]])),
+        ("view=page&tier=tail&page=1", serde_json::json!([])),
+    ] {
+        let (status, view) = harness.get(&format!("/api/seo/sitemap?{query}")).await;
+        assert_eq!(status, StatusCode::OK);
+        let view: serde_json::Value = serde_json::from_str(&view).unwrap();
+        assert_eq!(view["entries"], expected, "{query}");
+    }
     // An unknown tier is a client error, never an empty sitemap.
     let (status, _) = harness
         .get("/api/seo/sitemap?view=page&tier=other&page=1")

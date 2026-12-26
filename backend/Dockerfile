@@ -1,5 +1,8 @@
 FROM rust:1.100.1-bookworm AS builder
 WORKDIR /app
+# The line counter, fetched at its pinned version and checksum.
+COPY install-bokei.sh ./
+RUN sh install-bokei.sh /opt/bokei
 COPY Cargo.toml Cargo.lock ./
 COPY assets ./assets
 COPY src ./src
@@ -15,6 +18,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+COPY --from=builder /opt/bokei/ /usr/local/
 COPY --from=builder /app/target/release/octocount-service /usr/local/bin/octocount-service
 ENV BIND_ADDR=0.0.0.0:8080
 EXPOSE 8080

@@ -29,7 +29,7 @@ jobs:
           # Three tries 20 s apart, so a runner network blip is not an outage.
           check() {
             for _ in 1 2 3; do
-              code=$(curl -s -o /tmp/body -w '%{http_code}' -m 15 "$2" || true)
+              code=$(curl -s -A octocounts-uptime-probe -o /tmp/body -w '%{http_code}' -m 15 "$2" || true)
               if [ "$code" = 200 ] && { [ -z "$3" ] || [ "$(cat /tmp/body)" = "$3" ]; }; then
                 return 0
               fi

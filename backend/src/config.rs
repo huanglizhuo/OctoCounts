@@ -25,7 +25,7 @@ pub struct Config {
     /// Total point budget for the SLOC-history backfill's age-tiered sampling
     /// schedule (recent history daily, older history progressively coarser;
     /// see `GitHubClient::sample_dates_tiered`). Each unique sampled commit
-    /// costs one analysis job (tarball download + tokei run) — the budget,
+    /// costs one analysis job (tarball download + line count) — the budget,
     /// same-SHA dedup, and the wall-clock limit below are what keep that cost
     /// flat as a repo ages. `SLOC_HISTORY_MAX_SAMPLES` (the pre-tiering knob)
     /// is still honored as a fallback default.

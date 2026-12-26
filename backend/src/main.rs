@@ -51,8 +51,8 @@ use crate::{
 };
 
 /// mimalloc replaces the system allocator process-wide. The hot paths here are
-/// allocation-heavy (tarball unpacking, tokei's per-file buffers, serde_json
-/// trees, resvg pixmaps) and mimalloc's thread-local free lists handle that
+/// allocation-heavy (tarball unpacking, the line counter's parsed output,
+/// serde_json trees, resvg pixmaps) and mimalloc's thread-local free lists handle that
 /// churn better than glibc malloc, which is what the deployed Debian image uses.
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
@@ -94,6 +94,9 @@ async fn main() -> anyhow::Result<()> {
         pool.close().await;
         return Ok(());
     }
+    // Counting is a separate program; refuse to serve without the pinned one.
+    let engine = analyzer::check_engine()?;
+    tracing::info!(%engine, "line counter ready");
     spawn_rename_task(store.clone());
     spawn_cleanup_task(
         store.clone(),

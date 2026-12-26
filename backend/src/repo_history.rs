@@ -696,7 +696,7 @@ async fn run_sloc_backfill(
 /// current HEAD and, only when it differs from the newest recorded snapshot's
 /// commit, runs one analysis and records today's point. The SHA gate bounds
 /// the task's cost to repos that actually received commits — an unchanged
-/// repo costs one cheap ref resolution, no archive, no tokei run.
+/// repo costs one cheap ref resolution, no archive, no line count.
 pub(crate) async fn run_sloc_forward_sample(
     state: &AppState,
     provider: RepositoryProvider,

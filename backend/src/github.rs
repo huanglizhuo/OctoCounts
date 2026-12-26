@@ -1,9 +1,9 @@
 use std::{
     sync::{
         atomic::{AtomicU64, Ordering},
-        Arc,
+        Arc, Mutex,
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use chrono::{DateTime, Utc};
@@ -102,12 +102,18 @@ const STARGAZERS_PER_PAGE: u64 = 100;
 /// sampling used.
 const STARGAZERS_MAX_SAMPLES: u64 = 30;
 
+/// How long reqwest keeps an idle connection (its default). codeload keeps one
+/// longer than that: still open after 85 s, closed by 120 s.
+const POOL_IDLE_TIMEOUT: Duration = Duration::from_secs(90);
+
 #[derive(Clone)]
 pub struct GitHubClient {
     client: Client,
     /// Long-timeout twin of `client` for archive downloads, where a multi-
     /// hundred-megabyte body legitimately outruns a JSON call's budget.
     archive_client: Client,
+    /// When [`Self::warm_archive_connection`] last sent anything.
+    warmed_at: Arc<Mutex<Option<Instant>>>,
     ref_cache: Cache<(String, Option<String>), RepoRef>,
     stars_cache: Cache<(RepositoryProvider, String, String), Option<u64>>,
     /// A repo's creation date never changes, so this can live far longer than
@@ -553,6 +559,7 @@ impl GitHubClient {
                 .timeout(Duration::from_secs(600))
                 .default_headers(headers)
                 .build()?,
+            warmed_at: Arc::default(),
             ref_cache: build_ref_cache(REF_CACHE_TTL),
             stars_cache: build_stars_cache(),
             created_at_cache: build_created_at_cache(),
@@ -1525,6 +1532,31 @@ impl GitHubClient {
         self.stream_url(url, max_bytes).await
     }
 
+    /// Opens the codeload connection before [`Self::archive_reader`] needs it,
+    /// saving the TCP and TLS handshake. It asks for no archive, returns at
+    /// once, ignores failure and sends at most once per idle period.
+    pub fn warm_archive_connection(&self) {
+        // Unit tests must not reach real hosts.
+        if !cfg!(test) {
+            self.warm("https://codeload.github.com/_ping");
+        }
+    }
+
+    fn warm(&self, url: &str) {
+        {
+            let mut last = self.warmed_at.lock().unwrap_or_else(|e| e.into_inner());
+            if last.is_some_and(|at| at.elapsed() < POOL_IDLE_TIMEOUT) {
+                return;
+            }
+            *last = Some(Instant::now());
+        }
+        let request = self
+            .archive_client
+            .head(url)
+            .timeout(Duration::from_secs(10));
+        tokio::spawn(request.send());
+    }
+
     /// Test access to [`Self::stream_url`], so the streaming path can be
     /// exercised against a local server rather than codeload.
     #[cfg(test)]
@@ -1574,6 +1606,55 @@ mod tests {
         build_ref_cache, canonical_filing, github_html_url, interpret_graphql, GitHubClient,
         GraphQlFailure, GraphQlOutcome, RepoFiling, RepoRef, RepositoryProvider, REF_CACHE_TTL,
     };
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_warmed_connection_carries_the_archive_request() {
+        use axum::extract::{ConnectInfo, State};
+        use std::{net::SocketAddr, sync::Mutex};
+
+        type Seen = std::sync::Arc<Mutex<Vec<(String, u16)>>>;
+        async fn record(
+            State(seen): State<Seen>,
+            ConnectInfo(peer): ConnectInfo<SocketAddr>,
+            uri: axum::http::Uri,
+        ) -> &'static str {
+            seen.lock().unwrap().push((uri.path().into(), peer.port()));
+            "ok"
+        }
+
+        let seen = Seen::default();
+        let app = axum::Router::new()
+            .fallback(record)
+            .with_state(seen.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            axum::serve(
+                listener,
+                app.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
+
+        let client = GitHubClient::new().unwrap();
+        client.warm(&format!("{base}/_ping"));
+        client.warm(&format!("{base}/_ping"));
+        while seen.lock().unwrap().is_empty() {
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+        // Time for the client to put the connection back in its pool.
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        client
+            .stream_url_for_test(format!("{base}/tarball"), 1024)
+            .await
+            .unwrap();
+
+        let seen = seen.lock().unwrap();
+        let paths: Vec<_> = seen.iter().map(|(path, _)| path.as_str()).collect();
+        assert_eq!(paths, ["/_ping", "/tarball"], "one ping per idle period");
+        assert_eq!(seen[0].1, seen[1].1, "same connection");
+    }
 
     #[test]
     fn commit_resolution_accepts_verified_object_ids_in_either_representation() {

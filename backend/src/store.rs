@@ -250,7 +250,7 @@ fn canonical_options_json() -> &'static str {
     .as_str()
 }
 
-/// The data and prose formats by tokei name, as a quoted SQL text-array
+/// The data and prose formats by display name, as a quoted SQL text-array
 /// literal (`'{"AsciiDoc","PO File",...}'`). Elements are double-quoted so a
 /// name with a space parses as one element.
 /// The trigger and backfill skip them when naming a report's primary
@@ -779,42 +779,6 @@ impl Store {
         // Ending the session releases the lock.
         let _ = lock.close().await;
         Ok(due)
-    }
-
-    /// Runs `pass` once for this exact task across every API process sharing
-    /// this database. Content-fingerprinted tasks use this to avoid submitting
-    /// an unchanged release again after a restart or on the next daily poll.
-    pub async fn run_once<Fut>(
-        &self,
-        task: &str,
-        pass: impl FnOnce() -> Fut,
-    ) -> anyhow::Result<bool>
-    where
-        Fut: std::future::Future<Output = anyhow::Result<()>>,
-    {
-        let mut lock = self.pool.acquire().await?.detach();
-        let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock(hashtext($1))")
-            .bind(task)
-            .fetch_one(&mut lock)
-            .await?;
-        if !locked {
-            return Ok(false);
-        }
-        let pending: bool =
-            sqlx::query_scalar("SELECT NOT EXISTS (SELECT 1 FROM background_runs WHERE task = $1)")
-                .bind(task)
-                .fetch_one(&mut lock)
-                .await?;
-        if pending {
-            pass().await?;
-            sqlx::query("INSERT INTO background_runs (task, completed_at) VALUES ($1, $2)")
-                .bind(task)
-                .bind(Utc::now())
-                .execute(&mut lock)
-                .await?;
-        }
-        let _ = lock.close().await;
-        Ok(pending)
     }
 
     /// Stores the growth statistics for every process to serve (see
@@ -4004,6 +3968,14 @@ impl Store {
         &self,
         key: JobKey<'_>,
     ) -> anyhow::Result<(JobRecord, bool)> {
+        // The unique index admits one queued or running row per key, so an
+        // insert that lands proves there was nothing to join or retire: the
+        // common submission costs one round trip instead of three.
+        match self.create_keyed_job(key).await {
+            Ok(job) => return Ok((job, true)),
+            Err(error) if !is_active_job_key_conflict(&error) => return Err(error),
+            Err(_) => {}
+        }
         if let Some(job) = self.active_job(key).await? {
             return Ok((job, false));
         }
@@ -6874,25 +6846,6 @@ mod tests {
             .is_err());
         assert!(store.run_if_due(&flaky, hour, pass).await.unwrap());
         assert_eq!(runs.load(Ordering::SeqCst), 2);
-
-        let once = unique_name("indexnow-core:fingerprint");
-        let once_runs = AtomicUsize::new(0);
-        let once_pass = || async {
-            once_runs.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        };
-        assert!(store.run_once(&once, once_pass).await.unwrap());
-        assert!(!store.run_once(&once, once_pass).await.unwrap());
-        assert_eq!(once_runs.load(Ordering::SeqCst), 1);
-        let failed_once = unique_name("indexnow-core:fingerprint");
-        assert!(store
-            .run_once(&failed_once, || async {
-                Err::<(), _>(anyhow::anyhow!("IndexNow rejected the batch"))
-            })
-            .await
-            .is_err());
-        assert!(store.run_once(&failed_once, once_pass).await.unwrap());
-        assert_eq!(once_runs.load(Ordering::SeqCst), 2);
 
         sqlx::query(&format!("DROP SCHEMA IF EXISTS {schema} CASCADE"))
             .execute(&admin)

@@ -1,5 +1,6 @@
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, HashSet},
+    ffi::OsStr,
     fs,
     io::{self, Read},
     path::{Component, Path, PathBuf},
@@ -12,32 +13,23 @@ use std::{
 
 use anyhow::{anyhow, Context};
 use chrono::Utc;
-use flate2::read::GzDecoder;
 use sha2::{Digest, Sha256};
 use tar::Archive;
 use tempfile::TempDir;
-use tokei::{Config, Language, LanguageType, Languages, Report as TokeiReport};
-use tokio::time::timeout;
+use tokio::{runtime::Handle, sync::Semaphore, time::timeout};
 
 use crate::models::{
     AnalysisOptions, CountingPolicy, DirectoryTree, LanguageReport, LanguageStats, RepoRef, Report,
     Repository,
 };
 
+mod engine;
 mod tree;
+mod unpack;
 
-/// The counting engine this binary actually links, as reported to clients and
-/// embedded in `analysis_key`.
-///
-/// Keep in lockstep with the `tokei` entry in `Cargo.lock` — the crate exposes
-/// no version constant in its library API (checked against 14.x), so this
-/// literal is the only source. A stale value is not cosmetic: `analysis_key`
-/// hashes it, and the report's `tokeiVersion` field is what the methodology
-/// page promises, so an engine upgrade that forgets this line makes every
-/// cached report claim the wrong engine *and* keeps serving cache entries that
-/// were keyed under the old engine's name. Changing it (correctly) invalidates
-/// the analysis cache once — every report is re-analyzed on its next request.
-const TOKEI_VERSION: &str = "tokei-15.0.0";
+pub use engine::check as check_engine;
+use engine::{FileReport, Language, Languages, ENGINE_VERSION};
+
 const MAX_ARCHIVE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_EXTRACTED_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 const MAX_FILES: usize = 240_000;
@@ -81,6 +73,8 @@ pub enum AnalysisError {
 const PRODUCTION_IGNORED_LANGUAGES: &[&str] = &[
     "asciidoc",
     "csv",
+    "diff",
+    "generic config",
     "ini",
     "json",
     "markdown",
@@ -122,7 +116,7 @@ pub async fn analyze_with_tree(input: AnalysisInput) -> Result<AnalysisOutput, A
     .context("analysis task failed")?
 }
 
-/// Downloads/extracts the archive once and runs `tokei` once to produce all
+/// Downloads/extracts the archive once and runs the line counter once to produce all
 /// named presets (`standard`, `full-repo`, `production`) whose limits fit.
 /// For custom options outside the 3 named presets, callers should use
 /// [`analyze_with_tree`].
@@ -189,12 +183,15 @@ fn analyze_blocking_with_limit_and_tree(
     let oversized = Arc::new(AtomicBool::new(false));
     let limited = LimitedReader::new(archive, max_archive_bytes, Arc::clone(&oversized));
 
-    extract_archive(
-        limited,
-        &extract_root,
-        &ignored_dirs,
-        options.respect_gitattributes,
-    )
+    unpack::extract(limited, &oversized, |archive, writers| {
+        extract_archive(
+            archive,
+            writers,
+            &extract_root,
+            &ignored_dirs,
+            options.respect_gitattributes,
+        )
+    })
     .map_err(|error| {
         if oversized.load(Ordering::Relaxed) {
             AnalysisError::ArchiveTooLarge
@@ -204,7 +201,12 @@ fn analyze_blocking_with_limit_and_tree(
     })?;
 
     let repository_attributes = crate::attributes::filter(&extract_root, &options)?;
-    let languages = run_tokei(&extract_root, &ignored_dirs);
+    let languages = engine::count(
+        temp_dir.path(),
+        &extract_root,
+        &ignored_dirs,
+        started + JOB_TIMEOUT,
+    )?;
     let output = build_report_output(
         &repo_ref,
         options,
@@ -216,9 +218,7 @@ fn analyze_blocking_with_limit_and_tree(
         started.elapsed().as_millis(),
     )?;
 
-    temp_dir
-        .close()
-        .context("failed to remove temporary extraction directory")?;
+    remove_extraction(temp_dir, &PENDING_REMOVAL);
 
     Ok(output)
 }
@@ -258,15 +258,18 @@ fn analyze_presets_blocking_with_limits(
     let oversized = Arc::new(AtomicBool::new(false));
     let limited = LimitedReader::new(archive, max_archive_bytes, Arc::clone(&oversized));
 
-    let extract_meta = extract_archive_for_presets(
-        limited,
-        &extract_root,
-        &full_ignored_dirs,
-        &standard_ignored_dirs,
-        requested_preset,
-        max_extracted_bytes,
-        max_files,
-    )
+    let extract_meta = unpack::extract(limited, &oversized, |archive, writers| {
+        extract_archive_for_presets(
+            archive,
+            writers,
+            &extract_root,
+            &full_ignored_dirs,
+            &standard_ignored_dirs,
+            requested_preset,
+            max_extracted_bytes,
+            max_files,
+        )
+    })
     .map_err(|error| {
         if oversized.load(Ordering::Relaxed) {
             AnalysisError::ArchiveTooLarge
@@ -300,7 +303,12 @@ fn analyze_presets_blocking_with_limits(
         }
     };
 
-    let scanned = run_tokei(&extract_root, scan_ignored_dirs);
+    let scanned = engine::count(
+        temp_dir.path(),
+        &extract_root,
+        scan_ignored_dirs,
+        started + JOB_TIMEOUT,
+    )?;
     let duration_ms = started.elapsed().as_millis();
 
     let mut presets: Vec<(&'static str, AnalysisOutput)> = Vec::with_capacity(3);
@@ -341,10 +349,9 @@ fn analyze_presets_blocking_with_limits(
     presets.push(("standard", standard_output));
 
     if let Some(attr) = attr_result {
-        let production_languages =
-            filter_languages(standard_languages, &extract_root, |rel| {
-                !attr.excluded_paths.contains(rel)
-            });
+        let production_languages = filter_languages(standard_languages, &extract_root, |rel| {
+            !attr.excluded_paths.contains(rel)
+        });
         let production_output = build_report_output(
             &repo_ref,
             production_options.clone(),
@@ -358,9 +365,7 @@ fn analyze_presets_blocking_with_limits(
         presets.push(("production", production_output));
     }
 
-    temp_dir
-        .close()
-        .context("failed to remove temporary extraction directory")?;
+    remove_extraction(temp_dir, &PENDING_REMOVAL);
 
     let requested_idx = presets
         .iter()
@@ -377,6 +382,33 @@ fn analyze_presets_blocking_with_limits(
         },
         presets,
     })
+}
+
+/// One deletion may run behind the jobs, so extra disk use is one extraction.
+static PENDING_REMOVAL: Semaphore = Semaphore::const_new(1);
+
+/// Removing a large extraction takes seconds (2.3 s for microsoft/vscode) that
+/// the report need not wait for. While `slot` is taken the caller deletes
+/// inline, so directories cannot pile up behind back-to-back jobs.
+///
+/// A tokio blocking task, not a bare thread: runtime shutdown waits for a
+/// running one and drops a queued one, and either way the directory goes.
+/// Error paths need nothing here, `TempDir` removes itself on drop.
+fn remove_extraction(temp_dir: TempDir, slot: &'static Semaphore) {
+    let remove = |temp_dir: TempDir| {
+        if let Err(error) = temp_dir.close() {
+            tracing::warn!(%error, "failed to remove temporary extraction directory");
+        }
+    };
+    match (Handle::try_current(), slot.try_acquire()) {
+        (Ok(runtime), Ok(permit)) => {
+            runtime.spawn_blocking(move || {
+                let _permit = permit;
+                remove(temp_dir);
+            });
+        }
+        _ => remove(temp_dir),
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -444,7 +476,7 @@ fn build_report_output(
         generated_at: Utc::now(),
         duration_ms,
         cached: false,
-        tokei_version: TOKEI_VERSION.to_string(),
+        tokei_version: ENGINE_VERSION.to_string(),
         analysis_key,
         analysis_options: options,
         counting_policy: Some(counting_policy),
@@ -463,39 +495,45 @@ fn filter_languages(
     extract_root: &Path,
     keep: impl Fn(&Path) -> bool,
 ) -> Languages {
-    let mut out = Languages::new();
-    for (lang_type, language) in source.iter() {
-        let mut filtered = Language::new();
-        for report in &language.reports {
-            let rel = report
+    let keep_report = |report: &&FileReport| {
+        keep(
+            report
                 .name
                 .strip_prefix(extract_root)
-                .unwrap_or(&report.name);
-            if keep(rel) {
-                filtered.reports.push(report.clone());
-            }
+                .unwrap_or(&report.name),
+        )
+    };
+    let mut out = Languages::new();
+    for (name, language) in source {
+        let reports: Vec<FileReport> = language
+            .reports
+            .iter()
+            .filter(keep_report)
+            .cloned()
+            .collect();
+        let children: BTreeMap<String, Vec<FileReport>> = language
+            .children
+            .iter()
+            .filter_map(|(child, reports)| {
+                let kept: Vec<FileReport> = reports.iter().filter(keep_report).cloned().collect();
+                (!kept.is_empty()).then(|| (child.clone(), kept))
+            })
+            .collect();
+        if reports.is_empty() && children.is_empty() {
+            continue;
         }
-        for (child_type, reports) in &language.children {
-            let kept: Vec<TokeiReport> = reports
-                .iter()
-                .filter(|report| {
-                    let rel = report
-                        .name
-                        .strip_prefix(extract_root)
-                        .unwrap_or(&report.name);
-                    keep(rel)
-                })
-                .cloned()
-                .collect();
-            if !kept.is_empty() {
-                filtered.children.insert(*child_type, kept);
-            }
-        }
-        filtered.total();
-        if !filtered.reports.is_empty() || !filtered.children.is_empty() {
-            filtered.inaccurate = language.inaccurate;
-            out.insert(*lang_type, filtered);
-        }
+        let total = report_stats(&reports);
+        out.insert(
+            name.clone(),
+            Language {
+                blanks: total.blanks,
+                code: total.code,
+                comments: total.comments,
+                reports,
+                children,
+                inaccurate: language.inaccurate,
+            },
+        );
     }
     out
 }
@@ -549,8 +587,10 @@ struct PresetExtractMeta {
     skip_production: bool,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn extract_archive_for_presets<R: Read>(
-    source: R,
+    archive: &mut Archive<R>,
+    writers: &unpack::Writers,
     destination: &Path,
     full_ignored_dirs: &[String],
     standard_ignored_dirs: &[String],
@@ -558,9 +598,6 @@ fn extract_archive_for_presets<R: Read>(
     max_extracted_bytes: u64,
     max_files: usize,
 ) -> anyhow::Result<PresetExtractMeta> {
-    let decoder = GzDecoder::new(source);
-    let mut archive = Archive::new(io::BufReader::with_capacity(64 * 1024, decoder));
-    archive.set_preserve_mtime(false);
     let mut full_bytes = 0_u64;
     let mut full_files = 0_usize;
     let mut standard_bytes = 0_u64;
@@ -572,7 +609,9 @@ fn extract_archive_for_presets<R: Read>(
     for entry in archive.entries()? {
         let mut entry = entry?;
         let path = entry.path()?.into_owned();
-        let stripped = strip_archive_root(&path).ok_or_else(|| anyhow!("invalid archive path"))?;
+        let stripped = strip_archive_root(&path)
+            .map(utf8_path)
+            .ok_or_else(|| anyhow!("invalid archive path"))?;
 
         if stripped.as_os_str().is_empty() || should_ignore(&stripped, full_ignored_dirs) {
             continue;
@@ -650,7 +689,7 @@ fn extract_archive_for_presets<R: Read>(
         if let Some(parent) = out_path.parent() {
             ensure_dir(parent, &mut created_dirs)?;
         }
-        entry.unpack(&out_path)?;
+        writers.unpack(&mut entry, out_path)?;
     }
 
     Ok(PresetExtractMeta {
@@ -660,18 +699,12 @@ fn extract_archive_for_presets<R: Read>(
 }
 
 fn extract_archive<R: Read>(
-    source: R,
+    archive: &mut Archive<R>,
+    writers: &unpack::Writers,
     destination: &Path,
     ignored_dirs: &[String],
     respect_gitattributes: bool,
 ) -> anyhow::Result<()> {
-    let decoder = GzDecoder::new(source);
-    // tar reads headers and padding in small pieces. Inflate full blocks
-    // even when the next tar record only wants a few hundred bytes.
-    let mut archive = Archive::new(io::BufReader::with_capacity(64 * 1024, decoder));
-    // Only paths and contents feed Git attributes and tokei. These files
-    // live in a private, single-analysis directory and are then removed.
-    archive.set_preserve_mtime(false);
     let mut extracted_bytes = 0_u64;
     let mut file_count = 0_usize;
     // The caller created `destination`; seeding it stops the very first file
@@ -681,7 +714,9 @@ fn extract_archive<R: Read>(
     for entry in archive.entries()? {
         let mut entry = entry?;
         let path = entry.path()?.into_owned();
-        let stripped = strip_archive_root(&path).ok_or_else(|| anyhow!("invalid archive path"))?;
+        let stripped = strip_archive_root(&path)
+            .map(utf8_path)
+            .ok_or_else(|| anyhow!("invalid archive path"))?;
 
         if stripped.as_os_str().is_empty() || should_ignore(&stripped, ignored_dirs) {
             continue;
@@ -732,7 +767,7 @@ fn extract_archive<R: Read>(
         if let Some(parent) = out_path.parent() {
             ensure_dir(parent, &mut created_dirs)?;
         }
-        entry.unpack(&out_path)?;
+        writers.unpack(&mut entry, out_path)?;
     }
 
     Ok(())
@@ -765,25 +800,59 @@ fn ensure_dir(path: &Path, created: &mut HashSet<PathBuf>) -> anyhow::Result<()>
     Ok(())
 }
 
-/// True when tokei would never count this path, so writing it to disk only buys
-/// a write, a directory entry, and a file tokei has to open and reject later.
+/// True when the line counter would never count this path, so writing it to disk
+/// only buys a write, a directory entry, and a file to open and reject later.
 ///
-/// The predicate is not a hand-maintained blacklist of image and archive
-/// extensions — it asks tokei the same question tokei's own walk asks, so it
-/// cannot drift from the counting rules and cannot accidentally swallow a
-/// language. `LanguageType::from_path` checks its filename table first
-/// (`Makefile`, `meson.build`, `CMakeLists.txt`, `nuget.config`, …) and only
-/// then the extension table; neither touches the filesystem.
+/// Not a hand-maintained blacklist of image and archive extensions: it matches
+/// names against the counter's own vendored language table, which a test checks
+/// against the binary, so it cannot swallow a language.
 ///
-/// Files with no extension are always kept. tokei resolves those by reading a
-/// shebang out of the file, which it cannot do for a file we never wrote, and
+/// Files with no extension are always kept. Those are resolved by reading a
+/// shebang out of the file, which cannot be done for a file we never wrote, and
 /// that set also contains the ignore files (`.gitignore`, `.ignore`,
 /// `.tokeignore`) whose presence changes which *other* files get walked.
 fn is_uncountable_asset(path: &Path) -> bool {
-    if path.extension().is_none() {
-        return false;
+    path.extension().is_some() && !engine::knows_file_name(path)
+}
+
+/// Gives a path that is not valid UTF-8 a name that is. The counter's JSON
+/// output cannot carry the raw bytes, and one such name fails its whole run.
+///
+/// Each invalid byte becomes U+FFFD plus its two hex digits, and a literal
+/// U+FFFD is doubled, so distinct names stay distinct. Valid text around them,
+/// extension included, is untouched.
+fn utf8_path(path: PathBuf) -> PathBuf {
+    if path.to_str().is_some_and(|text| !text.contains('\u{FFFD}')) {
+        return path;
     }
-    LanguageType::from_path(path, &Config::default()).is_none()
+    path.components()
+        .map(|component| utf8_name(component.as_os_str()))
+        .collect()
+}
+
+fn utf8_name(name: &OsStr) -> String {
+    let mut out = String::new();
+    for chunk in name.as_encoded_bytes().utf8_chunks() {
+        out.push_str(&chunk.valid().replace('\u{FFFD}', "\u{FFFD}\u{FFFD}"));
+        for byte in chunk.invalid() {
+            out.push_str(&format!("\u{FFFD}{byte:02x}"));
+        }
+    }
+    // The escapes can outgrow what one directory entry may hold.
+    if out.len() > 255 {
+        let extension = Path::new(&out)
+            .extension()
+            .and_then(OsStr::to_str)
+            .filter(|extension| extension.len() < 64)
+            .map(|extension| format!(".{extension}"))
+            .unwrap_or_default();
+        let digest: String = Sha256::digest(name.as_encoded_bytes())
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        out = format!("\u{FFFD}{digest}{extension}");
+    }
+    out
 }
 
 fn strip_archive_root(path: &Path) -> Option<PathBuf> {
@@ -812,14 +881,6 @@ fn should_ignore(path: &Path, ignored_dirs: &[String]) -> bool {
     })
 }
 
-fn run_tokei(root: &Path, ignored_dirs: &[String]) -> Languages {
-    let mut languages = Languages::new();
-    let config = Config::default();
-    let ignored_refs: Vec<&str> = ignored_dirs.iter().map(String::as_str).collect();
-    languages.get_statistics(&[root], &ignored_refs, &config);
-    languages
-}
-
 fn effective_ignored_languages(options: &AnalysisOptions) -> Vec<String> {
     let mut langs: Vec<String> = options
         .ignored_languages
@@ -845,12 +906,12 @@ fn normalize_languages(
 ) -> (Vec<LanguageReport>, LanguageStats) {
     let mut rows: Vec<_> = languages
         .iter()
-        .filter(|(language_type, _)| {
+        .filter(|(name, _)| {
             !ignored_languages
                 .iter()
-                .any(|ignored| ignored == &language_type.name().to_lowercase())
+                .any(|ignored| ignored == &name.to_lowercase())
         })
-        .map(|(language_type, language)| language_to_report(language_type.name(), language))
+        .map(|(name, language)| language_to_report(name, language))
         .collect();
     rows.sort_by(|a, b| {
         b.stats
@@ -873,8 +934,8 @@ fn language_to_report(name: &str, language: &Language) -> LanguageReport {
     let mut children: Vec<_> = language
         .children
         .iter()
-        .map(|(language_type, reports)| LanguageReport {
-            name: language_type.name().to_string(),
+        .map(|(child, reports)| LanguageReport {
+            name: child.clone(),
             stats: report_stats(reports),
             children: Vec::new(),
         })
@@ -890,7 +951,7 @@ fn language_to_report(name: &str, language: &Language) -> LanguageReport {
         name: name.to_string(),
         stats: LanguageStats {
             files: language.reports.len(),
-            lines: language.lines(),
+            lines: language.blanks + language.code + language.comments,
             code: language.code,
             comments: language.comments,
             blanks: language.blanks,
@@ -899,7 +960,7 @@ fn language_to_report(name: &str, language: &Language) -> LanguageReport {
     }
 }
 
-fn report_stats(reports: &[TokeiReport]) -> LanguageStats {
+fn report_stats(reports: &[FileReport]) -> LanguageStats {
     reports
         .iter()
         .fold(LanguageStats::default(), |mut stats, report| {
@@ -923,7 +984,7 @@ fn add_stats(total: &mut LanguageStats, stats: &LanguageStats) {
 pub fn analysis_key(options: &AnalysisOptions) -> String {
     let canonical = serde_json::to_string(options).unwrap_or_default();
     let mut hasher = Sha256::new();
-    hasher.update(TOKEI_VERSION.as_bytes());
+    hasher.update(ENGINE_VERSION.as_bytes());
     hasher.update(b":");
     hasher.update(canonical.as_bytes());
     if options.respect_gitattributes {
@@ -934,7 +995,7 @@ pub fn analysis_key(options: &AnalysisOptions) -> String {
         .iter()
         .map(|b| format!("{:02x}", b))
         .collect();
-    format!("{}:{}", TOKEI_VERSION, &digest[..16])
+    format!("{}:{}", ENGINE_VERSION, &digest[..16])
 }
 
 pub fn effective_ignored_dirs(options: &AnalysisOptions) -> Vec<String> {
@@ -1008,6 +1069,33 @@ mod tests {
     use std::{collections::HashSet, path::Path};
 
     #[test]
+    fn at_most_one_extraction_waits_for_deletion() {
+        use super::{remove_extraction, Semaphore, TempDir};
+        static SLOT: Semaphore = Semaphore::const_new(1);
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap();
+        // Hold the only blocking thread so the background deletion stays pending.
+        let (release, held) = std::sync::mpsc::channel::<()>();
+        runtime.spawn_blocking(move || held.recv());
+        let (first, second) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+        let (first_path, second_path) = (first.path().to_owned(), second.path().to_owned());
+        {
+            let _inside = runtime.enter();
+            remove_extraction(first, &SLOT);
+            assert!(first_path.exists(), "the first deletion is deferred");
+            remove_extraction(second, &SLOT);
+            assert!(!second_path.exists(), "a full backlog deletes inline");
+        }
+        release.send(()).unwrap();
+        // Shutting down with a deletion pending must not leave the directory.
+        drop(runtime);
+        assert!(!first_path.exists());
+        assert_eq!(SLOT.available_permits(), 1);
+    }
+
+    #[test]
     fn ensure_dir_creates_the_whole_chain_and_records_every_ancestor() {
         let temp = tempfile::TempDir::new().unwrap();
         let root = temp.path();
@@ -1068,12 +1156,12 @@ mod tests {
         ] {
             assert!(
                 is_uncountable_asset(Path::new(path)),
-                "{path} is not counted by tokei and should not be extracted"
+                "{path} is not counted and should not be extracted"
             );
         }
     }
 
-    /// The expensive half of the guarantee: nothing tokei counts may be dropped.
+    /// The expensive half of the guarantee: nothing the counter counts may be dropped.
     /// SVG in particular looks like an image and is a language.
     #[test]
     fn source_files_are_never_skipped_during_extraction() {
@@ -1098,14 +1186,14 @@ mod tests {
         ] {
             assert!(
                 !is_uncountable_asset(Path::new(path)),
-                "{path} is counted by tokei and must be extracted"
+                "{path} is counted and must be extracted"
             );
         }
     }
 
     /// Extension-less files are resolved by reading a shebang, which only works
     /// if the bytes are on disk. The ignore files in this set additionally
-    /// change which *other* files tokei walks, so dropping them would move the
+    /// change which *other* files are walked, so dropping them would move the
     /// counts for the rest of the tree.
     #[test]
     fn extensionless_files_are_always_extracted() {
@@ -1178,29 +1266,6 @@ mod tests {
         assert!(!ignored_langs.contains(&"rust".to_string()));
     }
 
-    /// `TOKEI_VERSION` is the label every report records and part of the cache
-    /// key, so it must name the tokei that actually counts. A crate bump that
-    /// leaves it behind (a Dependabot minor, say) would file new counts under
-    /// the old version and serve them alongside the old engine's results.
-    #[test]
-    fn tokei_version_names_the_locked_crate() {
-        let locked = include_str!("../Cargo.lock")
-            .split("[[package]]")
-            .find(|package| package.contains("\nname = \"tokei\"\n"))
-            .and_then(|package| {
-                package
-                    .lines()
-                    .find_map(|line| line.strip_prefix("version = \""))
-            })
-            .and_then(|version| version.strip_suffix('"'))
-            .expect("tokei is in Cargo.lock");
-        assert_eq!(
-            super::TOKEI_VERSION,
-            format!("tokei-{locked}"),
-            "bump TOKEI_VERSION, and the methodology docs, together with the tokei crate"
-        );
-    }
-
     #[test]
     fn analysis_key_changes_with_options() {
         let default_key = analysis_key(&AnalysisOptions::default());
@@ -1226,6 +1291,65 @@ mod tests {
         }
         let encoder = builder.into_inner().unwrap();
         encoder.finish().unwrap()
+    }
+
+    /// The counter cannot print a name that is not UTF-8, and one failed name
+    /// fails its whole run. Through the tar, because some filesystems refuse to
+    /// create such names at all.
+    #[cfg(unix)]
+    #[test]
+    fn names_that_are_not_utf8_are_counted_under_distinct_names() {
+        use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+        let encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        let mut builder = tar::Builder::new(encoder);
+        for name in [
+            &b"repo-sha/src\xff/a.rs"[..],
+            b"repo-sha/b\xfe.rs",
+            b"repo-sha/b\xfd.rs",
+            "repo-sha/b\u{FFFD}fd.rs".as_bytes(),
+            b"repo-sha/gen\xff.rs",
+            b"repo-sha/.gitattributes",
+        ] {
+            let body: &[u8] = if name.ends_with(b".gitattributes") {
+                b"gen*.rs linguist-generated\n"
+            } else {
+                b"fn a() {}\n"
+            };
+            let mut header = tar::Header::new_gnu();
+            header.set_size(body.len() as u64);
+            header.set_mode(0o644);
+            builder
+                .append_data(&mut header, OsStr::from_bytes(name), body)
+                .unwrap();
+        }
+        let archive = builder.into_inner().unwrap().finish().unwrap();
+
+        let output = super::analyze_presets_blocking_with_tree(super::AnalysisInput {
+            repo_ref: test_repo_ref(),
+            archive: Box::new(std::io::Cursor::new(archive)),
+            options: AnalysisOptions::production(),
+            analysis_key: analysis_key(&AnalysisOptions::production()),
+        })
+        .unwrap();
+        let files: Vec<usize> = output
+            .presets
+            .iter()
+            .map(|(_, preset)| preset.report.total.files)
+            .collect();
+        // full-repo, standard, and production without the generated file, which
+        // a `.gitattributes` glob still matches.
+        assert_eq!(files, [5, 5, 4]);
+
+        for (raw, renamed) in [
+            (&b"b\xfe.rs"[..], "b\u{FFFD}fe.rs"),
+            (b"a\xff\xfe", "a\u{FFFD}ff\u{FFFD}fe"),
+            ("\u{FFFD}ff".as_bytes(), "\u{FFFD}\u{FFFD}ff"),
+        ] {
+            assert_eq!(super::utf8_name(OsStr::from_bytes(raw)), renamed);
+        }
+        let long = super::utf8_name(OsStr::from_bytes(&[&[0xff; 250][..], b".rs"].concat()));
+        assert!(long.len() <= 255 && long.ends_with(".rs"), "{long}");
     }
 
     fn test_repo_ref() -> crate::models::RepoRef {
@@ -1293,10 +1417,7 @@ mod tests {
                 got.report.analysis_key, single.report.analysis_key,
                 "{preset_name} key"
             );
-            assert_eq!(
-                got.report.total, single.report.total,
-                "{preset_name} total"
-            );
+            assert_eq!(got.report.total, single.report.total, "{preset_name} total");
             assert_eq!(
                 serde_json::to_value(&got.report.languages).unwrap(),
                 serde_json::to_value(&single.report.languages).unwrap(),

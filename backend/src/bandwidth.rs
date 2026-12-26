@@ -15,7 +15,7 @@ const EXHAUSTED: &str = "archive bandwidth budget exhausted; try again later";
 
 #[derive(Default, Clone)]
 pub struct Policy {
-    dir: Option<PathBuf>,
+    pub(crate) dir: Option<PathBuf>,
     pub tracked: Vec<(String, String, String)>,
 }
 

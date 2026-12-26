@@ -62,6 +62,12 @@ jobs:
           key: backend-${{ runner.os }}-${{ hashFiles('backend/Cargo.lock', 'backend/Dockerfile') }}
           restore-keys: backend-${{ runner.os }}-
 
+      # The analyzer tests run the real line counter.
+      - name: Install the pinned bokei
+        run: |
+          sh install-bokei.sh "$RUNNER_TEMP/bokei"
+          echo "BOKEI_BIN=$RUNNER_TEMP/bokei/bin/bokei" >> "$GITHUB_ENV"
+
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
       - run: cargo test --locked

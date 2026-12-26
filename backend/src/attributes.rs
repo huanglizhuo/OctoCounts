@@ -1,9 +1,10 @@
 use std::{
     collections::HashSet,
     fs,
-    io::{Read, Write},
+    io::{BufRead, BufReader, Read, Write},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{ChildStdout, Command, Stdio},
+    sync::mpsc,
     time::{Duration, Instant},
 };
 
@@ -12,7 +13,10 @@ use anyhow::{anyhow, Context};
 use crate::models::{AnalysisOptions, AttributeStatus, RepositoryAttributes};
 
 const MAX_ATTRIBUTE_BYTES: u64 = 8 * 1024 * 1024;
-const MAX_OUTPUT_BYTES: u64 = 16 * 1024 * 1024;
+/// The longest field `check-attr` can legitimately print is a path (4 KiB) or a
+/// value (Git drops attribute lines over 2 KiB). With six fields per path and
+/// nothing retained, this bounds the whole response.
+const MAX_FIELD_BYTES: u64 = 64 * 1024;
 
 pub struct AttributeFilterResult {
     pub attributes: RepositoryAttributes,
@@ -86,12 +90,15 @@ pub fn collect_exclusions(
     files.sort();
 
     // Keep Git metadata outside the archive: adding .git inside it would also
-    // change Tokei's existing ignore-file discovery behavior.
+    // change the line counter's existing ignore-file discovery behavior.
     let git_dir = tempfile::TempDir::new()?;
     let mut init = git();
     init.args(["init", "--bare", "--quiet", "--template="])
         .arg(git_dir.path());
-    run_git(init, Vec::new(), deadline)?;
+    run_git(init, Vec::new(), deadline, |mut stdout| {
+        std::io::copy(&mut stdout, &mut std::io::sink())?;
+        Ok(())
+    })?;
     let exclude_generated =
         !options.include_generated || options.profile.excludes_non_source_dirs();
     let mut result = RepositoryAttributes {
@@ -99,49 +106,33 @@ pub fn collect_exclusions(
         ..Default::default()
     };
     let mut excluded: HashSet<PathBuf> = HashSet::new();
-    for batch in files.chunks(256) {
-        let mut input = Vec::new();
-        for path in batch {
-            input.extend_from_slice(path.as_os_str().as_encoded_bytes());
-            input.push(0);
-        }
-        let mut command = git();
-        command
-            .arg("--git-dir")
-            .arg(git_dir.path())
-            .arg("--work-tree")
-            .arg(root)
-            .args([
-                "check-attr",
-                "-z",
-                "--stdin",
-                "linguist-generated",
-                "linguist-vendored",
-            ]);
-        let output = run_git(command, input, deadline)?;
-        let fields: Vec<&[u8]> = output.split(|byte| *byte == 0).collect();
-        if fields.len() != batch.len() * 6 + 1 || fields.last() != Some(&&b""[..]) {
-            return Err(anyhow!("invalid Git attribute response"));
-        }
-        for (path, attributes) in batch
-            .iter()
-            .zip(fields[..fields.len() - 1].as_chunks::<6>().0)
-        {
-            let bytes = path.as_os_str().as_encoded_bytes();
-            if attributes[0] != bytes
-                || attributes[3] != bytes
-                || attributes[1] != b"linguist-generated"
-                || attributes[4] != b"linguist-vendored"
-            {
-                return Err(anyhow!("invalid Git attribute path"));
-            }
-            let generated = exclude_generated && matches!(attributes[2], b"set" | b"true");
-            let vendored = matches!(attributes[5], b"set" | b"true");
-            result.generated_files += usize::from(generated);
-            result.vendored_files += usize::from(vendored);
-            if generated || vendored {
-                excluded.insert(path.clone());
-            }
+    let mut input = Vec::new();
+    for path in &files {
+        input.extend_from_slice(path.as_os_str().as_encoded_bytes());
+        input.push(0);
+    }
+    let mut command = git();
+    command
+        .arg("--git-dir")
+        .arg(git_dir.path())
+        .arg("--work-tree")
+        .arg(root)
+        .args([
+            "check-attr",
+            "-z",
+            "--stdin",
+            "linguist-generated",
+            "linguist-vendored",
+        ]);
+    let declared = run_git(command, input, deadline, |stdout| {
+        read_attributes(stdout, &files)
+    })?;
+    for (path, [generated, vendored]) in files.into_iter().zip(declared) {
+        let generated = exclude_generated && generated;
+        result.generated_files += usize::from(generated);
+        result.vendored_files += usize::from(vendored);
+        if generated || vendored {
+            excluded.insert(path);
         }
     }
     result.excluded_files = excluded.len();
@@ -163,7 +154,49 @@ fn git() -> Command {
     command
 }
 
-fn run_git(mut command: Command, input: Vec<u8>, deadline: Instant) -> anyhow::Result<Vec<u8>> {
+/// Parses `check-attr -z` output as it arrives: two `path, attribute, value`
+/// triples per path, in input order. Returns `[generated, vendored]` per path.
+fn read_attributes(output: impl Read, files: &[PathBuf]) -> anyhow::Result<Vec<[bool; 2]>> {
+    let mut output = BufReader::new(output);
+    let mut field = Vec::new();
+    let mut declared = Vec::with_capacity(files.len());
+    for path in files {
+        let mut set = [false; 2];
+        for (set, name) in set
+            .iter_mut()
+            .zip(["linguist-generated", "linguist-vendored"])
+        {
+            if read_field(&mut output, &mut field)? != path.as_os_str().as_encoded_bytes()
+                || read_field(&mut output, &mut field)? != name.as_bytes()
+            {
+                return Err(anyhow!("invalid Git attribute path"));
+            }
+            *set = matches!(read_field(&mut output, &mut field)?, b"set" | b"true");
+        }
+        declared.push(set);
+    }
+    if !output.fill_buf()?.is_empty() {
+        return Err(anyhow!("invalid Git attribute response"));
+    }
+    Ok(declared)
+}
+
+fn read_field<'a>(output: &mut impl BufRead, field: &'a mut Vec<u8>) -> anyhow::Result<&'a [u8]> {
+    field.clear();
+    Read::take(output, MAX_FIELD_BYTES).read_until(0, field)?;
+    field
+        .strip_suffix(&[0])
+        .ok_or_else(|| anyhow!("invalid Git attribute response"))
+}
+
+/// Feeds `input` to the child while `read` consumes its stdout, so neither pipe
+/// can fill up and stall the other. The child is killed at `deadline`.
+fn run_git<T: Send>(
+    mut command: Command,
+    input: Vec<u8>,
+    deadline: Instant,
+    read: impl FnOnce(ChildStdout) -> anyhow::Result<T> + Send,
+) -> anyhow::Result<T> {
     let mut child = command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -175,13 +208,8 @@ fn run_git(mut command: Command, input: Vec<u8>, deadline: Instant) -> anyhow::R
     let stderr = child.stderr.take().unwrap();
     std::thread::scope(|scope| {
         let write = scope.spawn(move || stdin.write_all(&input));
-        let out = scope.spawn(move || {
-            let mut bytes = Vec::new();
-            stdout
-                .take(MAX_OUTPUT_BYTES + 1)
-                .read_to_end(&mut bytes)
-                .map(|_| bytes)
-        });
+        let (send, receive) = mpsc::channel();
+        scope.spawn(move || send.send(read(stdout)));
         let err = scope.spawn(move || {
             let mut bytes = Vec::new();
             stderr
@@ -189,37 +217,23 @@ fn run_git(mut command: Command, input: Vec<u8>, deadline: Instant) -> anyhow::R
                 .read_to_end(&mut bytes)
                 .map(|_| bytes)
         });
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(status)) => break Ok(status),
-                Ok(None) if Instant::now() < deadline => {
-                    std::thread::sleep(Duration::from_millis(10))
-                }
-                other => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    break Err(anyhow!(
-                        "repository attribute filtering failed or timed out: {other:?}"
-                    ));
-                }
-            }
-        };
-        let output = out
-            .join()
-            .map_err(|_| anyhow!("attribute output reader failed"))??;
+        // The end of stdout is Git finishing, so there is nothing to poll.
+        let output = receive.recv_timeout(deadline.saturating_duration_since(Instant::now()));
+        if !matches!(output, Ok(Ok(_))) {
+            let _ = child.kill();
+        }
+        let status = child.wait().context("failed to wait for Git")?;
         let errors = err
             .join()
             .map_err(|_| anyhow!("attribute error reader failed"))??;
         let written = write
             .join()
             .map_err(|_| anyhow!("attribute input writer failed"))?;
-        if !status?.success() || !errors.is_empty() {
+        let output = output.map_err(|_| anyhow!("repository attribute filtering timed out"))??;
+        if !status.success() || !errors.is_empty() {
             return Err(anyhow!("Git could not apply repository declarations"));
         }
         written.context("failed to send paths to Git")?;
-        if output.len() as u64 > MAX_OUTPUT_BYTES {
-            return Err(anyhow!("repository attribute response is too large"));
-        }
         Ok(output)
     })
 }
@@ -328,5 +342,68 @@ mod tests {
             .to_string()
             .contains("too large"));
         assert!(root.path().join("generated.rs").exists());
+    }
+
+    #[test]
+    fn one_process_handles_more_paths_than_a_pipe_holds() {
+        let root = tempfile::TempDir::new().unwrap();
+        fs::write(
+            root.path().join(".gitattributes"),
+            "*.rs linguist-generated\n*.c linguist-vendored\n",
+        )
+        .unwrap();
+        // About 130 KiB of paths in and 700 KiB of answers out.
+        for index in 0..3_000 {
+            let extension = ["rs", "c", "py"][index % 3];
+            let name = format!("a_rather_long_file_name_{index:05}.{extension}");
+            fs::write(root.path().join(name), "").unwrap();
+        }
+        let options = AnalysisOptions {
+            respect_gitattributes: true,
+            ..Default::default()
+        };
+        let result = collect_exclusions(root.path(), &options, &[]).unwrap();
+        assert_eq!(
+            (
+                result.attributes.generated_files,
+                result.attributes.vendored_files,
+                result.excluded_paths.len()
+            ),
+            (1_000, 1_000, 2_000)
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn overruns_and_runaway_output_are_killed() {
+        let run = |script: &str, limit: Duration| {
+            let mut command = Command::new("sh");
+            command.args(["-c", script]);
+            let started = Instant::now();
+            // More input than a pipe holds, to a child that never reads it.
+            let result = run_git(command, vec![b'x'; 1 << 20], started + limit, |stdout| {
+                read_attributes(stdout, &[PathBuf::from("a")])
+            });
+            assert!(started.elapsed() < Duration::from_secs(10), "{script}");
+            result.unwrap_err().to_string()
+        };
+        let long = Duration::from_secs(30);
+        assert!(run("exec sleep 30", Duration::from_millis(100)).contains("timed out"));
+        assert!(run("exec cat /dev/zero", long).contains("invalid Git attribute"));
+        assert!(run("yes | tr -d '\\n'", long).contains("invalid Git attribute"));
+    }
+
+    #[test]
+    fn a_response_must_answer_exactly_the_paths_asked() {
+        let files = [PathBuf::from("a")];
+        let good = b"a\0linguist-generated\0set\0a\0linguist-vendored\0unset\0".to_vec();
+        assert_eq!(read_attributes(&good[..], &files).unwrap(), [[true, false]]);
+        for bad in [
+            &good[..good.len() - 1],
+            &[&good[..], b"a\0"].concat(),
+            b"b\0linguist-generated\0set\0",
+        ] {
+            assert!(read_attributes(bad, &files).is_err());
+        }
     }
 }

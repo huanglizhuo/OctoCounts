@@ -21,7 +21,7 @@
 //!   transcodes it — a canary for anything that swaps `parse` for a raw
 //!   byte-slice parse
 //! * extension-less files identified by shebang
-//! * files tokei skips for reasons other than extension: hidden directories,
+//! * files the counter skips for reasons other than extension: hidden directories,
 //!   ignored directories
 //! * a deeply nested path, so directory-creation changes stay honest
 
@@ -98,7 +98,7 @@ fn binary_blob(seed: u8, len: usize) -> Vec<u8> {
 // ---------------------------------------------------------------------------
 
 /// A plain Rust workspace. Exercises nested block comments, doc comments,
-/// comment markers inside string literals, and Markdown code fences (which tokei
+/// comment markers inside string literals, and Markdown code fences (which the counter
 /// reports as `children` of Markdown).
 fn rust_project() -> bytes::Bytes {
     tarball(&[
@@ -157,7 +157,7 @@ fn rust_project() -> bytes::Bytes {
 }
 
 /// A front-end app. Exercises HTML with inline `<script>`/`<style>` (children),
-/// Vue single-file components (children), TypeScript/TSX, SVG — which tokei does
+/// Vue single-file components (children), TypeScript/TSX, SVG — which the counter does
 /// count — and lockfiles, which it does not.
 fn web_app() -> bytes::Bytes {
     tarball(&[
@@ -555,7 +555,7 @@ fn custom_ignores_and_language_filters_are_stable() {
 
 /// The snapshots are worthless if the fixtures do not actually reach the
 /// behaviour they were built for, and a fixture can silently stop doing so (a
-/// typo in a path, a language tokei stops nesting). Assert the shape directly.
+/// typo in a path, a language the counter stops nesting). Assert the shape directly.
 #[test]
 fn fixtures_exercise_the_behaviour_they_were_built_for() {
     let web = analyze_fixture(web_app(), api_options());
@@ -617,7 +617,7 @@ fn fixtures_exercise_the_behaviour_they_were_built_for() {
         "the UTF-16 source file stopped being transcoded before counting"
     );
 
-    // Hidden paths are invisible to tokei's walk; a change that starts counting
+    // Hidden paths are invisible to the counter's walk; a change that starts counting
     // `.github/` would inflate every repository on the site.
     assert_eq!(
         edges
@@ -733,8 +733,8 @@ fn real_repositories_are_counted_identically() {
 }
 
 /// Two analyses running at once must produce exactly what each produces alone.
-/// The counting pool is process-wide and shared between them, so this is where a
-/// pool that deadlocks, oversubscribes, or leaks state between jobs shows up.
+/// Each job runs its own counter process, so this is where state leaking between
+/// jobs would show up.
 #[test]
 fn concurrent_analyses_do_not_interfere() {
     let expected_web = snapshot(&analyze_fixture(web_app(), api_options()));

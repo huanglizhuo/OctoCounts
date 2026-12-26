@@ -4,6 +4,9 @@ WORKDIR /app
 
 RUN cargo install cargo-watch --locked
 
+COPY install-bokei.sh /tmp/
+RUN sh /tmp/install-bokei.sh /usr/local
+
 ENV BIND_ADDR=0.0.0.0:8080
 
 EXPOSE 8080
