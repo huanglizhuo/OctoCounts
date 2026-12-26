@@ -81,7 +81,6 @@
 :host([data-theme="light"]) {
   --fg: var(--fgColor-default, #1f2328);
   --ok: var(--fgColor-success, #1a7f37);
-  --border: var(--borderColor-default, #d1d9e0);
   --fg-dim: var(--fgColor-muted, #59636e);
   --link: var(--fgColor-accent, #0969da);
   --err: var(--fgColor-danger, #d1242f);
@@ -99,7 +98,6 @@
 :host([data-theme="dark"]) {
   --fg: var(--fgColor-default, #f0f6fc);
   --ok: var(--fgColor-success, #3fb950);
-  --border: var(--borderColor-default, #3d444d);
   --fg-dim: var(--fgColor-muted, #9198a1);
   --link: var(--fgColor-accent, #4493f8);
   --err: var(--fgColor-danger, #f85149);
@@ -253,8 +251,7 @@
 }
 
 /* Primer SegmentedControl */
-.oc-pp-pills,
-.oc-tree-metric {
+.oc-pp-pills {
   display: inline-flex;
   max-width: 100%;
   overflow-x: auto;
@@ -262,13 +259,14 @@
   border-radius: 6px;
 }
 
-.oc-tree-metric {
+/* Names what the treemap numbers count. */
+.oc-tree-unit {
   flex-shrink: 0;
+  color: var(--fg-dim);
+  font-size: 12px;
 }
 
-.oc-pp-btn,
-.oc-metric-btn,
-.oc-view-btn {
+.oc-pp-btn {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -285,15 +283,12 @@
   transition: background-color 80ms var(--ease-out);
 }
 
-.oc-pp-btn,
-.oc-metric-btn {
+.oc-pp-btn {
   padding: 0 12px;
 }
 
 /* Reserve the bold width so selecting never shifts the neighbours */
-.oc-pp-btn::after,
-.oc-metric-btn::after,
-.oc-view-btn::after {
+.oc-pp-btn::after {
   content: attr(data-text);
   height: 0;
   overflow: hidden;
@@ -301,8 +296,7 @@
   font-weight: 600;
 }
 
-.oc-pp-btn.active,
-.oc-metric-btn.active {
+.oc-pp-btn.active {
   background: var(--knob);
   border-color: var(--knob-border);
   font-weight: 600;
@@ -372,54 +366,59 @@
   color: var(--fg-dim);
 }
 
-/* ── Views ── */
-.oc-view-bar {
-  display: flex;
-  gap: 16px;
-  padding: 0 16px;
-  /* The tabs belong to the view under them. */
-  margin-bottom: -12px;
-}
-
-.oc-view-btn {
-  align-items: flex-start;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  font-size: 14px;
-  color: var(--fg-dim);
-}
-
-.oc-view-btn.active {
-  color: var(--fg);
-  font-weight: 600;
-}
-
 /* ── Languages ── */
+.oc-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
 .oc-charts {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+}
+
+.oc-charts .oc-section-title {
+  grid-column: 1 / -1;
+  padding: 0 16px;
+}
+
+.oc-donut-wrap {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  padding-left: 16px;
+  font-size: 12px;
+  line-height: 18px;
 }
 
-.oc-barslot {
-  padding: 0 16px;
+.oc-donut-svg {
+  width: 132px;
+  height: 132px;
+  flex-shrink: 0;
 }
 
-.oc-bar {
-  display: flex;
-  height: 10px;
-  border-radius: 999px;
+.oc-donut-arc {
+  transition: opacity 120ms var(--ease-out);
+}
+
+.oc-donut-arc.oc-dimmed {
+  opacity: 0.45;
+}
+
+/* Two lines are reserved so hovering never moves what follows. */
+.oc-donut-readout {
+  height: 36px;
+  margin-top: 4px;
   overflow: hidden;
-  gap: 2px;
-}
-
-.oc-bar-seg {
-  min-width: 3px;
+  color: var(--fg-dim);
+  text-align: center;
 }
 
 .oc-table-wrap {
-  /* Narrow panels scroll sideways instead of dropping columns. */
+  /* Long numbers scroll sideways here, never the whole drawer. */
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -427,7 +426,7 @@
 .oc-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 .oc-table th {
@@ -450,7 +449,7 @@
   justify-content: flex-end;
   width: 100%;
   min-height: 28px;
-  padding: 0 6px;
+  padding: 0 4px;
   background: none;
   border: none;
   font: inherit;
@@ -458,7 +457,9 @@
   cursor: pointer;
 }
 
+/* The glyph fills half its box: pull in the blank sides to keep columns narrow. */
 .oc-th-btn .oc-octicon {
+  margin: 0 -2px;
   visibility: hidden;
 }
 
@@ -467,42 +468,52 @@
   visibility: visible;
 }
 
-.oc-table th.col-pct {
-  padding: 0 6px;
-}
-
 .oc-table td {
-  height: 32px;
-  padding: 0 6px;
+  height: 28px;
+  padding: 0 4px;
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.oc-table .col-pct,
-.oc-table td.col-pct {
+.oc-table th.col-share {
+  padding: 0 4px;
+}
+
+.oc-table td.col-share {
   color: var(--fg-dim);
 }
 
-/* Name column: pinned while the numbers scroll, flush with the 16px padding. */
+.oc-table tbody tr.oc-active td {
+  background: var(--hover);
+}
+
+/* The pinned column stays opaque: layer the tint over the page colour. */
+.oc-table tbody tr.oc-active td.col-name {
+  background: linear-gradient(var(--hover), var(--hover)), var(--bg-1);
+}
+
+.oc-table .oc-trow-dot {
+  margin-right: 6px;
+}
+
+/* Name column: pinned while the numbers scroll. */
 .oc-table .col-name {
   position: sticky;
   left: 0;
   z-index: 1;
   text-align: left;
-  padding-left: 16px;
   background: var(--bg-1);
 }
 
 .oc-table td.col-name {
-  max-width: 180px;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .oc-table th.col-name .oc-th-btn {
   justify-content: flex-start;
-  padding-left: 0;
 }
 
 .oc-table th:last-child,
@@ -514,17 +525,12 @@
   padding-right: 0;
 }
 
-.oc-dot,
 .oc-trow-dot {
   display: inline-block;
   width: 10px;
   height: 10px;
   border-radius: 50%;
   flex-shrink: 0;
-}
-
-.oc-dot {
-  margin-right: 8px;
 }
 
 /* ── Treemap ── */
@@ -539,6 +545,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: 28px;
   padding: 0 16px;
 }
 
@@ -549,12 +556,6 @@
   gap: 2px 4px;
   min-width: 0;
   flex: 1;
-  /* Crumb text, not its 4px hit padding, lines up with the content edge. */
-  margin-left: -4px;
-}
-
-.oc-crumb-current {
-  padding: 2px 4px;
 }
 
 .oc-crumb-btn,
@@ -577,8 +578,7 @@
   margin-right: 8px;
 }
 
-.oc-crumb-btn.current,
-.oc-crumb-current {
+.oc-crumb-btn.current {
   color: var(--fg);
   cursor: default;
   font-weight: 600;
@@ -586,13 +586,6 @@
 
 .oc-crumb-sep {
   color: var(--fg-dim);
-}
-
-.oc-crumb-gh {
-  display: inline-flex;
-  color: var(--fg-dim);
-  padding: 4px;
-  border-radius: 6px;
 }
 
 .oc-tree-canvas {
@@ -775,8 +768,7 @@
 }
 
 .oc-th-btn:focus-visible,
-.oc-pp-btn:focus-visible,
-.oc-metric-btn:focus-visible {
+.oc-pp-btn:focus-visible {
   outline-offset: -2px;
 }
 
@@ -832,20 +824,11 @@
   .oc-tree-retry:hover,
   .oc-tree-up:hover,
   .oc-growth-close:hover,
-  .oc-crumb-gh:hover,
   .oc-pp-btn:hover:not(:disabled):not(.active),
-  .oc-metric-btn:hover:not(.active),
-  .oc-trow:hover,
-  .oc-table tbody tr:hover td {
+  .oc-trow:hover {
     background: var(--hover);
   }
 
-  /* The pinned column stays opaque: layer the tint over the page colour. */
-  .oc-table tbody tr:hover td.col-name {
-    background: linear-gradient(var(--hover), var(--hover)), var(--bg-1);
-  }
-
-  .oc-view-btn:hover,
   .oc-th-btn:hover {
     color: var(--fg);
   }
@@ -872,9 +855,7 @@
     height: 40px;
   }
 
-  .oc-pp-btn,
-  .oc-view-btn,
-  .oc-metric-btn {
+  .oc-pp-btn {
     min-height: 36px;
   }
 
@@ -888,25 +869,6 @@
   }
 }
 
-/* Wide enough for every column: no sideways scroller, so the header row can
-   stick to the drawer's own scroll area. */
-@media (min-width: 601px) {
-  .oc-table-wrap {
-    overflow: visible;
-  }
-
-  .oc-table th {
-    position: sticky;
-    top: -8px; /* over the scroll area's top padding */
-    z-index: 2;
-    background: var(--bg-1);
-  }
-
-  .oc-table th.col-name {
-    z-index: 3;
-  }
-}
-
 @media (max-width: 600px) {
   .oc-panel {
     width: 100vw;
@@ -917,20 +879,21 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  /* Tighter columns so name, %, code and files fit a 390px screen. */
-  .oc-th-btn,
-  .oc-table th.col-pct,
-  .oc-table td {
-    padding-left: 4px;
-    padding-right: 4px;
+  .oc-charts {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .oc-table .col-name {
-    padding-left: 16px;
+  .oc-donut-wrap {
+    padding: 0 16px;
   }
 
   .oc-table td.col-name {
     max-width: 128px;
+  }
+
+  .oc-table th:first-child .oc-th-btn,
+  .oc-table td.col-name {
+    padding-left: 16px;
   }
 
   .oc-tree-canvas {

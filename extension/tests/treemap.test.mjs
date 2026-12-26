@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { layoutTreemap, findTrail, nodeMetric, canDrill, inkForColor, readableOnDark } from '../src/shared/treemap.js';
+import { layoutTreemap, findTrail, nodeFiles, canDrill, inkForColor, readableOnDark } from '../src/shared/treemap.js';
 import { createTreeCache } from '../src/content/tree-cache.js';
 
 test('layoutTreemap produces non-overlapping percentage rects covering the full area', () => {
@@ -40,7 +40,7 @@ test('treemap tree helpers respect paths, Other buckets and readable ink colors'
   assert.equal(findTrail(root, '').length, 1);
   assert.equal(canDrill(root.children[0]), true);
   assert.equal(canDrill(root.children[1]), false, 'Other bucket cannot be drilled');
-  assert.equal(nodeMetric(root.children[0], 'files'), 5);
+  assert.equal(nodeFiles(root.children[0]), 5);
   assert.equal(inkForColor('#f8e81d'), '#0b110d');
   assert.equal(inkForColor('#0b2545'), '#f8fafc');
 });

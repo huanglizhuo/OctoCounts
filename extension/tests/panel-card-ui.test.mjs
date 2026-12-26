@@ -328,12 +328,32 @@ test('panel sort targets buttons with preventScroll, refreshes in place, updates
   assert.equal(copyBtn.textContent, en.panel.txt, 'rejected clipboard write never sticks on Copied');
   h.setWriteText(async () => {});
 
-  // No donut, legend or totals row; "%" sits next to the language name.
-  assert.equal(shadow.querySelector('.oc-donut-svg, .oc-legend, .oc-table tr.totals'), null);
+  // The table carries the colour dots and shares; no legend, no totals row.
   assert.deepEqual([...shadow.querySelectorAll('.oc-table th')].map(th => th.textContent.trim()),
     ['Language', '%', en.panel.table.code, en.panel.table.files, en.panel.table.lines, en.panel.table.comments, en.panel.table.blanks]);
-  assert.deepEqual([...shadow.querySelectorAll('.oc-table td.col-pct')].map(td => td.textContent).sort(), ['16.7%', '83.3%']);
-  assert.equal(shadow.querySelectorAll('.oc-barslot .oc-bar-seg').length, 2);
+  assert.equal(shadow.querySelectorAll('.oc-table tbody tr').length, 2);
+  assert.equal(shadow.querySelectorAll('.oc-legend, .totals').length, 0);
+  assert.equal(shadow.querySelectorAll('.oc-table .col-name .oc-trow-dot').length, 2);
+  assert.deepEqual([...shadow.querySelectorAll('td.col-share')].map(el => el.textContent), ['83.3%', '16.7%']);
+  const arcs = shadow.querySelectorAll('.oc-donut-arc');
+  assert.equal(arcs.length, 2);
+  const hover = el => el.dispatchEvent(new h.Event('mouseover', { bubbles: true }));
+  const dimmed = () => [...arcs].map(a => a.classList.contains('oc-dimmed'));
+  const activeRows = () => [...shadow.querySelectorAll('tr.oc-active')].map(r => r.dataset.lang);
+  hover(shadow.querySelector('tr[data-lang="JavaScript"] td'));
+  assert.deepEqual(dimmed(), [false, true]);
+  assert.equal(shadow.querySelector('.oc-donut-readout').textContent, 'JavaScript: 83.3% (100 code)');
+  hover(arcs[1]);
+  assert.deepEqual(activeRows(), ['TypeScript']);
+  shadow.querySelector('.oc-charts').dispatchEvent(new h.Event('mouseleave'));
+  assert.equal(shadow.querySelectorAll('.oc-dimmed, .oc-active').length, 0);
+  assert.equal(shadow.querySelector('.oc-donut-readout').textContent, '');
+  // Matching is by name, so it still works after a re-sort re-renders the rows.
+  shadow.querySelector('th[data-col="name"] .oc-th-btn').click();
+  assert.equal(shadow.querySelector('tbody tr').dataset.lang, 'TypeScript');
+  hover(arcs[0]);
+  assert.deepEqual(activeRows(), ['JavaScript']);
+  shadow.querySelector('th[data-col="code"] .oc-th-btn').click();
   assert.equal(shadow.querySelector('.oc-prepo').textContent, `main @ abcdef123456 · ${en.panel.fresh}`);
   assert.equal(shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.standard.title);
 
@@ -373,7 +393,7 @@ test('panel sort targets buttons with preventScroll, refreshes in place, updates
   assert.equal(panel.shadow.querySelector('.oc-prepo').textContent, `dev/feature @ 999999999999 · ${en.panel.cached}`);
   assert.match(panel.shadow.querySelector('.oc-popen-open').getAttribute('href'), /dev/);
 
-  assert.equal(panel.shadow.querySelectorAll('.oc-barslot .oc-bar-seg').length, 2, 'bar re-rendered');
+  assert.match(panel.shadow.querySelector('.oc-table tbody').textContent, /Rust\s*60%/, 'shares re-rendered');
 
   // Copy uses refreshed report.
   panel.shadow.querySelector('.oc-btn-json').click();
@@ -520,6 +540,10 @@ function treeFixture() {
           { name: 'ci', path: 'scripts/ci', stats: stats(80, 2), primaryLanguage: 'Shell' },
         ] },
         { name: '(files)', path: '', isOther: true, stats: stats(100, 3), primaryLanguage: '' },
+        { name: 'licenses', path: 'licenses', stats: { code: 0, files: 2, lines: 674 }, primaryLanguage: '', children: [
+          { name: 'MIT', path: 'licenses/MIT', stats: { code: 0, files: 1, lines: 600 }, primaryLanguage: '' },
+          { name: 'BSD', path: 'licenses/BSD', stats: { code: 0, files: 1, lines: 74 }, primaryLanguage: '' },
+        ] },
       ],
     },
   };
@@ -560,17 +584,14 @@ test('panel switches profiles locally with delta, and renders cached tree in Str
   const doneCard = h.document.querySelector('[data-octocount-card]').shadowRoot;
   assert.equal(doneCard.querySelector('.oc-dirs, .oc-dirs-wrap, .oc-treemap-link'), null, 'card has no directory block');
 
-  // The drawer is the only treemap entry; the tree loads when its tab opens.
+  // The drawer is the only treemap entry; the tree loads when the drawer opens.
   doneCard.querySelector('.oc-open-panel-btn').dispatchEvent(new h.Event('click', { bubbles: true, cancelable: true }));
   assert.equal(h.api.isPanelOpen(), true);
   const { shadow } = panelShadow(h);
-  assert.equal(treeRequests.length, 0, 'Languages view requests no tree');
   assert.equal(shadow.querySelector('.oc-popen-structure'), null);
-  shadow.querySelector('.oc-view-btn[data-view="structure"]').click();
-  assert.equal(shadow.querySelector('.oc-structure').hidden, false);
-  assert.equal(shadow.querySelector('.oc-charts').hidden, true);
+  assert.ok(shadow.querySelector('.oc-charts ~ .oc-structure'), 'treemap sits below the languages');
   await h.tick();
-  assert.equal(treeRequests.length, 1, 'opening the Treemap tab fetches the tree once');
+  assert.equal(treeRequests.length, 1, 'opening the drawer fetches the tree once');
 
   const drillTiles = shadow.querySelectorAll('button.oc-tile.drillable');
   assert.ok(drillTiles.length >= 2, 'treemap renders drillable tiles');
@@ -579,10 +600,31 @@ test('panel switches profiles locally with delta, and renders cached tree in Str
 
   // Hover/focus updates inspector and dims siblings; blur/mouseleave clears.
   const firstTile = drillTiles[0];
+  const inspector = shadow.querySelector('.oc-tree-inspector');
+  assert.equal(inspector.textContent, '', 'top level repeats nothing by default');
   firstTile.dispatchEvent(new h.Event('mouseenter'));
   assert.ok(shadow.querySelectorAll('.oc-tile.dim').length > 0);
+  assert.notEqual(inspector.textContent, '');
   firstTile.dispatchEvent(new h.Event('mouseleave'));
+  assert.equal(inspector.textContent, '');
+  const rowBtn = shadow.querySelector('.oc-trow-btn');
+  rowBtn.dispatchEvent(new h.Event('focus'));
+  assert.notEqual(inspector.textContent, '', 'focusing a list row fills the line');
+  rowBtn.dispatchEvent(new h.Event('blur'));
+
+  // Everything here counts files; there is no code view to switch to.
+  assert.equal(shadow.querySelector('.oc-structure [aria-pressed]'), null);
+  assert.equal(shadow.querySelector('.oc-tree-unit').textContent, en.card.files);
+  const licenses = [...shadow.querySelectorAll('.oc-trow')].find(r => r.textContent.includes('licenses'));
+  assert.equal(licenses.querySelector('.oc-trow-vals').textContent, '2');
+  licenses.querySelector('.oc-trow-btn').click();
+  assert.match(shadow.querySelector('.oc-tree-inspector').textContent, new RegExp(`2 ${en.card.files} · 100`));
+  assert.equal(shadow.querySelectorAll('.oc-tile').length, 2, 'treemap is not empty');
+  assert.match(shadow.querySelector('.oc-tile').getAttribute('data-key'), /MIT/);
+  shadow.querySelector('.oc-tree-up').click();
   assert.equal(shadow.querySelectorAll('.oc-tile.dim').length, 0);
+
+  assert.equal(shadow.querySelector('.oc-tree-crumbs').textContent, '', 'no path at the top level');
 
   // Drill into src -> Up / Backspace climbs back.
   const srcTile = [...shadow.querySelectorAll('button.oc-tile.drillable')].find(t => t.getAttribute('aria-label').startsWith('src '));
@@ -594,10 +636,6 @@ test('panel switches profiles locally with delta, and renders cached tree in Str
   shadow.querySelector('.oc-structure').dispatchEvent(backspace);
   assert.equal(backspace.defaultPrevented, true);
   assert.equal(shadow.querySelector('.oc-tree-up'), null, 'Backspace returns to root level');
-
-  // Metric toggle updates pressed state and labels.
-  shadow.querySelector('.oc-metric-btn[data-metric="files"]').click();
-  assert.equal(shadow.querySelector('.oc-metric-btn[data-metric="files"]').getAttribute('aria-pressed'), 'true');
 
   // Profile switch inside panel updates panel only and never writes sync storage.
   shadow.querySelector('.oc-pp-btn[data-profile="production"]').click();
@@ -620,11 +658,6 @@ test('panel switches profiles locally with delta, and renders cached tree in Str
   assert.equal(cardShadow.querySelector('.oc-scope-tag'), null, 'card still has no scope label');
   assert.match(cardShadow.querySelector('.oc-stats-grid').textContent, /200/);
   assert.equal(analyzeProfiles.filter(p => p === 'production').length, 1);
-
-  // Switching back to Languages view restores charts without losing state.
-  shadow.querySelector('.oc-view-btn[data-view="languages"]').click();
-  assert.equal(shadow.querySelector('.oc-charts').hidden, false);
-  assert.equal(shadow.querySelector('.oc-structure').hidden, true);
 
   h.api.unmountPanel();
   h.api.unmountCard();

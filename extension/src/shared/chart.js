@@ -59,7 +59,7 @@ export function shareMetric(report) {
   return report.languages.some(l => l.stats.code > 0) ? 'code' : 'lines';
 }
 
-// Language share bar shared by the card and the drawer: top five by code lines
+// Language share bar on the card: top five by code lines
 // (total lines when nothing counts as code) plus "Other".
 export function buildStackedBarHTML(report, theme) {
   const metric = shareMetric(report);

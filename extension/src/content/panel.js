@@ -2,12 +2,12 @@ import { icon } from './octicons.js';
 import panelCss from '../styles/panel.css?inline';
 import { t } from '../i18n/index.js';
 import { formatNumber, formatCompact, formatPercent, textReport, escapeHtml } from '../shared/format.js';
-import { languageColor, buildStackedBarHTML, shareMetric } from '../shared/chart.js';
+import { languageColor, shareMetric } from '../shared/chart.js';
 import { sortRows } from '../shared/sort.js';
 import { BUILD_INFO } from '../shared/buildInfo.js';
 import { ANALYSIS_PROFILES } from '../shared/settings.js';
 import { errorMessage } from '../shared/errors.js';
-import { layoutTreemap, findTrail, nodeMetric, canDrill, nodeKey, inkForColor } from '../shared/treemap.js';
+import { layoutTreemap, findTrail, nodeFiles, canDrill, nodeKey, inkForColor } from '../shared/treemap.js';
 import { observeTheme } from './theme.js';
 import { loadTree, getCachedTree } from './tree-cache.js';
 import { pollDelay } from '../shared/poll.js';
@@ -164,7 +164,6 @@ export function mountPanel({ report, owner, repo, ref = '', theme }) {
     currentProfile: 'standard',
     standardCode: report.total?.code || 0,
     sortState: { key: shareMetric(report), dir: 'desc' },
-    view: 'languages',
     loading: false,
     loadingProfile: '',
     loadError: '',
@@ -177,7 +176,6 @@ export function mountPanel({ report, owner, repo, ref = '', theme }) {
       tree: null,
       status: 'idle',
       activePath: '',
-      metric: 'code',
       seq: 0,
     },
   };
@@ -214,7 +212,7 @@ export function mountPanel({ report, owner, repo, ref = '', theme }) {
   _themeCleanup = observeTheme(host, nextTheme => {
     session.currentTheme = nextTheme;
     renderLanguages(shadow, session.currentReport, nextTheme, session.sortState);
-    if (session.view === 'structure') renderStructure(session);
+    renderStructure(session);
   });
   shadow.querySelector('.oc-pclose').addEventListener('click', closePanel);
   shadow.querySelector('.oc-backdrop').addEventListener('click', e => {
@@ -235,20 +233,9 @@ export function mountPanel({ report, owner, repo, ref = '', theme }) {
     btn.addEventListener('click', () => loadPanelReport(session, btn.dataset.profile));
   });
 
-  shadow.querySelectorAll('.oc-view-btn').forEach(btn => {
-    btn.addEventListener('click', () => applyView(session, btn.dataset.view));
-  });
-
-  shadow.querySelectorAll('.oc-metric-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      session.structure.metric = btn.dataset.metric === 'files' ? 'files' : 'code';
-      renderStructure(session);
-    });
-  });
-
   const structureRoot = shadow.querySelector('.oc-structure');
   structureRoot?.addEventListener('keydown', e => {
-    if (e.key !== 'Backspace' || session.view !== 'structure' || !session.structure.activePath) return;
+    if (e.key !== 'Backspace' || !session.structure.activePath) return;
     const tag = e.target?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
     e.preventDefault();
@@ -256,8 +243,9 @@ export function mountPanel({ report, owner, repo, ref = '', theme }) {
   });
 
   bindTableSort(shadow, session.sortState, () => session.currentReport, () => session.currentTheme);
+  bindLanguageHover(shadow.querySelector('.oc-charts'));
   renderProfileChrome(session);
-  applyView(session, session.view);
+  ensureTreeLoaded(session);
 
   maybeShowGrowthNudge(shadow);
 }
@@ -397,7 +385,7 @@ async function loadPanelReport(session, profile, { forceRefresh = false } = {}) 
     session.structure.reportId = '';
     session.structure.status = 'idle';
     session.structure.seq++;
-    if (session.view === 'structure') ensureTreeLoaded(session);
+    ensureTreeLoaded(session);
   } catch (error) {
     if (!isAlive()) return;
     session.loadError = errorMessage(error);
@@ -408,21 +396,6 @@ async function loadPanelReport(session, profile, { forceRefresh = false } = {}) 
       renderProfileChrome(session);
     }
   }
-}
-
-function applyView(session, view) {
-  session.view = view === 'structure' ? 'structure' : 'languages';
-  const shadow = session.shadow;
-  const charts = shadow.querySelector('.oc-charts');
-  const structure = shadow.querySelector('.oc-structure');
-  if (charts) charts.hidden = session.view !== 'languages';
-  if (structure) structure.hidden = session.view !== 'structure';
-  shadow.querySelectorAll('.oc-view-btn').forEach(btn => {
-    const active = btn.dataset.view === session.view;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-  if (session.view === 'structure') ensureTreeLoaded(session);
 }
 
 function ensureTreeLoaded(session, forceReload = false) {
@@ -468,22 +441,15 @@ function ensureTreeLoaded(session, forceReload = false) {
     });
 }
 
-function repoDirUrl(session, dirPath) {
-  const base = String(session.currentReport?.repository?.htmlUrl || `https://github.com/${session.owner}/${session.repo}`).replace(/\/+$/, '');
-  const ref = encodeURIComponent(session.currentReport?.refName || session.ref || session.currentReport?.commitSha || 'HEAD');
-  if (!dirPath) return `${base}/tree/${ref}`;
-  return `${base}/tree/${ref}/${String(dirPath).split('/').map(encodeURIComponent).join('/')}`;
-}
-
-function treeInspectorHTML(session, node, viewTotal, metricLabel) {
-  const st = session.structure;
-  const metricValue = nodeMetric(node, st.metric);
-  const share = formatPercent(metricValue, viewTotal);
-  const langs = (node.languages || []).slice(0, 3);
+function treeInspectorHTML(node, viewTotal) {
+  const value = nodeFiles(node);
+  const share = formatPercent(value, viewTotal);
+  // Language shares are of code lines, so a code-free node has none to show.
+  const langs = node.stats?.code > 0 ? (node.languages || []).slice(0, 3) : [];
   const langBits = langs.map(l => `${escapeHtml(l.name)} ${formatPercent(l.code || 0, Math.max(node.stats?.code || 0, 1))}`).join(' · ');
   const path = escapeHtml(node.path || node.name);
   return `<span class="oc-ti-path" title="${path}">${path}</span>
-    <span class="oc-ti-val">${formatNumber(metricValue)} ${escapeHtml(metricLabel)} · ${share}</span>
+    <span class="oc-ti-val">${formatNumber(value)} ${escapeHtml(t('card.files'))} · ${share}</span>
     ${langBits ? `<span class="oc-ti-langs" title="${langBits}">${langBits}</span>` : ''}`;
 }
 
@@ -491,13 +457,7 @@ function renderStructure(session) {
   const shadow = session.shadow;
   const st = session.structure;
   const rootEl = shadow.querySelector('.oc-structure');
-  if (!rootEl || rootEl.hidden) return;
-
-  shadow.querySelectorAll('.oc-metric-btn').forEach(btn => {
-    const active = btn.dataset.metric === st.metric;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
+  if (!rootEl) return;
 
   const crumbs = shadow.querySelector('.oc-tree-crumbs');
   const note = shadow.querySelector('.oc-tree-note');
@@ -510,7 +470,7 @@ function renderStructure(session) {
   list.style.minHeight = st.status === 'loading' && list.offsetHeight ? `${list.offsetHeight}px` : '';
 
   if (st.status !== 'ready' || !st.tree?.root) {
-    crumbs.innerHTML = `<span class="oc-crumb-current">${escapeHtml(`${session.owner}/${session.repo}`)}</span>`;
+    crumbs.innerHTML = '';
     const message = st.status === 'loading'
       ? t('panel.structureLoading')
       : st.status === 'error'
@@ -529,8 +489,7 @@ function renderStructure(session) {
   const trail = findTrail(st.tree.root, st.activePath);
   const currentNode = trail[trail.length - 1] || st.tree.root;
   const parentNode = trail.length > 1 ? trail[trail.length - 2] : null;
-  const metricLabel = st.metric === 'files' ? t('card.files') : t('card.code');
-  const viewTotal = Math.max(nodeMetric(currentNode, st.metric), 1);
+  const viewTotal = Math.max(nodeFiles(currentNode), 1);
 
   const upHTML = parentNode
     ? `<button type="button" class="oc-tree-up" title="${escapeHtml(t('panel.upLabel'))}">${escapeHtml(t('panel.upLabel'))}</button>`
@@ -541,7 +500,8 @@ function renderStructure(session) {
     const name = idx === 0 ? (node.name || session.owner + '/' + session.repo) : node.name;
     return `${sep}<button type="button" class="oc-crumb-btn${isLast ? ' current' : ''}" data-path="${escapeHtml(node.path || '')}"${isLast ? ' disabled' : ''}>${escapeHtml(name)}</button>`;
   }).join('');
-  crumbs.innerHTML = `${upHTML}${crumbHTML}<a class="oc-crumb-gh" href="${escapeHtml(repoDirUrl(session, currentNode.path || ''))}" target="_blank" rel="noopener noreferrer" title="${escapeHtml(t('panel.openOnGitHub'))}" aria-label="${escapeHtml(t('panel.openOnGitHub'))}">${icon('link-external')}</a>`;
+  // The top level needs no path: the section title already names it.
+  crumbs.innerHTML = parentNode ? `${upHTML}${crumbHTML}` : '';
 
   const goTo = path => drillStructureTo(session, path);
 
@@ -556,7 +516,7 @@ function renderStructure(session) {
   const entries = rawChildren.map((node, index) => ({
     node,
     key: nodeKey(node, index),
-    value: nodeMetric(node, st.metric),
+    value: nodeFiles(node),
     color: node.isOther
       ? (session.currentTheme === 'light' ? '#8c959f' : '#6e7681')
       : languageColor(node.primaryLanguage || '', session.currentTheme),
@@ -570,7 +530,7 @@ function renderStructure(session) {
   const tilesHTML = rects.map(rect => {
     const drillable = canDrill(rect.node);
     const share = formatPercent(rect.value, viewTotal);
-    const aria = `${rect.node.path || rect.node.name} — ${formatNumber(rect.value)} ${metricLabel} (${share})`;
+    const aria = `${rect.node.path || rect.node.name} — ${formatNumber(rect.value)} ${t('card.files')} (${share})`;
     const showTitle = rect.w >= 11 && rect.h >= 12;
     const showMeta = rect.w >= 15 && rect.h >= 22;
     const inner = `${showTitle ? `<span class="oc-tile-label">${escapeHtml(rect.node.name)}${drillable ? '<span class="oc-tile-mark">▸</span>' : ''}</span>` : ''}${showMeta ? `<span class="oc-tile-meta">${formatCompact(rect.value)} · ${share}</span>` : ''}`;
@@ -593,7 +553,8 @@ function renderStructure(session) {
   }).join('');
   list.innerHTML = rowsHTML;
 
-  const defaultInspector = () => { inspector.innerHTML = treeInspectorHTML(session, currentNode, viewTotal, metricLabel); };
+  // At the top level the line would only repeat the summary, so it stays blank.
+  const defaultInspector = () => { inspector.innerHTML = parentNode ? treeInspectorHTML(currentNode, viewTotal) : ''; };
   const highlight = key => {
     canvas.querySelectorAll('.oc-tile').forEach(tile => {
       const on = tile.dataset.key === key;
@@ -604,7 +565,7 @@ function renderStructure(session) {
       row.classList.toggle('active', row.dataset.key === key);
     });
     const entry = entryByKey.get(key);
-    if (entry) inspector.innerHTML = treeInspectorHTML(session, entry.node, viewTotal, metricLabel);
+    if (entry) inspector.innerHTML = treeInspectorHTML(entry.node, viewTotal);
   };
   const clearHighlight = () => {
     canvas.querySelectorAll('.oc-tile').forEach(tile => {
@@ -631,6 +592,8 @@ function renderStructure(session) {
     row.addEventListener('mouseleave', clearHighlight);
   });
   list.querySelectorAll('.oc-trow-btn').forEach(btn => {
+    btn.addEventListener('focus', () => highlight(btn.dataset.key));
+    btn.addEventListener('blur', clearHighlight);
     btn.addEventListener('click', () => {
       const entry = entryByKey.get(btn.dataset.key);
       if (entry) goTo(entry.node.path || '');
@@ -649,7 +612,7 @@ function drillStructureTo(session, path) {
   const top = shadow.querySelector('.oc-structure').getBoundingClientRect?.().top;
   const offset = top - body.getBoundingClientRect?.().top;
   if (offset < 0) body.scrollTop += offset;
-  (shadow.querySelector('.oc-tree-up') || shadow.querySelector('.oc-view-btn[data-view="structure"]'))?.focus({ preventScroll: true });
+  (shadow.querySelector('.oc-tree-up') || shadow.querySelector('.oc-structure .oc-section-title'))?.focus({ preventScroll: true });
 }
 
 function navigateUp(session) {
@@ -687,8 +650,8 @@ function headerMeta(report) {
 }
 
 function renderLanguages(shadow, report, theme, sortState) {
-  const bar = shadow.querySelector('.oc-barslot');
-  if (bar) bar.innerHTML = buildStackedBarHTML(report, theme);
+  const donut = shadow.querySelector('.oc-donut-wrap');
+  if (donut) donut.innerHTML = buildDonutHTML(report, theme);
   const wrap = shadow.querySelector('.oc-table-wrap');
   if (!wrap) return;
   const top = wrap.scrollTop, left = wrap.scrollLeft;
@@ -840,25 +803,19 @@ function buildPanelHTML(report, theme) {
 
         <div class="oc-summary">${buildSummaryHTML(report)}</div>
 
-        <div class="oc-view-bar" role="group" aria-label="${escapeHtml(t('panel.viewsAria'))}">
-          <button type="button" class="oc-view-btn active" data-view="languages" data-text="${escapeHtml(t('panel.viewLanguages'))}" aria-pressed="true">${escapeHtml(t('panel.viewLanguages'))}</button>
-          <button type="button" class="oc-view-btn" data-view="structure" data-text="${escapeHtml(t('panel.viewStructure'))}" aria-pressed="false">${escapeHtml(t('panel.viewStructure'))}</button>
-        </div>
-
         <div class="oc-charts">
-          <div class="oc-barslot">${buildStackedBarHTML(report, theme)}</div>
+          <h2 class="oc-section-title">${escapeHtml(t('panel.viewLanguages'))}</h2>
+          <div class="oc-donut-wrap">${buildDonutHTML(report, theme)}</div>
           <div class="oc-table-wrap">
             ${buildTableHTML(report, theme, shareMetric(report), 'desc')}
           </div>
         </div>
 
-        <div class="oc-structure" hidden>
+        <div class="oc-structure">
           <div class="oc-tree-toolbar">
+            <h2 class="oc-section-title" tabindex="-1">${escapeHtml(t('panel.viewStructure'))}</h2>
             <nav class="oc-tree-crumbs" aria-label="${escapeHtml(t('panel.viewStructure'))}"></nav>
-            <div class="oc-tree-metric" role="group" aria-label="${escapeHtml(t('card.code'))}">
-              <button type="button" class="oc-metric-btn active" data-metric="code" data-text="${escapeHtml(t('card.code'))}" aria-pressed="true">${escapeHtml(t('card.code'))}</button>
-              <button type="button" class="oc-metric-btn" data-metric="files" data-text="${escapeHtml(t('card.files'))}" aria-pressed="false">${escapeHtml(t('card.files'))}</button>
-            </div>
+            <span class="oc-tree-unit">${escapeHtml(t('card.files'))}</span>
           </div>
           <div class="oc-tree-canvas" role="group" aria-label="${escapeHtml(t('panel.viewStructure'))}"></div>
           <div class="oc-tree-inspector"></div>
@@ -916,11 +873,60 @@ function looksLikeCommit(ref) {
   return /^[a-f0-9]{7,40}$/i.test(ref.trim());
 }
 
+function buildDonutHTML(report, theme) {
+  const metric = shareMetric(report);
+  const unit = t(`card.${metric}`);
+  const valueOf = lang => lang.stats[metric] || 0;
+  const sorted = [...report.languages].sort((a, b) => valueOf(b) - valueOf(a));
+  const total = sorted.reduce((s, l) => s + valueOf(l), 0);
+  const circ = 2 * Math.PI * 40;
+
+  let offset = 0;
+  const arcs = sorted.map(lang => {
+    const value = valueOf(lang);
+    const dash = total > 0 ? (value / total) * circ : 0;
+    const tip = `${lang.name}: ${formatPercent(value, total)} (${formatNumber(value)} ${unit})`;
+    const arc = `<circle class="oc-donut-arc" data-lang="${escapeHtml(lang.name)}" data-tip="${escapeHtml(tip)}" cx="60" cy="60" r="40" fill="none"
+      stroke="${languageColor(lang.name, theme)}" stroke-width="22"
+      stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"
+      transform="rotate(-90 60 60)"/>`;
+    offset += dash;
+    return arc;
+  }).join('');
+
+  // The ring repeats the table, so assistive tech skips it.
+  return `
+    <svg class="oc-donut-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="40" fill="none" stroke="var(--track)" stroke-width="22"/>
+      ${arcs}
+      <text x="60" y="55" text-anchor="middle" dominant-baseline="middle" fill="var(--fg)" font-size="14" font-weight="600">${formatCompact(total)}</text>
+      <text x="60" y="70" text-anchor="middle" dominant-baseline="middle" fill="var(--fg-dim)" font-size="12">${escapeHtml(unit)}</text>
+    </svg>
+    <div class="oc-donut-readout" aria-hidden="true"></div>`;
+}
+
+// Hovering a slice or its table row highlights both. Delegated on the section,
+// matched by language name, so it survives sorting and re-renders.
+function bindLanguageHover(section) {
+  const highlight = lang => {
+    let tip = '';
+    section.querySelectorAll('.oc-donut-arc').forEach(arc => {
+      arc.classList.toggle('oc-dimmed', lang !== undefined && arc.dataset.lang !== lang);
+      if (arc.dataset.lang === lang) tip = arc.dataset.tip;
+    });
+    section.querySelectorAll('.oc-table tr[data-lang]').forEach(row => row.classList.toggle('oc-active', row.dataset.lang === lang));
+    section.querySelector('.oc-donut-readout').textContent = tip;
+  };
+  section.addEventListener('mouseover', e => highlight(e.target.closest('[data-lang]')?.dataset.lang));
+  section.addEventListener('mouseleave', () => highlight());
+}
+
 function buildTableHTML(report, theme, sortKey, sortDir) {
   const sorted = sortRows(report.languages, sortKey, sortDir);
-  const metric = shareMetric(report);
-  const total = report.languages.reduce((s, l) => s + (l.stats[metric] || 0), 0);
   const numeric = TABLE_COLS.slice(1);
+  const metric = shareMetric(report);
+  const valueOf = lang => lang.stats[metric] || 0;
+  const total = report.languages.reduce((sum, l) => sum + valueOf(l), 0);
 
   const headers = TABLE_COLS.map(c => {
     const active = c === sortKey ? ' active' : '';
@@ -930,23 +936,23 @@ function buildTableHTML(report, theme, sortKey, sortDir) {
     const ariaSort = c === sortKey ? ` aria-sort="${sortDir === 'asc' ? 'ascending' : 'descending'}"` : '';
     const arrow = icon(up ? 'triangle-up' : 'triangle-down', 12);
     // Numeric columns put the arrow first so the label stays flush with its digits.
-    const th = `<th class="col-${c}${active}" data-col="${c}"${ariaSort}><button type="button" class="oc-th-btn">${c === 'name' ? label + arrow : arrow + label}</button></th>`;
-    return c === 'name' ? `${th}<th class="col-pct">%</th>` : th;
-  }).join('');
+    return `<th class="col-${c}${active}" data-col="${c}"${ariaSort}><button type="button" class="oc-th-btn">${c === 'name' ? label + arrow : arrow + label}</button></th>`;
+  });
+  headers.splice(1, 0, '<th class="col-share">%</th>');
 
   const rows = sorted.map(lang => {
     const name = escapeHtml(lang.name);
     return `
-    <tr>
-      <td class="col-name" title="${name}"><span class="oc-dot" style="background:${languageColor(lang.name, theme)}"></span>${name}</td>
-      <td class="col-pct">${formatPercent(lang.stats[metric] || 0, total)}</td>
+    <tr data-lang="${name}">
+      <td class="col-name" title="${name}"><span class="oc-trow-dot" style="background:${languageColor(lang.name, theme)}"></span>${name}</td>
+      <td class="col-share">${formatPercent(valueOf(lang), total)}</td>
       ${numeric.map(k => `<td>${formatNumber(lang.stats[k])}</td>`).join('')}
     </tr>`;
   }).join('');
 
   return `
     <table class="oc-table" data-sort-key="${sortKey}" data-sort-dir="${sortDir}">
-      <thead><tr>${headers}</tr></thead>
+      <thead><tr>${headers.join('')}</tr></thead>
       <tbody>${rows}</tbody>
     </table>`;
 }

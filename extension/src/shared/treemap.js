@@ -6,10 +6,8 @@ export function nodeKey(node, index) {
   return `${node.path || '(root)'}::${node.name}::${index}`;
 }
 
-export function nodeMetric(node, metric) {
-  if (metric === 'files') return node.stats?.files ?? 0;
-  const code = node.stats?.code ?? 0;
-  return code > 0 ? code : (node.stats?.lines ?? 0);
+export function nodeFiles(node) {
+  return node.stats?.files ?? 0;
 }
 
 export function canDrill(node) {
