@@ -5,7 +5,6 @@ import { formatNumber, formatCompact, formatPercent, textReport, escapeHtml } fr
 import { languageColor, shareMetric } from '../shared/chart.js';
 import { sortRows } from '../shared/sort.js';
 import { BUILD_INFO } from '../shared/buildInfo.js';
-import { ANALYSIS_PROFILES } from '../shared/settings.js';
 import { errorMessage } from '../shared/errors.js';
 import { layoutTreemap, findTrail, nodeFiles, canDrill, nodeKey, inkForColor } from '../shared/treemap.js';
 import { observeTheme } from './theme.js';
@@ -30,7 +29,7 @@ const STAR_SUCCESS_COUNT_KEY = 'starPromptSuccessCount';
 const STAR_PROMPT_MIN_SUCCESSES = 4;
 const RATING_PROMPT_MIN_SUCCESSES = 8;
 const TABLE_COLS = ['name', 'code', 'files', 'lines', 'comments', 'blanks'];
-const PANEL_PROFILE_TIMEOUT_MS = 5 * 60 * 1000;
+const PANEL_REFRESH_TIMEOUT_MS = 5 * 60 * 1000;
 const PANEL_POLLABLE_STATUSES = new Set(['queued', 'running', 'pending']);
 
 const _raf = fn => typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16);
@@ -161,11 +160,8 @@ export function mountPanel({ report, owner, repo, ref = '', theme }) {
     ref: ref || report.refName || '',
     currentReport: report,
     currentTheme: theme,
-    currentProfile: 'standard',
-    standardCode: report.total?.code || 0,
     sortState: { key: shareMetric(report), dir: 'desc' },
     loading: false,
-    loadingProfile: '',
     loadError: '',
     loadSeq: 0,
     pollTimer: null,
@@ -226,11 +222,7 @@ export function mountPanel({ report, owner, repo, ref = '', theme }) {
   bindCopyBtn(shadow.querySelector('.oc-btn-badge'), () => badgeMarkdown(session.currentReport), t('panel.badge'));
 
   shadow.querySelector('.oc-btn-refresh')?.addEventListener('click', () => {
-    loadPanelReport(session, session.currentProfile, { forceRefresh: true });
-  });
-
-  shadow.querySelectorAll('.oc-pp-btn').forEach(btn => {
-    btn.addEventListener('click', () => loadPanelReport(session, btn.dataset.profile));
+    refreshPanelReport(session);
   });
 
   const structureRoot = shadow.querySelector('.oc-structure');
@@ -244,7 +236,6 @@ export function mountPanel({ report, owner, repo, ref = '', theme }) {
 
   bindTableSort(shadow, session.sortState, () => session.currentReport, () => session.currentTheme);
   bindLanguageHover(shadow.querySelector('.oc-charts'));
-  renderProfileChrome(session);
   ensureTreeLoaded(session);
 
   maybeShowGrowthNudge(shadow);
@@ -257,33 +248,12 @@ function isSessionAlive(session, seq) {
     && seq === session.loadSeq;
 }
 
-function renderProfileChrome(session) {
+function renderRefreshState(session) {
   const shadow = session.shadow;
-  const displayedProfile = session.currentProfile;
-  shadow.querySelectorAll('.oc-pp-btn').forEach(btn => {
-    const id = btn.dataset.profile;
-    btn.disabled = session.loading;
-    btn.classList.toggle('active', id === displayedProfile);
-    btn.classList.toggle('pending', session.loading && id === session.loadingProfile);
-    btn.setAttribute('aria-pressed', String(id === displayedProfile));
-  });
-
-  const deltaEl = shadow.querySelector('.oc-pp-delta');
-  if (deltaEl) {
-    const code = session.currentReport?.total?.code;
-    if (displayedProfile !== 'standard' && session.standardCode > 0 && typeof code === 'number') {
-      const pct = ((code - session.standardCode) / session.standardCode) * 100;
-      deltaEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% ${t('panel.vsStandard')}`;
-    } else {
-      deltaEl.textContent = '';
-    }
-  }
-
-  // One line: the scope description, replaced by progress or error text.
-  const status = shadow.querySelector('.oc-pp-status');
+  // Progress or error text; empty (and out of the layout) otherwise.
+  const status = shadow.querySelector('.oc-pstatus');
   if (status) {
-    status.textContent = session.loadError
-      || (session.loading ? t('panel.refreshing') : t(`card.profiles.${displayedProfile}.title`));
+    status.textContent = session.loadError || (session.loading ? t('panel.refreshing') : '');
     status.classList.toggle('error', Boolean(session.loadError));
   }
 
@@ -293,32 +263,14 @@ function renderProfileChrome(session) {
   shadow.querySelector('.oc-panel')?.classList.toggle('loading', session.loading);
 }
 
-async function sendAnalyze(session, profile, forceRefresh) {
-  return chrome.runtime.sendMessage({
+async function requestPanelReport(session, isAlive) {
+  const first = await chrome.runtime.sendMessage({
     type: 'ANALYZE',
     owner: session.owner,
     repo: session.repo,
     ref: session.ref,
-    forceRefresh,
-    profile,
+    forceRefresh: true,
   });
-}
-
-async function requestPanelReport(session, profile, forceRefresh, isAlive) {
-  let first;
-  if (!forceRefresh) {
-    first = await sendAnalyze(session, profile, false);
-    if (!isAlive()) return null;
-    // Panel profile switch is an explicit user request: on a lookup cache miss
-    // automatically promote to a real analysis instead of leaving a 404 state.
-    if (first?.error?.code === 'analysis_required') {
-      first = await sendAnalyze(session, profile, true);
-    } else if (first?.error) {
-      throw first.error;
-    }
-  } else {
-    first = await sendAnalyze(session, profile, true);
-  }
   if (!isAlive()) return null;
   if (first?.error) throw first.error;
   if (first?.type === 'CACHED' && first.report) return first.report;
@@ -327,7 +279,7 @@ async function requestPanelReport(session, profile, forceRefresh, isAlive) {
   const jobId = first.jobId;
   const startedAt = Date.now();
   let lastStatus;
-  while (isAlive() && Date.now() - startedAt < PANEL_PROFILE_TIMEOUT_MS) {
+  while (isAlive() && Date.now() - startedAt < PANEL_REFRESH_TIMEOUT_MS) {
     const sentAt = Date.now();
     const poll = await chrome.runtime.sendMessage({
       type: 'POLL',
@@ -335,7 +287,6 @@ async function requestPanelReport(session, profile, forceRefresh, isAlive) {
       owner: session.owner,
       repo: session.repo,
       ref: session.ref,
-      profile,
     });
     if (!isAlive()) return null;
     if (poll?.error) throw poll.error;
@@ -360,24 +311,20 @@ async function requestPanelReport(session, profile, forceRefresh, isAlive) {
   throw { code: 'timeout', message: t('card.error.timedOut') };
 }
 
-async function loadPanelReport(session, profile, { forceRefresh = false } = {}) {
-  if (!ANALYSIS_PROFILES.includes(profile) || session.disposed || session.loading) return;
-  if (!forceRefresh && profile === session.currentProfile) return;
+async function refreshPanelReport(session) {
+  if (session.disposed || session.loading) return;
 
   const seq = ++session.loadSeq;
   session.loading = true;
-  session.loadingProfile = profile;
   session.loadError = '';
-  renderProfileChrome(session);
+  renderRefreshState(session);
   const shadow = session.shadow;
   const isAlive = () => isSessionAlive(session, seq);
 
   try {
-    const report = await requestPanelReport(session, profile, forceRefresh, isAlive);
+    const report = await requestPanelReport(session, isAlive);
     if (!isAlive() || !report) return;
     session.currentReport = report;
-    if (profile === 'standard') session.standardCode = report.total?.code || session.standardCode;
-    session.currentProfile = profile;
     applyReportUpdate(shadow, report, session.currentTheme, session.sortState);
 
     session.structure.activePath = '';
@@ -392,8 +339,7 @@ async function loadPanelReport(session, profile, { forceRefresh = false } = {}) 
   } finally {
     if (isAlive()) {
       session.loading = false;
-      session.loadingProfile = '';
-      renderProfileChrome(session);
+      renderRefreshState(session);
     }
   }
 }
@@ -773,10 +719,6 @@ function buildPanelHTML(report, theme) {
   const webUrl = reportUrl(report);
   const logoUrl = chrome.runtime.getURL('icons/icon128.png');
   const fullName = escapeHtml(`${report.repository.owner}/${report.repository.name}`);
-  const pills = ANALYSIS_PROFILES.map(id => {
-    const active = id === 'standard';
-    return `<button type="button" class="oc-pp-btn${active ? ' active' : ''}" data-profile="${id}" data-text="${escapeHtml(t(`card.profiles.${id}.label`))}" aria-pressed="${active}">${escapeHtml(t(`card.profiles.${id}.label`))}</button>`;
-  }).join('');
   const copyBtn = (cls, key) => `<button type="button" class="oc-export-btn ${cls}">${t('panel.' + key)}</button>`;
 
   return `
@@ -793,13 +735,7 @@ function buildPanelHTML(report, theme) {
       </div>
 
       <div class="oc-pbody">
-        <div class="oc-panel-profiles">
-          <div class="oc-pp-top">
-            <div class="oc-pp-pills" role="group" aria-label="${escapeHtml(t('card.profilesAria'))}">${pills}</div>
-            <span class="oc-pp-delta"></span>
-          </div>
-          <div class="oc-pp-status" role="status" aria-live="polite">${escapeHtml(t('card.profiles.standard.title'))}</div>
-        </div>
+        <div class="oc-pstatus" role="status" aria-live="polite"></div>
 
         <div class="oc-summary">${buildSummaryHTML(report)}</div>
 

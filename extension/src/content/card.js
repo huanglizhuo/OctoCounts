@@ -98,7 +98,7 @@ export function mountCard({ mount, owner, repo, ref, autoAnalyze, placement = 't
   function run(force) {
     _analyzing = !root;
     return startAnalysis({
-      owner, repo, ref, profile: 'standard', forceRefresh: force,
+      owner, repo, ref, forceRefresh: force,
       onStatus: status => {
         const el = root?.querySelector('.oc-status');
         if (el) el.textContent = t('card.' + status);
@@ -261,9 +261,6 @@ function readGhLanguageCount(languagesSection) {
   return null;
 }
 
-// The profile bar renders in loading and error states too, not just on a
-// completed card: the layout never jumps between states, and a failing
-// profile can be switched out of directly from the error surface.
 function renderLoading(root, ctx = {}, status = 'analyzing') {
   const cardTitle = ctx.cardTitle || '';
   const focusKey = captureFocusKey(root) || _pendingFocusKeys.get(root);
@@ -592,12 +589,11 @@ function stopPolling() {
   settle?.({ ok: false, cancelled: true });
 }
 
-function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, onCompleted, onError, onStatus }) {
+function startAnalysis({ owner, repo, ref, forceRefresh, onCompleted, onError, onStatus }) {
   stopPolling();
   const operation = _pollOperation;
   _pollStart = Date.now();
   let jobId;
-  const profileField = profile && profile !== 'standard' ? { profile } : {};
 
   // Resolves (never rejects) when analysis finishes, fails, or is superseded
   // so in-place modal refresh callers can always settle their UI state.
@@ -632,7 +628,7 @@ function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, o
 
     (async () => {
       try {
-        const res = await chrome.runtime.sendMessage({ type: 'ANALYZE', owner, repo, ref, forceRefresh, ...profileField });
+        const res = await chrome.runtime.sendMessage({ type: 'ANALYZE', owner, repo, ref, forceRefresh });
         if (operation !== _pollOperation) { settle({ ok: false, cancelled: true }); return; }
         if (res?.error) { handleError(res.error); return; }
         if (res?.type === 'CACHED') {
@@ -651,7 +647,7 @@ function startAnalysis({ owner, repo, ref, profile = 'standard', forceRefresh, o
           let poll;
           const sentAt = Date.now();
           try {
-            poll = await chrome.runtime.sendMessage({ type: 'POLL', jobId, owner, repo, ref, ...profileField });
+            poll = await chrome.runtime.sendMessage({ type: 'POLL', jobId, owner, repo, ref });
           } catch (_) {
             if (operation === _pollOperation && !settled) _pollTimer = setTimeout(pollUntilDone, pollDelay(Date.now() - _pollStart, 0, false));
             else settle({ ok: false, cancelled: true });

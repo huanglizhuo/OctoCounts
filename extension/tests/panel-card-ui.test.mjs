@@ -355,7 +355,7 @@ test('panel sort targets buttons with preventScroll, refreshes in place, updates
   assert.deepEqual(activeRows(), ['JavaScript']);
   shadow.querySelector('th[data-col="code"] .oc-th-btn').click();
   assert.equal(shadow.querySelector('.oc-prepo').textContent, `main @ abcdef123456 · ${en.panel.fresh}`);
-  assert.equal(shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.standard.title);
+  assert.equal(shadow.querySelector('.oc-pstatus').textContent, '');
 
   // In-place refresh keeps header chrome, updates regions, preserves sort, settles button.
   const nextReport = makeReport({
@@ -378,7 +378,7 @@ test('panel sort targets buttons with preventScroll, refreshes in place, updates
   const refreshBtn = panel.shadow.querySelector('.oc-btn-refresh');
   refreshBtn.click();
   assert.equal(refreshBtn.disabled, true);
-  assert.equal(panel.shadow.querySelector('.oc-pp-status').textContent, en.panel.refreshing);
+  assert.equal(panel.shadow.querySelector('.oc-pstatus').textContent, en.panel.refreshing);
   assert.ok(panel.host.isConnected);
 
   await h.tick();
@@ -387,7 +387,7 @@ test('panel sort targets buttons with preventScroll, refreshes in place, updates
   assert.ok(panel.shadow.querySelector('.oc-pheader') === pHeader, 'header not rebuilt');
   assert.ok(panel.shadow.querySelector('.oc-btn-refresh') === refreshBtn, 'refresh button not rebuilt');
   assert.equal(refreshBtn.disabled, false);
-  assert.equal(panel.shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.standard.title);
+  assert.equal(panel.shadow.querySelector('.oc-pstatus').textContent, '');
   assert.match(panel.shadow.querySelector('.oc-summary').textContent.replace(/[^0-9]/g, ''), /500/);
   assert.match(panel.shadow.querySelector('.oc-table-wrap').textContent, /Rust/);
   assert.equal(panel.shadow.querySelector('.oc-prepo').textContent, `dev/feature @ 999999999999 · ${en.panel.cached}`);
@@ -509,8 +509,8 @@ test('card locks Standard, guards selection clicks, and preserves inner focus on
   await h.tick();
   assert.equal(h.api.isPanelOpen(), true, 'failed panel refresh does not close modal');
   assert.equal(panel.shadow.querySelector('.oc-btn-refresh').disabled, false);
-  assert.ok(panel.shadow.querySelector('.oc-pp-status.error').textContent.length > 0);
-  assert.notEqual(panel.shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.standard.title);
+  assert.ok(panel.shadow.querySelector('.oc-pstatus.error').textContent.length > 0);
+  assert.notEqual(panel.shadow.querySelector('.oc-pstatus').textContent, '');
   assert.equal(cardHost.getAttribute('data-state'), 'completed');
 
   h.api.unmountCard();
@@ -549,21 +549,19 @@ function treeFixture() {
   };
 }
 
-test('panel switches profiles locally with delta, and renders cached tree in Structure view', async () => {
+test('panel renders cached tree in Structure view and reloads it for a refreshed report', async () => {
   const h = createHarness();
   const stdReport = makeReport({ id: 'r-std', total: { code: 200, files: 4, lines: 300, comments: 60, blanks: 40 } });
-  const prodReport = makeReport({
-    id: 'r-prod',
+  const nextReport = makeReport({
+    id: 'r-next',
     total: { code: 150, files: 3, lines: 200, comments: 30, blanks: 20 },
     languages: [{ name: 'TypeScript', stats: { code: 150, files: 3, lines: 200, comments: 30, blanks: 20 } }],
   });
-  const analyzeProfiles = [];
   const treeRequests = [];
   h.setMessageHandler(msg => {
     if (msg.type === 'GET_SETTINGS') return { showStarHistory: false };
     if (msg.type === 'ANALYZE') {
-      analyzeProfiles.push(msg.profile || 'standard');
-      return { type: 'CACHED', report: msg.profile === 'production' ? prodReport : stdReport };
+      return { type: 'CACHED', report: msg.forceRefresh ? nextReport : stdReport };
     }
     if (msg.type === 'FETCH_REPORT_TREE') {
       treeRequests.push(msg.reportId);
@@ -637,67 +635,18 @@ test('panel switches profiles locally with delta, and renders cached tree in Str
   assert.equal(backspace.defaultPrevented, true);
   assert.equal(shadow.querySelector('.oc-tree-up'), null, 'Backspace returns to root level');
 
-  // Profile switch inside panel updates panel only and never writes sync storage.
-  shadow.querySelector('.oc-pp-btn[data-profile="production"]').click();
-  assert.equal(shadow.querySelector('.oc-pp-btn[data-profile="production"]').disabled, true);
+  shadow.querySelector('.oc-btn-refresh').click();
   await h.tick();
-
-  assert.deepEqual(analyzeProfiles.at(-1), 'production');
-  assert.equal(shadow.querySelector('.oc-pp-btn[data-profile="production"]').getAttribute('aria-pressed'), 'true');
-  assert.equal(shadow.querySelector('.oc-pp-status').textContent, en.card.profiles.production.title);
-  assert.match(shadow.querySelector('.oc-pp-delta').textContent, /-25\.0%.*Standard/);
   assert.match(shadow.querySelector('.oc-summary').textContent, /150/);
-  assert.deepEqual(h.syncWrites, [], 'panel profile switching never writes chrome.storage.sync');
-
-  // Structure tree for the new report id is loaded and shown for production.
   await h.tick();
-  assert.deepEqual(treeRequests, ['r-std', 'r-prod'], 'switching scope loads tree for the new report id');
+  assert.deepEqual(treeRequests, ['r-std', 'r-next'], 'refresh loads tree for the new report id');
 
-  // Card behind modal still displays its Standard data and Standard scope tag.
+  // Card behind modal still displays the data it was mounted with.
   const cardShadow = h.document.querySelector('[data-octocount-card]').shadowRoot;
-  assert.equal(cardShadow.querySelector('.oc-scope-tag'), null, 'card still has no scope label');
   assert.match(cardShadow.querySelector('.oc-stats-grid').textContent, /200/);
-  assert.equal(analyzeProfiles.filter(p => p === 'production').length, 1);
 
   h.api.unmountPanel();
   h.api.unmountCard();
-});
-
-test("panel profile switch auto-promotes analysis_required to a real forceRefresh job and polls to completion", async () => {
-  const h = createHarness();
-  const stdReport = makeReport({ id: "p-std", total: { code: 200, files: 4, lines: 300, comments: 50, blanks: 50 } });
-  const prodReport = makeReport({ id: "p-prod", total: { code: 140, files: 3, lines: 190, comments: 30, blanks: 20 } });
-  const analyzeFlags = [];
-  h.setMessageHandler(msg => {
-    if (msg.type === "ANALYZE") {
-      analyzeFlags.push({ profile: msg.profile || "standard", forceRefresh: msg.forceRefresh });
-      if (msg.profile === "production") {
-        if (!msg.forceRefresh) return { error: { code: "analysis_required", message: "miss" } };
-        return { type: "JOB", jobId: "prod-job" };
-      }
-      return { type: "CACHED", report: stdReport };
-    }
-    if (msg.type === "POLL") return { type: "COMPLETED", report: prodReport };
-    return {};
-  });
-
-  h.api.mountPanel({ report: stdReport, owner: "octo", repo: "demo", ref: "main", theme: "dark" });
-  h.flushRafs();
-  h.flushRafs();
-  const { shadow } = panelShadow(h);
-  shadow.querySelector(".oc-pp-btn[data-profile=production]").click();
-  await h.tick(50);
-  await h.tick(2000);
-
-  assert.deepEqual(analyzeFlags.filter(a => a.profile === "production"), [
-    { profile: "production", forceRefresh: false },
-    { profile: "production", forceRefresh: true },
-  ]);
-  assert.equal(shadow.querySelector(".oc-pp-btn[data-profile=production]").getAttribute("aria-pressed"), "true");
-  assert.equal(shadow.querySelector(".oc-pp-btn[data-profile=production]").disabled, false);
-  assert.match(shadow.querySelector(".oc-summary").textContent, /140/);
-  assert.equal(shadow.querySelector(".oc-pp-status.error") ? false : true, true);
-  h.api.unmountPanel();
 });
 
 test("panel polling backs off when the server does not hold the request", async () => {
@@ -711,7 +660,7 @@ test("panel polling backs off when the server does not hold the request", async 
   h.api.mountPanel({ report: makeReport({ id: "p-std" }), owner: "octo", repo: "demo", ref: "main", theme: "dark" });
   h.flushRafs();
   h.flushRafs();
-  panelShadow(h).shadow.querySelector(".oc-pp-btn[data-profile=production]").click();
+  panelShadow(h).shadow.querySelector(".oc-btn-refresh").click();
   await h.tick(10_000);
   assert.ok(polls >= 4 && polls <= 10, `${polls} polls in 10 s`);
   h.api.unmountPanel();

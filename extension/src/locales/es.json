@@ -14,21 +14,6 @@
     "comments": "comentarios",
     "moreLanguages": "+ {{count}} más →",
     "openPanel": "Abrir informe detallado",
-    "profilesAria": "Perfil de análisis",
-    "profiles": {
-      "standard": {
-        "label": "Estándar",
-        "title": "Ámbito predeterminado: excluye documentación, tests y directorios generados"
-      },
-      "full-repo": {
-        "label": "Total",
-        "title": "Repositorio completo, incluida la documentación, los tests y el código generado"
-      },
-      "production": {
-        "label": "Prod",
-        "title": "Solo código de producción: excluye documentación, tests, código generado y formatos de datos/documentos"
-      }
-    },
     "error": {
       "title": "Error en el análisis",
       "timedOut": "Tiempo de análisis agotado",
@@ -71,8 +56,7 @@
     "structureLoading": "Cargando estructura de directorios…",
     "structureUnavailable": "Estructura de directorios no disponible para este informe.",
     "structureError": "No se pudo cargar la estructura de directorios.",
-    "structureTruncated": "Directorios principales mostrados (árbol recortado).",
-    "vsStandard": "vs Standard"
+    "structureTruncated": "Directorios principales mostrados (árbol recortado)."
   },
   "popup": {
     "title": "Configuración de OctoCounts",

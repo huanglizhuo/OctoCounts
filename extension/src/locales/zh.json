@@ -14,21 +14,6 @@
     "comments": "注释",
     "moreLanguages": "+ {{count}} 更多 →",
     "openPanel": "打开详细报告",
-    "profilesAria": "分析口径",
-    "profiles": {
-      "standard": {
-        "label": "标准",
-        "title": "默认口径：排除文档、测试与生成目录"
-      },
-      "full-repo": {
-        "label": "全仓",
-        "title": "全仓统计：包含文档、测试与生成代码"
-      },
-      "production": {
-        "label": "生产",
-        "title": "纯生产代码：排除文档、测试、生成代码及非代码格式"
-      }
-    },
     "error": {
       "title": "分析失败",
       "timedOut": "分析超时",
@@ -71,8 +56,7 @@
     "structureLoading": "正在加载目录结构…",
     "structureUnavailable": "此报告暂无目录结构数据。",
     "structureError": "目录结构加载失败。",
-    "structureTruncated": "仅展示主要目录（超大目录树已按上限裁剪）。",
-    "vsStandard": "较标准口径"
+    "structureTruncated": "仅展示主要目录（超大目录树已按上限裁剪）。"
   },
   "popup": {
     "title": "OctoCounts 设置",

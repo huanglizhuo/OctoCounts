@@ -2,7 +2,6 @@ import { analyze, pollJob, fetchReport, fetchReportTree, connectGithubToken, fet
 import { getCached, setCached, clearAll, countEntries, pruneExpired, getSettingsCached } from './cache.js';
 import { getInflight, setInflight, clearInflight } from './dedup.js';
 import { loginWithGithub, logout, getStoredToken } from '../shared/github-auth.js';
-import { normalizeProfile, profileToAnalysisOptions } from '../shared/settings.js';
 
 chrome.alarms.create('prune-cache', { periodInMinutes: 60 });
 chrome.alarms.onAlarm.addListener(alarm => {
@@ -38,56 +37,50 @@ async function handleMessage(msg) {
   switch (msg.type) {
     case 'ANALYZE': {
       const { owner, repo, ref, forceRefresh = false } = msg;
-      const profile = normalizeProfile(msg.profile);
-
       if (!forceRefresh) {
-        const cached = await getCached(owner, repo, ref, profile).catch(() => null);
+        const cached = await getCached(owner, repo, ref).catch(() => null);
         if (cached) return { type: 'CACHED', report: cached.report, cachedAt: cached.cachedAt };
 
-        const inflight = await getInflight(owner, repo, ref, profile);
+        const inflight = await getInflight(owner, repo, ref);
         if (inflight) return { type: 'JOB', jobId: inflight.jobId };
       } else {
         // A forced refresh supersedes whatever job is in flight for this key.
-        await clearInflight(owner, repo, ref, undefined, profile);
+        await clearInflight(owner, repo, ref);
       }
 
-      const result = await analyze(owner, repo, ref, forceRefresh, profileToAnalysisOptions(profile));
+      const result = await analyze(owner, repo, ref, forceRefresh);
 
       if (result.kind === 'cached') {
-        await cacheReport(owner, repo, ref, result.report, profile);
-        await cachePresetReports(owner, repo, ref, result.presetReports);
+        await cacheReport(owner, repo, ref, result.report);
         return { type: 'CACHED', report: result.report, cachedAt: Date.now() };
       }
 
-      await setInflight(owner, repo, ref, result.jobId, profile);
+      await setInflight(owner, repo, ref, result.jobId);
       return { type: 'JOB', jobId: result.jobId };
     }
 
     case 'POLL': {
       const { jobId, owner, repo, ref } = msg;
-      const profile = normalizeProfile(msg.profile);
-
       let job;
       try {
         job = await pollJob(jobId);
       } catch (err) {
         if (err.status === 404) {
-          await clearInflight(owner, repo, ref, jobId, profile);
+          await clearInflight(owner, repo, ref, jobId);
         }
         throw err;
       }
 
       if (job.status === 'completed' && job.reportId) {
         const report = job.report?.id === job.reportId ? job.report : await fetchReport(job.reportId);
-        if (await clearInflight(owner, repo, ref, jobId, profile)) {
-          await cacheReport(owner, repo, ref, report, profile);
-          await cachePresetReports(owner, repo, ref, job.presetReports);
+        if (await clearInflight(owner, repo, ref, jobId)) {
+          await cacheReport(owner, repo, ref, report);
         }
         return { type: 'COMPLETED', report };
       }
 
       if (job.status === 'failed') {
-        await clearInflight(owner, repo, ref, jobId, profile);
+        await clearInflight(owner, repo, ref, jobId);
         return { type: 'FAILED', error: job.error };
       }
 
@@ -102,10 +95,9 @@ async function handleMessage(msg) {
     case 'LOOKUP_FOLDER_STATS': {
       const { owner, repo, ref, folder } = msg;
       if (!owner || !repo || !folder) return null;
-      const profile = 'standard';
       const cached =
-        (await getCached(owner, repo, ref, profile).catch(() => null)) ||
-        (ref ? await getCached(owner, repo, '', profile).catch(() => null) : null);
+        (await getCached(owner, repo, ref).catch(() => null)) ||
+        (ref ? await getCached(owner, repo, '').catch(() => null) : null);
       if (!cached?.report?.id) return null;
       const tree = await fetchReportTree(cached.report.id).catch(() => null);
       if (!tree?.root) return null;
@@ -154,21 +146,12 @@ async function handleMessage(msg) {
   }
 }
 
-async function cacheReport(owner, repo, ref, report, profile = 'standard') {
+async function cacheReport(owner, repo, ref, report) {
   try {
-    await setCached(owner, repo, ref, report, profile);
+    await setCached(owner, repo, ref, report);
   } catch {
     console.warn('OctoCounts could not cache the report locally');
   }
-}
-
-async function cachePresetReports(owner, repo, ref, presetReports) {
-  if (!presetReports || typeof presetReports !== 'object') return;
-  await Promise.all(Object.entries(presetReports).map(async ([presetKey, presetReport]) => {
-    if (!presetReport || typeof presetReport !== 'object') return;
-    const preset = presetKey === 'full' ? 'full-repo' : presetKey === 'prod' ? 'production' : presetKey;
-    await cacheReport(owner, repo, ref, presetReport, preset);
-  }));
 }
 
 function findNodeByFolder(root, folder) {

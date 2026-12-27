@@ -91,8 +91,6 @@
   --backdrop: var(--overlay-backdrop-bgColor, #c8d1da66);
   --shadow: var(--shadow-floating-large, 0 0 0 1px #d1d9e000, 0 40px 80px 0 #25292e3d);
   --track: var(--controlTrack-bgColor-rest, #e6eaef);
-  --knob: var(--controlKnob-bgColor-rest, #ffffff);
-  --knob-border: var(--controlKnob-borderColor-rest, #d1d9e0);
 }
 
 :host([data-theme="dark"]) {
@@ -108,8 +106,6 @@
   --backdrop: var(--overlay-backdrop-bgColor, #21283066);
   --shadow: var(--shadow-floating-large, 0 0 0 1px #3d444d, 0 24px 48px 0 #010409);
   --track: var(--controlTrack-bgColor-rest, #010409);
-  --knob: var(--controlKnob-bgColor-rest, #262c36);
-  --knob-border: var(--controlKnob-borderColor-rest, #3d444d);
 }
 
 .oc-octicon {
@@ -235,28 +231,21 @@
   flex-shrink: 0;
 }
 
-/* ── Scope ── */
-.oc-panel-profiles {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* Refresh progress and errors. Out of flow while empty, so it adds no gap. */
+.oc-pstatus {
   padding: 0 16px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--fg-dim);
 }
 
-.oc-pp-top {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
+.oc-pstatus:empty {
+  position: absolute;
 }
 
-/* Primer SegmentedControl */
-.oc-pp-pills {
-  display: inline-flex;
-  max-width: 100%;
-  overflow-x: auto;
-  background: var(--track);
-  border-radius: 6px;
+.oc-pstatus.error,
+.oc-tree-msg.error {
+  color: var(--err);
 }
 
 /* Names what the treemap numbers count. */
@@ -264,71 +253,6 @@
   flex-shrink: 0;
   color: var(--fg-dim);
   font-size: 12px;
-}
-
-.oc-pp-btn {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 28px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: none;
-  color: var(--fg);
-  font-family: inherit;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 80ms var(--ease-out);
-}
-
-.oc-pp-btn {
-  padding: 0 12px;
-}
-
-/* Reserve the bold width so selecting never shifts the neighbours */
-.oc-pp-btn::after {
-  content: attr(data-text);
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  font-weight: 600;
-}
-
-.oc-pp-btn.active {
-  background: var(--knob);
-  border-color: var(--knob-border);
-  font-weight: 600;
-}
-
-.oc-pp-btn:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-
-/* The scope being loaded stays at full strength while the others fade. */
-.oc-pp-btn.active:disabled,
-.oc-pp-btn.pending:disabled {
-  opacity: 1;
-}
-
-.oc-pp-delta {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-dim);
-  white-space: nowrap;
-}
-
-.oc-pp-status {
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--fg-dim);
-}
-
-.oc-pp-status.error,
-.oc-tree-msg.error {
-  color: var(--err);
 }
 
 /* ── Summary ── */
@@ -767,8 +691,7 @@
   outline-offset: 1px;
 }
 
-.oc-th-btn:focus-visible,
-.oc-pp-btn:focus-visible {
+.oc-th-btn:focus-visible {
   outline-offset: -2px;
 }
 
@@ -824,7 +747,6 @@
   .oc-tree-retry:hover,
   .oc-tree-up:hover,
   .oc-growth-close:hover,
-  .oc-pp-btn:hover:not(:disabled):not(.active),
   .oc-trow:hover {
     background: var(--hover);
   }
@@ -853,10 +775,6 @@
   .oc-growth-close {
     width: 40px;
     height: 40px;
-  }
-
-  .oc-pp-btn {
-    min-height: 36px;
   }
 
   .oc-popen,

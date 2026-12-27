@@ -14,21 +14,6 @@
     "comments": "commentaires",
     "moreLanguages": "+ {{count}} de plus →",
     "openPanel": "Ouvrir le rapport détaillé",
-    "profilesAria": "Profil d'analyse",
-    "profiles": {
-      "standard": {
-        "label": "Standard",
-        "title": "Portée par défaut : exclut la documentation, les tests et les répertoires générés"
-      },
-      "full-repo": {
-        "label": "Complet",
-        "title": "Dépôt complet, incluant documentation, tests et code généré"
-      },
-      "production": {
-        "label": "Prod",
-        "title": "Code de production uniquement : exclut la documentation, les tests, le code généré et les formats de données/docs"
-      }
-    },
     "error": {
       "title": "Échec de l'analyse",
       "timedOut": "Délai d'analyse dépassé",
@@ -71,8 +56,7 @@
     "structureLoading": "Chargement de l’arborescence…",
     "structureUnavailable": "Arborescence indisponible pour ce rapport.",
     "structureError": "Impossible de charger l’arborescence.",
-    "structureTruncated": "Principaux dossiers affichés (arborescence élaguée).",
-    "vsStandard": "vs Standard"
+    "structureTruncated": "Principaux dossiers affichés (arborescence élaguée)."
   },
   "popup": {
     "title": "Paramètres OctoCounts",

@@ -356,7 +356,7 @@ function init() {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'sync') {
       // Ignore one-time migration markers and the legacy analysisProfile key
-      // (the card is locked to Standard; panel profile changes never touch sync).
+      // still present in some users' sync storage.
       if (!Object.keys(changes).some(key => CARD_SYNC_SETTING_KEYS.has(key))) return;
       plan = null;
       scheduleRun();

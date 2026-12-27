@@ -123,6 +123,23 @@ test('forceRefresh clears the stale in-flight entry before the new job is set', 
 
 const repo = { owner: 'octo', repo: 'demo', ref: 'main' };
 
+test('analyze waits briefly and takes a freshly counted report from the first reply', async () => {
+  const urls = [];
+  const report = { id: 'r-new', cached: false };
+  const h = await harness(async url => {
+    urls.push(url);
+    return jsonResponse({ kind: 'cached', reportId: report.id, report });
+  });
+
+  const first = await h.send({ type: 'ANALYZE', ...repo });
+  assert.deepEqual(urls, ['https://api.octocounts.com/api/analyze?wait=3']);
+  assert.equal(first.type, 'CACHED');
+  assert.equal(first.report.cached, false, 'not labelled as cached');
+  assert.equal(h.inflight('octo', 'demo', 'main'), null);
+  assert.equal((await h.send({ type: 'ANALYZE', ...repo })).report.id, 'r-new');
+  assert.equal(urls.length, 1, 'the second lookup is served locally');
+});
+
 test('cache write failure still delivers cached and newly completed reports', async () => {
   const report = { id: 'report', total: { code: 42 } };
   let startJob = false;

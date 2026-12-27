@@ -284,38 +284,6 @@ test('background GET_SETTINGS caches settings and deduplicates concurrent cold r
 });
 
 
-test("background caches presetReports from one cached lookup so other profiles load locally with zero network", async () => {
-  const stdReport = { ...report, id: "r-std", total: { ...report.total, code: 100 } };
-  const prodReport = { ...report, id: "r-prod", total: { ...report.total, code: 60 } };
-  const fullReport = { ...report, id: "r-full", total: { ...report.total, code: 140 } };
-  const fetchBodies = [];
-  const fetchImpl = async (url, init) => {
-    fetchBodies.push({ url: String(url), body: JSON.parse(init.body) });
-    return {
-      ok: true,
-      status: 200,
-      url: String(url),
-      headers: { get: () => null },
-      text: async () => JSON.stringify({
-        kind: "cached",
-        report: stdReport,
-        presetReports: { standard: stdReport, "full-repo": fullReport, production: prodReport },
-      }),
-    };
-  };
-  const bg = createBackgroundHarness({ fetchImpl });
-  const r1 = await bg.callMessage({ type: "ANALYZE", owner: "octo", repo: "demo", ref: "main", profile: "standard", forceRefresh: false });
-  assert.equal(r1.type, "CACHED");
-  assert.equal(r1.report.total.code, 100);
-  assert.equal(fetchBodies.length, 1);
-  assert.equal(fetchBodies[0].body.refName, "main");
-
-  const r2 = await bg.callMessage({ type: "ANALYZE", owner: "octo", repo: "demo", ref: "main", profile: "production", forceRefresh: false });
-  assert.equal(r2.type, "CACHED");
-  assert.equal(r2.report.total.code, 60);
-  assert.equal(fetchBodies.length, 1, "second profile served from locally cached presetReports with zero extra fetch");
-});
-
 test("card idle state explains uncached status and Count button runs forceRefresh analysis", async () => {
   const h = createContentHarness(fullFixture);
   await h.tick(100);

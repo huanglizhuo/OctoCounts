@@ -64,7 +64,9 @@ function sleep(ms, signal) {
   });
 }
 
-export function analyze(owner, repo, ref, forceRefresh = false, options = undefined) {
+// `wait=3` holds the reply for a short analysis, so it arrives finished (in the
+// cached shape, with `report.cached` false) and needs no poll.
+export function analyze(owner, repo, ref, forceRefresh = false) {
   const headers = { 'Content-Type': 'application/json' };
   const payload = {
     repoUrl: `https://github.com/${owner}/${repo}`,
@@ -76,8 +78,7 @@ export function analyze(owner, repo, ref, forceRefresh = false, options = undefi
     forceRefresh,
     source: 'extension',
   };
-  if (options) payload.options = options;
-  return fetchJson(`${BASE}/api/analyze`, {
+  return fetchJson(`${BASE}/api/analyze?wait=3`, {
     method: 'POST',
     headers,
     body: JSON.stringify(payload),
