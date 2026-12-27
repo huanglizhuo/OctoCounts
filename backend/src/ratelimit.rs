@@ -94,10 +94,13 @@ impl Bucket {
 /// The knobs the stateful endpoints are limited by.
 #[derive(Clone)]
 pub struct RateLimits {
-    /// The everyday analyze limit: 10 requests/minute with a burst of 5.
+    /// The everyday analyze limit: 30 requests/minute with a burst of 20. The
+    /// extension spends one per repository page it opens, mostly on stored
+    /// reports; the job queue and the archive budget bound the downloads.
     pub analyze: RateLimiter,
-    /// `force_refresh` bypasses the report cache and re-downloads a whole
-    /// archive, so it gets a quota of its own: 2 per minute.
+    /// `force_refresh` resolves the ref at GitHub again, and a moved ref means
+    /// a new download, so it gets a quota of its own: 10 requests/minute with
+    /// a burst of 5.
     pub force_refresh: RateLimiter,
     /// The extension's code exchange and token-connect endpoints accept
     /// unauthenticated input and trigger outbound GitHub API calls, so they
@@ -119,8 +122,8 @@ pub struct RateLimits {
 impl RateLimits {
     pub fn new() -> Self {
         Self {
-            analyze: RateLimiter::per_minute(5, 10),
-            force_refresh: RateLimiter::per_minute(2, 2),
+            analyze: RateLimiter::per_minute(20, 30),
+            force_refresh: RateLimiter::per_minute(5, 10),
             github_auth: RateLimiter::per_minute(3, 5),
             badge: RateLimiter::per_minute(60, 120),
             repo_info: RateLimiter::per_minute(30, 60),

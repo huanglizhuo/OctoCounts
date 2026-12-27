@@ -77,7 +77,7 @@ Set refName to a branch, tag, or full commit SHA. The report records the resolve
 
 ## Does the OctoCounts API need a token or account?
 
-No. It analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept uploads. Default analyze limits are 5 requests/minute per IP (burst 10); force-refresh also defaults to 2 requests/minute (burst 2). Deployments may configure different limits. For private repositories, clone locally and run [blood-tokei](https://github.com/huanglizhuo/blood-tokei) or [cloc](https://github.com/AlDanial/cloc) — the [tokei online guide](https://octocounts.com/docs/tokei-online) compares the two workflows.
+No. It analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept uploads. Default analyze limits are 30 requests/minute per IP (burst 20); force-refresh also defaults to 10 requests/minute (burst 5). Deployments may configure different limits. For private repositories, clone locally and run [blood-tokei](https://github.com/huanglizhuo/blood-tokei) or [cloc](https://github.com/AlDanial/cloc) — the [tokei online guide](https://octocounts.com/docs/tokei-online) compares the two workflows.
 
 ## Related OctoCounts pages
 

@@ -321,10 +321,14 @@ impl AnalysisCoordinator {
         let kind = match request.source {
             _ if cache_only => "lookup",
             AnalysisSource::Seed | AnalysisSource::GitHubTrending => "seed",
-            AnalysisSource::Extension if !request.force_refresh => "lookup",
             _ => "interactive",
         };
-        if kind == "lookup" && request.options == crate::models::AnalysisOptions::canonical() {
+        // The extension asks on every repository page view, so any stored
+        // report for the ref will do, however old. Only a miss is analyzed.
+        let page_view = request.source == AnalysisSource::Extension && !request.force_refresh;
+        if (cache_only || page_view)
+            && request.options == crate::models::AnalysisOptions::canonical()
+        {
             let (owner, repo) =
                 GitHubClient::parse_repo_owner_name(&request.repo_url).map_err(ApiError::from)?;
             let provider = crate::models::RepositoryProvider::GitHub;
@@ -367,7 +371,23 @@ impl AnalysisCoordinator {
                     });
                 }
             }
-            return Err(Self::lookup_miss());
+            if cache_only {
+                return Err(Self::lookup_miss());
+            }
+            // Nobody asked for this analysis, so do not download a repository
+            // again on every view when it has just failed. The card shows that
+            // failure, and its retry button (`force_refresh`) skips this.
+            if let Some(job) = self
+                .store
+                .recent_analysis_failure(provider, &owner, &repo)
+                .await
+                .map_err(ApiError::internal)?
+            {
+                return Ok(AnalyzeResponse::Job {
+                    job_id: job.id,
+                    status: job.status,
+                });
+            }
         }
         self.resolve_and_submit(request, kind).await
     }
@@ -1073,6 +1093,63 @@ mod tests {
             })
             .await
             .unwrap();
+        harness.drop_schema().await;
+    }
+
+    #[tokio::test]
+    async fn an_extension_page_view_analyzes_a_miss_but_not_a_recent_failure() {
+        let Some(harness) = harness().await else {
+            return;
+        };
+        let coordinator = &harness.coordinator;
+        coordinator
+            .github
+            .remember_ref_for_test(RepoRef {
+                default_head: false,
+                provider: RepositoryProvider::GitHub,
+                owner: "Octo".into(),
+                repo: "New".into(),
+                ref_name: "main".into(),
+                commit_sha: "abc123".into(),
+                html_url: "https://github.com/Octo/New".into(),
+                stars: None,
+                renamed_from: None,
+            })
+            .await;
+        // Occupy the worker so the accepted job waits without accessing GitHub.
+        let worker = coordinator.slots.worker(false).await.unwrap();
+        let view = |cache_only| {
+            let request = serde_json::from_value(serde_json::json!({
+                "repoUrl": "https://github.com/octo/new",
+                "refName": "main",
+                "source": "extension",
+            }))
+            .unwrap();
+            coordinator.submit(request, cache_only)
+        };
+
+        let error = view(true).await.err().unwrap();
+        assert_eq!(error.body().code, "analysis_required");
+
+        let Ok(AnalyzeResponse::Job { job_id, status }) = view(false).await else {
+            panic!("a miss must start an analysis");
+        };
+        assert_eq!(status, JobStatus::Queued);
+
+        // A passing problem is worth another try; a broken repository is not.
+        coordinator
+            .set_job_failed(job_id, "bandwidth_budget", "later")
+            .await;
+        let Ok(AnalyzeResponse::Job { job_id: second, .. }) = view(false).await else {
+            panic!("a transient failure must not block the next view");
+        };
+        assert_ne!(second, job_id);
+        coordinator.set_job_failed(second, "too_large", "no").await;
+        let Ok(AnalyzeResponse::Job { job_id, status }) = view(false).await else {
+            panic!("a recent failure must be answered with its job");
+        };
+        assert_eq!((job_id, status), (second, JobStatus::Failed));
+        drop(worker);
         harness.drop_schema().await;
     }
 

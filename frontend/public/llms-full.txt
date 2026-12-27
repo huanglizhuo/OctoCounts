@@ -40,7 +40,7 @@ OctoCounts publishes an MCP (Model Context Protocol) server so AI coding tools (
 - `analyze_repo`: count files, total lines, code lines, comment lines, blank lines, and per-language totals for a public GitHub repository.
 - `compare_repos`: compare two public GitHub repositories or refs.
 
-Both MCP tools accept `respect_gitattributes` (optional boolean, default false); comparisons apply the same declaration mode to both sides. Public analysis requires no login. The Chrome extension separately offers optional GitHub login with `public_repo` access; see https://octocounts.com/privacy. Default analyze limits are 5 requests/minute per IP (burst 10); deployments can configure different limits. Observe 429 responses and Retry-After.
+Both MCP tools accept `respect_gitattributes` (optional boolean, default false); comparisons apply the same declaration mode to both sides. Public analysis requires no login. The Chrome extension separately offers optional GitHub login with `public_repo` access; see https://octocounts.com/privacy. Default analyze limits are 30 requests/minute per IP (burst 20); deployments can configure different limits. Observe 429 responses and Retry-After.
 
 Agents connect by registering the server in their MCP client configuration:
 

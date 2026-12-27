@@ -162,7 +162,7 @@
           "name": "Does the OctoCounts API need a token or account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. It analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept uploads. Default analyze limits are 5 requests/minute per IP (burst 10); force-refresh also defaults to 2 requests/minute (burst 2). Deployments may configure different limits. For private repositories, clone locally and run blood-tokei or cloc — the tokei online guide compares the two workflows."
+            "text": "No. It analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept uploads. Default analyze limits are 30 requests/minute per IP (burst 20); force-refresh also defaults to 10 requests/minute (burst 5). Deployments may configure different limits. For private repositories, clone locally and run blood-tokei or cloc — the tokei online guide compares the two workflows."
           }
         }
       ]
@@ -252,7 +252,7 @@ https://api.octocounts.com/badge/:owner/:repo?lang=Rust       # one language</co
       <p>Set refName to a branch, tag, or full commit SHA. The report records the resolved commit and engine version. Matching results require the same source tree, engine version, and effective counting rules; matching retained cache entries avoid a new count. A commit URL selects the current canonical analysis for that commit, while a saved-report link and exported JSON identify a particular analysis while it is retained.</p>
 
       <h2>Does the OctoCounts API need a token or account?</h2>
-      <p>No. It analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept uploads. Default analyze limits are 5 requests/minute per IP (burst 10); force-refresh also defaults to 2 requests/minute (burst 2). Deployments may configure different limits. For private repositories, clone locally and run <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> or <a href="https://github.com/AlDanial/cloc">cloc</a> &mdash; the <a href="/docs/tokei-online">tokei online guide</a> compares the two workflows.</p>
+      <p>No. It analyzes public github.com repositories only, does not require GitHub account access for analysis, and does not accept uploads. Default analyze limits are 30 requests/minute per IP (burst 20); force-refresh also defaults to 10 requests/minute (burst 5). Deployments may configure different limits. For private repositories, clone locally and run <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> or <a href="https://github.com/AlDanial/cloc">cloc</a> &mdash; the <a href="/docs/tokei-online">tokei online guide</a> compares the two workflows.</p>
 
       <nav aria-label="Related OctoCounts pages"><ul>
         <li><a href="/docs/api">OctoCounts API docs: endpoints, fields, retries</a></li>

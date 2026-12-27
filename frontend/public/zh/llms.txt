@@ -106,4 +106,4 @@ OctoCounts 是免费的公开 GitHub 仓库代码行数统计工具。它下载�
 
 所有 OctoCounts 界面都使用同一种默认范围：除非调用方明确选择，否则排除文档、测试和生成目录；排除按目录名进行，其他目录中的同名文件仍会计入。每份公开报告都会列出实际排除的目录。
 
-公开分析无需账号或 token。Chrome 扩展提供可选的 GitHub OAuth 登录；详见 [隐私政策](https://octocounts.com/privacy)。默认分析限制为每 IP 每分钟 5 次（突发 10 次）。可选的 `respectGitattributes` 应用仓库声明的生成/vendored 过滤，默认关闭。已保存的报告仍受缓存清理和替换影响；请导出 JSON 或文本以持久保存并引用，包括提交、引擎版本、实际规则和测量日期。
+公开分析无需账号或 token。Chrome 扩展提供可选的 GitHub OAuth 登录；详见 [隐私政策](https://octocounts.com/privacy)。默认分析限制为每 IP 每分钟 30 次（突发 20 次）。可选的 `respectGitattributes` 应用仓库声明的生成/vendored 过滤，默认关闭。已保存的报告仍受缓存清理和替换影响；请导出 JSON 或文本以持久保存并引用，包括提交、引擎版本、实际规则和测量日期。

@@ -57,7 +57,7 @@ GET https://api.octocounts.com/api/reports/:reportId
 
 ## 限流、队列与失败重试
 
-- 默认分析限流：每个 IP 每分钟 5 次（burst 10）；`forceRefresh` 另有每分钟 2 次（burst 2）的独立限制。限流按单个后端实例生效。
+- 默认分析限流：每个 IP 每分钟 30 次（burst 20）；`forceRefresh` 另有每分钟 10 次（burst 5）的独立限制。限流按单个后端实例生效。
 - HTTP `429` 和上游 `503` 会返回 `Retry-After`。队列满时返回 HTTP `503`、`code: "queue_full"`、`Retry-After: 30` 与 `requestAccepted: false`。
 - 只读 GET 请求可对 `429/500/502/503/504` 进行有界退避重试（内置客户端最多重试 3 次，总时限 5 分钟）；只有响应明确包含 `requestAccepted: false` 时才应重试 POST。
 - 提交后务必保留 `jobId`；若轮询超时或失败，应继续查询原任务，而非重新提交分析。

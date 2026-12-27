@@ -24,7 +24,7 @@ SLOC 是 Source Lines of Code（源代码行数）。它用于衡量程序规模
 
 ### OctoCounts 是否免费？
 
-是的。OctoCounts 对公开 GitHub 仓库完全免费：无需注册、无 API key、无登录，默认每 IP 5 次/分钟的分析限制（突发 10 次）。网页应用和浏览器扩展都免费，没有高级版。后端以 Rust 和 Axum 编写，前端为 React 与 TypeScript；源码在 GitHub 上开源（MIT），也可自托管整个栈。OctoCounts 只分析公开仓库，不接受源码上传，没有广告。网站使用聚合统计，Chrome 扩展提供可选的 GitHub 登录；数据处理详见隐私政策。
+是的。OctoCounts 对公开 GitHub 仓库完全免费：无需注册、无 API key、无登录，默认每 IP 30 次/分钟的分析限制（突发 20 次）。网页应用和浏览器扩展都免费，没有高级版。后端以 Rust 和 Axum 编写，前端为 React 与 TypeScript；源码在 GitHub 上开源（MIT），也可自托管整个栈。OctoCounts 只分析公开仓库，不接受源码上传，没有广告。网站使用聚合统计，Chrome 扩展提供可选的 GitHub 登录；数据处理详见隐私政策。
 
 ## 功能与集成
 

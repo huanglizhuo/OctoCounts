@@ -186,8 +186,8 @@
       ]
     },
     "apiRateLimit": {
-      "value": "default analyze limits: 5 requests/minute per IP, burst 10",
-      "claim": "Public analysis is rate limited: defaults are 5 requests/minute per IP (burst 10), with an additional force-refresh limit of 2/minute (burst 2). A deployment may configure different limits; observe HTTP 429 and Retry-After.",
+      "value": "default analyze limits: 30 requests/minute per IP, burst 20",
+      "claim": "Public analysis is rate limited: defaults are 30 requests/minute per IP (burst 20), with an additional force-refresh limit of 10/minute (burst 5). A deployment may configure different limits; observe HTTP 429 and Retry-After.",
       "sources": [
         "frontend/public/docs/github-api-count-lines.md",
         "backend/src/config.rs",

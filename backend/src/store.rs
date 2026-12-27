@@ -4097,6 +4097,40 @@ impl Store {
         row.map(row_to_job).transpose()
     }
 
+    /// The newest job of the last six hours that failed because of the
+    /// repository itself, at any commit: a busy repository that is too large
+    /// stays too large. Budget, queue and worker problems pass, so they do not
+    /// count.
+    pub(crate) async fn recent_analysis_failure(
+        &self,
+        provider: RepositoryProvider,
+        owner: &str,
+        repo: &str,
+    ) -> anyhow::Result<Option<JobRecord>> {
+        let row = sqlx::query(
+            r#"
+            SELECT id, status, report_id, error::text AS error, created_at, updated_at
+            FROM jobs
+            WHERE provider = $1
+            AND lower(owner) = lower($2)
+            AND lower(repo) = lower($3)
+            AND status = 'failed'
+            AND updated_at >= $4
+            AND error->>'code' IN ('too_large', 'analysis_failed')
+            ORDER BY updated_at DESC
+            LIMIT 1
+            "#,
+        )
+        .bind(provider_to_str(&provider))
+        .bind(owner)
+        .bind(repo)
+        .bind(Utc::now() - Duration::hours(6))
+        .fetch_optional(&self.pool)
+        .await?;
+
+        row.map(row_to_job).transpose()
+    }
+
     async fn fail_abandoned_jobs(&self, key: JobKey<'_>) -> anyhow::Result<()> {
         sqlx::query(
             r#"

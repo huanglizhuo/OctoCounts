@@ -24,7 +24,7 @@ Open octocounts.com, paste a public GitHub repository URL (for example `github.c
 
 ### Is OctoCounts free?
 
-Yes. OctoCounts is completely free to use for public GitHub repositories. There is no account required, no API key, no sign-up, and default analyze limits of 5 requests/minute per IP (burst 10). Both the web app and the browser extensions are free with no premium tier. The backend is open source, written in Rust using the Axum framework, and the frontend is written in React with TypeScript. If you prefer, you can self-host the entire stack; the source code is available on [GitHub](https://github.com/huanglizhuo/OctoCounts).
+Yes. OctoCounts is completely free to use for public GitHub repositories. There is no account required, no API key, no sign-up, and default analyze limits of 30 requests/minute per IP (burst 20). Both the web app and the browser extensions are free with no premium tier. The backend is open source, written in Rust using the Axum framework, and the frontend is written in React with TypeScript. If you prefer, you can self-host the entire stack; the source code is available on [GitHub](https://github.com/huanglizhuo/OctoCounts).
 
 OctoCounts intentionally analyzes public repositories only and has no advertising. The website uses aggregate analytics, and the Chrome extension offers optional GitHub login; see the privacy policy for data handling.
 

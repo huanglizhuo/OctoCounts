@@ -37,7 +37,7 @@ export const HOME_FAQ: Record<"en" | "zh", HomeFaqEntry[]> = {
     {
       question: "Is OctoCounts free to use?",
       answer:
-        "Yes. OctoCounts is completely free to use for public GitHub repositories. There is no account required, no API key, no sign-up, and no sign-up fee. The default analysis rate limit is 5 requests per minute per IP, with a burst of 10; deployments may configure different limits. Both the web app and the browser extensions are free with no premium tier. The backend is open source, written in Rust using the Axum framework, and the frontend is written in React with TypeScript. If you prefer, you can self-host the entire stack; the source code is available on GitHub at github.com/huanglizhuo/OctoCounts.\n\nOctoCounts intentionally analyzes public repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads. OctoCounts has no advertising. Chrome builds offer optional GitHub sign-in for star history; login and token handling are explained in the privacy policy.",
+        "Yes. OctoCounts is completely free to use for public GitHub repositories. There is no account required, no API key, no sign-up, and no sign-up fee. The default analysis rate limit is 30 requests per minute per IP, with a burst of 20; deployments may configure different limits. Both the web app and the browser extensions are free with no premium tier. The backend is open source, written in Rust using the Axum framework, and the frontend is written in React with TypeScript. If you prefer, you can self-host the entire stack; the source code is available on GitHub at github.com/huanglizhuo/OctoCounts.\n\nOctoCounts intentionally analyzes public repositories only. Analysis does not require GitHub account access, does not support private repositories, and does not accept source-code uploads. OctoCounts has no advertising. Chrome builds offer optional GitHub sign-in for star history; login and token handling are explained in the privacy policy.",
     },
     {
       question: "What programming languages does OctoCounts support?",
@@ -74,7 +74,7 @@ export const HOME_FAQ: Record<"en" | "zh", HomeFaqEntry[]> = {
     {
       question: "OctoCounts 免费吗？",
       answer:
-        "免费。OctoCounts 对公开 GitHub 仓库完全免费：无需账号、无需 API 密钥、无需注册，默认分析限流为每个 IP 每分钟 5 次、突发上限 10 次，部署时可调整。网页应用和浏览器扩展均免费，没有付费层级。后端开源，使用 Rust 和 Axum 框架编写；前端使用 React 和 TypeScript 编写。如果你愿意，可以自行部署整套服务，源代码在 github.com/huanglizhuo/OctoCounts。\n\nOctoCounts 有意只分析公开仓库：分析无需 GitHub 账号权限、不支持私有仓库、不接受源代码上传。OctoCounts 没有广告。Chrome 构建提供用于星标历史的可选 GitHub 登录；账号与令牌的处理方式见隐私政策。",
+        "免费。OctoCounts 对公开 GitHub 仓库完全免费：无需账号、无需 API 密钥、无需注册，默认分析限流为每个 IP 每分钟 30 次、突发上限 20 次，部署时可调整。网页应用和浏览器扩展均免费，没有付费层级。后端开源，使用 Rust 和 Axum 框架编写；前端使用 React 和 TypeScript 编写。如果你愿意，可以自行部署整套服务，源代码在 github.com/huanglizhuo/OctoCounts。\n\nOctoCounts 有意只分析公开仓库：分析无需 GitHub 账号权限、不支持私有仓库、不接受源代码上传。OctoCounts 没有广告。Chrome 构建提供用于星标历史的可选 GitHub 登录；账号与令牌的处理方式见隐私政策。",
     },
     {
       question: "OctoCounts 支持哪些编程语言？",

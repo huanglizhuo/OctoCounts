@@ -132,7 +132,7 @@ for (const [file, text] of contents) {
 if (!facts.facts?.analysisOptions?.value?.includes("respectGitattributes")) {
   note("product-facts.json: analysisOptions must include respectGitattributes");
 }
-if (!/5 requests\/minute per IP.*burst 10/.test(facts.facts?.apiRateLimit?.value ?? "")) {
+if (!/30 requests\/minute per IP.*burst 20/.test(facts.facts?.apiRateLimit?.value ?? "")) {
   note("product-facts.json: document the default analyze rate limit");
 }
 if (!facts.facts?.reportRetention) note("product-facts.json: document saved-report retention limits");

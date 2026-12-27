@@ -1557,6 +1557,21 @@ impl GitHubClient {
         tokio::spawn(request.send());
     }
 
+    /// Answers the next [`Self::resolve_ref`] for this name without a request.
+    #[cfg(test)]
+    pub async fn remember_ref_for_test(&self, repo_ref: RepoRef) {
+        let key = (
+            format!(
+                "{:?}:{}/{}",
+                repo_ref.provider,
+                repo_ref.owner.to_ascii_lowercase(),
+                repo_ref.repo.to_ascii_lowercase()
+            ),
+            Some(repo_ref.ref_name.clone()),
+        );
+        self.ref_cache.insert(key, repo_ref).await;
+    }
+
     /// Test access to [`Self::stream_url`], so the streaming path can be
     /// exercised against a local server rather than codeload.
     #[cfg(test)]

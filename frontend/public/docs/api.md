@@ -76,7 +76,7 @@ Inspect both the HTTP status and JSON code. 429 and upstream 503 responses inclu
 
 When the analysis queue is full, new work receives HTTP 503 with code queue_full, Retry-After: 30 and requestAccepted: false. Cached reports and existing jobs remain available. Each backend instance admits at most ANALYSIS_CONCURRENCY running jobs plus 8 waiting jobs.
 
-Keep jobId after submission. If polling fails or times out, resume with GET /api/jobs/:jobId rather than submitting again; a completed job supplies reportId. A 404 means that saved record is unavailable. Default analyze limits are 5 requests/minute per IP with burst 10; forceRefresh has an additional 2/minute limit with burst 2. Limits are configurable and apply per backend instance, not globally across instances.
+Keep jobId after submission. If polling fails or times out, resume with GET /api/jobs/:jobId rather than submitting again; a completed job supplies reportId. A 404 means that saved record is unavailable. Default analyze limits are 30 requests/minute per IP with burst 20; forceRefresh has an additional 10/minute limit with burst 5. Limits are configurable and apply per backend instance, not globally across instances.
 
 
 ## How do I keep shared counts consistent?

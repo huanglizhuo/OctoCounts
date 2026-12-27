@@ -162,7 +162,7 @@
           "name": "OctoCounts 是否免费？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "是的。OctoCounts 对公开 GitHub 仓库完全免费：无需注册、无 API key、无登录，默认每 IP 5 次/分钟的分析限制（突发 10 次）。网页应用和浏览器扩展都免费，没有高级版。后端以 Rust 和 Axum 编写，前端为 React 与 TypeScript；源码在 GitHub 上开源（MIT），也可自托管整个栈。OctoCounts 只分析公开仓库，不接受源码上传，没有广告。网站使用聚合统计，Chrome 扩展提供可选的 GitHub 登录；数据处理详见隐私政策。"
+            "text": "是的。OctoCounts 对公开 GitHub 仓库完全免费：无需注册、无 API key、无登录，默认每 IP 30 次/分钟的分析限制（突发 20 次）。网页应用和浏览器扩展都免费，没有高级版。后端以 Rust 和 Axum 编写，前端为 React 与 TypeScript；源码在 GitHub 上开源（MIT），也可自托管整个栈。OctoCounts 只分析公开仓库，不接受源码上传，没有广告。网站使用聚合统计，Chrome 扩展提供可选的 GitHub 登录；数据处理详见隐私政策。"
           }
         },
         {
@@ -331,7 +331,7 @@
         <h3>如何统计 GitHub 仓库的代码行数？</h3>
         <p>打开 octocounts.com（或中文首页 octocounts.com/zh），粘贴公开 GitHub 仓库地址，例如 github.com/torvalds/linux，可选选择分支、标签或提交 SHA，然后点击分析。OctoCounts 将 ref 解析为确定的提交，下载源码归档，运行 blood-tokei，返回可排序的按语言细分和汇总统计，无需 git clone。分析耗时取决于仓库大小、上游访问和队列负载。每次分析都会得到可分享的报告链接，可被引用或再次访问。</p>
         <h3>OctoCounts 是否免费？</h3>
-        <p>是的。OctoCounts 对公开 GitHub 仓库完全免费：无需注册、无 API key、无登录，默认每 IP 5 次/分钟的分析限制（突发 10 次）。网页应用和浏览器扩展都免费，没有高级版。后端以 Rust 和 Axum 编写，前端为 React 与 TypeScript；源码在 GitHub 上开源（MIT），也可自托管整个栈。OctoCounts 只分析公开仓库，不接受源码上传，没有广告。网站使用聚合统计，Chrome 扩展提供可选的 GitHub 登录；数据处理详见隐私政策。</p>
+        <p>是的。OctoCounts 对公开 GitHub 仓库完全免费：无需注册、无 API key、无登录，默认每 IP 30 次/分钟的分析限制（突发 20 次）。网页应用和浏览器扩展都免费，没有高级版。后端以 Rust 和 Axum 编写，前端为 React 与 TypeScript；源码在 GitHub 上开源（MIT），也可自托管整个栈。OctoCounts 只分析公开仓库，不接受源码上传，没有广告。网站使用聚合统计，Chrome 扩展提供可选的 GitHub 登录；数据处理详见隐私政策。</p>
       </div>
 
       <div class="faq-section">
