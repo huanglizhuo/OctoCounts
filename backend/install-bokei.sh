@@ -4,12 +4,12 @@
 # is tested against it. Usage: sh install-bokei.sh PREFIX  (PREFIX/bin/bokei)
 set -eu
 
-BOKEI_VERSION=0.1.0
+BOKEI_VERSION=0.2.0
 
 case "$(uname -s)-$(uname -m)" in
-    Linux-x86_64) target=linux-x86_64 sha256=78085125ee53c8828d88ded0033de19e8bd99fdc195163e99705323eedfd40f2 ;;
-    Linux-aarch64 | Linux-arm64) target=linux-arm64 sha256=92ea0379bab1adb8c2eab76f525689eb9d5b9ec2611748481fac98991f9a41c1 ;;
-    Darwin-arm64) target=macos-arm64 sha256=23a6fb9cd40ac99c7cae88333ec3deb832a1887fa567ce58a7f382c8882687f3 ;;
+    Linux-x86_64) target=linux-x86_64 sha256=945726e382575f405f67cee418044593627f76adae037246d10faf59cd864643 ;;
+    Linux-aarch64 | Linux-arm64) target=linux-arm64 sha256=94693b688edda4a1bcc2a7a502d5f09c9eb81ef6a099f35c78a54d9b78b0a5ff ;;
+    Darwin-arm64) target=macos-arm64 sha256=41428bb7c98ae16b81eaa85b98603196dc7ec1cf501b0f1c6cbb9fab1cc7e7c3 ;;
     *) echo "no bokei $BOKEI_VERSION build for $(uname -s)-$(uname -m)" >&2; exit 1 ;;
 esac
 

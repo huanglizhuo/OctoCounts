@@ -16,7 +16,7 @@ tokei 是在 [github.com/XAMPPRocky/tokei](https://github.com/XAMPPRocky/tokei) 
 
 ## OctoCounts 运行的真的是 tokei 吗？
 
-不是原版二进制：引擎是 blood-tokei（bokei 0.1.0），一个沿用 tokei 15.0.0 规则并增加语言的重写版本。每份 OctoCounts 报告都写明生成它的确切引擎版本和所统计的 commit SHA。归档下载、默认忽略目录以及各语言如何划分代码、注释和空行，见[统计方法页](https://octocounts.com/zh/docs/methodology)。要得到一致的数字，需要相同的源码树、引擎版本和实际生效规则，包括目录排除、忽略语言和仓库声明过滤。本地检出可能含有下载归档中没有的文件。复现或引用时请保留报告的 countingPolicy 和导出的 JSON。
+不是原版二进制：引擎是 blood-tokei（bokei 0.2.0），一个沿用 tokei 15.0.0 规则并增加语言的重写版本。每份 OctoCounts 报告都写明生成它的确切引擎版本和所统计的 commit SHA。归档下载、默认忽略目录以及各语言如何划分代码、注释和空行，见[统计方法页](https://octocounts.com/zh/docs/methodology)。要得到一致的数字，需要相同的源码树、引擎版本和实际生效规则，包括目录排除、忽略语言和仓库声明过滤。本地检出可能含有下载归档中没有的文件。复现或引用时请保留报告的 countingPolicy 和导出的 JSON。
 
 ## 什么时候应该用 tokei 命令行？
 

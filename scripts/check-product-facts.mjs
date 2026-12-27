@@ -277,7 +277,8 @@ if (!scope?.statement || !scope?.statementZh || !sameList(scope?.value?.excluded
 // ---------- the running engine version ----------
 // These pages state which bokei release production counts with. The pin in
 // install-bokei.sh is what gets installed, so a release bump cannot merge while
-// they still cite the previous version.
+// they still cite the previous version. Measurements name the release they were
+// made with, outside parentheses, and keep it.
 
 const install = await readFile(path.join(ROOT, "backend", "install-bokei.sh"), "utf8");
 const pinnedBokei = install.match(/^BOKEI_VERSION=(\d+\.\d+\.\d+)$/m)?.[1];
@@ -290,7 +291,7 @@ for (const file of [
   "frontend/public/docs/octocounts-vs-tokei.md",
   "frontend/public/docs/octocounts-vs-tokei.html",
 ]) {
-  const stated = [...(await readFile(path.join(ROOT, file), "utf8")).matchAll(/bokei(?:`|<\/code>)? (\d+\.\d+\.\d+)/g)].map((m) => m[1]);
+  const stated = [...(await readFile(path.join(ROOT, file), "utf8")).matchAll(/[(（](?:`|<code>)?bokei(?:`|<\/code>)? (\d+\.\d+\.\d+)[)）]/g)].map((m) => m[1]);
   if (stated.length === 0) note(`${file}: the "production runs bokei <version>" statement is missing`);
   for (const version of stated) {
     if (pinnedBokei && version !== pinnedBokei) {

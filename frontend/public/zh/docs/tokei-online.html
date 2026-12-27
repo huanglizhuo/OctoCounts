@@ -157,7 +157,7 @@
           "name": "OctoCounts 运行的真的是 tokei 吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不是原版二进制：引擎是 blood-tokei（bokei 0.1.0），一个沿用 tokei 15.0.0 规则并增加语言的重写版本。每份 OctoCounts 报告都写明生成它的确切引擎版本和所统计的 commit SHA。归档下载、默认忽略目录以及各语言如何划分代码、注释和空行，见统计方法页。要得到一致的数字，需要相同的源码树、引擎版本和实际生效规则，包括目录排除、忽略语言和仓库声明过滤。本地检出可能含有下载归档中没有的文件。复现或引用时请保留报告的 countingPolicy 和导出的 JSON。"
+            "text": "不是原版二进制：引擎是 blood-tokei（bokei 0.2.0），一个沿用 tokei 15.0.0 规则并增加语言的重写版本。每份 OctoCounts 报告都写明生成它的确切引擎版本和所统计的 commit SHA。归档下载、默认忽略目录以及各语言如何划分代码、注释和空行，见统计方法页。要得到一致的数字，需要相同的源码树、引擎版本和实际生效规则，包括目录排除、忽略语言和仓库声明过滤。本地检出可能含有下载归档中没有的文件。复现或引用时请保留报告的 countingPolicy 和导出的 JSON。"
           }
         },
         {
@@ -188,7 +188,7 @@
       <p>把公开 GitHub 仓库地址（例如 <code>https://github.com/react/react</code>）粘贴到 <a href="/">OctoCounts 网页应用</a>。OctoCounts 下载固定到确切 commit SHA 的源码归档（复现还需要相同的源码树、引擎版本和实际生效规则），运行 blood-tokei，返回完整明细：文件数、总行数、代码、注释、空白和各语言合计。也可以指定分支、标签或提交。无需账号、令牌或安装；结果按仓库、提交、引擎版本和实际生效规则缓存，仍保留的匹配条目可直接复用。可以先看 <a href="/github/react/react">react/react</a> 或 <a href="/github/torvalds/linux">torvalds/linux</a>。</p>
 
       <h2>OctoCounts 运行的真的是 tokei 吗？</h2>
-      <p>不是原版二进制：引擎是 blood-tokei（bokei 0.1.0），一个沿用 tokei 15.0.0 规则并增加语言的重写版本。每份 OctoCounts 报告都写明生成它的确切引擎版本和所统计的 commit SHA。归档下载、默认忽略目录以及各语言如何划分代码、注释和空行，见<a href="/zh/docs/methodology">统计方法页</a>。要得到一致的数字，需要相同的源码树、引擎版本和实际生效规则，包括目录排除、忽略语言和仓库声明过滤。本地检出可能含有下载归档中没有的文件。复现或引用时请保留报告的 countingPolicy 和导出的 JSON。</p>
+      <p>不是原版二进制：引擎是 blood-tokei（bokei 0.2.0），一个沿用 tokei 15.0.0 规则并增加语言的重写版本。每份 OctoCounts 报告都写明生成它的确切引擎版本和所统计的 commit SHA。归档下载、默认忽略目录以及各语言如何划分代码、注释和空行，见<a href="/zh/docs/methodology">统计方法页</a>。要得到一致的数字，需要相同的源码树、引擎版本和实际生效规则，包括目录排除、忽略语言和仓库声明过滤。本地检出可能含有下载归档中没有的文件。复现或引用时请保留报告的 countingPolicy 和导出的 JSON。</p>
 
       <h2>什么时候应该用 tokei 命令行？</h2>
       <p>代码是私有的或不在 GitHub 上时用命令行：OctoCounts 只分析<strong>公开 GitHub 仓库</strong>，私有仓库、仅本地的项目和其他代码托管平台都要在本机用 tokei。仓库在 GitHub 上公开，而你需要可分享、固定到提交的报告、<a href="/badges">README 徽章</a>或 API，又不想搭工具链时，用 OctoCounts。</p>

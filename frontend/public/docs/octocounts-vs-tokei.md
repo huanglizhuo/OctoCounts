@@ -73,7 +73,7 @@ Matching counts require the same actual source tree, engine version, and effecti
 
 ### Which engine version does OctoCounts run?
 
-Production currently runs blood-tokei (bokei 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages, and every report displays the exact engine version that produced its numbers next to the commit SHA. Because the version is pinned per report, an old report keeps describing the version that actually counted it, and a citation from OctoCounts names both the commit and the engine version without extra work.
+Production currently runs blood-tokei (bokei 0.2.0), a rewrite that follows tokei 15.0.0's rules and adds languages, and every report displays the exact engine version that produced its numbers next to the commit SHA. Because the version is pinned per report, an old report keeps describing the version that actually counted it, and a citation from OctoCounts names both the commit and the engine version without extra work.
 
 ### When is the tokei CLI the only option?
 

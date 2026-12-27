@@ -34,7 +34,7 @@ All three run on Linux, macOS, and Windows, and all three read a local checkout 
 
 ## Which is faster: tokei, cloc, or scc?
 
-On five public repositories measured on December 26, 2026, tokei 15.0.0 took 0.017 to 0.159 seconds, bokei 0.1.0 (the blood-tokei binary OctoCounts runs) 0.014 to 0.117 seconds, scc 4.1.0 0.026 to 0.093 seconds and cloc 2.10 0.224 to 2.754 seconds. The tools did not count the same set of files, so read each time together with the code-line total beside it. Each cell is code lines · wall time.
+On five public repositories measured on December 26, 2026, tokei 15.0.0 took 0.017 to 0.159 seconds, bokei 0.1.0 (the blood-tokei release OctoCounts ran that day) 0.014 to 0.117 seconds, scc 4.1.0 0.026 to 0.093 seconds and cloc 2.10 0.224 to 2.754 seconds. The tools did not count the same set of files, so read each time together with the code-line total beside it. Each cell is code lines · wall time.
 
 | Repository | tokei 15.0.0 | bokei 0.1.0 | cloc 2.10 | scc 4.1.0 |
 | --- | --- | --- | --- | --- |

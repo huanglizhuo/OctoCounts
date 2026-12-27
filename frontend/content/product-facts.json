@@ -48,7 +48,7 @@
     },
     "countingEngine": {
       "value": "blood-tokei (bokei, open source, Rust); every report carries its engine version",
-      "claim": "OctoCounts counts with blood-tokei (bokei 0.1.0), a rewrite that follows tokei 15.0.0's rules and adds languages.",
+      "claim": "OctoCounts counts with blood-tokei (bokei 0.2.0), a rewrite that follows tokei 15.0.0's rules and adds languages.",
       "sources": [
         "https://github.com/huanglizhuo/blood-tokei",
         "frontend/public/docs/methodology.html",

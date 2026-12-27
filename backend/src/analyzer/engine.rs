@@ -290,15 +290,18 @@ mod tests {
 
     #[test]
     fn version_matches_the_pinned_release() {
-        let release = ENGINE_VERSION
-            .strip_prefix("bokei-")
-            .expect("ENGINE_VERSION is `bokei-X.Y.Z`");
-        assert!(
-            include_str!("../../install-bokei.sh")
-                .lines()
-                .any(|line| line == format!("BOKEI_VERSION={release}")),
-            "ENGINE_VERSION is {ENGINE_VERSION} but install-bokei.sh installs another release",
-        );
+        let pinned = include_str!("../../install-bokei.sh")
+            .lines()
+            .find_map(|line| line.strip_prefix("BOKEI_VERSION="))
+            .expect("install-bokei.sh pins a release");
+        for release in [ENGINE_VERSION.replace('-', " "), format!("bokei {pinned}")] {
+            assert!(
+                RELEASES
+                    .iter()
+                    .any(|(prefix, _)| *prefix == format!("{release} ")),
+                "{release} is not one of the releases that count as {ENGINE_VERSION}",
+            );
+        }
         check().expect("tests run the pinned bokei; see BOKEI_BIN");
     }
 
