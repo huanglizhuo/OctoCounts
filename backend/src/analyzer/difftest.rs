@@ -345,6 +345,7 @@ fn fixture_input(
     options: AnalysisOptions,
 ) -> AnalysisInput {
     AnalysisInput {
+        remember: false,
         repo_ref: RepoRef {
             default_head: false,
             provider: RepositoryProvider::GitHub,
@@ -359,6 +360,7 @@ fn fixture_input(
         archive,
         options,
         analysis_key: "difftest".to_string(),
+        takeover: None,
     }
 }
 
@@ -871,7 +873,7 @@ async fn a_streamed_archive_counts_the_same_as_a_buffered_one() {
     let (url, server) = serve_once(archive.to_vec()).await;
     let client = crate::github::GitHubClient::new().unwrap();
     let reader = client
-        .stream_url_for_test(url, super::MAX_ARCHIVE_BYTES)
+        .stream_url_for_test(url, super::MAX_ARCHIVE_BYTES, Default::default())
         .await
         .expect("streaming download failed");
 
@@ -896,7 +898,7 @@ async fn an_oversized_archive_is_refused_mid_stream() {
     let (url, server) = serve_once(archive.to_vec()).await;
     let client = crate::github::GitHubClient::new().unwrap();
     let reader = client
-        .stream_url_for_test(url, u64::MAX)
+        .stream_url_for_test(url, u64::MAX, Default::default())
         .await
         .expect("streaming download failed");
 
@@ -930,4 +932,96 @@ fn an_archive_of_exactly_the_limit_is_accepted() {
     .expect("an archive of exactly the limit must be accepted");
 
     assert_eq!(snapshot(&report), expected);
+}
+
+/// Every way the two sides of `--pack` could differ, analysed both ways.
+#[test]
+fn a_pack_counts_what_the_files_do() {
+    use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+    if !super::engine::packs() {
+        eprintln!("skipped: the counter does not take --pack");
+        return;
+    }
+    let big = "// big\nfn f() {}\n".repeat(20_000).into_bytes();
+    assert!(big.len() > 128 * 1024);
+    let plain: Vec<(&[u8], u32, &[u8])> = vec![
+        (b"src/main.rs", 0o644, b"fn main() {\n    // hi\n}\n"),
+        (b"big.rs", 0o644, &big),
+        (b"grows.rs", 0o644, b"// small\n"),
+        (b"grows.rs", 0o644, &big),
+        (b"shrinks.rs", 0o644, &big),
+        (b"shrinks.rs", 0o644, b"// small\nfn a() {}\n"),
+        (b"empty.rs", 0o644, b""),
+        (b"emptyscript", 0o755, b""),
+        (b"bin/run", 0o755, b"#!/usr/bin/env bash\necho hi\n"),
+        (b"build", 0o755, b"#!/bin/sh\necho ignored by name\n"),
+        (b"node_modules/x.js", 0o644, b"var a;\n"),
+        (b"bad\xff.rs", 0o644, b"fn bad() {}\n"),
+        (b"two\nlines.rs", 0o644, b"fn lines() {}\n"),
+        (b" spaced name.py", 0o644, b"# c\nprint(1)\n"),
+        (b".hidden.rs", 0o644, b"fn hidden() {}\n"),
+        (b".github/ci.py", 0o644, b"print(2)\n"),
+        (b".gitignore", 0o644, b"src/\n*.py\n"),
+        (b"LICENSE", 0o644, b"words\n"),
+        (b"logo.png", 0o644, b"\0png"),
+        (b"odd/README.md", 0o644, b"# T\n\n```rust\nfn x() {}\n```\n"),
+        (b"a.pb.rs", 0o644, b"fn generated() {}\n"),
+        (b"third/lib.js", 0o644, b"var b;\n"),
+        (b".hidden.pb.rs", 0o644, b"fn generated() {}\n"),
+        (b".gitattributes", 0o644, b"nothing\n"),
+        (
+            b".gitattributes",
+            0o644,
+            b"*.pb.rs linguist-generated\nthird/** linguist-vendored\n",
+        ),
+    ];
+    let ignored: (&[u8], u32, &[u8]) = (b".tokeignore", 0o644, b"big.rs\n!.github\n");
+    let nested: (&[u8], u32, &[u8]) = (b"odd/.ignore", 0o644, b"*.md\n");
+    let unreadable: (&[u8], u32, &[u8]) = (b"locked.rs", 0o000, b"fn locked() {}\n");
+
+    for extra in [&[][..], &[ignored], &[nested], &[unreadable]] {
+        let mut builder = tar::Builder::new(flate2::write::GzEncoder::new(
+            Vec::new(),
+            flate2::Compression::fast(),
+        ));
+        for (path, mode, data) in plain.iter().chain(extra) {
+            let mut header = tar::Header::new_gnu();
+            header.set_size(data.len() as u64);
+            header.set_mode(*mode);
+            let path = [&b"repo/"[..], path].concat();
+            builder
+                .append_data(&mut header, OsStr::from_bytes(&path), *data)
+                .unwrap();
+        }
+        let archive = builder.into_inner().unwrap().finish().unwrap();
+        let analyze = |packs| {
+            let mut input = fixture_input(
+                Box::new(std::io::Cursor::new(archive.clone())),
+                AnalysisOptions::canonical(),
+            );
+            input.remember = true;
+            let mut output =
+                super::analyze_blocking_with_limit_and_tree(input, super::MAX_ARCHIVE_BYTES, packs)
+                    .unwrap();
+            output.report.duration_ms = 0;
+            output.report.generated_at = Default::default();
+            let snapshot = output.snapshot.map(|data| {
+                serde_json::to_value(super::snapshot::Snapshot::decode(&data).unwrap()).unwrap()
+            });
+            (
+                serde_json::to_value(&output.report).unwrap(),
+                serde_json::to_value(&output.tree).unwrap(),
+                snapshot,
+            )
+        };
+        let walked = analyze(false);
+        let packed = analyze(true);
+        assert!(walked.0["total"]["files"].as_u64().unwrap() > 8);
+        assert_eq!(
+            walked.2.is_some(),
+            !extra.iter().any(|(path, ..)| path.ends_with(b"ignore"))
+        );
+        assert_eq!(packed, walked);
+    }
 }

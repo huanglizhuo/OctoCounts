@@ -1,11 +1,11 @@
 use std::{
-    collections::{BTreeMap, HashSet},
+    collections::HashSet,
     ffi::OsStr,
     fs,
     io::{self, Read},
     path::{Component, Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc,
     },
     time::{Duration, Instant},
@@ -17,6 +17,7 @@ use sha2::{Digest, Sha256};
 use tar::Archive;
 use tempfile::TempDir;
 use tokio::{runtime::Handle, sync::Semaphore, time::timeout};
+use tokio_util::sync::CancellationToken;
 
 use crate::models::{
     AnalysisOptions, CountingPolicy, DirectoryTree, LanguageReport, LanguageStats, RepoRef, Report,
@@ -24,11 +25,17 @@ use crate::models::{
 };
 
 mod engine;
+mod gitfetch;
+mod snapshot;
 mod tree;
 mod unpack;
 
+mod pack;
 pub use engine::check as check_engine;
-use engine::{FileReport, Language, Languages, ENGINE_VERSION};
+pub(crate) use engine::ENGINE_VERSION;
+use engine::{FileReport, Language, Languages};
+pub use gitfetch::Takeover;
+use snapshot::Extraction;
 
 const MAX_ARCHIVE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const MAX_EXTRACTED_BYTES: u64 = 4 * 1024 * 1024 * 1024;
@@ -55,6 +62,11 @@ pub struct AnalysisInput {
     pub archive: Box<dyn Read + Send>,
     pub options: AnalysisOptions,
     pub analysis_key: String,
+    /// A parallel fetch that may replace `archive`; only for standard reports.
+    pub takeover: Option<Takeover>,
+    /// Whether to leave a snapshot for the next analysis of this repository;
+    /// only for standard reports.
+    pub remember: bool,
 }
 
 /// Why an analysis did not produce a report.
@@ -66,6 +78,9 @@ pub struct AnalysisInput {
 pub enum AnalysisError {
     #[error("repository archive is too large")]
     ArchiveTooLarge,
+    /// The parallel fetch failed after stopping the tarball; rerun without it.
+    #[error("parallel fetch failed")]
+    FetchFailed(anyhow::Error),
     #[error(transparent)]
     Failed(#[from] anyhow::Error),
 }
@@ -90,11 +105,8 @@ const PRODUCTION_IGNORED_LANGUAGES: &[&str] = &[
 pub struct AnalysisOutput {
     pub report: Report,
     pub tree: DirectoryTree,
-}
-
-pub struct MultiPresetAnalysisOutput {
-    pub requested: AnalysisOutput,
-    pub presets: Vec<(&'static str, AnalysisOutput)>,
+    /// The repository's new snapshot, encoded.
+    pub snapshot: Option<Vec<u8>>,
 }
 
 pub fn max_archive_bytes() -> u64 {
@@ -116,30 +128,8 @@ pub async fn analyze_with_tree(input: AnalysisInput) -> Result<AnalysisOutput, A
     .context("analysis task failed")?
 }
 
-/// Downloads/extracts the archive once and runs the line counter once to produce all
-/// named presets (`standard`, `full-repo`, `production`) whose limits fit.
-/// For custom options outside the 3 named presets, callers should use
-/// [`analyze_with_tree`].
-pub async fn analyze_presets_with_tree(
-    input: AnalysisInput,
-) -> Result<MultiPresetAnalysisOutput, AnalysisError> {
-    timeout(
-        JOB_TIMEOUT,
-        tokio::task::spawn_blocking(move || analyze_presets_blocking_with_tree(input)),
-    )
-    .await
-    .context("analysis timed out")?
-    .context("analysis task failed")?
-}
-
 fn analyze_blocking_with_tree(input: AnalysisInput) -> Result<AnalysisOutput, AnalysisError> {
-    analyze_blocking_with_limit_and_tree(input, MAX_ARCHIVE_BYTES)
-}
-
-fn analyze_presets_blocking_with_tree(
-    input: AnalysisInput,
-) -> Result<MultiPresetAnalysisOutput, AnalysisError> {
-    analyze_presets_blocking_with_limits(input, MAX_ARCHIVE_BYTES, MAX_EXTRACTED_BYTES, MAX_FILES)
+    analyze_blocking_with_limit_and_tree(input, MAX_ARCHIVE_BYTES, engine::packs())
 }
 
 #[cfg(test)]
@@ -152,7 +142,8 @@ fn analyze_blocking_with_limit(
     input: AnalysisInput,
     max_archive_bytes: u64,
 ) -> Result<Report, AnalysisError> {
-    analyze_blocking_with_limit_and_tree(input, max_archive_bytes).map(|output| output.report)
+    analyze_blocking_with_limit_and_tree(input, max_archive_bytes, engine::packs())
+        .map(|output| output.report)
 }
 
 /// Split out from [`analyze_blocking_with_tree`] so the limit can be driven down to
@@ -161,53 +152,117 @@ fn analyze_blocking_with_limit(
 fn analyze_blocking_with_limit_and_tree(
     input: AnalysisInput,
     max_archive_bytes: u64,
+    packs: bool,
 ) -> Result<AnalysisOutput, AnalysisError> {
     let AnalysisInput {
         repo_ref,
         archive,
         options,
         analysis_key,
+        takeover,
+        remember,
     } = input;
     let started = Instant::now();
-    let temp_dir = TempDir::new().context("failed to create temp directory")?;
-    let extract_root = temp_dir.path().join("repo");
-    fs::create_dir(&extract_root).context("failed to create the extraction directory")?;
-
     let ignored_dirs = effective_ignored_dirs(&options);
+    // The walk reads `--exclude` values as globs, extraction as plain names.
+    let packs = packs
+        && !ignored_dirs
+            .iter()
+            .any(|name| name.contains(['*', '?', '[', '{', '\\', '/']));
 
-    // The limit is enforced as the bytes arrive, not after the download
-    // finishes, so a 3 GB repository is abandoned in the first seconds instead
-    // of being paid for in full and then rejected. Once the cap trips, the
-    // failure surfaces as an ordinary I/O error somewhere inside gzip or tar,
-    // so the reader also records *why* it failed.
-    let oversized = Arc::new(AtomicBool::new(false));
-    let limited = LimitedReader::new(archive, max_archive_bytes, Arc::clone(&oversized));
+    let tarball = |cancel: &CancellationToken, passed: &AtomicUsize| {
+        let oids = Arc::new(unpack::Oids::default());
+        let temp_dir = TempDir::new().context("failed to create temp directory")?;
+        let extract_root = temp_dir.path().join("repo");
+        fs::create_dir(&extract_root).context("failed to create the extraction directory")?;
+        let pack = packs
+            .then(|| pack::Pack::create(temp_dir.path()))
+            .transpose()
+            .context("failed to create the pack file")?;
 
-    unpack::extract(limited, &oversized, |archive, writers| {
-        extract_archive(
-            archive,
-            writers,
-            &extract_root,
-            &ignored_dirs,
-            options.respect_gitattributes,
-        )
-    })
-    .map_err(|error| {
-        if oversized.load(Ordering::Relaxed) {
-            AnalysisError::ArchiveTooLarge
-        } else {
-            AnalysisError::Failed(error)
+        // The limit is enforced as the bytes arrive, not after the download
+        // finishes, so a 3 GB repository is abandoned in the first seconds
+        // instead of being paid for in full and then rejected. Once the cap
+        // trips, the failure surfaces as an ordinary I/O error somewhere inside
+        // gzip or tar, so the reader also records *why* it failed.
+        let oversized = Arc::new(AtomicBool::new(false));
+        let cancellable = CancelReader {
+            inner: archive,
+            cancel,
+        };
+        let limited = LimitedReader::new(cancellable, max_archive_bytes, Arc::clone(&oversized));
+
+        let extracted = unpack::extract(limited, &oversized, pack.as_ref(), |archive, writers| {
+            if remember {
+                writers.record(oids.clone());
+            }
+            extract_archive(
+                archive,
+                writers,
+                &extract_root,
+                &ignored_dirs,
+                options.respect_gitattributes,
+                passed,
+            )
+        });
+        match extracted {
+            Ok(()) => Ok(Extraction {
+                temp: temp_dir,
+                // Every writer thread is gone.
+                oids: std::mem::take(&mut *oids.lock().unwrap_or_else(|e| e.into_inner())),
+                known: Vec::new(),
+                pack,
+            }),
+            Err(error) => {
+                remove_extraction(temp_dir, &PENDING_REMOVAL);
+                Err(if oversized.load(Ordering::Relaxed) {
+                    AnalysisError::ArchiveTooLarge
+                } else {
+                    AnalysisError::Failed(error)
+                })
+            }
         }
-    })?;
+    };
+    let extraction = match takeover {
+        None => tarball(&CancellationToken::new(), &AtomicUsize::new(0))?,
+        Some(takeover) => takeover.race(&ignored_dirs, max_archive_bytes, packs, tarball)?,
+    };
+    let Extraction {
+        temp: temp_dir,
+        oids,
+        known,
+        pack,
+    } = extraction;
+    let extract_root = temp_dir.path().join("repo");
 
-    let repository_attributes = crate::attributes::filter(&extract_root, &options)?;
-    let languages = engine::count(
-        temp_dir.path(),
+    let mut unwritten: Vec<_> = known.iter().map(|(path, ..)| path.clone()).collect();
+    if let Some(pack) = &pack {
+        unwritten.extend(pack.unwritten(&extract_root));
+    }
+    let filtered = crate::attributes::filter(&extract_root, &options, &unwritten)?;
+    let repository_attributes = filtered.attributes;
+    let index = match pack {
+        Some(pack) => pack.finish(&extract_root, &filtered.excluded_paths)?,
+        None => None,
+    };
+    let deadline = started + JOB_TIMEOUT;
+    let mut languages = match index {
+        Some(index) => engine::count_pack(temp_dir.path(), &index, deadline)?,
+        None => engine::count(temp_dir.path(), &extract_root, &ignored_dirs, deadline)?,
+    };
+    let stored = remember
+        .then(|| {
+            let excluded = &filtered.excluded_paths;
+            snapshot::build(&extract_root, &languages, &oids, &known, excluded)
+        })
+        .flatten();
+    snapshot::merge(
         &extract_root,
-        &ignored_dirs,
-        started + JOB_TIMEOUT,
-    )?;
-    let output = build_report_output(
+        &mut languages,
+        &known,
+        &filtered.excluded_paths,
+    );
+    let mut output = build_report_output(
         &repo_ref,
         options,
         analysis_key,
@@ -220,168 +275,8 @@ fn analyze_blocking_with_limit_and_tree(
 
     remove_extraction(temp_dir, &PENDING_REMOVAL);
 
+    output.snapshot = stored;
     Ok(output)
-}
-
-fn analyze_presets_blocking_with_limits(
-    input: AnalysisInput,
-    max_archive_bytes: u64,
-    max_extracted_bytes: u64,
-    max_files: usize,
-) -> Result<MultiPresetAnalysisOutput, AnalysisError> {
-    let Some(requested_preset) = input.options.preset_id() else {
-        let single = analyze_blocking_with_limit_and_tree(input, max_archive_bytes)?;
-        return Ok(MultiPresetAnalysisOutput {
-            requested: single,
-            presets: Vec::new(),
-        });
-    };
-
-    let AnalysisInput {
-        repo_ref,
-        archive,
-        options: _,
-        analysis_key: _,
-    } = input;
-    let started = Instant::now();
-    let temp_dir = TempDir::new().context("failed to create temp directory")?;
-    let extract_root = temp_dir.path().join("repo");
-    fs::create_dir(&extract_root).context("failed to create the extraction directory")?;
-
-    let full_options = AnalysisOptions::full_repo();
-    let standard_options = AnalysisOptions::canonical();
-    let production_options = AnalysisOptions::production();
-    let full_ignored_dirs = effective_ignored_dirs(&full_options);
-    let standard_ignored_dirs = effective_ignored_dirs(&standard_options);
-    let production_ignored_dirs = effective_ignored_dirs(&production_options);
-
-    let oversized = Arc::new(AtomicBool::new(false));
-    let limited = LimitedReader::new(archive, max_archive_bytes, Arc::clone(&oversized));
-
-    let extract_meta = unpack::extract(limited, &oversized, |archive, writers| {
-        extract_archive_for_presets(
-            archive,
-            writers,
-            &extract_root,
-            &full_ignored_dirs,
-            &standard_ignored_dirs,
-            requested_preset,
-            max_extracted_bytes,
-            max_files,
-        )
-    })
-    .map_err(|error| {
-        if oversized.load(Ordering::Relaxed) {
-            AnalysisError::ArchiveTooLarge
-        } else {
-            AnalysisError::Failed(error)
-        }
-    })?;
-
-    let scan_ignored_dirs = if extract_meta.include_full_repo {
-        &full_ignored_dirs
-    } else {
-        &standard_ignored_dirs
-    };
-
-    let attr_result = if extract_meta.skip_production {
-        None
-    } else {
-        match crate::attributes::collect_exclusions(
-            &extract_root,
-            &production_options,
-            &standard_ignored_dirs,
-        ) {
-            Ok(result) => Some(result),
-            Err(error) if requested_preset == "production" => {
-                return Err(AnalysisError::Failed(error));
-            }
-            Err(error) => {
-                tracing::warn!(%error, "skipping production preset due to gitattributes failure");
-                None
-            }
-        }
-    };
-
-    let scanned = engine::count(
-        temp_dir.path(),
-        &extract_root,
-        scan_ignored_dirs,
-        started + JOB_TIMEOUT,
-    )?;
-    let duration_ms = started.elapsed().as_millis();
-
-    let mut presets: Vec<(&'static str, AnalysisOutput)> = Vec::with_capacity(3);
-
-    if extract_meta.include_full_repo {
-        let full_output = build_report_output(
-            &repo_ref,
-            full_options.clone(),
-            analysis_key(&full_options),
-            &full_ignored_dirs,
-            crate::models::RepositoryAttributes::default(),
-            &extract_root,
-            &scanned,
-            duration_ms,
-        )?;
-        presets.push(("full-repo", full_output));
-    }
-
-    let filtered_standard;
-    let standard_languages = if extract_meta.include_full_repo {
-        filtered_standard = filter_languages(&scanned, &extract_root, |rel| {
-            !should_ignore(rel, &standard_ignored_dirs)
-        });
-        &filtered_standard
-    } else {
-        &scanned
-    };
-    let standard_output = build_report_output(
-        &repo_ref,
-        standard_options.clone(),
-        analysis_key(&standard_options),
-        &standard_ignored_dirs,
-        crate::models::RepositoryAttributes::default(),
-        &extract_root,
-        standard_languages,
-        duration_ms,
-    )?;
-    presets.push(("standard", standard_output));
-
-    if let Some(attr) = attr_result {
-        let production_languages = filter_languages(standard_languages, &extract_root, |rel| {
-            !attr.excluded_paths.contains(rel)
-        });
-        let production_output = build_report_output(
-            &repo_ref,
-            production_options.clone(),
-            analysis_key(&production_options),
-            &production_ignored_dirs,
-            attr.attributes,
-            &extract_root,
-            &production_languages,
-            duration_ms,
-        )?;
-        presets.push(("production", production_output));
-    }
-
-    remove_extraction(temp_dir, &PENDING_REMOVAL);
-
-    let requested_idx = presets
-        .iter()
-        .position(|(name, _)| *name == requested_preset)
-        .ok_or_else(|| {
-            AnalysisError::Failed(anyhow!("requested preset {requested_preset} was not built"))
-        })?;
-    let requested = presets[requested_idx].1.report.clone();
-    let requested_tree = presets[requested_idx].1.tree.clone();
-    Ok(MultiPresetAnalysisOutput {
-        requested: AnalysisOutput {
-            report: requested,
-            tree: requested_tree,
-        },
-        presets,
-    })
 }
 
 /// One deletion may run behind the jobs, so extra disk use is one extraction.
@@ -485,57 +380,32 @@ fn build_report_output(
     };
 
     Ok(AnalysisOutput {
+        snapshot: None,
         report,
         tree: directory_tree,
     })
 }
 
-fn filter_languages(
-    source: &Languages,
-    extract_root: &Path,
-    keep: impl Fn(&Path) -> bool,
-) -> Languages {
-    let keep_report = |report: &&FileReport| {
-        keep(
-            report
-                .name
-                .strip_prefix(extract_root)
-                .unwrap_or(&report.name),
-        )
-    };
-    let mut out = Languages::new();
-    for (name, language) in source {
-        let reports: Vec<FileReport> = language
-            .reports
-            .iter()
-            .filter(keep_report)
-            .cloned()
-            .collect();
-        let children: BTreeMap<String, Vec<FileReport>> = language
-            .children
-            .iter()
-            .filter_map(|(child, reports)| {
-                let kept: Vec<FileReport> = reports.iter().filter(keep_report).cloned().collect();
-                (!kept.is_empty()).then(|| (child.clone(), kept))
-            })
-            .collect();
-        if reports.is_empty() && children.is_empty() {
-            continue;
+/// Ends the tarball once the parallel fetch has taken over.
+struct CancelReader<'a, R> {
+    inner: R,
+    cancel: &'a CancellationToken,
+}
+
+impl<R: Read> Read for CancelReader<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let taken_over = || io::Error::other("the parallel fetch took over");
+        if self.cancel.is_cancelled() {
+            return Err(taken_over());
         }
-        let total = report_stats(&reports);
-        out.insert(
-            name.clone(),
-            Language {
-                blanks: total.blanks,
-                code: total.code,
-                comments: total.comments,
-                reports,
-                children,
-                inaccurate: language.inaccurate,
-            },
-        );
+        let read = self.inner.read(buf);
+        // Cancelling also ends a blocked download, as a clean end of stream:
+        // that must not pass for a complete archive.
+        if self.cancel.is_cancelled() {
+            return Err(taken_over());
+        }
+        read
     }
-    out
 }
 
 /// Caps how many bytes may be pulled from the archive stream.
@@ -582,128 +452,13 @@ impl<R: Read> Read for LimitedReader<R> {
     }
 }
 
-struct PresetExtractMeta {
-    include_full_repo: bool,
-    skip_production: bool,
-}
-
-#[allow(clippy::too_many_arguments)]
-fn extract_archive_for_presets<R: Read>(
-    archive: &mut Archive<R>,
-    writers: &unpack::Writers,
-    destination: &Path,
-    full_ignored_dirs: &[String],
-    standard_ignored_dirs: &[String],
-    requested_preset: &str,
-    max_extracted_bytes: u64,
-    max_files: usize,
-) -> anyhow::Result<PresetExtractMeta> {
-    let mut full_bytes = 0_u64;
-    let mut full_files = 0_usize;
-    let mut standard_bytes = 0_u64;
-    let mut standard_files = 0_usize;
-    let mut include_full_repo = true;
-    let mut skip_production = false;
-    let mut created_dirs: HashSet<PathBuf> = HashSet::from([destination.to_path_buf()]);
-
-    for entry in archive.entries()? {
-        let mut entry = entry?;
-        let path = entry.path()?.into_owned();
-        let stripped = strip_archive_root(&path)
-            .map(utf8_path)
-            .ok_or_else(|| anyhow!("invalid archive path"))?;
-
-        if stripped.as_os_str().is_empty() || should_ignore(&stripped, full_ignored_dirs) {
-            continue;
-        }
-        let in_standard = !should_ignore(&stripped, standard_ignored_dirs);
-        if !include_full_repo && !in_standard {
-            continue;
-        }
-
-        let out_path = destination.join(&stripped);
-        if !out_path.starts_with(destination) {
-            return Err(anyhow!("archive contains path traversal"));
-        }
-
-        let entry_type = entry.header().entry_type();
-        if entry_type.is_dir() {
-            ensure_dir(&out_path, &mut created_dirs)?;
-            continue;
-        }
-        if !entry_type.is_file() {
-            continue;
-        }
-
-        let size = entry.header().size()?;
-        if size > MAX_SINGLE_FILE_BYTES {
-            if in_standard
-                && stripped
-                    .file_name()
-                    .is_some_and(|name| name == ".gitattributes")
-            {
-                if requested_preset == "production" {
-                    return Err(anyhow!("repository attribute declarations are too large"));
-                }
-                skip_production = true;
-            }
-            continue;
-        }
-
-        if include_full_repo {
-            let next_full_bytes = full_bytes.saturating_add(size);
-            let next_full_files = full_files + 1;
-            if next_full_bytes > max_extracted_bytes || next_full_files > max_files {
-                if requested_preset == "full-repo" {
-                    return if next_full_bytes > max_extracted_bytes {
-                        Err(anyhow!("repository is too large after extraction"))
-                    } else {
-                        Err(anyhow!("repository has too many files"))
-                    };
-                }
-                include_full_repo = false;
-                if !in_standard {
-                    continue;
-                }
-            } else {
-                full_bytes = next_full_bytes;
-                full_files = next_full_files;
-            }
-        }
-
-        if in_standard {
-            standard_bytes = standard_bytes.saturating_add(size);
-            standard_files += 1;
-            if standard_bytes > max_extracted_bytes {
-                return Err(anyhow!("repository is too large after extraction"));
-            }
-            if standard_files > max_files {
-                return Err(anyhow!("repository has too many files"));
-            }
-        }
-
-        if is_uncountable_asset(&stripped) {
-            continue;
-        }
-
-        if let Some(parent) = out_path.parent() {
-            ensure_dir(parent, &mut created_dirs)?;
-        }
-        writers.unpack(&mut entry, out_path)?;
-    }
-
-    Ok(PresetExtractMeta {
-        include_full_repo,
-        skip_production,
-    })
-}
-
 fn extract_archive<R: Read>(
     archive: &mut Archive<R>,
     writers: &unpack::Writers,
     destination: &Path,
     ignored_dirs: &[String],
     respect_gitattributes: bool,
+    passed: &AtomicUsize,
 ) -> anyhow::Result<()> {
     let mut extracted_bytes = 0_u64;
     let mut file_count = 0_usize;
@@ -735,6 +490,7 @@ fn extract_archive<R: Read>(
         if !entry_type.is_file() {
             continue;
         }
+        passed.fetch_add(1, Ordering::Relaxed);
 
         let size = entry.header().size()?;
         if size > MAX_SINGLE_FILE_BYTES {
@@ -1276,23 +1032,6 @@ mod tests {
         assert_ne!(default_key, custom_key);
     }
 
-    fn build_test_tarball(files: &[(&str, &str)]) -> Vec<u8> {
-        let encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
-        let mut builder = tar::Builder::new(encoder);
-        for (path, content) in files {
-            let bytes = content.as_bytes();
-            let mut header = tar::Header::new_gnu();
-            header.set_size(bytes.len() as u64);
-            header.set_mode(0o644);
-            header.set_cksum();
-            builder
-                .append_data(&mut header, format!("repo-sha/{path}"), bytes)
-                .unwrap();
-        }
-        let encoder = builder.into_inner().unwrap();
-        encoder.finish().unwrap()
-    }
-
     /// The counter cannot print a name that is not UTF-8, and one failed name
     /// fails its whole run. Through the tar, because some filesystems refuse to
     /// create such names at all.
@@ -1325,20 +1064,28 @@ mod tests {
         }
         let archive = builder.into_inner().unwrap().finish().unwrap();
 
-        let output = super::analyze_presets_blocking_with_tree(super::AnalysisInput {
-            repo_ref: test_repo_ref(),
-            archive: Box::new(std::io::Cursor::new(archive)),
-            options: AnalysisOptions::production(),
-            analysis_key: analysis_key(&AnalysisOptions::production()),
+        let files: Vec<usize> = [
+            AnalysisOptions::full_repo(),
+            AnalysisOptions::canonical(),
+            AnalysisOptions::production(),
+        ]
+        .into_iter()
+        .map(|options| {
+            super::analyze_blocking(super::AnalysisInput {
+                repo_ref: test_repo_ref(),
+                archive: Box::new(std::io::Cursor::new(archive.clone())),
+                analysis_key: analysis_key(&options),
+                options,
+                takeover: None,
+                remember: false,
+            })
+            .unwrap()
+            .total
+            .files
         })
-        .unwrap();
-        let files: Vec<usize> = output
-            .presets
-            .iter()
-            .map(|(_, preset)| preset.report.total.files)
-            .collect();
-        // full-repo, standard, and production without the generated file, which
-        // a `.gitattributes` glob still matches.
+        .collect();
+        // The generated file is left out only where a `.gitattributes` glob is
+        // honoured, which has to match its renamed path.
         assert_eq!(files, [5, 5, 4]);
 
         for (raw, renamed) in [
@@ -1367,105 +1114,19 @@ mod tests {
     }
 
     #[test]
-    fn single_pass_presets_match_single_mode_exactly() {
-        let archive = build_test_tarball(&[
-            ("src/main.rs", "fn main() {\n    println!(\"hi\");\n}\n"),
-            (
-                "src/index.html",
-                "<html>\n<style>body { color: red; }</style>\n<script>const x = 1;</script>\n</html>\n",
-            ),
-            ("src/gen.rs", "// generated\npub fn g() {}\n"),
-            ("src/vendor_lib.js", "export const v = 1;\n"),
-            ("README.md", "# Title\n\nSome docs.\n"),
-            ("config.json", "{\n  \"a\": 1\n}\n"),
-            ("docs/guide.md", "# Guide\n\nMore docs.\n"),
-            ("docs/snippet.rs", "fn doc_example() {}\n"),
-            ("tests/app_test.rs", "#[test]\nfn ok() {}\n"),
-            ("generated/api.ts", "export type T = string;\n"),
-            (
-                ".gitattributes",
-                "src/gen.rs linguist-generated\nsrc/vendor_lib.js linguist-vendored\n",
-            ),
-        ]);
-
-        let multi = super::analyze_presets_blocking_with_tree(super::AnalysisInput {
-            repo_ref: test_repo_ref(),
-            archive: Box::new(std::io::Cursor::new(archive.clone())),
-            options: AnalysisOptions::canonical(),
-            analysis_key: analysis_key(&AnalysisOptions::canonical()),
-        })
-        .unwrap();
-
-        assert_eq!(multi.presets.len(), 3);
-
-        for (preset_name, preset_options) in AnalysisOptions::named_presets() {
-            let single = super::analyze_blocking_with_tree(super::AnalysisInput {
-                repo_ref: test_repo_ref(),
-                archive: Box::new(std::io::Cursor::new(archive.clone())),
-                options: preset_options.clone(),
-                analysis_key: analysis_key(&preset_options),
-            })
-            .unwrap();
-            let (_, got) = multi
-                .presets
-                .iter()
-                .find(|(name, _)| *name == preset_name)
-                .expect("missing preset output");
-
-            assert_eq!(got.report.id, single.report.id, "{preset_name} id");
-            assert_eq!(
-                got.report.analysis_key, single.report.analysis_key,
-                "{preset_name} key"
-            );
-            assert_eq!(got.report.total, single.report.total, "{preset_name} total");
-            assert_eq!(
-                serde_json::to_value(&got.report.languages).unwrap(),
-                serde_json::to_value(&single.report.languages).unwrap(),
-                "{preset_name} languages"
-            );
-            assert_eq!(
-                serde_json::to_value(&got.report.counting_policy).unwrap(),
-                serde_json::to_value(&single.report.counting_policy).unwrap(),
-                "{preset_name} policy"
-            );
-            assert_eq!(got.tree, single.tree, "{preset_name} tree");
+    fn a_read_that_ends_because_of_the_cancel_is_an_error() {
+        struct Ends<'a>(&'a tokio_util::sync::CancellationToken);
+        impl std::io::Read for Ends<'_> {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                self.0.cancel();
+                Ok(0)
+            }
         }
-    }
-
-    #[test]
-    fn single_pass_presets_fall_back_when_full_repo_hits_file_limit() {
-        let archive = build_test_tarball(&[
-            ("src/main.rs", "fn main() {}\n"),
-            ("docs/a.md", "# A\n"),
-            ("docs/b.md", "# B\n"),
-            ("tests/t.rs", "fn t() {}\n"),
-        ]);
-        // Only 1 file fits in `standard` + 1 in `docs` -> cap at 2 files:
-        // full-repo needs 4 files (exceeds), standard needs 1 file (fits).
-        let multi = super::analyze_presets_blocking_with_limits(
-            super::AnalysisInput {
-                repo_ref: test_repo_ref(),
-                archive: Box::new(std::io::Cursor::new(archive.clone())),
-                options: AnalysisOptions::canonical(),
-                analysis_key: analysis_key(&AnalysisOptions::canonical()),
-            },
-            super::MAX_ARCHIVE_BYTES,
-            super::MAX_EXTRACTED_BYTES,
-            2,
-        )
-        .unwrap();
-        let names: Vec<&str> = multi.presets.iter().map(|(n, _)| *n).collect();
-        assert!(!names.contains(&"full-repo"));
-        assert!(names.contains(&"standard"));
-        assert!(names.contains(&"production"));
-        let single_std = super::analyze_blocking_with_tree(super::AnalysisInput {
-            repo_ref: test_repo_ref(),
-            archive: Box::new(std::io::Cursor::new(archive)),
-            options: AnalysisOptions::canonical(),
-            analysis_key: analysis_key(&AnalysisOptions::canonical()),
-        })
-        .unwrap();
-        assert_eq!(multi.requested.report.id, single_std.report.id);
-        assert_eq!(multi.requested.report.total, single_std.report.total);
+        let cancel = tokio_util::sync::CancellationToken::new();
+        let mut reader = super::CancelReader {
+            inner: Ends(&cancel),
+            cancel: &cancel,
+        };
+        assert!(std::io::Read::read(&mut reader, &mut [0]).is_err());
     }
 }

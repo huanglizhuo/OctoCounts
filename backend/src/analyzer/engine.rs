@@ -10,21 +10,22 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::{mpsc, LazyLock},
+    sync::{mpsc, LazyLock, OnceLock},
     time::{Duration, Instant},
 };
 
 use anyhow::{anyhow, Context};
-use serde::{de, Deserialize};
+use serde::{de, Deserialize, Serialize};
 
 /// Names the counter in analysis keys and in each report's `tokeiVersion`.
-/// Bumping the release in `install-bokei.sh` means bumping this too.
-pub(super) const ENGINE_VERSION: &str = "bokei-0.1.0";
+/// Bumping the release in `install-bokei.sh` means bumping this too, unless
+/// the new one counts identically, as 0.2.0, which only adds `--pack`, does.
+pub(crate) const ENGINE_VERSION: &str = "bokei-0.1.0";
 
 /// How much of the counter's stderr is kept for the log.
 const STDERR_LIMIT: u64 = 8 * 1024;
 
-#[derive(Clone, Copy, Default, Deserialize)]
+#[derive(Clone, Copy, Default, Deserialize, Serialize)]
 pub(super) struct Stats {
     pub blanks: usize,
     pub code: usize,
@@ -45,14 +46,13 @@ pub(super) struct FileReport {
 
 /// One language. The counts cover `reports` only; `children` are the blocks of
 /// other languages embedded in those files.
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 pub(super) struct Language {
     pub blanks: usize,
     pub code: usize,
     pub comments: usize,
     pub reports: Vec<FileReport>,
     pub children: BTreeMap<String, Vec<FileReport>>,
-    pub inaccurate: bool,
 }
 
 /// Keyed by display name.
@@ -111,7 +111,21 @@ fn command(program: &OsString, work_dir: &Path) -> Command {
     command
 }
 
-/// Fails unless the installed counter is the release `ENGINE_VERSION` names.
+/// The releases that count as `ENGINE_VERSION`, and whether they take `--pack`.
+const RELEASES: [(&str, bool); 2] = [("bokei 0.1.0 ", false), ("bokei 0.2.0 ", true)];
+
+static PACKS: OnceLock<bool> = OnceLock::new();
+
+/// Whether the installed counter takes `--pack`, as the first check found it.
+pub(super) fn packs() -> bool {
+    if let Some(packs) = PACKS.get() {
+        return *packs;
+    }
+    // A failing check leaves it undecided, and counting fails on its own.
+    check().is_ok() && PACKS.get() == Some(&true)
+}
+
+/// Fails unless the installed counter counts as `ENGINE_VERSION` names.
 pub fn check() -> anyhow::Result<String> {
     let program = program();
     let output = command(&program, Path::new("/"))
@@ -119,13 +133,16 @@ pub fn check() -> anyhow::Result<String> {
         .output()
         .with_context(|| format!("cannot run {program:?}; set BOKEI_BIN or install bokei"))?;
     let banner = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    let expected = ENGINE_VERSION.replace('-', " ") + " ";
-    if !output.status.success() || !banner.starts_with(&expected) {
+    let release = RELEASES
+        .iter()
+        .find(|(prefix, _)| output.status.success() && banner.starts_with(prefix));
+    let Some(&(_, packs)) = release else {
         return Err(anyhow!(
             "{program:?} is not {ENGINE_VERSION}: {} {banner:?}",
             output.status
         ));
-    }
+    };
+    PACKS.get_or_init(|| packs);
     Ok(banner)
 }
 
@@ -147,6 +164,17 @@ pub(super) fn count(
         }
     }
     command.arg(root);
+    parse(&run(command, deadline)?)
+}
+
+/// Counts exactly the files the pack index lists, under the names it gives.
+pub(super) fn count_pack(
+    work_dir: &Path,
+    index: &Path,
+    deadline: Instant,
+) -> anyhow::Result<Languages> {
+    let mut command = command(&program(), work_dir);
+    command.args(["--output", "json", "--pack"]).arg(index);
     parse(&run(command, deadline)?)
 }
 

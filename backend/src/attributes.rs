@@ -18,27 +18,39 @@ const MAX_ATTRIBUTE_BYTES: u64 = 8 * 1024 * 1024;
 /// nothing retained, this bounds the whole response.
 const MAX_FIELD_BYTES: u64 = 64 * 1024;
 
+#[derive(Debug)]
 pub struct AttributeFilterResult {
     pub attributes: RepositoryAttributes,
     pub excluded_paths: HashSet<PathBuf>,
 }
 
-pub fn filter(root: &Path, options: &AnalysisOptions) -> anyhow::Result<RepositoryAttributes> {
-    let collected = collect_exclusions(root, options, &[])?;
-    for path in collected.excluded_paths {
-        fs::remove_file(root.join(path)).context("failed to exclude a repository-declared file")?;
+/// Removes the excluded files. `unwritten` are files of the repository, by
+/// relative path, that count as present without being on disk.
+pub fn filter(
+    root: &Path,
+    options: &AnalysisOptions,
+    unwritten: &[PathBuf],
+) -> anyhow::Result<AttributeFilterResult> {
+    let collected = collect_exclusions(root, options, &[], unwritten)?;
+    let unwritten: HashSet<&PathBuf> = unwritten.iter().collect();
+    for path in &collected.excluded_paths {
+        if !unwritten.contains(path) {
+            fs::remove_file(root.join(path))
+                .context("failed to exclude a repository-declared file")?;
+        }
     }
-    Ok(collected.attributes)
+    Ok(collected)
 }
 
 /// Evaluates `.gitattributes` rules (`linguist-generated` and `linguist-vendored`)
 /// without deleting any files from disk. Any directory whose name appears in
 /// `skip_dirs` is ignored during the walk so the result matches a pre-filtered
 /// extraction.
-pub fn collect_exclusions(
+pub(crate) fn collect_exclusions(
     root: &Path,
     options: &AnalysisOptions,
     skip_dirs: &[String],
+    unwritten: &[PathBuf],
 ) -> anyhow::Result<AttributeFilterResult> {
     if !options.respect_gitattributes {
         return Ok(AttributeFilterResult {
@@ -87,7 +99,9 @@ pub fn collect_exclusions(
             excluded_paths: HashSet::new(),
         });
     }
+    files.extend_from_slice(unwritten);
     files.sort();
+    files.dedup();
 
     // Keep Git metadata outside the archive: adding .git inside it would also
     // change the line counter's existing ignore-file discovery behavior.
@@ -268,7 +282,7 @@ mod tests {
             respect_gitattributes: true,
             ..Default::default()
         };
-        let result = filter(root.path(), &options).unwrap();
+        let result = filter(root.path(), &options, &[]).unwrap().attributes;
         assert_eq!(result.status, AttributeStatus::Applied);
         assert_eq!(
             (
@@ -293,7 +307,7 @@ mod tests {
             include_generated: true,
             ..Default::default()
         };
-        let result = filter(root.path(), &options).unwrap();
+        let result = filter(root.path(), &options, &[]).unwrap().attributes;
         assert_eq!(
             (
                 result.generated_files,
@@ -309,8 +323,9 @@ mod tests {
     fn off_and_missing_declarations_are_distinct() {
         let root = tempfile::TempDir::new().unwrap();
         assert_eq!(
-            filter(root.path(), &AnalysisOptions::default())
+            filter(root.path(), &AnalysisOptions::default(), &[])
                 .unwrap()
+                .attributes
                 .status,
             AttributeStatus::Off
         );
@@ -320,9 +335,11 @@ mod tests {
                 &AnalysisOptions {
                     respect_gitattributes: true,
                     ..Default::default()
-                }
+                },
+                &[]
             )
             .unwrap()
+            .attributes
             .status,
             AttributeStatus::NotFound
         );
@@ -337,7 +354,7 @@ mod tests {
             respect_gitattributes: true,
             ..Default::default()
         };
-        assert!(filter(root.path(), &options)
+        assert!(filter(root.path(), &options, &[])
             .unwrap_err()
             .to_string()
             .contains("too large"));
@@ -362,7 +379,7 @@ mod tests {
             respect_gitattributes: true,
             ..Default::default()
         };
-        let result = collect_exclusions(root.path(), &options, &[]).unwrap();
+        let result = collect_exclusions(root.path(), &options, &[], &[]).unwrap();
         assert_eq!(
             (
                 result.attributes.generated_files,

@@ -12,7 +12,10 @@ use moka::{future::Cache, policy::EvictionPolicy};
 use reqwest::{header, Client, StatusCode};
 use serde::Deserialize;
 use thiserror::Error;
-use tokio_util::io::{StreamReader, SyncIoBridge};
+use tokio_util::{
+    io::{StreamReader, SyncIoBridge},
+    sync::CancellationToken,
+};
 use url::Url;
 
 use crate::models::{RepoRef, RepositoryProvider};
@@ -112,6 +115,8 @@ pub struct GitHubClient {
     /// Long-timeout twin of `client` for archive downloads, where a multi-
     /// hundred-megabyte body legitimately outruns a JSON call's budget.
     archive_client: Client,
+    /// Like `archive_client`, without the token: git's smart HTTP is not the API.
+    git_client: Client,
     /// When [`Self::warm_archive_connection`] last sent anything.
     warmed_at: Arc<Mutex<Option<Instant>>>,
     ref_cache: Cache<(String, Option<String>), RepoRef>,
@@ -559,6 +564,13 @@ impl GitHubClient {
                 .timeout(Duration::from_secs(600))
                 .default_headers(headers)
                 .build()?,
+            git_client: Client::builder()
+                .connect_timeout(Duration::from_secs(10))
+                .timeout(Duration::from_secs(600))
+                // A stalled response must fail early; a slow one may go on.
+                .read_timeout(Duration::from_secs(15))
+                .user_agent("octocount-service/0.1")
+                .build()?,
             warmed_at: Arc::default(),
             ref_cache: build_ref_cache(REF_CACHE_TTL),
             stars_cache: build_stars_cache(),
@@ -592,12 +604,15 @@ impl GitHubClient {
         } else {
             &self.client
         };
-        self.send_get_with_retry(|| client.get(url)).await
+        self.send_get_with_retry(|| client.get(url), None).await
     }
 
     async fn send_get_with_retry(
         &self,
         request: impl Fn() -> reqwest::RequestBuilder,
+        // An attempt silent this long is given up without another one here;
+        // the caller decides whether to ask again.
+        headers_within: Option<Duration>,
     ) -> Result<reqwest::Response, GitHubError> {
         let mut delays = UPSTREAM_RETRY_DELAYS.iter();
         // A 429 is retried (during incidents codeload sheds load
@@ -609,7 +624,14 @@ impl GitHubClient {
         let mut last_rate_limited: Option<reqwest::Response> = None;
         let mut rate_limit_sleeps = 0;
         loop {
-            match request().send().await {
+            let sent = request().send();
+            let sent = match headers_within {
+                Some(limit) => tokio::time::timeout(limit, sent)
+                    .await
+                    .map_err(|_| GitHubError::UpstreamUnavailable)?,
+                None => sent.await,
+            };
+            match sent {
                 Ok(response) => {
                     let status = response.status();
                     if status.is_server_error() {
@@ -1456,13 +1478,12 @@ impl GitHubClient {
         );
         // The full commit representation can carry thousands of changed files
         // and their patches. GitHub can resolve the same ref to just its SHA.
-        let response = self
-            .send_get_with_retry(|| {
-                self.client
-                    .get(&url)
-                    .header(header::ACCEPT, "application/vnd.github.sha")
-            })
-            .await?;
+        let get = || {
+            self.client
+                .get(&url)
+                .header(header::ACCEPT, "application/vnd.github.sha")
+        };
+        let response = self.send_get_with_retry(get, None).await?;
         match response.status() {
             StatusCode::OK => resolved_commit_sha(&response.text().await?),
             StatusCode::FORBIDDEN | StatusCode::TOO_MANY_REQUESTS => Err(GitHubError::RateLimited),
@@ -1513,6 +1534,7 @@ impl GitHubClient {
         repo: &str,
         sha: &str,
         max_bytes: u64,
+        cancel: CancellationToken,
     ) -> Result<Box<dyn std::io::Read + Send>, GitHubError> {
         let url = match provider {
             RepositoryProvider::GitHub => {
@@ -1529,7 +1551,7 @@ impl GitHubClient {
                 format!("https://gitlab.com/api/v4/projects/{encoded_path}/repository/archive.tar.gz?sha={sha}")
             }
         };
-        self.stream_url(url, max_bytes).await
+        self.stream_url(url, max_bytes, cancel).await
     }
 
     /// Opens the codeload connection before [`Self::archive_reader`] needs it,
@@ -1579,8 +1601,9 @@ impl GitHubClient {
         &self,
         url: String,
         max_bytes: u64,
+        cancel: CancellationToken,
     ) -> Result<Box<dyn std::io::Read + Send>, GitHubError> {
-        self.stream_url(url, max_bytes).await
+        self.stream_url(url, max_bytes, cancel).await
     }
 
     /// The transport half of [`Self::archive_reader`], split out so tests can
@@ -1589,8 +1612,48 @@ impl GitHubClient {
         &self,
         url: String,
         max_bytes: u64,
+        cancel: CancellationToken,
     ) -> Result<Box<dyn std::io::Read + Send>, GitHubError> {
         let response = self.get_with_retry(&url, true).await?;
+        Self::blocking_body(response, max_bytes, cancel, None)
+    }
+
+    /// A git protocol v2 request, streamed back like [`Self::archive_reader`].
+    /// Cancelling ends the wait for the headers (`None`) and cuts the body short,
+    /// even under a blocked read. `stall` bounds the wait for the headers and
+    /// each wait for more of the body.
+    pub async fn upload_pack(
+        &self,
+        url: &str,
+        body: Vec<u8>,
+        max_bytes: u64,
+        cancel: &CancellationToken,
+        stall: Option<Duration>,
+    ) -> Result<Option<Box<dyn std::io::Read + Send>>, GitHubError> {
+        let post = || {
+            self.git_client
+                .post(url)
+                .header("Git-Protocol", "version=2")
+                .header(
+                    header::CONTENT_TYPE,
+                    "application/x-git-upload-pack-request",
+                )
+                .header(header::ACCEPT, "application/x-git-upload-pack-result")
+                .body(body.clone())
+        };
+        let request = self.send_get_with_retry(post, stall);
+        let Some(response) = cancel.run_until_cancelled(request).await else {
+            return Ok(None);
+        };
+        Self::blocking_body(response?, max_bytes, cancel.clone(), stall).map(Some)
+    }
+
+    fn blocking_body(
+        response: reqwest::Response,
+        max_bytes: u64,
+        cancel: CancellationToken,
+        idle: Option<Duration>,
+    ) -> Result<Box<dyn std::io::Read + Send>, GitHubError> {
         match response.status() {
             StatusCode::OK => {}
             StatusCode::FORBIDDEN | StatusCode::TOO_MANY_REQUESTS => {
@@ -1611,7 +1674,24 @@ impl GitHubClient {
         }
 
         let stream = response.bytes_stream().map_err(std::io::Error::other);
-        Ok(Box::new(SyncIoBridge::new(StreamReader::new(stream))))
+        // The timer runs only while a chunk is being waited for, so a reader
+        // busy writing what it got is not taken for a stalled network.
+        let stream = futures::stream::unfold(Some(Box::pin(stream)), move |state| async move {
+            let mut stream = state?;
+            let next = futures::StreamExt::next(&mut stream);
+            let next = match idle {
+                Some(limit) => tokio::time::timeout(limit, next).await,
+                None => Ok(next.await),
+            };
+            match next {
+                Ok(item) => item.map(|item| (item, Some(stream))),
+                Err(_) => Some((Err(std::io::ErrorKind::TimedOut.into()), None)),
+            }
+        });
+        let stream = futures::StreamExt::take_until(stream, cancel.cancelled_owned());
+        Ok(Box::new(SyncIoBridge::new(StreamReader::new(Box::pin(
+            stream,
+        )))))
     }
 }
 
@@ -1661,7 +1741,7 @@ mod tests {
         // Time for the client to put the connection back in its pool.
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         client
-            .stream_url_for_test(format!("{base}/tarball"), 1024)
+            .stream_url_for_test(format!("{base}/tarball"), 1024, Default::default())
             .await
             .unwrap();
 

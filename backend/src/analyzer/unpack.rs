@@ -2,11 +2,15 @@
 //! caller walks the tar in archive order, and a few create the files, which is
 //! where most of the time goes.
 //!
+//! With a [`Pack`], those threads append to it instead of creating files.
+//!
 //! Buffered bytes are bounded by both channels' slot counts times the largest
 //! item a slot may hold: (32 + 2) x 64 KiB of tar stream, plus
 //! 3 writers x (32 + 1) files x 128 KiB and one more in the walk, about 15 MiB.
+//! A pack adds one larger file at a time.
 
 use std::{
+    collections::HashMap,
     fs,
     hash::{DefaultHasher, Hash, Hasher},
     io::{self, Read, Write},
@@ -14,6 +18,7 @@ use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc::{sync_channel, Receiver, SyncSender},
+        Arc, Mutex, OnceLock,
     },
     thread,
 };
@@ -21,6 +26,14 @@ use std::{
 use anyhow::{anyhow, Context};
 use flate2::read::GzDecoder;
 use tar::{Archive, Entry};
+
+use super::{
+    gitfetch::{blob_oid, Oid},
+    pack::Pack,
+};
+
+/// The blob id of each file written, by path.
+pub(super) type Oids = Mutex<HashMap<PathBuf, Oid>>;
 
 const CHUNK_BYTES: usize = 64 * 1024;
 const CHUNK_SLOTS: usize = 32;
@@ -39,6 +52,7 @@ const MAX_QUEUED_FILE_BYTES: u64 = 128 * 1024;
 pub(super) fn extract<R: Read + Send, T>(
     source: R,
     oversized: &AtomicBool,
+    pack: Option<&Pack>,
     walk: impl FnOnce(&mut Archive<Inflated>, &Writers) -> anyhow::Result<T>,
 ) -> anyhow::Result<T> {
     thread::scope(|scope| {
@@ -47,10 +61,14 @@ pub(super) fn extract<R: Read + Send, T>(
         let (queues, writers): (Vec<_>, Vec<_>) = (0..WRITERS)
             .map(|_| {
                 let (queue, jobs) = sync_channel(FILE_SLOTS);
-                (queue, scope.spawn(move || write_files(jobs)))
+                (queue, scope.spawn(move || write_files(jobs, pack)))
             })
             .unzip();
-        let queues = Writers(queues);
+        let queues = Writers {
+            queues,
+            pack: pack.is_some(),
+            oids: OnceLock::new(),
+        };
 
         let mut archive = Archive::new(Inflated {
             chunks: inflated,
@@ -142,14 +160,24 @@ enum Job {
         path: PathBuf,
         mode: Option<u32>,
         data: Vec<u8>,
+        oids: Option<Arc<Oids>>,
     },
     /// Answered once everything queued before it is on disk.
     Sync(SyncSender<()>),
 }
 
-pub(super) struct Writers(Vec<SyncSender<Job>>);
+pub(super) struct Writers {
+    queues: Vec<SyncSender<Job>>,
+    pack: bool,
+    oids: OnceLock<Arc<Oids>>,
+}
 
 impl Writers {
+    /// Notes the blob id of every file unpacked from here on.
+    pub(super) fn record(&self, oids: Arc<Oids>) {
+        let _ = self.oids.set(oids);
+    }
+
     /// `Entry::unpack` for a regular file, done on a writer thread when small.
     ///
     /// A path always goes to the same writer, so a repeated entry still replaces
@@ -162,17 +190,27 @@ impl Writers {
         const STOPPED: &str = "a file writer stopped";
         let mut hasher = DefaultHasher::new();
         path.to_string_lossy().to_lowercase().hash(&mut hasher);
-        let queue = &self.0[hasher.finish() as usize % self.0.len()];
+        let queue = &self.queues[hasher.finish() as usize % self.queues.len()];
 
         let size = entry.size();
         // tar reads this pre-ustar spelling as a directory.
         let old_style_dir =
             entry.header().as_ustar().is_none() && entry.path_bytes().ends_with(b"/");
-        if size > MAX_QUEUED_FILE_BYTES || old_style_dir {
+        let large = size > MAX_QUEUED_FILE_BYTES;
+        let sync = || {
             let (done, synced) = sync_channel(1);
             queue.send(Job::Sync(done)).ok().context(STOPPED)?;
-            synced.recv().context(STOPPED)?;
+            synced.recv().context(STOPPED)
+        };
+        // A pack has only the writers append to it.
+        if old_style_dir || (large && !self.pack) {
+            sync()?;
             entry.unpack(&path)?;
+            if let Some(oids) = self.oids.get() {
+                if !old_style_dir {
+                    record(oids, &path, &fs::read(&path)?);
+                }
+            }
             return Ok(());
         }
 
@@ -182,18 +220,42 @@ impl Writers {
             return Err(anyhow!("failed to unpack `{}`", path.display()));
         }
         let mode = entry.header().mode().ok();
+        let oids = self.oids.get().cloned();
         queue
-            .send(Job::File { path, mode, data })
+            .send(Job::File {
+                path,
+                mode,
+                data,
+                oids,
+            })
             .ok()
-            .context(STOPPED)
+            .context(STOPPED)?;
+        // Only one large file is held at a time.
+        if large {
+            sync()?;
+        }
+        Ok(())
     }
 }
 
-fn write_files(jobs: Receiver<Job>) -> anyhow::Result<()> {
+fn write_files(jobs: Receiver<Job>, pack: Option<&Pack>) -> anyhow::Result<()> {
     for job in jobs {
         match job {
-            Job::File { path, mode, data } => write_file(&path, mode, &data)
-                .with_context(|| format!("failed to unpack `{}`", path.display()))?,
+            Job::File {
+                path,
+                mode,
+                data,
+                oids,
+            } => {
+                match pack {
+                    Some(pack) => pack.add([path.clone()], mode, &data),
+                    None => write_file(&path, mode, &data),
+                }
+                .with_context(|| format!("failed to unpack `{}`", path.display()))?;
+                if let Some(oids) = oids {
+                    record(&oids, &path, &data);
+                }
+            }
             Job::Sync(done) => {
                 let _ = done.send(());
             }
@@ -202,8 +264,15 @@ fn write_files(jobs: Receiver<Job>) -> anyhow::Result<()> {
     Ok(())
 }
 
+fn record(oids: &Oids, path: &Path, data: &[u8]) {
+    let oid = blob_oid(data);
+    oids.lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(path.to_path_buf(), oid);
+}
+
 /// As `tar` does it: always a new file, replacing an earlier one.
-fn write_file(path: &Path, mode: Option<u32>, data: &[u8]) -> io::Result<()> {
+pub(super) fn write_file(path: &Path, mode: Option<u32>, data: &[u8]) -> io::Result<()> {
     let create = || {
         fs::OpenOptions::new()
             .write(true)
@@ -312,8 +381,8 @@ mod tests {
         let (done, result) = mpsc::channel();
         thread::spawn(move || {
             let temp = tempfile::TempDir::new().unwrap();
-            let extracted = extract(Cursor::new(archive), &Default::default(), |a, w| {
-                extract_archive(a, w, temp.path(), &[], false)
+            let extracted = extract(Cursor::new(archive), &Default::default(), None, |a, w| {
+                extract_archive(a, w, temp.path(), &[], false, &Default::default())
             });
             let _ = done.send((temp, extracted));
         });
@@ -401,7 +470,7 @@ mod tests {
         let data = noise(8 * 1024 * 1024);
         let archive = gzip(&raw_tar([("a", Some(&data[..]))]));
 
-        let error = extract(Cursor::new(archive.clone()), &oversized, |_, _| {
+        let error = extract(Cursor::new(archive.clone()), &oversized, None, |_, _| {
             Err::<(), _>(anyhow!("too many files"))
         })
         .unwrap_err();
@@ -410,8 +479,8 @@ mod tests {
 
         let temp = tempfile::TempDir::new().unwrap();
         let limited = LimitedReader::new(Cursor::new(archive), 1024, oversized.clone());
-        extract(limited, &oversized, |a, w| {
-            extract_archive(a, w, temp.path(), &[], false)
+        extract(limited, &oversized, None, |a, w| {
+            extract_archive(a, w, temp.path(), &[], false, &Default::default())
         })
         .unwrap_err();
         assert!(oversized.load(Ordering::Relaxed));
@@ -425,9 +494,9 @@ mod tests {
                 panic!("source")
             }
         }
-        extract(Panics, &Default::default(), |a, w| {
+        extract(Panics, &Default::default(), None, |a, w| {
             let temp = tempfile::TempDir::new()?;
-            extract_archive(a, w, temp.path(), &[], false)
+            extract_archive(a, w, temp.path(), &[], false, &Default::default())
         })
         .unwrap_err();
     }

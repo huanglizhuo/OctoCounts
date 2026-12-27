@@ -1,5 +1,3 @@
-use std::collections::BTreeMap;
-
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -27,12 +25,6 @@ pub enum AnalyzeResponse {
         #[serde(rename = "reportId")]
         report_id: String,
         report: Report,
-        #[serde(
-            rename = "presetReports",
-            default,
-            skip_serializing_if = "Option::is_none"
-        )]
-        preset_reports: Option<BTreeMap<String, Report>>,
     },
     Job {
         #[serde(rename = "jobId")]
@@ -182,6 +174,7 @@ impl AnalysisOptions {
         }
     }
 
+    #[cfg(test)]
     pub fn full_repo() -> Self {
         Self {
             include_docs: true,
@@ -191,31 +184,12 @@ impl AnalysisOptions {
         }
     }
 
+    #[cfg(test)]
     pub fn production() -> Self {
         Self {
             profile: AnalysisProfile::Production,
             respect_gitattributes: true,
             ..Self::canonical()
-        }
-    }
-
-    pub fn named_presets() -> [(&'static str, Self); 3] {
-        [
-            ("standard", Self::canonical()),
-            ("full-repo", Self::full_repo()),
-            ("production", Self::production()),
-        ]
-    }
-
-    pub fn preset_id(&self) -> Option<&'static str> {
-        if *self == Self::canonical() {
-            Some("standard")
-        } else if *self == Self::full_repo() {
-            Some("full-repo")
-        } else if *self == Self::production() {
-            Some("production")
-        } else {
-            None
         }
     }
 

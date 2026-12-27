@@ -21,5 +21,7 @@ WORKDIR /app
 COPY --from=builder /opt/bokei/ /usr/local/
 COPY --from=builder /app/target/release/octocount-service /usr/local/bin/octocount-service
 ENV BIND_ADDR=0.0.0.0:8080
+# Under mimalloc, transparent huge pages cost over 10% of CPU in kernel compaction.
+ENV MIMALLOC_ALLOW_THP=0
 EXPOSE 8080
 CMD ["octocount-service"]

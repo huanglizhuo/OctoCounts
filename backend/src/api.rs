@@ -56,6 +56,7 @@ pub async fn analyze(
     connect_info: Option<Extension<ConnectInfo<std::net::SocketAddr>>>,
     headers: HeaderMap,
     Query(query): Query<AnalyzeQuery>,
+    RawQuery(raw_query): RawQuery,
     Json(request): Json<AnalyzeRequest>,
 ) -> Result<Json<AnalyzeResponse>, ApiError> {
     // Per-IP token buckets. `connect_info` is absent only in tests driving the
@@ -74,11 +75,48 @@ pub async fn analyze(
             }
         }
     }
-    state
-        .coordinator
-        .submit(request, query.cache_only)
-        .await
-        .map(Json)
+    let response = state.coordinator.submit(request, query.cache_only).await?;
+    Ok(Json(match requested_wait(raw_query.as_deref()) {
+        Some(wait) => {
+            finished_within(&state.coordinator, response, wait.min(MAX_ANALYZE_WAIT)).await
+        }
+        None => response,
+    }))
+}
+
+/// The longest `POST /api/analyze?wait=` is held for its own job.
+const MAX_ANALYZE_WAIT: Duration = Duration::from_secs(5);
+
+/// Answers with the report instead of the job when the job finishes within
+/// `wait`, saving the client a poll and a fetch. The job was accepted either
+/// way, so anything that goes wrong here leaves the caller to poll it.
+async fn finished_within(
+    coordinator: &AnalysisCoordinator,
+    response: AnalyzeResponse,
+    wait: Duration,
+) -> AnalyzeResponse {
+    let AnalyzeResponse::Job { job_id, status } = response else {
+        return response;
+    };
+    let job = coordinator
+        .await_job(job_id, wait, |job| job_is_finished(job.status))
+        .await;
+    let Ok(Some(job)) = job else {
+        return AnalyzeResponse::Job { job_id, status };
+    };
+    if job.status == JobStatus::Completed {
+        if let Some(report_id) = job.report_id {
+            match coordinator.store().report(&report_id).await {
+                Ok(Some(report)) => return AnalyzeResponse::Cached { report_id, report },
+                Ok(None) => {}
+                Err(error) => tracing::warn!(%error, "could not load the finished report"),
+            }
+        }
+    }
+    AnalyzeResponse::Job {
+        job_id,
+        status: job.status,
+    }
 }
 
 /// The longest `?wait=` this endpoint honours. Comfortably under the idle
@@ -142,53 +180,16 @@ pub async fn job_status(
             // A pruned report still yields the normal terminal job record so
             // the client's existing missing-report / resume path works.
             if let Ok(cached) = cached_report(&state, id).await {
-                #[derive(serde::Deserialize)]
-                #[serde(rename_all = "camelCase")]
-                struct ReportIdentity {
-                    repository: ReportIdentityRepo,
-                    commit_sha: String,
-                }
-                #[derive(serde::Deserialize)]
-                struct ReportIdentityRepo {
-                    provider: RepositoryProvider,
-                    owner: String,
-                    name: String,
-                }
                 #[derive(serde::Serialize)]
                 #[serde(rename_all = "camelCase")]
                 struct CompletedJob<'a> {
                     #[serde(flatten)]
                     job: &'a JobRecord,
                     report: &'a serde_json::value::RawValue,
-                    #[serde(skip_serializing_if = "Option::is_none")]
-                    preset_reports:
-                        Option<std::collections::BTreeMap<String, crate::models::Report>>,
                 }
                 let report = serde_json::from_slice(&cached.body)
                     .map_err(|error| ApiError::internal(error.into()))?;
-                let preset_reports = match serde_json::from_slice::<ReportIdentity>(&cached.body) {
-                    Ok(meta) => {
-                        state
-                            .coordinator
-                            .load_preset_reports(
-                                meta.repository.provider,
-                                &meta.repository.owner,
-                                &meta.repository.name,
-                                &meta.commit_sha,
-                            )
-                            .await
-                    }
-                    Err(_) => None,
-                };
-                return Ok((
-                    headers,
-                    Json(CompletedJob {
-                        job: &job,
-                        report,
-                        preset_reports,
-                    }),
-                )
-                    .into_response());
+                return Ok((headers, Json(CompletedJob { job: &job, report })).into_response());
             }
         }
     }
@@ -631,6 +632,61 @@ mod tests {
             assert_eq!(other.1, plain.1);
             assert_eq!(other.2, plain.2);
         }
+        harness.drop_schema().await;
+    }
+
+    #[tokio::test]
+    async fn an_analyze_wait_answers_with_the_finished_report() {
+        let Some(harness) = harness().await else {
+            eprintln!("skipping: TEST_DATABASE_URL is not set");
+            return;
+        };
+        let coordinator = &harness.coordinator;
+        let report: crate::models::Report = serde_json::from_value(serde_json::json!({
+            "id": "report-done",
+            "repository": {"provider": "github", "owner": "octo", "name": "done",
+                "htmlUrl": "https://github.com/octo/done", "stars": null},
+            "refName": "main", "commitSha": "abc123", "generatedAt": "2026-01-01T00:00:00Z",
+            "durationMs": 1, "cached": false, "tokeiVersion": "tokei-test",
+            "analysisKey": crate::analyzer::analysis_key(&Default::default()),
+            "analysisOptions": crate::models::AnalysisOptions::default(),
+            "languages": [], "total": crate::models::LanguageStats::default(),
+        }))
+        .unwrap();
+        coordinator
+            .store()
+            .save_report(&report, crate::models::AnalysisSource::Web)
+            .await
+            .unwrap();
+        let answer = |job_id, wait| async move {
+            let queued = AnalyzeResponse::Job {
+                job_id,
+                status: JobStatus::Queued,
+            };
+            serde_json::to_value(finished_within(coordinator, queued, wait).await).unwrap()
+        };
+
+        let job_id = harness.queued_job().await;
+        let unfinished = answer(job_id, Duration::from_millis(10)).await;
+        assert_eq!(unfinished["kind"], "job");
+        assert_eq!(unfinished["status"], "queued");
+
+        let (finished, ()) = tokio::join!(answer(job_id, MAX_ANALYZE_WAIT), async {
+            coordinator
+                .set_job_completed(job_id, report.id.clone())
+                .await;
+        });
+        assert_eq!(finished["kind"], "cached");
+        assert_eq!(finished["reportId"], "report-done");
+        assert_eq!(finished["report"]["cached"], false);
+
+        let failed = harness.queued_job().await;
+        coordinator
+            .set_job_failed(failed, "analysis_failed", "no")
+            .await;
+        let answered = answer(failed, MAX_ANALYZE_WAIT).await;
+        assert_eq!(answered["kind"], "job");
+        assert_eq!(answered["status"], "failed");
         harness.drop_schema().await;
     }
 

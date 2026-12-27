@@ -2,7 +2,7 @@ mod slots;
 
 use slots::{Admission, AnalysisSlots};
 use std::{
-    collections::{hash_map::Entry, BTreeMap, HashMap},
+    collections::{hash_map::Entry, HashMap},
     sync::{Arc, Mutex},
     time::Duration,
 };
@@ -274,40 +274,6 @@ impl AnalysisCoordinator {
         self.events.publish(job_id);
     }
 
-    pub async fn load_preset_reports(
-        &self,
-        provider: crate::models::RepositoryProvider,
-        owner: &str,
-        repo: &str,
-        commit_sha: &str,
-    ) -> Option<BTreeMap<String, crate::models::Report>> {
-        let presets = crate::models::AnalysisOptions::named_presets();
-        let key0 = analyzer::analysis_key(&presets[0].1);
-        let key1 = analyzer::analysis_key(&presets[1].1);
-        let key2 = analyzer::analysis_key(&presets[2].1);
-        let (r0, r1, r2) = tokio::join!(
-            self.store
-                .cached_report_for_provider(provider, owner, repo, commit_sha, &key0),
-            self.store
-                .cached_report_for_provider(provider, owner, repo, commit_sha, &key1),
-            self.store
-                .cached_report_for_provider(provider, owner, repo, commit_sha, &key2),
-        );
-        let mut map = BTreeMap::new();
-        for ((name, _), result) in presets.into_iter().zip([r0, r1, r2]) {
-            match result {
-                Ok(Some(report)) => {
-                    map.insert(name.to_string(), report);
-                }
-                Ok(None) => {}
-                Err(error) => {
-                    tracing::warn!(%error, preset = name, %owner, %repo, "failed to load cached preset report");
-                }
-            }
-        }
-        (!map.is_empty()).then_some(map)
-    }
-
     pub async fn submit(
         &self,
         request: AnalyzeRequest,
@@ -356,18 +322,9 @@ impl AnalysisCoordinator {
                     self.store.report(&id).await.map_err(ApiError::internal)?
                 {
                     report.cached = true;
-                    let preset_reports = self
-                        .load_preset_reports(
-                            report.repository.provider,
-                            &report.repository.owner,
-                            &report.repository.name,
-                            &report.commit_sha,
-                        )
-                        .await;
                     return Ok(AnalyzeResponse::Cached {
                         report_id: id,
                         report,
-                        preset_reports,
                     });
                 }
             }
@@ -525,19 +482,10 @@ impl AnalysisCoordinator {
                         self.record_observation(&report, &repo_ref.ref_name).await;
                     }
                 };
-                let ((), preset_reports) = tokio::join!(
-                    observe,
-                    self.load_preset_reports(
-                        report.repository.provider,
-                        &report.repository.owner,
-                        &report.repository.name,
-                        &report.commit_sha,
-                    )
-                );
+                observe.await;
                 return Ok(AnalyzeResponse::Cached {
                     report_id: report.id.clone(),
                     report,
-                    preset_reports,
                 });
             }
             self.metrics.record_cache_miss();
@@ -655,87 +603,148 @@ impl AnalysisCoordinator {
         let observed = kind == "interactive"
             && repo_ref.default_head
             && options == crate::models::AnalysisOptions::canonical();
-        // The download does not need the running update, so neither waits for
-        // the other. Both are over before a failure is written, so "running"
-        // can never land after "failed". No request goes out without credit.
-        let download = async {
-            let policy = self.policy.clone();
-            // Off the async thread: its fsyncs would hold up the update too.
-            let credit = tokio::task::spawn_blocking(move || policy.reserve(kind))
-                .await
-                .map_err(std::io::Error::other)
-                .and_then(|reserved| reserved)
-                .map_err(|error| {
-                    tracing::warn!(%error, %job_id, kind, "archive admission deferred");
-                    (
-                        "bandwidth_budget".to_string(),
-                        "Download budget unavailable; please try again later".to_string(),
-                    )
-                })?;
-            let archive = self
-                .github
-                .archive_reader(
-                    &repo_ref.provider,
+        // Standard reports on an interactive request may fetch in parallel.
+        let mut parallel = kind == "interactive"
+            && options == crate::models::AnalysisOptions::canonical()
+            && repo_ref.provider == crate::models::RepositoryProvider::GitHub;
+        // With the last analysis' counts, fetching the changed files is worth
+        // it for any request; an unreadable one only costs the full count.
+        let remember = options == crate::models::AnalysisOptions::canonical()
+            && repo_ref.provider == crate::models::RepositoryProvider::GitHub;
+        let snapshot: Option<Arc<[u8]>> = if remember {
+            self.store
+                .file_snapshot(
+                    repo_ref.provider,
                     &repo_ref.owner,
                     &repo_ref.repo,
-                    &repo_ref.commit_sha,
-                    analyzer::max_archive_bytes(),
+                    analyzer::ENGINE_VERSION,
                 )
                 .await
-                .map_err(|error| {
-                    tracing::warn!(%error, "archive download failed");
-                    let body = ApiError::from(error).body().clone();
-                    (body.code, body.message)
-                })?;
-            Ok::<_, (String, String)>((credit, archive))
+                .unwrap_or_else(|error| {
+                    tracing::warn!(%error, "could not load the file snapshot");
+                    None
+                })
+                .map(Into::into)
+        } else {
+            None
         };
-        let ((), download) = tokio::join!(self.set_job_running(job_id), download);
-        let (credit, archive) = match download {
-            Ok(download) => download,
-            Err((code, message)) => {
-                self.set_job_failed(job_id, &code, &message).await;
-                return;
+        parallel |= snapshot.is_some();
+        let (result, denied) = loop {
+            // Lets a parallel fetch end this download when it takes over.
+            let tarball = tokio_util::sync::CancellationToken::new();
+            // The download does not need the running update, so neither waits for
+            // the other. Both are over before a failure is written, so "running"
+            // can never land after "failed". No request goes out without credit.
+            let download = async {
+                let policy = self.policy.clone();
+                // Off the async thread: its fsyncs would hold up the update too.
+                let credit = tokio::task::spawn_blocking(move || policy.reserve(kind))
+                    .await
+                    .map_err(std::io::Error::other)
+                    .and_then(|reserved| reserved)
+                    .map_err(|error| {
+                        tracing::warn!(%error, %job_id, kind, "archive admission deferred");
+                        (
+                            "bandwidth_budget".to_string(),
+                            "Download budget unavailable; please try again later".to_string(),
+                        )
+                    })?;
+                let archive = self
+                    .github
+                    .archive_reader(
+                        &repo_ref.provider,
+                        &repo_ref.owner,
+                        &repo_ref.repo,
+                        &repo_ref.commit_sha,
+                        analyzer::max_archive_bytes(),
+                        tarball.clone(),
+                    )
+                    .await
+                    .map_err(|error| {
+                        tracing::warn!(%error, "archive download failed");
+                        let body = ApiError::from(error).body().clone();
+                        (body.code, body.message)
+                    })?;
+                Ok::<_, (String, String)>((credit, archive))
+            };
+            let ((), download) = tokio::join!(self.set_job_running(job_id), download);
+            let (credit, archive) = match download {
+                Ok(download) => download,
+                Err((code, message)) => {
+                    self.set_job_failed(job_id, &code, &message).await;
+                    return;
+                }
+            };
+
+            let denied = Arc::new(std::sync::atomic::AtomicBool::new(false));
+            let archive = match credit {
+                Some(credit) => Box::new(crate::bandwidth::MeteredReader {
+                    archive,
+                    credit: Arc::new(std::sync::Mutex::new(credit)),
+                    denied: denied.clone(),
+                }) as Box<dyn std::io::Read + Send>,
+                None => archive,
+            };
+            let takeover = parallel
+                .then(|| {
+                    analyzer::Takeover::github(
+                        self.github.clone(),
+                        &repo_ref,
+                        self.policy.clone(),
+                        kind,
+                        denied.clone(),
+                        tarball.clone(),
+                        snapshot.clone(),
+                    )
+                })
+                .flatten();
+            let result = analyzer::analyze_with_tree(AnalysisInput {
+                repo_ref: repo_ref.clone(),
+                archive,
+                options: options.clone(),
+                analysis_key: analysis_key.clone(),
+                takeover,
+                remember,
+            })
+            .await;
+            match result {
+                Err(AnalysisError::FetchFailed(error))
+                    if parallel && !denied.load(std::sync::atomic::Ordering::Relaxed) =>
+                {
+                    tracing::warn!(%error, %job_id, "parallel fetch failed; using the tarball");
+                    parallel = false;
+                }
+                result => break (result, denied),
             }
         };
-
-        let denied = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let archive = match credit {
-            Some(credit) => Box::new(crate::bandwidth::MeteredReader {
-                archive,
-                credit,
-                denied: denied.clone(),
-            }) as Box<dyn std::io::Read + Send>,
-            None => archive,
-        };
-        let is_named_preset = options.preset_id().is_some();
-        let input = AnalysisInput {
-            repo_ref,
-            archive,
-            options,
-            analysis_key,
-        };
-        let result = if is_named_preset {
-            analyzer::analyze_presets_with_tree(input).await
-        } else {
-            analyzer::analyze_with_tree(input).await.map(|requested| {
-                analyzer::MultiPresetAnalysisOutput {
-                    requested,
-                    presets: Vec::new(),
-                }
-            })
-        };
         match result {
-            Ok(multi) => {
+            Ok(output) => {
                 complete_job(
                     self,
                     job_id,
-                    multi.requested.report,
-                    Some(multi.requested.tree),
-                    multi.presets,
+                    output.report,
+                    Some(output.tree),
                     source,
                     observed,
                 )
                 .await;
+                // Written whole, after the job reads completed: nobody waits
+                // on it and losing it costs one full count.
+                if let Some(data) = output.snapshot {
+                    if let Err(error) = self
+                        .store
+                        .save_file_snapshot(
+                            repo_ref.provider,
+                            &repo_ref.owner,
+                            &repo_ref.repo,
+                            analyzer::ENGINE_VERSION,
+                            &data,
+                        )
+                        .await
+                    {
+                        tracing::warn!(%error, "could not save the file snapshot");
+                    }
+                }
             }
             Err(_) if denied.load(std::sync::atomic::Ordering::Relaxed) => {
                 self.set_job_failed(
@@ -788,49 +797,24 @@ async fn complete_job(
     job_id: Uuid,
     report: crate::models::Report,
     tree: Option<crate::models::DirectoryTree>,
-    presets: Vec<(&'static str, analyzer::AnalysisOutput)>,
     source: AnalysisSource,
     observed: bool,
 ) {
     let report_id = report.id.clone();
     // Everything a client may ask for as soon as the job reads completed is
-    // stored first: the report, its sibling presets and their directory trees.
-    // Each tree references its report, so those two stay in order; the three
-    // pairs run at once, on one pool connection each.
+    // stored first: the report, then the directory tree that references it.
     let store = &coordinator.store;
-    let save_requested = async {
-        store.save_report(&report, source).await?;
-        if let Some(tree) = &tree {
-            if let Err(error) = store.save_report_tree(tree).await {
-                tracing::warn!(%error, %report_id, "failed to save report directory tree");
-            }
-        }
-        anyhow::Ok(())
-    };
-    // Persist the sibling named presets produced by the single-pass scan so
-    // future switches / share links / badges hit cache immediately.
-    let save_siblings = futures::future::join_all(presets.iter().map(|(preset_name, output)| {
-        let report_id = &report_id;
-        async move {
-            if output.report.id != *report_id {
-                if let Err(error) = store.save_report(&output.report, source).await {
-                    tracing::warn!(%error, preset = preset_name, "failed to save sibling preset report");
-                    return None;
-                }
-                if let Err(error) = store.save_report_tree(&output.tree).await {
-                    tracing::warn!(%error, preset = preset_name, report_id = %output.report.id, "failed to save sibling preset directory tree");
-                }
-            }
-            (*preset_name == "standard").then_some(&output.report)
-        }
-    }));
-    let (saved, siblings) = tokio::join!(save_requested, save_siblings);
-    if let Err(error) = saved {
+    if let Err(error) = store.save_report(&report, source).await {
         tracing::error!(%error, "failed to save report");
         coordinator
             .set_job_failed(job_id, "internal", "failed to save report")
             .await;
         return;
+    }
+    if let Some(tree) = &tree {
+        if let Err(error) = store.save_report_tree(tree).await {
+            tracing::warn!(%error, %report_id, "failed to save report directory tree");
+        }
     }
     coordinator
         .set_job_completed(job_id, report_id.clone())
@@ -844,8 +828,7 @@ async fn complete_job(
     }
     // Use the public query's canonical-options/history eligibility before notifying crawlers.
     if let Some(indexnow) = &coordinator.indexnow {
-        let standard_report = siblings.into_iter().flatten().next();
-        let candidate = standard_report.unwrap_or(&report);
+        let candidate = &report;
         match coordinator
             .store
             .latest_canonical_report_id(
@@ -1494,7 +1477,7 @@ mod tests {
 
     /// What a client asks for right after "completed" has to be there already.
     #[tokio::test]
-    async fn completion_follows_every_report_and_tree() {
+    async fn completion_follows_the_report_and_its_tree() {
         let Some(harness) = harness().await else {
             return;
         };
@@ -1517,6 +1500,7 @@ mod tests {
             .unwrap();
         let output = |name: &str, options: AnalysisOptions| {
             analyzer::AnalysisOutput {
+            snapshot: None,
             report: Report {
                 id: format!("{name}-report"),
                 repository: Repository {
@@ -1549,10 +1533,6 @@ mod tests {
             .unwrap(),
         }
         };
-        let presets: Vec<_> = AnalysisOptions::named_presets()
-            .into_iter()
-            .map(|(name, options)| (name, output(name, options)))
-            .collect();
         let requested = output("standard", AnalysisOptions::canonical());
 
         let job_id = harness.queued_job().await;
@@ -1564,7 +1544,6 @@ mod tests {
                     job_id,
                     requested.report,
                     Some(requested.tree),
-                    presets,
                     AnalysisSource::Web,
                     true,
                 )
@@ -1580,19 +1559,12 @@ mod tests {
             .unwrap();
         assert_eq!(job.status, JobStatus::Completed);
         assert_eq!(job.report_id.as_deref(), Some("standard-report"));
-        let saved = coordinator
-            .load_preset_reports(reference.provider, "octo", "done", "abc123")
+        assert!(coordinator
+            .store
+            .report_tree_json("standard-report")
             .await
-            .unwrap();
-        assert_eq!(saved.len(), 3);
-        for report in saved.values() {
-            assert!(coordinator
-                .store
-                .report_tree_json(&report.id)
-                .await
-                .unwrap()
-                .is_some());
-        }
+            .unwrap()
+            .is_some());
 
         worker.await.unwrap();
         let history = coordinator
@@ -1612,7 +1584,6 @@ mod tests {
             job_id,
             changed,
             None,
-            Vec::new(),
             AnalysisSource::Web,
             false,
         )

@@ -7,7 +7,7 @@ use std::{
     fs::{self, File},
     io::{self, Read},
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 const BLOCK: u64 = 8 * 1024 * 1024;
@@ -97,6 +97,15 @@ fn update<T>(
         .truncate(false)
         .open(dir.join("lock"))?;
     lock.lock()?;
+    // One byte per update, for tests to count.
+    #[cfg(test)]
+    io::Write::write_all(
+        &mut File::options()
+            .append(true)
+            .create(true)
+            .open(dir.join("updates"))?,
+        b".",
+    )?;
     let path = dir.join(day.format("%Y-%m.json").to_string());
     let mut ledger = match fs::read(&path) {
         Ok(data) => serde_json::from_slice(&data)?,
@@ -123,8 +132,8 @@ pub struct Credit {
 impl Credit {
     fn extend(&mut self) -> io::Result<()> {
         let now = Utc::now();
-        self.day = now.date_naive();
-        let (bytes, epoch) = update(&self.dir, self.day, |l| {
+        let day = now.date_naive();
+        let (bytes, epoch) = update(&self.dir, day, |l| {
             let meter: Meter = serde_json::from_slice(&fs::read(self.dir.join("meter.json"))?)?;
             if !(0..=120).contains(&(now.timestamp() - meter.timestamp)) {
                 return Err(io::Error::other("host bandwidth meter is stale"));
@@ -134,7 +143,7 @@ impl Credit {
                 l.issued = 0;
             }
             let month: u64 = l.days.values().flat_map(|s| s.values()).sum();
-            let today = l.days.entry(self.day).or_default();
+            let today = l.days.entry(day).or_default();
             let daily: u64 = today.values().sum();
             let mut available = meter
                 .archive_daily
@@ -152,7 +161,7 @@ impl Credit {
             let bytes = BLOCK.min(available);
             if bytes == 0 {
                 *l.deferred
-                    .entry(self.day)
+                    .entry(day)
                     .or_default()
                     .entry(self.kind.to_owned())
                     .or_default() += 1;
@@ -165,6 +174,7 @@ impl Credit {
         if bytes == 0 {
             return Err(io::Error::other(EXHAUSTED));
         }
+        self.day = day;
         self.left = bytes;
         self.epoch = epoch;
         Ok(())
@@ -195,32 +205,87 @@ impl Drop for Credit {
     }
 }
 
+/// Several readers may draw on one credit; each ledger update costs two fsyncs.
 pub struct MeteredReader {
     pub archive: Box<dyn Read + Send>,
-    pub credit: Credit,
+    pub credit: Arc<Mutex<Credit>>,
     pub denied: Arc<std::sync::atomic::AtomicBool>,
 }
+
+fn lock(credit: &Mutex<Credit>) -> MutexGuard<'_, Credit> {
+    credit.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 impl Read for MeteredReader {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         if buf.is_empty() {
             return Ok(0);
         }
-        if self.credit.left == 0 {
-            self.credit.extend().inspect_err(|_| {
-                self.denied
-                    .store(true, std::sync::atomic::Ordering::Relaxed)
-            })?;
+        // Claim before reading and never hold the lock across the network.
+        let (claim, day, epoch) = {
+            let mut credit = lock(&self.credit);
+            if credit.left == 0 {
+                credit.extend().inspect_err(|_| {
+                    self.denied
+                        .store(true, std::sync::atomic::Ordering::Relaxed)
+                })?;
+            }
+            let claim = buf.len().min(credit.left as usize);
+            credit.left -= claim as u64;
+            (claim, credit.day, credit.epoch)
+        };
+        let result = self.archive.read(&mut buf[..claim]);
+        let used = result.as_ref().map_or(0, |n| *n);
+        let mut credit = lock(&self.credit);
+        // Unused bytes of an earlier day or meter epoch stay charged: refunding
+        // them from the current one would undercount it.
+        if (credit.day, credit.epoch) == (day, epoch) {
+            credit.left += (claim - used) as u64;
         }
-        let limit = buf.len().min(self.credit.left as usize);
-        let n = self.archive.read(&mut buf[..limit])?;
-        self.credit.left -= n as u64;
-        Ok(n)
+        result
     }
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// A ledger in a temporary directory with `daily` bytes to hand out.
+    pub(crate) fn budget(daily: u64) -> (tempfile::TempDir, Policy) {
+        let tmp = tempfile::tempdir().unwrap();
+        fs::create_dir(tmp.path().join("ledger")).unwrap();
+        set_meter(tmp.path(), Utc::now().timestamp(), daily);
+        let policy = Policy {
+            dir: Some(tmp.path().into()),
+            tracked: vec![],
+        };
+        (tmp, policy)
+    }
+
+    fn set_meter(dir: &Path, timestamp: i64, daily: u64) {
+        let meter = serde_json::json!({"timestamp":timestamp,"remaining":daily,
+            "archive_daily":daily,"archive_monthly":daily,"background_daily":0});
+        fs::write(dir.join("meter.json"), meter.to_string()).unwrap();
+    }
+
+    /// Bytes charged over all days, and how often the ledger was written.
+    pub(crate) fn charged(dir: &Path) -> (u64, u64) {
+        let dir = dir.join("ledger");
+        let total = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "json"))
+            .map(|path| {
+                let ledger: Ledger = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+                ledger
+                    .days
+                    .values()
+                    .flat_map(|day| day.values())
+                    .sum::<u64>()
+            })
+            .sum();
+        (total, fs::metadata(dir.join("updates")).unwrap().len())
+    }
     #[test]
     fn each_binding_limit_protects_interactive_headroom() {
         for (remaining, daily, monthly) in [(5, 20, 30), (20, 5, 30), (20, 30, 5)] {
@@ -263,5 +328,68 @@ mod tests {
         assert_eq!(p.clone().reserve("interactive").unwrap().unwrap().left, 2);
         fs::remove_file(tmp.path().join("meter.json")).unwrap();
         assert!(p.reserve("interactive").is_err());
+    }
+
+    fn metered(credit: &Arc<Mutex<Credit>>, archive: impl Read + Send + 'static) -> MeteredReader {
+        MeteredReader {
+            archive: Box::new(archive),
+            credit: credit.clone(),
+            denied: Arc::default(),
+        }
+    }
+
+    struct Broken;
+    impl Read for Broken {
+        fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+            Err(io::Error::other("connection lost"))
+        }
+    }
+
+    #[test]
+    fn threads_share_one_credit_across_blocks() {
+        let (tmp, policy) = budget(1 << 30);
+        let credit = Arc::new(Mutex::new(policy.reserve("interactive").unwrap().unwrap()));
+        const EACH: u64 = 5 * 1024 * 1024 + 3;
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                let mut reader = metered(&credit, io::repeat(0).take(EACH).chain(Broken));
+                scope.spawn(move || {
+                    let mut buffer = vec![0; 64 * 1024];
+                    let mut read = 0;
+                    while let Ok(n) = reader.read(&mut buffer) {
+                        read += n as u64;
+                    }
+                    assert_eq!(read, EACH);
+                });
+            }
+        });
+        drop(credit);
+        // Three blocks and one refund.
+        assert_eq!(charged(tmp.path()), (4 * EACH, 4));
+    }
+
+    /// Another reader extends the credit while this one is on the network.
+    #[test]
+    fn bytes_unused_across_an_epoch_change_stay_charged() {
+        struct Overtaken(PathBuf, i64, MeteredReader);
+        impl Read for Overtaken {
+            fn read(&mut self, _: &mut [u8]) -> io::Result<usize> {
+                set_meter(&self.0, self.1, 1 << 30);
+                self.2.read(&mut [0])?;
+                Ok(0)
+            }
+        }
+        let (tmp, policy) = budget(1 << 30);
+        // The meter's timestamp is the epoch, so the two readings are a second
+        // apart by construction and not by when the clock is asked.
+        let first = Utc::now().timestamp();
+        set_meter(tmp.path(), first, 1 << 30);
+        let credit = Arc::new(Mutex::new(policy.reserve("interactive").unwrap().unwrap()));
+        let other = metered(&credit, io::repeat(0));
+        let next = Overtaken(tmp.path().into(), first - 1, other);
+        let mut reader = metered(&credit, next);
+        assert_eq!(reader.read(&mut vec![0; BLOCK as usize]).unwrap(), 0);
+        drop((reader, credit));
+        assert_eq!(charged(tmp.path()).0, BLOCK + 1);
     }
 }

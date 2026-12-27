@@ -604,6 +604,7 @@ impl Store {
         self.migrate_repo_redirects().await?;
         self.migrate_repository_refs().await?;
         self.migrate_report_trees().await?;
+        self.migrate_file_snapshots().await?;
 
         sqlx::query("DROP INDEX IF EXISTS idx_reports_cache_lookup")
             .execute(&self.pool)
@@ -1892,6 +1893,16 @@ impl Store {
         .execute(&mut *tx)
         .await?;
 
+        // Rebuilt by the next analysis under the new name.
+        sqlx::query(
+            "DELETE FROM file_snapshots WHERE provider = $1 AND owner = lower($2) AND repo = lower($3)",
+        )
+        .bind(provider_to_str(&provider))
+        .bind(&old_owner)
+        .bind(&old_repo)
+        .execute(&mut *tx)
+        .await?;
+
         tx.commit().await?;
         Ok(moved_reports + deduped_reports + moved_sloc + moved_stars)
     }
@@ -2688,6 +2699,100 @@ impl Store {
             "#,
         )
         .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    async fn migrate_file_snapshots(&self) -> anyhow::Result<()> {
+        sqlx::query(
+            r#"
+            CREATE TABLE IF NOT EXISTS file_snapshots (
+                provider TEXT NOT NULL,
+                owner TEXT NOT NULL,
+                repo TEXT NOT NULL,
+                engine_version TEXT NOT NULL,
+                data BYTEA NOT NULL,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                PRIMARY KEY (provider, owner, repo)
+            );
+            "#,
+        )
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// The repository's per-file counts, if this counter wrote them.
+    pub async fn file_snapshot(
+        &self,
+        provider: RepositoryProvider,
+        owner: &str,
+        repo: &str,
+        engine_version: &str,
+    ) -> anyhow::Result<Option<Vec<u8>>> {
+        Ok(sqlx::query_scalar(
+            r#"
+            SELECT data FROM file_snapshots
+            WHERE provider = $1 AND owner = lower($2) AND repo = lower($3)
+              AND engine_version = $4
+            "#,
+        )
+        .bind(provider_to_str(&provider))
+        .bind(owner)
+        .bind(repo)
+        .bind(engine_version)
+        .fetch_optional(&self.pool)
+        .await?)
+    }
+
+    pub async fn save_file_snapshot(
+        &self,
+        provider: RepositoryProvider,
+        owner: &str,
+        repo: &str,
+        engine_version: &str,
+        data: &[u8],
+    ) -> anyhow::Result<()> {
+        sqlx::query(
+            r#"
+            INSERT INTO file_snapshots (provider, owner, repo, engine_version, data)
+            VALUES ($1, lower($2), lower($3), $4, $5)
+            ON CONFLICT (provider, owner, repo) DO UPDATE SET
+                engine_version = EXCLUDED.engine_version,
+                data = EXCLUDED.data,
+                updated_at = NOW()
+            "#,
+        )
+        .bind(provider_to_str(&provider))
+        .bind(owner)
+        .bind(repo)
+        .bind(engine_version)
+        .bind(data)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    /// Drops the oldest snapshots until the rest hold at most `max_bytes`.
+    async fn trim_file_snapshots(
+        tx: &mut Transaction<'_, Postgres>,
+        max_bytes: i64,
+    ) -> anyhow::Result<()> {
+        sqlx::query(
+            r#"
+            DELETE FROM file_snapshots WHERE (provider, owner, repo) IN (
+                SELECT provider, owner, repo FROM (
+                    SELECT provider, owner, repo, SUM(octet_length(data)) OVER (
+                        ORDER BY updated_at DESC, provider, owner, repo
+                    ) AS total
+                    FROM file_snapshots
+                ) newest_first
+                WHERE total > $1
+            )
+            "#,
+        )
+        .bind(max_bytes)
+        .execute(&mut **tx)
         .await?;
         Ok(())
     }
@@ -3646,6 +3751,8 @@ impl Store {
         .await?
         .rows_affected();
 
+        Self::trim_file_snapshots(tx, MAX_SNAPSHOT_BYTES).await?;
+
         let stale_jobs_deleted = sqlx::query(
             "DELETE FROM jobs WHERE status IN ('queued', 'running') AND updated_at < $1",
         )
@@ -4294,6 +4401,8 @@ fn abandoned_job_error() -> ApiErrorBody {
     }
 }
 
+/// Of all file snapshots together, compressed.
+const MAX_SNAPSHOT_BYTES: i64 = 1 << 30;
 const CLEANUP_ADVISORY_LOCK_ID: i64 = 0x0c70_c0a7;
 
 /// The row cap the pre-batch-B `distinct_reports` applied to every list query.
@@ -9605,6 +9714,45 @@ mod tests {
         let store = Store::new(pool);
         store.migrate().await.unwrap();
         Some(TestStore { store, schema })
+    }
+
+    #[tokio::test]
+    async fn file_snapshots_are_replaced_versioned_and_trimmed() {
+        let Some(test) = test_store().await else {
+            return;
+        };
+        let store = &test.store;
+        let github = RepositoryProvider::GitHub;
+        let load = |repo: &'static str, version: &'static str| async move {
+            store
+                .file_snapshot(github, "Octo", repo, version)
+                .await
+                .unwrap()
+        };
+        for (repo, data) in [("One", "old"), ("one", "newer"), ("two", "12345")] {
+            store
+                .save_file_snapshot(github, "octo", repo, "v1", data.as_bytes())
+                .await
+                .unwrap();
+        }
+        assert_eq!(load("ONE", "v1").await.unwrap(), b"newer");
+        assert!(load("one", "v2").await.is_none());
+
+        // Ten bytes in all: the older one goes once they do not fit.
+        for (limit, kept) in [(10, true), (9, false)] {
+            let mut tx = store.pool.begin().await.unwrap();
+            Store::trim_file_snapshots(&mut tx, limit).await.unwrap();
+            tx.commit().await.unwrap();
+            assert_eq!(load("one", "v1").await.is_some(), kept);
+            assert!(load("two", "v1").await.is_some());
+        }
+
+        store
+            .follow_repo_rename(github, "octo", "two", "octo", "three")
+            .await
+            .unwrap();
+        assert!(load("two", "v1").await.is_none());
+        test.drop_schema().await;
     }
 
     async fn cleanup(store: &Store, config: CleanupConfig) -> super::CleanupStats {
