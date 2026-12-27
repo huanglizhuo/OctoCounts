@@ -1,15 +1,16 @@
-# GitHub Trending daily snapshot generated 2026-12-26T08:36:26.672Z
-ccch1mneyyy/dsh-Go
-google-gemini/demolab
-alibaba/open-code-review
-mlflow/mlflow
-nextlevelbuilder/ui-ux-pro-max-skill
-kalil0321/reverse-api-engineer
-Gamer92000/echo-dot-assist
-ccch1mneyyy/dsh-TUI
-pydantic/monty
-armanlife/arman-vpn-client
-thesysdev/openui
-BerriAI/litellm
+# GitHub Trending daily snapshot generated 2026-12-27T08:46:04.084Z
+Thysrael/Horizon
 0x0funky/agent-sprite-forge
-pingdotgg/t3code
+nextlevelbuilder/ui-ux-pro-max-skill
+google/or-tools
+kalil0321/reverse-api-engineer
+anthropics/claude-code-action
+thesysdev/openui
+alibaba/open-code-review
+google-gemini/demolab
+future-agi/future-agi
+sergebulaev/linkedin-skills
+meta/astryx
+RxinnotRstar/Rxinns-video-museum
+opendatalab/MinerU
+agegr/pi-web
