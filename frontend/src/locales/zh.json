@@ -189,28 +189,10 @@
     "summary": "高级分析选项",
     "summaryModified_other": "高级分析选项 · 已修改 {{count}} 项",
     "reset": "恢复默认",
-    "profile": "配置预设",
-    "presetsAria": "分析口径预设",
+    "profile": "配置",
     "defaultProfile": "默认",
     "sourceOnlyProfile": "仅源码",
     "productionProfile": "生产代码",
-    "presets": {
-      "standard": {
-        "label": "标准 (默认)",
-        "desc": "公开默认口径：排除 docs、tests 与 generated 目录"
-      },
-      "full-repo": {
-        "label": "全仓统计",
-        "desc": "计入仓库全部文件，包含文档、测试与生成代码"
-      },
-      "production": {
-        "label": "纯生产代码",
-        "desc": "仅统计生产源码：排除文档/测试/生成目录、应用 .gitattributes，并排除 Markdown/JSON/YAML 等非代码格式"
-      },
-      "custom": {
-        "label": "自定义"
-      }
-    },
     "ignoredDirs": "忽略目录",
     "ignoredLanguages": "忽略语言",
     "includeDocs": "包含文档",
@@ -871,7 +853,6 @@
     },
     "exclusionSummary": "排除 {{dirs}} 个目录名称 · 忽略 {{languages}} 种语言",
     "edit": "修改规则",
-    "recounting": "重新统计中…",
-    "classification": "代码行按引擎（与 tokei 兼容）的分类统计；未排除时，JSON 等文本格式也可能计入代码行。「仅源码」预设会额外排除非源码语言。"
+    "classification": "代码行按引擎（与 tokei 兼容）的分类统计；未排除时，JSON 等文本格式也可能计入代码行。「仅源码」配置会额外排除非源码语言。"
   }
 }

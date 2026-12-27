@@ -3,48 +3,14 @@ import type { MutableRefObject } from "react";
 import { useQuery } from "@tanstack/react-query";
 import i18n from "./i18n";
 import { AnalyticsEvents, providerFromRepoUrl, trackEvent } from "./analytics";
-import { detectAnalysisPreset } from "./AnalysisOptionsPanel";
-import type { NamedAnalysisPresetId } from "./AnalysisOptionsPanel";
 import { analyzeRepository, ApiRequestError, fetchJson, localizedErrorCodeMessage } from "./api";
 import { commandText, runnerStatus } from "./reportUtils";
-import type { AnalysisOptions, JobRecord, PresetReports, Report } from "./types";
+import type { AnalysisOptions, JobRecord, Report } from "./types";
 
 type AnalysisError = {
   code?: string;
   message: string;
 };
-
-type PresetCache = {
-  identity: string;
-  reports: PresetReports;
-};
-
-function reportIdentity(report: Report): string {
-  const provider = normalizedProvider(report.repository.provider, report.repository.htmlUrl);
-  return `${provider}/${report.repository.owner}/${report.repository.name}@${report.commitSha}`.toLowerCase();
-}
-
-function mergePresetCache(
-  current: PresetCache | null,
-  primary: Report,
-  incoming?: PresetReports,
-): PresetCache {
-  const identity = reportIdentity(primary);
-  const base: PresetReports = current && current.identity === identity ? { ...current.reports } : {};
-  if (incoming) {
-    for (const key of ["standard", "full-repo", "production"] as const) {
-      const candidate = incoming[key];
-      if (candidate && reportIdentity(candidate) === identity) {
-        base[key] = candidate;
-      }
-    }
-  }
-  const preset = detectAnalysisPreset(primary.analysisOptions);
-  if (preset !== "custom") {
-    base[preset] = primary;
-  }
-  return { identity, reports: base };
-}
 
 export function useAnalysisRunner({
   repoUrl,
@@ -64,9 +30,6 @@ export function useAnalysisRunner({
   const [jobId, setJobId] = useState<string | null>(null);
   const [jobStartedAt, setJobStartedAt] = useState<number | null>(null);
   const [report, setReport] = useState<Report | null>(seedReport);
-  const [presetCache, setPresetCache] = useState<PresetCache | null>(() =>
-    seedReport ? mergePresetCache(null, seedReport) : null,
-  );
   const [error, setError] = useState<AnalysisError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [waitingMessage, setWaitingMessage] = useState<string | null>(null);
@@ -120,7 +83,6 @@ export function useAnalysisRunner({
     const operation = jobOperation;
     let cancelled = false;
     const embedded = jobQuery.data.report;
-    const incomingPresets = jobQuery.data.presetReports;
     const result = embedded?.id === reportId
       ? Promise.resolve(embedded)
       : fetchJson<Report>(`/api/reports/${reportId}`, { signal: activeController.current?.signal });
@@ -129,7 +91,6 @@ export function useAnalysisRunner({
         if (cancelled || operation !== operationRef.current) return;
         clearDeadline(deadlineTimer);
         setReport(nextReport);
-        setPresetCache((current) => mergePresetCache(current, nextReport, incomingPresets));
         trackEvent(AnalyticsEvents.analyzeCompleted, {
           provider: normalizedProvider(nextReport.repository.provider, nextReport.repository.htmlUrl),
           cached: nextReport.cached,
@@ -150,7 +111,7 @@ export function useAnalysisRunner({
     return () => {
       cancelled = true;
     };
-  }, [jobQuery.data?.status, jobQuery.data?.reportId, jobQuery.data?.report, jobQuery.data?.presetReports, report, jobOperation]);
+  }, [jobQuery.data?.status, jobQuery.data?.reportId, jobQuery.data?.report, report, jobOperation]);
 
   useEffect(() => {
     if (jobQuery.data?.status === "failed" && jobOperation === operationRef.current) {
@@ -171,7 +132,7 @@ export function useAnalysisRunner({
 
   useEffect(() => () => { activeController.current?.abort(); clearDeadline(deadlineTimer); }, []);
 
-  const runAnalysis = async (forceRefresh: boolean, overrides?: { repoUrl?: string; refName?: string; reportId?: string; cacheOnly?: boolean; options?: AnalysisOptions; preserveReport?: boolean }) => {
+  const runAnalysis = async (forceRefresh: boolean, overrides?: { repoUrl?: string; refName?: string; reportId?: string; cacheOnly?: boolean; options?: AnalysisOptions }) => {
     const operation = operationRef.current + 1;
     operationRef.current = operation;
     activeController.current?.abort();
@@ -204,10 +165,7 @@ export function useAnalysisRunner({
     const effectiveRefName = requestedRefName.trim() || (requestedRepoUrl.trim() ? "" : defaultRefName);
     setError(null);
     setWaitingMessage(null);
-    if (!overrides?.preserveReport) {
-      setReport(null);
-      setPresetCache(null);
-    }
+    setReport(null);
     setJobId(null);
     setJobStartedAt(null);
     setIsSubmitting(true);
@@ -226,10 +184,10 @@ export function useAnalysisRunner({
       if (result.kind === "cached") {
         clearDeadline(deadlineTimer);
         setReport(result.report);
-        setPresetCache((current) => mergePresetCache(current, result.report, result.presetReports));
         trackEvent(AnalyticsEvents.analyzeCompleted, {
           provider: normalizedProvider(result.report.repository.provider, effectiveRepoUrl),
-          cached: true,
+          // A waited-for analysis comes back this way too, and was not cached.
+          cached: overrides?.reportId ? true : result.report.cached,
           code: result.report.total.code,
           languages: result.report.languages.length,
         });
@@ -252,40 +210,17 @@ export function useAnalysisRunner({
     }
   };
 
-  const selectPresetReport = (presetId: NamedAnalysisPresetId): boolean => {
-    if (!report || !presetCache || presetCache.identity !== reportIdentity(report)) {
-      return false;
-    }
-    const cached = presetCache.reports[presetId];
-    if (!cached) return false;
-    operationRef.current += 1;
-    activeController.current?.abort();
-    clearDeadline(deadlineTimer);
-    setError(null);
-    setWaitingMessage(null);
-    setJobId(null);
-    setJobStartedAt(null);
-    setIsSubmitting(false);
-    setReport(cached);
-    return true;
-  };
-
   const reset = () => {
     operationRef.current += 1;
     activeController.current?.abort();
     clearDeadline(deadlineTimer);
     setReport(null);
-    setPresetCache(null);
     setError(null);
     setWaitingMessage(null);
     setJobId(null);
     setJobStartedAt(null);
     setIsSubmitting(false);
   };
-
-  const presetReports: PresetReports = report && presetCache && presetCache.identity === reportIdentity(report)
-    ? presetCache.reports
-    : {};
 
   const status = runnerStatus({ error, report, jobStatus: jobQuery.data?.status, pending: Boolean(jobId || isSubmitting) });
   // "completed" from the job poll is not the finish line: the report fetch
@@ -296,7 +231,6 @@ export function useAnalysisRunner({
 
   return {
     report,
-    presetReports,
     waitingMessage,
     error: error?.message ?? jobQuery.data?.error?.message ?? null,
     errorCode: error?.code ?? jobQuery.data?.error?.code,
@@ -306,7 +240,6 @@ export function useAnalysisRunner({
     status,
     setLastCommand,
     runAnalysis,
-    selectPresetReport,
     reset,
   };
 }

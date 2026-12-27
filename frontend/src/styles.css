@@ -3948,7 +3948,6 @@ button.expand::before {
 [data-scheme="paper"] .theme-icon-sun { display: none; }
 [data-scheme="paper"] .theme-icon-moon { display: block; }
 
-/* Analysis Profiles preset switcher */
 .analysis-options-wrap {
   display: flex;
   flex-wrap: wrap;
@@ -3977,126 +3976,6 @@ button.expand::before {
 
 .analysis-options-wrap > .analysis-options[open] {
   flex-basis: 100%;
-}
-
-.profile-switcher {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 10px;
-}
-
-.report-profile-switcher {
-  margin: 8px 0 4px;
-}
-
-.profile-preset-desc {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: var(--text-xs);
-  color: var(--fg-dim);
-  line-height: 1.4;
-  min-height: 1.4em;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-@media (max-width: 720px) {
-  .profile-preset-desc {
-    display: none;
-  }
-}
-
-.profile-switcher-label {
-  font-size: var(--text-xs);
-  color: var(--fg-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.profile-pills {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 3px;
-  background: var(--bg-2);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-}
-
-.profile-pill {
-  appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--fg-dim);
-  font-family: inherit;
-  font-size: var(--text-xs);
-  line-height: 1.2;
-  padding: 5px 10px;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
-}
-
-/* Touch floor for the pills. The tighter box and row spacing pay back the
-   added height, so the example number stays on a 390x844 first screen. */
-@media (pointer: coarse), (max-width: 720px) {
-  .profile-pill { min-height: 44px; }
-  .profile-pills { padding: 0; }
-  .analysis-options-wrap { margin-top: 4px; row-gap: 4px; }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .profile-pill:hover:not(:disabled) {
-    color: var(--fg);
-    background: var(--bg-3);
-  }
-}
-
-.profile-pill.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 700;
-  cursor: default;
-}
-
-/* A recount run (preserveReport) disables the non-active pills; keep them
-  visibly idle instead of looking identical to their clickable state. The
-  pill that started the recount additionally carries the spinner. */
-.profile-pill:disabled:not(.active) {
-  opacity: .55;
-  cursor: progress;
-}
-
-.profile-pill.pending {
-  color: var(--fg);
-}
-
-.profile-recount-note {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--fg-dim);
-  font-size: var(--text-xs);
-}
-
-/* CSS-only spinner for the recount feedback: rides the global .spin
-   keyframes (and their reduced-motion opt-out) without pulling a lucide
-   icon into every entry chunk that renders the card. */
-.spinner {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid var(--rule);
-  border-top-color: var(--accent);
-  flex: none;
-}
-
-.profile-pill.custom-badge {
-  background: var(--panel-hi);
-  color: var(--accent);
-  border-color: var(--rule);
 }
 
 .summary .summary-scope {
@@ -4136,7 +4015,6 @@ button.expand::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .profile-pill,
   .actions-menu-chevron,
   .expand svg {
     transition: none;

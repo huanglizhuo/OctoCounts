@@ -106,15 +106,12 @@ export type Report = {
   total: Stats;
 };
 
-export type PresetReports = Partial<Record<"standard" | "full-repo" | "production", Report>>;
-
 export type AnalyzeResponse =
-  | { kind: "cached"; reportId: string; report: Report; presetReports?: PresetReports }
+  | { kind: "cached"; reportId: string; report: Report }
   | { kind: "job"; jobId: string; status: JobStatus };
 
 export type JobRecord = {
   report?: Report;
-  presetReports?: PresetReports;
   id: string;
   status: JobStatus;
   reportId?: string;

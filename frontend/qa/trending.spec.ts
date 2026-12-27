@@ -106,7 +106,7 @@ test("opening a count uses its saved report and missing counts analyze only afte
   page.on("pageerror", (error) => errors.push(error.message));
   await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: { message: "not available" } }));
   await page.route(`**/api/reports/${"a".repeat(64)}`, (route) => route.fulfill({ json: reportFor("repo-0", 248000) }));
-  await page.route("**/api/analyze", (route) => {
+  await page.route("**/api/analyze*", (route) => {
     analyses++;
     return route.fulfill({ json: { kind: "cached", report: reportFor("repo-2", 999999) } });
   });

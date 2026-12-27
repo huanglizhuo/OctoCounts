@@ -12,8 +12,7 @@ import { AnalyticsEvents, trackEvent } from "../analytics";
 import { downloadDataUrl, formatNumber, formatRelativeTime, isCanonicalAnalysisOptions, logLines, normalizedProvider, progressValue } from "../reportUtils";
 import { isHostDegraded, useGithubStatus } from "../githubStatus";
 import { usePrerenderedHome } from "../prerenderContext";
-import type { AnalysisOptions, AppStatus, Report } from "../types";
-import type { NamedAnalysisPresetId } from "../AnalysisOptionsPanel";
+import type { AppStatus, Report } from "../types";
 import { Charts } from "./Charts";
 import { ReportActions } from "./ReportActions";
 import { StarBadge } from "./shared";
@@ -67,7 +66,7 @@ function waitForMountedCard(ref: React.RefObject<HTMLDivElement | null>, budgetM
   });
 }
 
-export function Runner({ command, status, report, error, errorCode, waitingMessage, onReset, onRerun, onEditOptions, onSelectProfile, pendingProfile, canonicalReport, variant = "full" }: { command: string; status: AppStatus; report: Report | null; error: string | null; errorCode?: string; waitingMessage?: string | null; onReset: () => void; onRerun: () => void; onEditOptions?: () => void; onSelectProfile?: (options: AnalysisOptions) => void; pendingProfile?: NamedAnalysisPresetId | null; canonicalReport?: Report; variant?: "demo" | "full" }) {
+export function Runner({ command, status, report, error, errorCode, waitingMessage, onReset, onRerun, onEditOptions, variant = "full" }: { command: string; status: AppStatus; report: Report | null; error: string | null; errorCode?: string; waitingMessage?: string | null; onReset: () => void; onRerun: () => void; onEditOptions?: () => void; variant?: "demo" | "full" }) {
   const { t, i18n } = useTranslation();
   // Offscreen-but-laid-out mount of the share card, created only while a PNG
   // export is in flight. html-to-image needs a real layout; the visible
@@ -94,7 +93,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
 
   const isWorking = status === "queued" || status === "running";
   // Remember the Standard (canonical) code total for the current repository so
-  // switching to Full Repo or Production can display an exact delta vs Standard.
+  // a customised count can display an exact delta vs Standard.
   const [standardBaseline, setStandardBaseline] = useState<{ repo: string; code: number } | null>(null);
   useEffect(() => {
     if (!report) return;
@@ -112,9 +111,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
     }
   }, [report, standardBaseline]);
   const repoKey = report ? `${report.repository.owner}/${report.repository.name}`.toLowerCase() : "";
-  const baselineCode =
-    canonicalReport?.total.code ??
-    (standardBaseline?.repo === repoKey ? standardBaseline.code : null);
+  const baselineCode = standardBaseline?.repo === repoKey ? standardBaseline.code : null;
   // The report body carries the star snapshot from analysis time; a cached
   // report can be months old, so the share card refreshes through the server
   // (which holds the GitHub token and a short cache) before rendering. On any
@@ -328,7 +325,7 @@ export function Runner({ command, status, report, error, errorCode, waitingMessa
               placement="report_actions"
             />
             <Suspense fallback={<LazySectionFallback minHeight={110} />}>
-              <CountingPolicyCard report={report} onEditOptions={onEditOptions} onSelectProfile={onSelectProfile} disabled={isWorking} pendingProfile={pendingProfile} />
+              <CountingPolicyCard report={report} onEditOptions={onEditOptions} />
             </Suspense>
             <div id="language-breakdown" className="report-anchor">
               <Charts report={report} variant="full" />

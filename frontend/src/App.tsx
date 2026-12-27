@@ -38,8 +38,7 @@ import {
 } from "./reportUtils";
 import type { AnalysisOptions, Report, Stats } from "./types";
 import { useAnalysisRunner } from "./useAnalysisRunner";
-import { AnalysisOptionsPanel, defaultAnalysisOptions, detectAnalysisPreset, legacyAnalysisOptions, parseAnalysisOptions } from "./AnalysisOptionsPanel";
-import type { NamedAnalysisPresetId } from "./AnalysisOptionsPanel";
+import { AnalysisOptionsPanel, defaultAnalysisOptions, legacyAnalysisOptions, parseAnalysisOptions } from "./AnalysisOptionsPanel";
 
 // The homepage extension promo comes from the injection context (see
 // prerenderContext.ts): lazy on plain SPA loads, eager on the prerendered
@@ -378,7 +377,6 @@ export function App() {
   const [optionsPanelKey, setOptionsPanelKey] = useState(0);
   const {
     report,
-    presetReports,
     waitingMessage,
     error,
     errorCode,
@@ -388,7 +386,6 @@ export function App() {
     status,
     setLastCommand,
     runAnalysis,
-    selectPresetReport,
     reset,
   } = useAnalysisRunner({
     repoUrl,
@@ -418,19 +415,6 @@ export function App() {
   // keeps the run active so the button cannot restart it mid-fetch. The
   // terminal failure states (failed, timedOut) release it.
   const runActive = isSubmitting || isFetchingReport || status === "queued" || status === "running";
-
-  // Profile pills recount with preserveReport, so the finished report stays
-  // on screen while the new one is computed — runnerStatus keeps reporting
-  // "cached" against the preserved report, so isWorking never fires and the
-  // pills alone would look simply stuck. pendingProfile names the pill that
-  // started the recount and clears when that profile's report lands, the run
-  // fails, or the report goes away (fresh run or reset).
-  const [pendingProfile, setPendingProfile] = useState<NamedAnalysisPresetId | null>(null);
-  useEffect(() => {
-    if (pendingProfile === null) return;
-    const landed = report?.analysisOptions ? detectAnalysisPreset(report.analysisOptions) === pendingProfile : false;
-    if (!report || error || landed) setPendingProfile(null);
-  }, [report, error, pendingProfile]);
 
   // Shown only while GitHub self-reports a disruption, so users hitting a
   // failed analysis see the cause before they submit, not after.
@@ -613,7 +597,7 @@ export function App() {
         ) : null}
       </form>
       <div ref={analysisOptionsRef}>
-        <AnalysisOptionsPanel key={optionsPanelKey} options={analysisOptions} setOptions={setAnalysisOptions} hidePresets={isReportRoute} />
+        <AnalysisOptionsPanel key={optionsPanelKey} options={analysisOptions} setOptions={setAnalysisOptions} />
       </div>
       {ambiguousRef ? <p className="input-hint" role="status">{t("hero.ambiguousRef")}</p> : null}
     </>
@@ -738,24 +722,7 @@ export function App() {
             errorCode={errorCode}
             onReset={reset}
             onEditOptions={editAnalysisOptions}
-            onSelectProfile={(nextOptions) => {
-              setAnalysisOptions(nextOptions);
-              setOptionsPanelKey((key) => key + 1);
-              const preset = detectAnalysisPreset(nextOptions);
-              if (preset !== "custom" && selectPresetReport(preset)) {
-                setPendingProfile(null);
-                const url = new URL(window.location.href);
-                url.searchParams.delete("reportId");
-                url.searchParams.delete("analysis");
-                window.history.replaceState(null, "", url);
-                return;
-              }
-              setPendingProfile(preset === "custom" ? null : preset);
-              void runAnalysis(false, { options: nextOptions, preserveReport: true });
-            }}
-            pendingProfile={pendingProfile}
             onRerun={() => void runAnalysis(true)}
-            canonicalReport={presetReports.standard ?? (ssrSeed && reportRoute && !reportRoute.refName && !initialRequest.analysisOptions && !initialRequest.reportId ? seedReport ?? undefined : undefined)}
             variant={isReportRoute ? "full" : "demo"}
           />
         </section>

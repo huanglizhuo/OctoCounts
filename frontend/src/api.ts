@@ -27,7 +27,7 @@ export async function analyzeRepository(request: {
   signal?: AbortSignal;
   onRetry?: (waitMs: number) => void;
 }): Promise<AnalyzeResponse> {
-  return fetchJson<AnalyzeResponse>(request.cacheOnly ? "/api/analyze?cacheOnly=true" : "/api/analyze", {
+  return fetchJson<AnalyzeResponse>(request.cacheOnly ? "/api/analyze?cacheOnly=true" : "/api/analyze?wait=3", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({

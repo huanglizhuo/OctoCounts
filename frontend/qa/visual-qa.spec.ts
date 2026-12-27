@@ -121,7 +121,7 @@ test.describe('OctoCounts visual QA', () => {
     // no sticky bar); run a real — mocked, cached — analysis to get the full
     // runner. Total lines differ from code lines so the assertion can tell
     // the sticky bar reports CODE.
-    await page.route('**/api/analyze', (route) => route.fulfill({ json: {
+    await page.route('**/api/analyze*', (route) => route.fulfill({ json: {
       kind: 'cached',
       reportId: 'sticky-demo',
       report: cachedReportFixture('https://github.com/example/sticky', 4321, 5555),

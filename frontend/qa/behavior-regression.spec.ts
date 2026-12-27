@@ -32,7 +32,7 @@ test.describe("analysis behavior regressions", () => {
         ]));
       });
       let submissions = 0;
-      await page.route("**/api/analyze", (route) => {
+      await page.route("**/api/analyze*", (route) => {
         submissions += 1;
         return route.fulfill({ json: { kind: "job", jobId: "active-job" } });
       });
@@ -63,7 +63,7 @@ test.describe("analysis behavior regressions", () => {
     test(`completed job renders with embedded report = ${embedded}`, async ({ page }) => {
       const report = reportFor("https://github.com/example/new", 273);
       let reportGets = 0;
-      await page.route("**/api/analyze", route => route.fulfill({ json: { kind: "job", jobId: "first-run" } }));
+      await page.route("**/api/analyze*", route => route.fulfill({ json: { kind: "job", jobId: "first-run" } }));
       await page.route("**/api/jobs/first-run?*", route => {
         expect(new URL(route.request().url()).searchParams.get("includeReport")).toBe("true");
         return route.fulfill({ json: { status: "completed", reportId: report.id, ...(embedded ? { report } : {}) } });
@@ -83,7 +83,7 @@ test.describe("analysis behavior regressions", () => {
   test("a new job status is followed by the next long-poll without a gap", async ({ page }) => {
     const report = reportFor("https://github.com/example/new", 273);
     const polledAt: number[] = [];
-    await page.route("**/api/analyze", route => route.fulfill({ json: { kind: "job", jobId: "first-run" } }));
+    await page.route("**/api/analyze*", route => route.fulfill({ json: { kind: "job", jobId: "first-run" } }));
     await page.route("**/api/jobs/first-run?*", route => {
       polledAt.push(Date.now());
       return route.fulfill({ json: polledAt.length === 1 ? { status: "running" } : { status: "completed", reportId: report.id, report } });
@@ -119,7 +119,7 @@ test.describe("analysis behavior regressions", () => {
       const nativeFetch = window.fetch.bind(window);
       window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => nativeFetch(input, init ? { ...init, signal: undefined } : init)) as typeof window.fetch;
     });
-    await page.route("**/api/analyze", async (route) => {
+    await page.route("**/api/analyze*", async (route) => {
       const request = route.request().postDataJSON() as { repoUrl: string };
       const isOld = request.repoUrl.includes("old-repo");
       if (isOld) await new Promise((resolve) => setTimeout(resolve, 250));
@@ -142,7 +142,7 @@ test.describe("analysis behavior regressions", () => {
 
   test("homepage starts with a blank ref while explicit and blank ref choices survive URL edits", async ({ page }) => {
     const requests: Array<{ repoUrl: string; refName?: string }> = [];
-    await page.route("**/api/analyze", async (route) => {
+    await page.route("**/api/analyze*", async (route) => {
       const request = route.request().postDataJSON() as { repoUrl: string; refName?: string };
       requests.push(request);
       await route.fulfill({ json: { kind: "cached", reportId: "main", report: reportFor(request.repoUrl, 100) } });
@@ -186,7 +186,7 @@ test.describe("analysis behavior regressions", () => {
       document.execCommand = () => false;
     });
     let received: Record<string, unknown> | null = null;
-    await page.route("**/api/analyze", async (route) => {
+    await page.route("**/api/analyze*", async (route) => {
       received = route.request().postDataJSON() as Record<string, unknown>;
       await route.fulfill({ json: { kind: "cached", reportId: "custom", report: reportFor("https://github.com/example/custom", 333, (received!.options as any)) } });
     });
@@ -223,7 +223,7 @@ test.describe("analysis behavior regressions", () => {
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.reject(new Error("denied")) } });
       document.execCommand = () => false;
     });
-    await page.route("**/api/analyze", (route) => {
+    await page.route("**/api/analyze*", (route) => {
       const request = route.request().postDataJSON() as { repoUrl: string };
       route.fulfill({ json: { kind: "cached", reportId: "manual", report: reportFor(request.repoUrl, 321) } });
     });
@@ -246,7 +246,7 @@ test.describe("analysis behavior regressions", () => {
       const nativeFetch = window.fetch.bind(window);
       window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => nativeFetch(input, init ? { ...init, signal: undefined } : init)) as typeof window.fetch;
     });
-    await page.route("**/api/analyze", async (route) => {
+    await page.route("**/api/analyze*", async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 100));
       await route.fulfill({ json: { kind: "cached", reportId: "late", report: reportFor("https://github.com/example/late", 999) } });
     });
@@ -429,7 +429,7 @@ test.describe("language share donut", () => {
     // 99,999 is the widest non-compact value ("99,999" = 6 mono glyphs); with
     // the old viewport-keyed font size it rendered wider than the SVG hole
     // (r=0.58) and overlapped the ring segments.
-    await page.route("**/api/analyze", async (route) => {
+    await page.route("**/api/analyze*", async (route) => {
       const request = route.request().postDataJSON() as { repoUrl: string };
       await route.fulfill({ json: { kind: "cached", reportId: "donut", report: reportFor(request.repoUrl, 99_999) } });
     });
@@ -575,7 +575,7 @@ test.describe("UI review fixes", () => {
     test(`${mode}: invalid input and server failures identify the field, announce recovery, and can retry`, async ({ page }) => {
       let requests = 0;
       let fail = true;
-      await page.route("**/api/analyze", async (route) => {
+      await page.route("**/api/analyze*", async (route) => {
         requests++;
         const request = route.request().postDataJSON() as { repoUrl: string; refName?: string };
         const failingSide = mode === "compare" ? request.repoUrl.includes("axum") : request.refName === "main";
@@ -616,7 +616,7 @@ test.describe("UI review fixes", () => {
       let held = 0;
       let release!: () => void;
       const pending = new Promise<void>((resolve) => { release = resolve; });
-      await page.route("**/api/analyze", async (route) => {
+      await page.route("**/api/analyze*", async (route) => {
         const request = route.request().postDataJSON() as { repoUrl: string };
         const delayed = hold;
         if (delayed) { held++; await pending; }
@@ -645,7 +645,7 @@ test.describe("UI review fixes", () => {
   }
 
   test("queued comparison failures use the current language and preserve recovery details", async ({ page }) => {
-    await page.route("**/api/analyze", (route) => route.fulfill({ json: { kind: "job", jobId: "failed-job" } }));
+    await page.route("**/api/analyze*", (route) => route.fulfill({ json: { kind: "job", jobId: "failed-job" } }));
     await page.route("**/api/jobs/failed-job?*", (route) => route.fulfill({ json: { status: "failed", error: { code: "ref_not_found", message: "raw upstream message" } } }));
     await page.goto(`${BASE_URL}/compare`);
     await page.locator('.topbar-controls button.lang-btn').filter({ hasText: "中文" }).click();

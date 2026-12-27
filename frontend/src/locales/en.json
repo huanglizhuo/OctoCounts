@@ -191,27 +191,9 @@
     "summaryModified_other": "Advanced analysis options · {{count}} modified",
     "reset": "Reset to defaults",
     "profile": "Profile",
-    "presetsAria": "Analysis profiles",
     "defaultProfile": "Default",
     "sourceOnlyProfile": "Source only",
     "productionProfile": "Production code",
-    "presets": {
-      "standard": {
-        "label": "Standard",
-        "desc": "Default public scope: excludes docs, tests, and generated directories"
-      },
-      "full-repo": {
-        "label": "Full Repo",
-        "desc": "Counts everything in the repository including docs, tests, and generated code"
-      },
-      "production": {
-        "label": "Production",
-        "desc": "Production source code only: excludes docs, tests, generated files, .gitattributes vendored/generated paths, and non-code data/doc formats"
-      },
-      "custom": {
-        "label": "Custom"
-      }
-    },
     "ignoredDirs": "Ignore dirs",
     "ignoredLanguages": "Ignore languages",
     "includeDocs": "Include docs",
@@ -860,7 +842,6 @@
     },
     "exclusionSummary": "{{dirs}} excluded directory names · {{languages}} ignored languages",
     "edit": "Change rules",
-    "recounting": "Recounting…",
     "classification": "Code lines follow the engine’s (tokei-compatible) classification and can include JSON and other text formats unless excluded. The source-only profile excludes additional non-source languages."
   }
 }

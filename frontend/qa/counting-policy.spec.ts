@@ -20,7 +20,7 @@ test.beforeEach(async ({ page }) => {
 test("fixed report, badge, iframe and export text use the saved result and policy", async ({ page }) => {
   const report = savedReport("saved");
   let posts = 0;
-  await page.route("**/api/analyze", (route) => { posts++; return route.fulfill({ status: 500 }); });
+  await page.route("**/api/analyze*", (route) => { posts++; return route.fulfill({ status: 500 }); });
   await page.route("**/api/reports/saved", (route) => route.fulfill({ json: report }));
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (value: string) => { (window as any).copiedText = value; } } });
@@ -58,7 +58,7 @@ test("fixed report, badge, iframe and export text use the saved result and polic
 
 test("expired fixed reports and embeds fail without submitting analyses", async ({ page }) => {
   let posts = 0;
-  await page.route("**/api/analyze", (route) => { posts++; return route.fulfill({ status: 500 }); });
+  await page.route("**/api/analyze*", (route) => { posts++; return route.fulfill({ status: 500 }); });
   await page.goto(`${baseURL}/github/example/repo?reportId=expired`);
   await expect(page.locator(".error-state")).toContainText("saved");
   await expect(page.locator('head script[type="application/ld+json"]')).toHaveCount(0);
@@ -69,7 +69,7 @@ test("expired fixed reports and embeds fail without submitting analyses", async 
 
 test("report schema follows home analysis, repository switches and recounts with unchanged totals", async ({ page }) => {
   let requestCount = 0;
-  await page.route("**/api/analyze", (route) => {
+  await page.route("**/api/analyze*", (route) => {
     const request = route.request().postDataJSON();
     const report = savedReport(`analysis-${++requestCount}`);
     report.repository.name = new URL(request.repoUrl).pathname.split("/")[2];
@@ -108,7 +108,7 @@ test("report schema follows home analysis, repository switches and recounts with
     ignoredDirs: [], ignoredLanguages: [], profile: "default", includeDocs: false, includeTests: false, includeGenerated: false, respectGitattributes: false,
   });
   canonicalReport.total.files = 5;
-  await page.route("**/api/analyze", (route) => route.fulfill({ json: { kind: "cached", reportId: canonicalReport.id, report: canonicalReport } }));
+  await page.route("**/api/analyze*", (route) => route.fulfill({ json: { kind: "cached", reportId: canonicalReport.id, report: canonicalReport } }));
   await page.locator(".report-search > summary").click();
   await page.locator("#repo-url").fill(canonicalReport.repository.htmlUrl);
   await page.locator("#repo-url").press("Enter");
@@ -122,7 +122,7 @@ test("report schema follows home analysis, repository switches and recounts with
 
 test("compare submits common rules, pins both results and handles zero baselines", async ({ page }) => {
   const requests: any[] = [];
-  await page.route("**/api/analyze", (route) => {
+  await page.route("**/api/analyze*", (route) => {
     const body = route.request().postDataJSON();
     requests.push(body);
     const report = savedReport(requests.length === 1 ? "left" : "right", requests.length === 1 ? 0 : 20, body.options);
@@ -151,7 +151,7 @@ test("shared comparisons expose policy differences and align both analyses", asy
   const requests: any[] = [];
   let finish!: () => void;
   const pending = new Promise<void>((resolve) => { finish = resolve; });
-  await page.route("**/api/analyze", async (route) => {
+  await page.route("**/api/analyze*", async (route) => {
     const body = route.request().postDataJSON(); requests.push(body);
     const report = savedReport(requests.length === 1 ? "aligned-left" : "aligned-right", 17, body.options);
     await pending;

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AnalysisOptions } from "./types";
 
@@ -34,51 +34,6 @@ export const legacyAnalysisOptions: AnalysisOptions = {
   includeGenerated: true,
 };
 
-export type AnalysisPresetId = "standard" | "full-repo" | "production" | "custom";
-export type NamedAnalysisPresetId = Exclude<AnalysisPresetId, "custom">;
-
-export const ANALYSIS_PRESETS: Record<NamedAnalysisPresetId, AnalysisOptions> = {
-  standard: { ...defaultAnalysisOptions },
-  "full-repo": {
-    ignoredDirs: [],
-    ignoredLanguages: [],
-    profile: "default",
-    includeDocs: true,
-    includeTests: true,
-    includeGenerated: true,
-  },
-  production: {
-    ignoredDirs: [],
-    ignoredLanguages: [],
-    profile: "production",
-    includeDocs: false,
-    includeTests: false,
-    includeGenerated: false,
-    respectGitattributes: true,
-  },
-};
-
-export const NAMED_ANALYSIS_PRESETS: NamedAnalysisPresetId[] = ["standard", "full-repo", "production"];
-
-function optionsEqual(a: AnalysisOptions, b: AnalysisOptions): boolean {
-  return (
-    a.profile === b.profile &&
-    a.includeDocs === b.includeDocs &&
-    a.includeTests === b.includeTests &&
-    a.includeGenerated === b.includeGenerated &&
-    Boolean(a.respectGitattributes) === Boolean(b.respectGitattributes) &&
-    a.ignoredDirs.join("\u0000") === b.ignoredDirs.join("\u0000") &&
-    a.ignoredLanguages.join("\u0000") === b.ignoredLanguages.join("\u0000")
-  );
-}
-
-export function detectAnalysisPreset(options: AnalysisOptions): AnalysisPresetId {
-  for (const id of NAMED_ANALYSIS_PRESETS) {
-    if (optionsEqual(options, ANALYSIS_PRESETS[id])) return id;
-  }
-  return "custom";
-}
-
 // How many configured fields differ from the defaults — one point per field,
 // array-valued fields (ignored dirs/languages) counting as a single field.
 // Drives the "N modified" summary so a non-default configuration is visible
@@ -95,7 +50,7 @@ function countModifiedAnalysisOptions(options: AnalysisOptions, defaults: Analys
   return count;
 }
 
-export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAnalysisOptions, hidePresets = false }: { options: AnalysisOptions; setOptions: (options: AnalysisOptions) => void; defaults?: AnalysisOptions; hidePresets?: boolean }) {
+export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAnalysisOptions }: { options: AnalysisOptions; setOptions: (options: AnalysisOptions) => void; defaults?: AnalysisOptions }) {
   const { t } = useTranslation();
   // Keep what the person is typing separate from its parsed value. Rebuilding
   // the field from `split(',')` on each keystroke used to eat commas/spaces and
@@ -111,44 +66,8 @@ export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAn
     setIgnoredLanguagesDraft(defaults.ignoredLanguages.join(", "));
     setOptions(defaults);
   };
-  const activePreset = detectAnalysisPreset(options);
-  const presetDescPrefix = useId();
-  const selectPreset = (presetId: NamedAnalysisPresetId) => {
-    const next = { ...ANALYSIS_PRESETS[presetId] };
-    setIgnoredDirsDraft("");
-    setIgnoredLanguagesDraft("");
-    setOptions(next);
-  };
   return (
     <div className="analysis-options-wrap">
-      {hidePresets ? null : (
-        <div className="profile-switcher" role="group" aria-label={t("analysisOptions.presetsAria")}>
-          <span className="profile-switcher-label">{t("analysisOptions.profile")}</span>
-          <div className="profile-pills">
-            {NAMED_ANALYSIS_PRESETS.map((presetId) => (
-              <button
-                key={presetId}
-                type="button"
-                className={`profile-pill ${activePreset === presetId ? "active" : ""}`}
-                aria-pressed={activePreset === presetId}
-                aria-describedby={`${presetDescPrefix}-${presetId}`}
-                onClick={() => selectPreset(presetId)}
-              >
-                {t(`analysisOptions.presets.${presetId}.label`)}
-              </button>
-            ))}
-            {activePreset === "custom" ? (
-              <span className="profile-pill active custom-badge">{t("analysisOptions.presets.custom.label")}</span>
-            ) : null}
-          </div>
-          <p className="profile-preset-desc">{activePreset !== "custom" ? t(`analysisOptions.presets.${activePreset}.desc`) : ""}</p>
-          {NAMED_ANALYSIS_PRESETS.map((presetId) => (
-            <span key={presetId} id={`${presetDescPrefix}-${presetId}`} className="visually-hidden">
-              {t(`analysisOptions.presets.${presetId}.desc`)}
-            </span>
-          ))}
-        </div>
-      )}
       <details className="analysis-options">
         <summary>
           {modifiedCount > 0
@@ -161,7 +80,8 @@ export function AnalysisOptionsPanel({ options, setOptions, defaults = defaultAn
             <select name="analysisProfile" value={options.profile} onChange={(event) => update({ profile: event.target.value as AnalysisOptions["profile"] })}>
               <option value="default">{t("analysisOptions.defaultProfile")}</option>
               <option value="source-only">{t("analysisOptions.sourceOnlyProfile")}</option>
-              <option value="production">{t("analysisOptions.productionProfile")}</option>
+              {/* No longer offered: listed only so an old link that carries it shows its real value. */}
+              {options.profile === "production" ? <option value="production">{t("analysisOptions.productionProfile")}</option> : null}
             </select>
           </label>
           <label>

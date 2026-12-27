@@ -27,7 +27,7 @@ await writeFile(
   new URL("api.mjs", cacheDir),
   compiled.code.replace('from "./i18n"', 'from "./i18n-stub.mjs"').replace("import.meta.env.VITE_API_BASE", "undefined"),
 );
-const { analyzeAndWait } = await import(new URL("api.mjs", cacheDir).href);
+const { analyzeAndWait, analyzeRepository } = await import(new URL("api.mjs", cacheDir).href);
 
 const jsonResponse = (body) => ({ ok: true, status: 200, statusText: "OK", json: async () => body, headers: { get: () => null } });
 
@@ -50,6 +50,21 @@ async function withFetch(route, fn) {
 
 const REPORT = { id: "r1", repository: { owner: "o", name: "r" }, refName: "main", commitSha: "abc", total: { lines: 1 }, languages: [] };
 const acceptedJob = () => ({ kind: "job", jobId: "job-1", status: "queued" });
+
+test("an analysis asks the server to wait for the report; a cache lookup does not", async () => {
+  const urls = [];
+  await withFetch(
+    (path) => {
+      urls.push(path);
+      return { kind: "cached", reportId: "r1", report: REPORT };
+    },
+    async () => {
+      await analyzeRepository({ repoUrl: "https://github.com/o/r", refName: "" });
+      await analyzeRepository({ repoUrl: "https://github.com/o/r", refName: "", cacheOnly: true });
+    },
+  );
+  assert.deepEqual(urls.map((url) => url.replace(/^.*\/api/, "/api")), ["/api/analyze?wait=3", "/api/analyze?cacheOnly=true"]);
+});
 
 test("a completed job without reportId fails immediately instead of polling to the deadline", async () => {
   const { jobPolls } = await withFetch(
