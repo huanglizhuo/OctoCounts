@@ -218,9 +218,16 @@ pub async fn related(
 ) -> Result<Response, ApiError> {
     // `related:v2:` — the v2 ranking (case-insensitive self-exclusion, mirror
     // and size-signature dedupe, relative size distance) must not be served
-    // from entries cached under the v1 ordering.
+    // from entries cached under the v1 ordering. `related` depends only on the
+    // repository identity (case-insensitive) and ignores `ref_name`/`ref_kind`,
+    // so normalize the key to avoid duplicate misses across casing/ref variants.
     let generation = state.caches.generation();
-    let cache_key = format!("related:v2:{generation}:{}", seo_report_cache_key(&query));
+    let cache_key = format!(
+        "related:v2:{generation}:{}:{}:{}",
+        query.provider.to_ascii_lowercase(),
+        query.owner.to_ascii_lowercase(),
+        query.repo.to_ascii_lowercase(),
+    );
     if let Some(cached) = state.caches.seo_related.get(&cache_key).await {
         return Ok(json_bytes_response(
             related_cache_headers(&cached.cache_tag),

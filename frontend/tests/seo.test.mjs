@@ -547,7 +547,7 @@ test("trending SSR publishes a stable canonical collection from the daily snapsh
   assert.match(html, /"@type":"CollectionPage"/);
   assert.match(html, /"datePublished":"2026-07-15"/);
   assert.equal((html.match(/<h1[ >]/g) ?? []).length, 1);
-  assert.equal(response.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600");
+  assert.equal(response.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400");
 });
 
 test("trending HTML, markdown and RSS share validated SLOC and report dates", async () => {
@@ -1069,7 +1069,7 @@ test("curated comparison SSR renders balanced citable content", async () => {
     }
 
     assert.equal(response.status, 200, slug);
-    assert.equal(response.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600", slug);
+    assert.equal(response.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400", slug);
     const expectedTitle = `${name}: lines of code compared${`${name}: lines of code compared | OctoCounts`.length > 60 ? "" : " | OctoCounts"}`;
     assert.ok(html.includes(`<title>${expectedTitle}</title>`), `${slug} title`);
     assert.ok(expectedTitle.length <= 60 || !expectedTitle.endsWith("| OctoCounts"), `${slug} title fits a SERP`);
@@ -1518,7 +1518,7 @@ test("a renamed compare side renders from the redirect-confirmed canonical name"
   }
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600");
+  assert.equal(response.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400");
   assert.ok(html.includes('<th><a href="/github/react-labs/react">react-labs/react</a></th>'), "table header uses the canonical name");
   assert.ok(
     html.includes('href="/compare?left=https%3A%2F%2Fgithub.com%2Freact-labs%2Freact'),
@@ -1984,7 +1984,7 @@ test("the Chinese prerendered homepage variant carries the zh tree and zh head",
 test("the home route serves the prerendered asset with the edge cache policy", async () => {
   const response = await onRequest(await homeAssetContext("/"));
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600");
+  assert.equal(response.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400");
   assert.equal(response.headers.get("x-frame-options"), "DENY");
   const html = await response.text();
   assert.match(html, /data-oc-prerender="home" data-oc-locale="en"/);
@@ -2000,7 +2000,7 @@ test("the home route serves the prerendered asset with the edge cache policy", a
   const zhHtml = await zh.text();
   assert.ok(zhHtml.includes('data-oc-locale="zh"'), "/zh serves the zh prerender");
   assert.ok(zhHtml.includes("<html lang=\"zh-Hans\">"));
-  assert.equal(zh.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600");
+  assert.equal(zh.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400");
 });
 
 test("a cold Chinese homepage streams its hero and caches only the complete asset", async () => {
@@ -2476,12 +2476,12 @@ test("report markdown handles missing reports and transient failures like the HT
     // but crawlers see the real status instead of a soft-404 200.
     assert.equal(response.status, 404);
     assert.match(response.headers.get("content-type") ?? "", /^text\/markdown/);
-    assert.equal(response.headers.get("cache-control"), "public, max-age=60");
+    assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
     assert.match(await response.text(), /No cached report exists yet for octo-org\/octo-repo/);
 
     const htmlResponse = await onRequest(await renderedContext("/github/octo-org/octo-repo"));
     assert.equal(htmlResponse.status, 404);
-    assert.equal(htmlResponse.headers.get("cache-control"), "public, max-age=60");
+    assert.equal(htmlResponse.headers.get("cache-control"), "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
     const html = await htmlResponse.text();
     assert.match(html, /<meta name="robots" content="noindex,follow/);
     assert.match(html, /No cached report exists yet/);
@@ -2543,7 +2543,7 @@ test("curated comparison markdown mirrors the SSR comparison", async () => {
       const response = await onRequest(await renderedContext(path));
       assert.equal(response.status, 200, path);
       assert.match(response.headers.get("content-type") ?? "", /^text\/markdown; charset=utf-8/, path);
-      assert.equal(response.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600", path);
+      assert.equal(response.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400", path);
       const md = await response.text();
       assert.match(md, /^# React vs Vue: source lines of code compared\n/, path);
       assert.ok(md.includes("| Metric | [react/react](https://octocounts.com/github/react/react) | [vuejs/core](https://octocounts.com/github/vuejs/core) |"), path);
@@ -2571,7 +2571,7 @@ test("curated comparison markdown keeps the short-cache answer when a report is 
     // serving the explanatory markdown body.
     assert.equal(response.status, 404);
     assert.match(response.headers.get("content-type") ?? "", /^text\/markdown/);
-    assert.equal(response.headers.get("cache-control"), "public, max-age=60");
+    assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600");
     assert.match(await response.text(), /not available for both repositories yet/);
   } finally {
     restore();
@@ -2600,7 +2600,7 @@ test("trending and stats serve markdown twins on request but keep HTML for retri
   for (const path of ["/trending.md", "/trending?format=md"]) {
     const response = await onRequest(await renderedContext(path, snapshot));
     assert.match(response.headers.get("content-type") ?? "", /^text\/markdown/, path);
-    assert.equal(response.headers.get("cache-control"), "public, s-maxage=300, stale-while-revalidate=600", path);
+    assert.equal(response.headers.get("cache-control"), "public, s-maxage=3600, stale-while-revalidate=86400", path);
     const md = await response.text();
     assert.match(md, /^# Trending GitHub repositories\n/, path);
     assert.ok(md.includes("1. [octo-org/octo-repo](https://octocounts.com/github/octo-org/octo-repo) — A useful repository. — SLOC: no count available (1,234 stars today, Rust)"), path);
@@ -3544,4 +3544,63 @@ test("compare summary words a near-equal pair without a ratio and keeps one deci
   assert.match(await summaryFor(103_000, 100_000), /about the same amount of code \(103,000 and 100,000 lines\)/);
   assert.match(await summaryFor(250_000, 100_000), /React has about 2\.5x the code of Vue/);
   assert.match(await summaryFor(100_000, 618_000), /Vue has about 6x the code of React/);
+});
+
+test("report route skips /api/seo/related on 404, thin, and redirect responses and caches related per isolate", async () => {
+  const originalFetch = globalThis.fetch;
+  let relatedCalls = 0;
+  try {
+    // 404 missing report must not hit /api/seo/related.
+    globalThis.fetch = async (url) => {
+      if (new URL(url).pathname === "/api/seo/related") {
+        relatedCalls += 1;
+        return Response.json({ reports: [] });
+      }
+      return new Response("not found", { status: 404 });
+    };
+    const missing = await onRequest(await renderedContext("/github/missing-org/missing-repo"));
+    assert.equal(missing.status, 404);
+    assert.equal(relatedCalls, 0);
+
+    // Thin report (< 5 files) and casing redirect (308) must not hit /api/seo/related.
+    const thinReport = { ...RELATED_REPORT_FIXTURE, total: { ...RELATED_REPORT_FIXTURE.total, files: 2 } };
+    globalThis.fetch = async (url) => {
+      if (new URL(url).pathname === "/api/seo/related") {
+        relatedCalls += 1;
+        return Response.json({ reports: [] });
+      }
+      return Response.json(thinReport);
+    };
+    const thin = await onRequest(await renderedContext("/github/octo-org/octo-repo"));
+    assert.equal(thin.status, 404);
+    assert.equal(relatedCalls, 0);
+
+    globalThis.fetch = async (url) => {
+      if (new URL(url).pathname === "/api/seo/related") {
+        relatedCalls += 1;
+        return Response.json({
+          reports: [
+            { provider: "github", owner: "tokio-rs", repo: "axum", repoFullName: "tokio-rs/axum", publicPath: "/github/tokio-rs/axum", topLanguage: "Rust", totalCode: 16000, totalLines: 21000 },
+          ],
+        });
+      }
+      return Response.json(RELATED_REPORT_FIXTURE);
+    };
+    const redirect = await onRequest(await renderedContext("/github/OCTO-ORG/OCTO-REPO"));
+    assert.equal(redirect.status, 308);
+    assert.equal(relatedCalls, 0);
+
+    // Repeated hits sharing one isolate env (HTML + ?format=md) only call /api/seo/related once.
+    const sharedCtx = await renderedContext("/github/octo-org/octo-repo");
+    const first = await onRequest(sharedCtx);
+    assert.equal(first.status, 200);
+    assert.equal(relatedCalls, 1);
+
+    const second = await onRequest({ ...sharedCtx, request: new Request("https://octocounts.com/github/octo-org/octo-repo?format=md") });
+    assert.equal(second.status, 200);
+    assert.equal(relatedCalls, 1);
+    assert.match(await second.text(), /tokio-rs\/axum/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

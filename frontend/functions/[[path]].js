@@ -555,12 +555,9 @@ async function reportResponse(context, route, options = {}) {
   // working; only the status line changed. A 5xx, network error, or timeout is
   // transient — answering 503 + no-store keeps crawlers retrying instead of
   // caching a noindex (or letting the CDN cache one) for an indexable page.
-  // The related-repositories endpoint depends only on the route, so start it
-  // alongside the report fetch instead of paying its full latency after the
-  // report answers. It never throws (returns [] on any failure), so the early
-  // "missing"/"unavailable" exits below simply leave its promise unresolved
-  // without rejection risk.
-  const relatedPromise = fetchRelatedReports(context, route);
+  // Only fetch the optional related-repositories panel after the report
+  // lookup succeeds and passes missing/redirect/thin-content checks, so 404s,
+  // 503s, and 308s never waste an edgeWorkerFetch subrequest on /api/seo/related.
   const indexPromise = options.markdown ? null : indexHtml(context);
   // Server-Timing for this route: the two upstream waits and the render.
   const spans = {};
@@ -574,8 +571,9 @@ async function reportResponse(context, route, options = {}) {
       const meta = reportUnavailableMeta(route);
       return htmlResponse(injectHeadAndNoscript(await indexPromise, { ...meta, robots: "noindex,follow", title: `${route.owner}/${route.repo}: saved result unavailable | OctoCounts`, description: message, bodyContent: `<p>${escapeHtml(message)}</p>` }), "private, no-store", { status: 404 });
     }
-    if (options.markdown) return markdownResponse(reportMissingMarkdown(route), "public, max-age=60", { ...options, status: 404 });
-    return htmlResponse(injectFallback(await indexPromise, route), "public, max-age=60", { status: 404 });
+    const missingCacheControl = "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600";
+    if (options.markdown) return markdownResponse(reportMissingMarkdown(route), missingCacheControl, { ...options, status: 404 });
+    return htmlResponse(injectFallback(await indexPromise, route), missingCacheControl, { status: 404 });
   }
   if (result.state === "unavailable") {
     return serviceUnavailableResponse(options.markdown ? "" : await indexPromise, reportUnavailableMeta(route), options);
@@ -637,13 +635,10 @@ async function reportResponse(context, route, options = {}) {
   // serve the analysis itself — only the indexable report page retires.
   const reportFiles = report.total?.files;
   if (!report.isSnapshot && typeof reportFiles === "number" && reportFiles < MIN_INDEXABLE_REPORT_FILES) {
-    if (options.markdown) return markdownResponse(reportMissingMarkdown(route), "public, max-age=60", { ...options, status: 404 });
-    return htmlResponse(injectFallback(await indexPromise, route), "public, max-age=60", { status: 404 });
+    const missingCacheControl = "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600";
+    if (options.markdown) return markdownResponse(reportMissingMarkdown(route), missingCacheControl, { ...options, status: 404 });
+    return htmlResponse(injectFallback(await indexPromise, route), missingCacheControl, { status: 404 });
   }
-  // The similar-repositories panel is an enhancement: the page must render
-  // identically whether or not the related endpoint answers.
-  const relatedReports = await relatedPromise;
-  spans.related = Date.now() - reportStarted - spans.report;
   // The store matches owner/repo case-sensitively, so a mistyped or
   // mixed-case external link (e.g. /github/Facebook/React) resolves to the
   // canonical casing only via the report itself. 308 it so link equity lands
@@ -654,6 +649,11 @@ async function reportResponse(context, route, options = {}) {
     const suffix = options.suffix ? ".md" : "";
     return Response.redirect(new URL(report.publicPath + suffix + requestUrl.search, requestUrl.origin), 308);
   }
+  // The similar-repositories panel is an enhancement: the page must render
+  // identically whether or not the related endpoint answers.
+  const relatedStarted = Date.now();
+  const relatedReports = await fetchRelatedReports(context, { provider: route.provider, owner: report.owner, repo: report.repo });
+  spans.related = Date.now() - relatedStarted;
   // A tree and the unqualified URL can serve the same saved measurement.
   // Keep the tree navigable, and consolidate only after matching the actual root record.
   if (!report.isSnapshot && route.refKind === "tree" && report.reportId && report.refName === route.refName) {
@@ -793,7 +793,17 @@ function reportMissingMarkdown(route) {
   return `# ${fullName} SLOC report\n\nNo cached report exists yet for ${fullName}. Open https://octocounts.com/${route.provider}/${route.owner}/${route.repo} with JavaScript enabled to run an analysis.\n`;
 }
 
+const RELATED_CACHE_TTL_MS = 15 * 60_000;
+const RELATED_CACHE_MAX = 2_000;
+
 async function fetchRelatedReports(context, route) {
+  const scratch = envScratchMap(context.env);
+  let relatedCache = scratch.get("related:cache");
+  const cacheKey = `${route.provider}:${route.owner.toLowerCase()}/${route.repo.toLowerCase()}`;
+  const cached = relatedCache?.get(cacheKey);
+  if (cached && Date.now() - cached.at < RELATED_CACHE_TTL_MS) {
+    return cached.reports;
+  }
   try {
     const params = new URLSearchParams({
       provider: route.provider,
@@ -806,11 +816,24 @@ async function fetchRelatedReports(context, route) {
       // the backend finishes and caches a slow lookup for the next request.
       signal: AbortSignal.timeout(1000),
     });
-    if (!response.ok) return [];
+    if (!response.ok) {
+      response.body?.cancel?.().catch(() => {});
+      return [];
+    }
     const payload = await response.json();
-    return Array.isArray(payload?.reports)
-      ? payload.reports.filter((item) => (Number(item?.totalCode) || 0) >= MIN_RELATED_PEER_CODE_LINES).slice(0, 6)
-      : [];
+    if (!Array.isArray(payload?.reports)) return [];
+    const reports = payload.reports
+      .filter((item) => (Number(item?.totalCode) || 0) >= MIN_RELATED_PEER_CODE_LINES)
+      .slice(0, 6);
+    if (!relatedCache) {
+      relatedCache = new Map();
+      scratch.set("related:cache", relatedCache);
+    }
+    if (relatedCache.size >= RELATED_CACHE_MAX) {
+      relatedCache.delete(relatedCache.keys().next().value);
+    }
+    relatedCache.set(cacheKey, { at: Date.now(), reports });
+    return reports;
   } catch {
     return [];
   }
@@ -856,7 +879,13 @@ async function listPageResponse(context, kind, url, options = {}) {
   const apiResponse = fetch(`${apiBase(context)}/api/seo/${kind}?limit=36&page=${encodeURIComponent(page)}`, {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(SEO_REPORT_TIMEOUT_MS),
-  }).then(async (response) => response.ok ? response.json() : null).catch(() => null);
+  }).then(async (response) => {
+    if (!response.ok) {
+      response.body?.cancel?.().catch(() => {});
+      return null;
+    }
+    return response.json();
+  }).catch(() => null);
   const rotatingPromise = fetchRotatingReportLocs(context);
   const index = await indexHtml(context);
   const payload = await apiResponse;
@@ -1028,7 +1057,7 @@ async function trendingPageResponse(context, options = {}) {
   const snapshot = await snapshotPromise;
   if (!snapshot) return collectionUnavailableResponse(context, "/trending", TRENDING_TITLE, options);
   if (options.markdown) {
-    return markdownResponse(trendingMarkdown(snapshot) + moreReportsMarkdown(await rotatingPromise), "public, s-maxage=300, stale-while-revalidate=600", options);
+    return markdownResponse(trendingMarkdown(snapshot) + moreReportsMarkdown(await rotatingPromise), "public, s-maxage=3600, stale-while-revalidate=86400", options);
   }
   const [index, rotating] = await Promise.all([indexPromise, rotatingPromise]);
   const title = TRENDING_TITLE;
@@ -1083,7 +1112,7 @@ async function trendingPageResponse(context, options = {}) {
       },
       bodyContent: explore.html,
     }),
-    "public, s-maxage=300, stale-while-revalidate=600"
+    "public, s-maxage=3600, stale-while-revalidate=86400"
   );
 }
 
@@ -1183,7 +1212,7 @@ async function statsPageResponse(context, options = {}) {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(SEO_REPORT_TIMEOUT_MS),
   }).catch(() => null);
-  const fresh = response?.ok ? await response.json().catch(() => null) : null;
+  const fresh = response?.ok ? await response.json().catch(() => null) : (response?.body?.cancel?.().catch(() => {}), null);
   // Stale-while-error, like curated comparisons: a slow or failed upstream
   // answers with this isolate's last validated totals under a short TTL, so
   // the next good pass replaces them; only a never-rendered isolate 503s.
@@ -1338,7 +1367,7 @@ async function comparePageResponse(context, pathname, options = {}) {
     ? "Compare public GitHub repositories or refs side by side: files, code, comments, blanks, and language mix. Browse curated comparisons of popular tools."
     : DIFF_GUIDE.description;
   if (options.markdown) {
-    return markdownResponse(compareToolMarkdown(isCompare), "public, s-maxage=300, stale-while-revalidate=600", options);
+    return markdownResponse(compareToolMarkdown(isCompare), "public, s-maxage=3600, stale-while-revalidate=86400", options);
   }
   // Example links use the repository's current canonical spelling. The React
   // repository lives at react/react since GitHub's 2026 transfer; the old
@@ -1430,7 +1459,7 @@ async function comparePageResponse(context, pathname, options = {}) {
       },
       bodyContent: `<section>${ssrBreadcrumbNav([{ name: "OctoCounts", href: "/" }, { name: isCompare ? "Compare repositories" : "Branch SLOC diff" }])}<h1>${escapeHtml(pageHeading(title))}</h1><p>${escapeHtml(description)}</p>${toolLine}${example}${diffGuide}${curatedLinks}${internalLinks}</section>`,
     }),
-    "public, s-maxage=300, stale-while-revalidate=600"
+    "public, s-maxage=3600, stale-while-revalidate=86400"
   );
 }
 
@@ -1452,7 +1481,7 @@ async function embedPageResponse(context, parts) {
       jsonLd: null,
       bodyContent: `<section><h1>${escapeHtml(fullName)} SLOC card</h1><p>Loading the embeddable OctoCounts card… <a href="${escapeAttr(reportPath)}">Open the full ${escapeHtml(fullName)} SLOC report</a>.</p></section>`,
     }),
-    "public, s-maxage=300, stale-while-revalidate=600",
+    "public, s-maxage=3600, stale-while-revalidate=86400",
     { frameable: true, varyAccept: false }
   );
 }
@@ -1558,7 +1587,7 @@ async function badgesPageResponse(context, options = {}) {
     .join("")}`;
 
   if (options.markdown) {
-    return markdownResponse(badgesPageMarkdown(badgeFaq, badgeTypeRows, exampleMarkdown), "public, s-maxage=300, stale-while-revalidate=600", options);
+    return markdownResponse(badgesPageMarkdown(badgeFaq, badgeTypeRows, exampleMarkdown), "public, s-maxage=3600, stale-while-revalidate=86400", options);
   }
 
   return htmlResponse(
@@ -1596,7 +1625,7 @@ async function badgesPageResponse(context, options = {}) {
       },
       bodyContent: `<section>${ssrBreadcrumbNav([{ name: "OctoCounts", href: "/" }, { name: "SLOC badges" }])}<h1>${escapeHtml(pageHeading(title))}</h1><p>${escapeHtml(description)}</p><p>Paste a public GitHub repository URL into the builder below, pick a badge type, and copy the generated markdown into <code>README.md</code> — the badge renders live line counts and links to the repository's SLOC report.</p><h2>How to add a badge</h2><ol><li>Open the badge builder above and choose a badge type: summary, code lines, total lines, files, comments, language count, top language, code share, or a single language.</li><li>Enter a public GitHub repository URL and copy the generated markdown snippet.</li><li>Paste the markdown into <code>README.md</code>. The badge renders live line counts from the OctoCounts badge API and links to a live SLOC report; saved report IDs and exports preserve the measured version subject to cache retention.</li></ol><h2>Badge types and URLs</h2><ul>${badgeTypeRowsHtml}</ul><h2>Example markdown</h2><pre><code>${escapeHtml(exampleMarkdown)}</code></pre><p>Badges can be pinned to a branch, tag, or commit: <code>${escapeHtml(`${badgeBase}/branch/:branch`)}</code>. Example report: <a href="/github/huanglizhuo/OctoCounts">huanglizhuo/OctoCounts</a>.</p>${badgeFaqHtml}${internalLinks}</section>`,
     }),
-    "public, s-maxage=300, stale-while-revalidate=600"
+    "public, s-maxage=3600, stale-while-revalidate=86400"
   );
 }
 
@@ -1671,7 +1700,7 @@ const EXTENSION_CONTENT = {
 
 async function extensionPageResponse(context, options = {}) {
   if (options.markdown) {
-    return markdownResponse(extensionMarkdown(), "public, s-maxage=300, stale-while-revalidate=600", options);
+    return markdownResponse(extensionMarkdown(), "public, s-maxage=3600, stale-while-revalidate=86400", options);
   }
   const index = await indexHtml(context);
   const content = EXTENSION_CONTENT;
@@ -1766,7 +1795,7 @@ async function extensionPageResponse(context, options = {}) {
       },
       bodyContent: `<section>${ssrBreadcrumbNav([{ name: "OctoCounts", href: "/" }, { name: "Browser extension" }])}<h1>${escapeHtml(content.heading)}</h1><p>${escapeHtml(content.intro)}</p><p>${installButtons}</p><h2>Install in three steps</h2>${steps}<h2>Permissions and data handling</h2><p>${escapeHtml(content.permissions)}</p><h2>Supported repositories</h2><p>Public GitHub repositories. Private repositories and source-code uploads are not supported; to count private code, run <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> locally.</p>${faqHtml}<p>Extension source code: <a href="${escapeAttr(content.sourceUrl)}" rel="noreferrer">${escapeHtml(content.sourceUrl)}</a>.</p>${internalLinks}</section>`,
     }),
-    "public, s-maxage=300, stale-while-revalidate=600"
+    "public, s-maxage=3600, stale-while-revalidate=86400"
   );
 }
 
@@ -1854,7 +1883,7 @@ async function homePageResponse(context, options = {}) {
     }
     return notFoundResponse("Markdown not found", true);
   }
-  const cacheControl = "public, s-maxage=300, stale-while-revalidate=600";
+  const cacheControl = "public, s-maxage=3600, stale-while-revalidate=86400";
   const llmsAlternate = isZh ? "https://octocounts.com/zh/llms.txt" : "https://octocounts.com/llms.txt";
   const cachedHtml = perAsset.get(assetPath);
   if (cachedHtml !== undefined) return htmlResponse(cachedHtml, cacheControl, { mdAlternate: llmsAlternate });
@@ -1936,8 +1965,13 @@ async function curatedCompareResponse(context, entry, options = {}) {
     // Same 404 rationale as missing reports: the fallback body still renders
     // (the JS app re-runs the analysis), but crawlers get the true status
     // instead of counting another soft-200 against the site.
-    if (options.markdown) return markdownResponse(compareMissingMarkdown(entry), "public, max-age=60", { ...options, status: 404 });
-    return htmlResponse(injectCompareFallback(await indexPromise, entry), "public, max-age=60", { status: 404 });
+    const missingCacheControl = "public, max-age=60, s-maxage=1800, stale-while-revalidate=3600";
+    const tags = await Promise.all([entry.left, entry.right].map((side) => repositoryCacheTag("github", side.owner, side.repo)));
+    const response = options.markdown
+      ? markdownResponse(compareMissingMarkdown(entry), missingCacheControl, { ...options, status: 404 })
+      : htmlResponse(injectCompareFallback(await indexPromise, entry), missingCacheControl, { status: 404 });
+    response.headers.set("cache-tag", ["octo-html", ...new Set(tags)].join(","));
+    return response;
   }
 
   const left = leftResult.report;
@@ -1962,14 +1996,21 @@ async function curatedCompareResponse(context, entry, options = {}) {
   // Record the good render for stale-while-error before answering. Each
   // representation is cached as it is produced; the other (if any) survives.
   const stale = envScratchMap(context.env);
+  const compareCacheControl = "public, s-maxage=3600, stale-while-revalidate=86400";
+  const compareTags = await Promise.all([left, right].map((side) => repositoryCacheTag("github", side.owner, side.repo)));
+  const compareCacheTag = ["octo-html", ...new Set(compareTags)].join(",");
   if (options.markdown) {
     const markdown = compareMarkdown(model);
     stale.set(entry.slug, { ...stale.get(entry.slug), markdown });
-    return markdownResponse(markdown, "public, s-maxage=300, stale-while-revalidate=600", options);
+    const response = markdownResponse(markdown, compareCacheControl, options);
+    response.headers.set("cache-tag", compareCacheTag);
+    return response;
   }
   const html = injectCuratedCompare(await indexPromise, { ...model, ogImage: `${apiBase(context)}${model.shareImage}` });
   stale.set(entry.slug, { ...stale.get(entry.slug), html });
-  return withContentDate(htmlResponse(html, "public, s-maxage=300, stale-while-revalidate=600"), model.updatedAt, COMPARE_CONTENT_LASTMOD);
+  const response = withContentDate(htmlResponse(html, compareCacheControl), model.updatedAt, COMPARE_CONTENT_LASTMOD);
+  response.headers.set("cache-tag", compareCacheTag);
+  return response;
 }
 
 /// Serializable view model shared by three renderers of the same comparison:
@@ -2167,12 +2208,17 @@ async function redirectConfirmedSlug(context, target) {
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(SEO_REPORT_TIMEOUT_MS),
     });
-    if (!response.ok && response.status !== 404) return null;
+    if (!response.ok && response.status !== 404) {
+      response.body?.cancel?.().catch(() => {});
+      return null;
+    }
     let slug = null;
     if (response.ok) {
       const payload = await response.json().catch(() => null);
       if (typeof payload?.redirectSlug !== "string" || !/^[a-z0-9_.-]+\/[a-z0-9_.-]+$/i.test(payload.redirectSlug)) return null;
       slug = payload.redirectSlug;
+    } else {
+      response.body?.cancel?.().catch(() => {});
     }
     compareRedirectCache.set(key, { slug, checkedAt: Date.now() });
     return slug;
@@ -2254,6 +2300,7 @@ async function fetchSeoReport(context, target, timeoutMs = SEO_REPORT_TIMEOUT_MS
         || !["ignoredDirs", "ignoredLanguages"].every((key) => Array.isArray(policy[key]) && policy[key].every((value) => typeof value === "string")))) return { state: "unavailable" };
       return { state: "ok", report };
     }
+    response.body?.cancel?.().catch(() => {});
     if (response.status === 404) return { state: "missing" };
     return { state: "unavailable" };
   } catch {
@@ -2373,7 +2420,10 @@ async function fetchIndexablePairs(context, repos) {
       body: JSON.stringify({ repos }),
       signal: AbortSignal.timeout(SEO_REPORT_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      response.body?.cancel?.().catch(() => {});
+      return null;
+    }
     const payload = await response.json();
     if (!payload || !Array.isArray(payload.repos) || !payload.repos.every((repo) => isGitHubPathPart(repo?.owner) && isGitHubPathPart(repo?.repo))) return null;
     return new Set(payload.repos.map((repo) => `${String(repo.owner).toLowerCase()}/${String(repo.repo).toLowerCase()}`));
@@ -2691,8 +2741,14 @@ async function fetchLanguagePage(context, slug, summary, leaderboardSize) {
     const response = await fetch(`${apiBase(context)}/api/seo/language/${encodeURIComponent(slug)}`, {
       headers: { accept: "application/json" }, signal: AbortSignal.timeout(SEO_REPORT_TIMEOUT_MS),
     });
-    if (response.status === 404) return "missing";
-    if (!response.ok) return null;
+    if (response.status === 404) {
+      response.body?.cancel?.().catch(() => {});
+      return "missing";
+    }
+    if (!response.ok) {
+      response.body?.cancel?.().catch(() => {});
+      return null;
+    }
     const page = await response.json();
     // The page must agree with the index entry it was looked up through, and
     // every row must be a report this site can actually serve. The repository
@@ -2834,7 +2890,10 @@ async function fetchSitemapView(context, params) {
     const response = await fetch(`${apiBase(context)}/api/seo/sitemap?${new URLSearchParams(params)}`, {
       headers: { accept: "application/json" }, signal: AbortSignal.timeout(SEO_REPORT_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      response.body?.cancel?.().catch(() => {});
+      return null;
+    }
     const payload = await response.json();
     // The oldest API nodes ignore query parameters and return the complete
     // array. They carry no star counts, so every report is long tail there.
@@ -2905,7 +2964,10 @@ async function fetchLanguageIndex(context) {
     const response = await fetch(`${apiBase(context)}/api/seo/languages`, {
       headers: { accept: "application/json" }, signal: AbortSignal.timeout(SEO_REPORT_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      response.body?.cancel?.().catch(() => {});
+      return null;
+    }
     const index = validLanguageIndex(await response.json());
     if (index) scratch.set("languages:index", { at: Date.now(), index });
     return index;
