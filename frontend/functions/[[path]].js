@@ -3143,8 +3143,7 @@ async function sitemapIndexResponse(context) {
   // here: the index is the hottest sitemap request crawlers make.
   const [view, languages, snapshot] = await Promise.all([
     fetchSitemapView(context, { view: "index", repos: compareInventoryRepos }),
-    // A backend that predates the language leaderboards answers 404 here;
-    // the index then simply has no language child.
+    // null means the list could not be read, not that there is none.
     fetchLanguageIndex(context).catch(() => null),
     trendingSnapshot(context),
   ]);
@@ -3155,9 +3154,11 @@ async function sitemapIndexResponse(context) {
   const children = [
     { loc: "https://octocounts.com/sitemap-static.xml", lastmod: snapshot ? staticLastmod : undefined },
     { loc: "https://octocounts.com/sitemap-compare.xml", lastmod: maxLastmod([...compareLastmods(view.entries).values()].map((lastmod) => ({ lastmod }))) },
-    ...(languages && languages.languages.length
-      ? [{ loc: "https://octocounts.com/sitemap-languages.xml", lastmod: maxLastmod(languageSitemapEntries(languages)) }]
-      : []),
+    // An unread list keeps the child, undated: this response is shared-cached, and
+    // the child answers its own retryable 503 during an outage.
+    ...(languages && !languages.languages.length
+      ? []
+      : [{ loc: "https://octocounts.com/sitemap-languages.xml", lastmod: languages ? maxLastmod(languageSitemapEntries(languages)) : undefined }]),
     ...coreShards.map((shard) => ({
       loc: `https://octocounts.com/${shard.file}.xml`,
       lastmod: shard.lastmod > REPORT_CONTENT_LASTMOD ? shard.lastmod : REPORT_CONTENT_LASTMOD,

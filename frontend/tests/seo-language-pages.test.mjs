@@ -156,6 +156,13 @@ test("report sitemaps split by tier and the language sitemap lists every leaderb
   assert.equal((dated.match(/<lastmod>/g) ?? []).length, 2, "the hub and the one dated board");
 });
 
+test("an empty language index leaves the language child out of the sitemap index", async (t) => {
+  mockApi(t, { languages: Response.json({ ...index, languages: [] }) });
+  const response = await onRequest(context("/sitemap.xml"));
+  assert.equal(response.status, 200);
+  assert.doesNotMatch(await response.text(), /sitemap-languages/);
+});
+
 test("the sitemap index and language sitemap stay retryable while the API is down", async (t) => {
   t.mock.method(globalThis, "fetch", async () => new Response("unavailable", { status: 503 }));
   for (const path of ["/sitemap.xml", "/sitemap-languages.xml", "/sitemap-reports-core-1.xml"]) {

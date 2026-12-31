@@ -86,7 +86,7 @@ test("the sitemap index and second shard request bounded API views", async (t) =
   const calls = [];
   t.mock.method(globalThis, "fetch", async raw => {
     const url = new URL(raw);
-    // A backend that predates the language leaderboards: no language child.
+    // A failed language lookup still lists the language child, undated.
     if (url.pathname === "/api/seo/languages") return new Response(null, { status: 404 });
     const query = url.searchParams;
     calls.push(query.get("view"));
@@ -101,7 +101,8 @@ test("the sitemap index and second shard request bounded API views", async (t) =
   // A shard never reports a date older than the report template's own.
   assert.match(indexXml, /sitemap-reports-2\.xml<\/loc>\s*<lastmod>2026-12-26/);
   assert.match(indexXml, /sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-12-26/);
-  assert.doesNotMatch(indexXml, /sitemap-languages|sitemap-reports-core|sitemap-reports-tail/);
+  assert.match(indexXml, /sitemap-languages\.xml<\/loc>\s*<\/sitemap>/);
+  assert.doesNotMatch(indexXml, /sitemap-reports-core|sitemap-reports-tail/);
   const shard = await onRequest(context("/sitemap-reports-2.xml"));
   assert.ok((await shard.text()).includes(entry.loc));
   assert.deepEqual(calls, ["index", "page"]);
