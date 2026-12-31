@@ -1,18 +1,35 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-30T09:16:05.278Z",
-  "date": "2026-12-30",
+  "generatedAt": "2026-12-31T09:20:52.096Z",
+  "date": "2026-12-31",
   "repositories": [
     {
       "rank": 1,
+      "owner": "cursor",
+      "name": "plugins",
+      "fullName": "cursor/plugins",
+      "description": "Cursor plugin specification and official plugins",
+      "language": "TypeScript",
+      "starsToday": 2574,
+      "totalStars": 33501,
+      "htmlUrl": "https://github.com/cursor/plugins",
+      "publicPath": "/github/cursor/plugins",
+      "sloc": {
+        "code": 38768,
+        "generatedAt": "2026-12-06T10:17:58.070Z",
+        "reportId": "47eb2ba8d3f1d670a9517baa8baec3ad7771026931701b16fa4791484047e9de"
+      }
+    },
+    {
+      "rank": 2,
       "owner": "0x0funky",
       "name": "agent-sprite-forge",
       "fullName": "0x0funky/agent-sprite-forge",
       "description": "Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole games you can play in the browser.",
       "language": "Python",
-      "starsToday": 2086,
-      "totalStars": 14028,
+      "starsToday": 2326,
+      "totalStars": 15339,
       "htmlUrl": "https://github.com/0x0funky/agent-sprite-forge",
       "publicPath": "/github/0x0funky/agent-sprite-forge",
       "sloc": {
@@ -22,116 +39,14 @@
       }
     },
     {
-      "rank": 2,
-      "owner": "BitterSecurity",
-      "name": "Decepticon",
-      "fullName": "BitterSecurity/Decepticon",
-      "description": "Autonomous Hacking Agent for Red Team",
-      "language": "Python",
-      "starsToday": 2508,
-      "totalStars": 31064,
-      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
-      "publicPath": "/github/BitterSecurity/Decepticon",
-      "sloc": {
-        "code": 363174,
-        "generatedAt": "2026-12-30T09:16:17.096Z",
-        "reportId": "f092e21381541eafe6486f9618d0a4203e2f49871d5305c7cf23fd60b58de1b6"
-      }
-    },
-    {
       "rank": 3,
-      "owner": "Thysrael",
-      "name": "Horizon",
-      "fullName": "Thysrael/Horizon",
-      "description": "📡 Your personal AI news radar. Less noise, more signal. | 用 AI 构建你专属的新闻雷达",
-      "language": "Python",
-      "starsToday": 1197,
-      "totalStars": 24260,
-      "htmlUrl": "https://github.com/Thysrael/Horizon",
-      "publicPath": "/github/Thysrael/Horizon",
-      "sloc": {
-        "code": 15873,
-        "generatedAt": "2026-12-30T09:16:17.913Z",
-        "reportId": "c065121d7a0aeedac06336f7822064c5a40644dc27b29857141c03e1fad25ce0"
-      }
-    },
-    {
-      "rank": 4,
-      "owner": "thisnick",
-      "name": "agent-wechat",
-      "fullName": "thisnick/agent-wechat",
-      "description": "Open source WeChat client alternative for desktop, CLI, API & AI agents (OpenClaw) · 开源微信客户端",
-      "language": "Rust",
-      "starsToday": 1877,
-      "totalStars": 5626,
-      "htmlUrl": "https://github.com/thisnick/agent-wechat",
-      "publicPath": "/github/thisnick/agent-wechat",
-      "sloc": {
-        "code": 823234,
-        "generatedAt": "2026-12-29T04:41:40.861Z",
-        "reportId": "404a86dc3013b01b60ab4229a005fff9b5bb2fef11aa584a964fe288d43eed56"
-      }
-    },
-    {
-      "rank": 5,
-      "owner": "shinyobjectz",
-      "name": "raea",
-      "fullName": "shinyobjectz/raea",
-      "description": "Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games in TypeScript, with Solid and Three.js, rendered on your own GPU. macOS, Linux and Windows.",
-      "language": "TypeScript",
-      "starsToday": 295,
-      "totalStars": 8499,
-      "htmlUrl": "https://github.com/shinyobjectz/raea",
-      "publicPath": "/github/shinyobjectz/raea",
-      "sloc": {
-        "code": 48079,
-        "generatedAt": "2026-12-30T09:16:21.841Z",
-        "reportId": "3ae5a076ea43a2f9b99fffe3099071693a25345223912d5d2df8f99bfbaf5a91"
-      }
-    },
-    {
-      "rank": 6,
-      "owner": "infiniflow",
-      "name": "ragflow",
-      "fullName": "infiniflow/ragflow",
-      "description": "RAGFlow is an agent-native database: a Retrieval-Augmented Generation (RAG) engine that grew into context infrastructure.",
-      "language": "Go",
-      "starsToday": 280,
-      "totalStars": 96927,
-      "htmlUrl": "https://github.com/infiniflow/ragflow",
-      "publicPath": "/github/infiniflow/ragflow",
-      "sloc": {
-        "code": 1304711,
-        "generatedAt": "2026-12-28T23:07:01.177Z",
-        "reportId": "671438f6eeb1f24309f473489a17a6df7d082f596d685ee8a94bed9b787b93de"
-      }
-    },
-    {
-      "rank": 7,
-      "owner": "Panniantong",
-      "name": "Agent-Reach",
-      "fullName": "Panniantong/Agent-Reach",
-      "description": "Give your AI agent eyes to see the entire internet. Read & search Twitter, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu — one CLI, zero API fees.",
-      "language": "Python",
-      "starsToday": 1676,
-      "totalStars": 130852,
-      "htmlUrl": "https://github.com/Panniantong/Agent-Reach",
-      "publicPath": "/github/Panniantong/Agent-Reach",
-      "sloc": {
-        "code": 8731,
-        "generatedAt": "2026-12-30T09:16:25.447Z",
-        "reportId": "073000d045f0163e642cf9c665ba019c2bc7fca6732ecbce89998e11ec836ac4"
-      }
-    },
-    {
-      "rank": 8,
       "owner": "mattpocock",
       "name": "skills",
       "fullName": "mattpocock/skills",
       "description": "Skills for Real Engineers. Straight from my .agents directory.",
       "language": "Shell",
-      "starsToday": 1134,
-      "totalStars": 361482,
+      "starsToday": 1689,
+      "totalStars": 362925,
       "htmlUrl": "https://github.com/mattpocock/skills",
       "publicPath": "/github/mattpocock/skills",
       "sloc": {
@@ -141,14 +56,31 @@
       }
     },
     {
-      "rank": 9,
+      "rank": 4,
+      "owner": "OpenBMB",
+      "name": "VoxCPM",
+      "fullName": "OpenBMB/VoxCPM",
+      "description": "VoxCPM2: Tokenizer-Free TTS for Multilingual Speech Generation, Creative Voice Design, and True-to-Life Cloning",
+      "language": "Python",
+      "starsToday": 495,
+      "totalStars": 47016,
+      "htmlUrl": "https://github.com/OpenBMB/VoxCPM",
+      "publicPath": "/github/OpenBMB/VoxCPM",
+      "sloc": {
+        "code": 9839,
+        "generatedAt": "2026-12-28T23:34:52.845Z",
+        "reportId": "deed207f995e49b67ce6f6242a88158bdcb822802029f627c7c42067e4b74a3c"
+      }
+    },
+    {
+      "rank": 5,
       "owner": "pbakaus",
       "name": "impeccable",
       "fullName": "pbakaus/impeccable",
       "description": "The design vocabulary for your coding agent. Steer with polish and bolder, review with critique and audit, catch AI slop before it ships.",
       "language": "Rust",
-      "starsToday": 561,
-      "totalStars": 133384,
+      "starsToday": 1065,
+      "totalStars": 134378,
       "htmlUrl": "https://github.com/pbakaus/impeccable",
       "publicPath": "/github/pbakaus/impeccable",
       "sloc": {
@@ -158,37 +90,190 @@
       }
     },
     {
-      "rank": 10,
-      "owner": "HeyPuter",
-      "name": "everything",
-      "fullName": "HeyPuter/everything",
-      "description": "We're rebuilding and open-sourcing the world’s software from scratch.",
-      "language": "JavaScript",
-      "starsToday": 692,
-      "totalStars": 18329,
-      "htmlUrl": "https://github.com/HeyPuter/everything",
-      "publicPath": "/github/HeyPuter/everything",
+      "rank": 6,
+      "owner": "BitterSecurity",
+      "name": "Decepticon",
+      "fullName": "BitterSecurity/Decepticon",
+      "description": "Autonomous Hacking Agent for Red Team",
+      "language": "Python",
+      "starsToday": 2052,
+      "totalStars": 32598,
+      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
+      "publicPath": "/github/BitterSecurity/Decepticon",
       "sloc": {
-        "code": 6116524,
-        "generatedAt": "2026-12-29T19:41:44.923Z",
-        "reportId": "de56fb0534c156d98d783668802cd8ab749615c3254a241f026ffa8a92b66901"
+        "code": 363174,
+        "generatedAt": "2026-12-30T09:16:17.096Z",
+        "reportId": "f092e21381541eafe6486f9618d0a4203e2f49871d5305c7cf23fd60b58de1b6"
+      }
+    },
+    {
+      "rank": 7,
+      "owner": "infiniflow",
+      "name": "ragflow",
+      "fullName": "infiniflow/ragflow",
+      "description": "RAGFlow is an agent-native database: a Retrieval-Augmented Generation (RAG) engine that grew into context infrastructure.",
+      "language": "Go",
+      "starsToday": 635,
+      "totalStars": 97404,
+      "htmlUrl": "https://github.com/infiniflow/ragflow",
+      "publicPath": "/github/infiniflow/ragflow",
+      "sloc": {
+        "code": 1609614,
+        "generatedAt": "2026-12-30T09:16:25.009Z",
+        "reportId": "2c97de3012aed911f0faefe2cb1faacd8830b9055bab56f2622cdc83e1d1cd71"
+      }
+    },
+    {
+      "rank": 8,
+      "owner": "thisnick",
+      "name": "agent-wechat",
+      "fullName": "thisnick/agent-wechat",
+      "description": "Paused. Updates: thisnick.me/updates",
+      "language": "HTML",
+      "starsToday": 1024,
+      "totalStars": 5826,
+      "htmlUrl": "https://github.com/thisnick/agent-wechat",
+      "publicPath": "/github/thisnick/agent-wechat",
+      "sloc": {
+        "code": 823234,
+        "generatedAt": "2026-12-29T04:41:40.861Z",
+        "reportId": "404a86dc3013b01b60ab4229a005fff9b5bb2fef11aa584a964fe288d43eed56"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "coreyhaines31",
+      "name": "marketingskills",
+      "fullName": "coreyhaines31/marketingskills",
+      "description": "Marketing skills for Claude Code and AI agents. CRO, copywriting, SEO, analytics, and growth engineering.",
+      "language": "JavaScript",
+      "starsToday": 313,
+      "totalStars": 70225,
+      "htmlUrl": "https://github.com/coreyhaines31/marketingskills",
+      "publicPath": "/github/coreyhaines31/marketingskills",
+      "sloc": {
+        "code": 42313,
+        "generatedAt": "2026-12-31T09:21:04.433Z",
+        "reportId": "7118f17ce7d5e1dfb85504a1cb93e056af29f1e6b589143a8a96dd5695678852"
+      }
+    },
+    {
+      "rank": 10,
+      "owner": "opendatalab",
+      "name": "MinerU",
+      "fullName": "opendatalab/MinerU",
+      "description": "Transforms complex documents like PDFs and Office docs into LLM-ready markdown/JSON for your Agentic workflows.",
+      "language": "Python",
+      "starsToday": 403,
+      "totalStars": 90116,
+      "htmlUrl": "https://github.com/opendatalab/MinerU",
+      "publicPath": "/github/opendatalab/MinerU",
+      "sloc": {
+        "code": 82960,
+        "generatedAt": "2026-12-28T22:36:33.635Z",
+        "reportId": "5cb0e781ba5aefb309664457937d3b280ad33c48fa8dcbe7c82f987d2f1c42a4"
       }
     },
     {
       "rank": 11,
+      "owner": "firecrawl",
+      "name": "firecrawl",
+      "fullName": "firecrawl/firecrawl",
+      "description": "Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your agents to the web, and to Alexandria, our library of everything else.",
+      "language": "TypeScript",
+      "starsToday": 515,
+      "totalStars": 226787,
+      "htmlUrl": "https://github.com/firecrawl/firecrawl",
+      "publicPath": "/github/firecrawl/firecrawl",
+      "sloc": {
+        "code": 209458,
+        "generatedAt": "2026-12-29T12:55:22.459Z",
+        "reportId": "638117134cee63f0f211d9ea4d7b10251b58f07ae8116ba9fd899f3bd083ab32"
+      }
+    },
+    {
+      "rank": 12,
+      "owner": "obra",
+      "name": "superpowers",
+      "fullName": "obra/superpowers",
+      "description": "An agentic skills framework & software development methodology that works.",
+      "language": "Shell",
+      "starsToday": 541,
+      "totalStars": 346363,
+      "htmlUrl": "https://github.com/obra/superpowers",
+      "publicPath": "/github/obra/superpowers",
+      "sloc": {
+        "code": 3052,
+        "generatedAt": "2026-12-28T12:43:26.804Z",
+        "reportId": "695fe3179f9fef10049c8ae32fd30f94c3c4ff566ed6e52d64d93b5f73c97682"
+      }
+    },
+    {
+      "rank": 13,
+      "owner": "physicsdolphin",
+      "name": "nv-uefi-unlocker",
+      "fullName": "physicsdolphin/nv-uefi-unlocker",
+      "description": "UEFI pre-driver NVIDIA GPU unlocker ( SS+rebar+GPC/TPC etc.) for Windows Linux Hackintosh and all EFI-bootable system (Rust): SEC2 scrubber -> FWSEC/WPR2 -> signed Booter -> general-purpose arbitrary-PLM-attack falcgen-payload. Verified on most RTX 20 30 40 & GTX 16 Series.",
+      "language": "Rust",
+      "starsToday": 1170,
+      "totalStars": 6633,
+      "htmlUrl": "https://github.com/physicsdolphin/nv-uefi-unlocker",
+      "publicPath": "/github/physicsdolphin/nv-uefi-unlocker",
+      "sloc": {
+        "code": 99890,
+        "generatedAt": "2026-12-31T09:21:18.299Z",
+        "reportId": "2bf44faddc5255424f1112fd5bf40c71d998700cba05edc2c79d8a7ae3391209"
+      }
+    },
+    {
+      "rank": 14,
+      "owner": "yushui2022",
+      "name": "Moltskin-Browser",
+      "fullName": "yushui2022/Moltskin-Browser",
+      "description": "Open-source anti-detect fingerprint browser built on patched Chromium — isolated profiles, proxies & local runtime for AI agents (Claude, GPT/Codex, Antigravity & MCP).",
+      "language": "Python",
+      "starsToday": 520,
+      "totalStars": 3031,
+      "htmlUrl": "https://github.com/yushui2022/Moltskin-Browser",
+      "publicPath": "/github/yushui2022/Moltskin-Browser",
+      "sloc": {
+        "code": 315329,
+        "generatedAt": "2026-12-29T02:06:21.502Z",
+        "reportId": "2d5f59f298b2c8a947839a47b4517168fd02e7b3afe648ee4c82afaf97ac8578"
+      }
+    },
+    {
+      "rank": 15,
       "owner": "NousResearch",
       "name": "hermes-agent",
       "fullName": "NousResearch/hermes-agent",
       "description": "The agent that grows with you",
       "language": "Python",
-      "starsToday": 390,
-      "totalStars": 277789,
+      "starsToday": 776,
+      "totalStars": 278436,
       "htmlUrl": "https://github.com/NousResearch/hermes-agent",
       "publicPath": "/github/NousResearch/hermes-agent",
       "sloc": {
-        "code": 2768358,
-        "generatedAt": "2026-12-28T23:26:34.177Z",
-        "reportId": "e54566058fde9c948901d6153d19ba6d1cc13a75793007f3b8fef276cc3a3249"
+        "code": 3063194,
+        "generatedAt": "2026-12-30T09:16:36.758Z",
+        "reportId": "12145415d43eaca40336df1d780fe49e50183cab4e6a978f6f35811d919d6d06"
+      }
+    },
+    {
+      "rank": 16,
+      "owner": "togg53192-cmd",
+      "name": "jailbreaks",
+      "fullName": "togg53192-cmd/jailbreaks",
+      "description": "LIST OF ALL MY JAILBREAKS",
+      "language": null,
+      "starsToday": 1164,
+      "totalStars": 33461,
+      "htmlUrl": "https://github.com/togg53192-cmd/jailbreaks",
+      "publicPath": "/github/togg53192-cmd/jailbreaks",
+      "sloc": {
+        "code": 0,
+        "generatedAt": "2026-12-31T09:21:25.797Z",
+        "reportId": "cf67cee9abb5a5bcfcb80265e42262e5605867470c5d01ea5c6f0b670b123e93"
       }
     }
   ]

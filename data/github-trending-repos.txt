@@ -1,12 +1,17 @@
-# GitHub Trending daily snapshot generated 2026-12-30T09:16:05.278Z
+# GitHub Trending daily snapshot generated 2026-12-31T09:20:52.096Z
+cursor/plugins
 0x0funky/agent-sprite-forge
-BitterSecurity/Decepticon
-Thysrael/Horizon
-thisnick/agent-wechat
-shinyobjectz/raea
-infiniflow/ragflow
-Panniantong/Agent-Reach
 mattpocock/skills
+OpenBMB/VoxCPM
 pbakaus/impeccable
-HeyPuter/everything
+BitterSecurity/Decepticon
+infiniflow/ragflow
+thisnick/agent-wechat
+coreyhaines31/marketingskills
+opendatalab/MinerU
+firecrawl/firecrawl
+obra/superpowers
+physicsdolphin/nv-uefi-unlocker
+yushui2022/Moltskin-Browser
 NousResearch/hermes-agent
+togg53192-cmd/jailbreaks
