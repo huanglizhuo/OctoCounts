@@ -347,7 +347,7 @@ test("leaderboard failures stay retryable and a payload that disagrees with the 
   }
 
   // An index the hub cannot trust is an outage too; an empty one is a 404.
-  mockApi(t, { languages: () => Response.json({ languages: [{ language: "Rust", slug: "Bad Slug", repositories: 5, code: 1, lines: 1 }], minRepositories: 10 }) });
+  mockApi(t, { languages: () => Response.json({ languages: [{ language: "Rust", slug: "Bad Slug", repositories: 5, code: 1, lines: 1 }], minRepositories: 10, leaderboardSize: 50 }) });
   assert.equal((await onRequest(context("/languages"))).status, 503);
   t.mock.restoreAll();
   mockApi(t, { languages: () => Response.json({ languages: [], minRepositories: 10, leaderboardSize: 50 }) });
@@ -356,6 +356,16 @@ test("leaderboard failures stay retryable and a payload that disagrees with the 
   assert.match(await empty.text(), /content="noindex,follow/);
   // No leaderboard means no hub either, so the sitemap is not published.
   assert.equal((await onRequest(context("/sitemap-languages.xml"))).status, 404);
+});
+
+test("one bad index entry is dropped instead of taking down every language page", async (t) => {
+  const bad = { language: ".NET Resource", slug: "-net-resource", repositories: 20, code: 1, lines: 1 };
+  mockApi(t, { languages: () => Response.json({ ...index, languages: [bad, ...index.languages] }) });
+  for (const path of ["/languages", "/languages/rust", "/sitemap-languages.xml"]) {
+    const response = await onRequest(context(path));
+    assert.equal(response.status, 200, path);
+    assert.doesNotMatch(await response.text(), /-net-resource|\.NET Resource/, path);
+  }
 });
 
 test("a leaderboard keeps the server's order, names the metric it shows and dates its rows", () => {

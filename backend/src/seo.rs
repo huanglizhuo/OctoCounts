@@ -1094,6 +1094,7 @@ fn language_slugs_are_url_safe_and_stable() {
     assert_eq!(language_slug("Objective-C++"), "objective-cpp");
     assert_eq!(language_slug("Visual Basic .NET"), "visual-basic-net");
     assert_eq!(language_slug("PO File"), "po-file");
+    assert_eq!(language_slug(".NET Resource"), "net-resource");
     assert_eq!(language_slug("C"), "c");
     assert!(language_slug(&"x".repeat(80)).len() <= 48);
     assert!(language_slug("日本語").is_empty());
@@ -1190,7 +1191,7 @@ pub fn language_slug(name: &str) -> String {
     let significant = slug.trim_end_matches('-').len();
     slug.truncate(significant);
     let mut compact = String::with_capacity(slug.len());
-    for ch in slug.chars() {
+    for ch in slug.trim_start_matches('-').chars() {
         if ch != '-' || !compact.ends_with('-') {
             compact.push(ch);
         }

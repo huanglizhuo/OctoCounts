@@ -2938,19 +2938,23 @@ function normalizeSitemapShards(shards) {
 const LANGUAGE_SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/;
 
 /// The languages that have a leaderboard, validated, or null. Shared by the
-/// language pages and the language sitemap.
+/// language pages and the language sitemap. A bad envelope fails closed, but a
+/// bad or duplicate entry is only dropped: one bad row once took down every
+/// language page. Null when entries exist and none is valid.
 function validLanguageIndex(index) {
   if (!index || !Array.isArray(index.languages) || !Number.isSafeInteger(index.minRepositories) || index.minRepositories < 1
     || !Number.isSafeInteger(index.leaderboardSize) || index.leaderboardSize < 1 || index.languages.length > 500) return null;
   const seen = new Set();
-  for (const entry of index.languages) {
+  const languages = index.languages.filter((entry) => {
     if (!entry || typeof entry.language !== "string" || !entry.language || entry.language.length > 60
       || typeof entry.slug !== "string" || !LANGUAGE_SLUG_PATTERN.test(entry.slug) || seen.has(entry.slug)
       || !Number.isSafeInteger(entry.repositories) || entry.repositories < 1
-      || !Number.isSafeInteger(entry.code) || entry.code < 0 || !Number.isSafeInteger(entry.lines) || entry.lines < 0) return null;
+      || !Number.isSafeInteger(entry.code) || entry.code < 0 || !Number.isSafeInteger(entry.lines) || entry.lines < 0) return false;
     seen.add(entry.slug);
-  }
-  return index;
+    return true;
+  });
+  if (index.languages.length && !languages.length) return null;
+  return { ...index, languages };
 }
 
 /// One /api/seo/languages fetch per isolate per 15 minutes: the set of
