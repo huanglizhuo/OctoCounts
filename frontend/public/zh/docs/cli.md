@@ -76,5 +76,5 @@ CLI 与 OctoCounts 的所有入口使用同一默认统计口径：排除文档�
 - [面向 AI 编程助手的 MCP server](https://octocounts.com/zh/docs/mcp-server)
 - [OctoCounts 统计方法](https://octocounts.com/zh/docs/methodology)
 - [OctoCounts 与 cloc：命令对照](https://octocounts.com/docs/octocounts-vs-cloc)
-- [全部 OctoCounts 指南](https://octocounts.com/docs)
+- [全部 OctoCounts 指南](https://octocounts.com/zh/docs)
 - [English version](https://octocounts.com/docs/cli)

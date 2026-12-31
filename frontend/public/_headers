@@ -47,6 +47,9 @@
 /docs
   Cache-Control: public, max-age=3600
 
+/zh/docs
+  Cache-Control: public, max-age=3600
+
 /research
   Cache-Control: public, max-age=3600
 

@@ -85,5 +85,5 @@ Action 适用于公开 GitHub 仓库，不支持私有仓库或源码上传，�
 - [面向 AI 编程助手的 MCP server](https://octocounts.com/zh/docs/mcp-server)
 - [OctoCounts API 文档](https://octocounts.com/zh/docs/api)
 - [OctoCounts 统计方法](https://octocounts.com/zh/docs/methodology)
-- [全部 OctoCounts 指南](https://octocounts.com/docs)
+- [全部 OctoCounts 指南](https://octocounts.com/zh/docs)
 - [English version](https://octocounts.com/docs/github-action)

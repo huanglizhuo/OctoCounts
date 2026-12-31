@@ -70,7 +70,7 @@ test("every static FAQPage exactly mirrors its visible questions and answers in 
     }
     checked += 1;
   }
-  assert.equal(checked, 36);
+  assert.equal(checked, 37);
 });
 
 test("Chinese FAQ does not infer human authorship from directory filters", async () => {

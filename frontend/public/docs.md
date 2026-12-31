@@ -50,6 +50,10 @@ Canonical page: https://octocounts.com/docs
 
 ## 简体中文
 
+- [全部中文指南](https://octocounts.com/zh/docs)
+- [如何统计 GitHub 仓库的代码行数](https://octocounts.com/zh/docs/count-lines-of-code-github)
+- [tokei online：在 GitHub 仓库上运行 tokei](https://octocounts.com/zh/docs/tokei-online)
+- [SLOC 术语表](https://octocounts.com/zh/docs/glossary)
 - [GitHub 代码行数统计：OctoCounts SLOC 使用指南](https://octocounts.com/zh/docs/github-sloc-counter)
 - [OctoCounts 代码行数统计方法与规则](https://octocounts.com/zh/docs/methodology)
 - [OctoCounts 常见问题](https://octocounts.com/zh/docs/faq)

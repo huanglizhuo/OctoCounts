@@ -3229,7 +3229,8 @@ impl Store {
     /// "similar repositories" module.
     ///
     /// The pool is the same for every source repository, so the handler
-    /// builds it once per cache generation and ranks each request in memory.
+    /// builds it once per cache TTL (writes do not drop it: a slightly old
+    /// peer is harmless) and ranks each request in memory.
     /// Ranking in SQL rebuilt it for every report page, about a second each
     /// on the production corpus, and the edge only waits a second for it.
     pub async fn related_candidates(

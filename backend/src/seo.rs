@@ -236,7 +236,7 @@ pub async fn related(
     }
 
     let provider = parse_provider(&query.provider)?;
-    // The first miss of a generation builds the candidate pool, and the edge
+    // The first miss after the pool expires rebuilds it, and the edge
     // stops waiting after a second (the links are optional). Run it detached
     // so a dropped request still fills the cache for the next render instead
     // of being cancelled with it.
@@ -257,17 +257,14 @@ pub async fn related(
                 let candidates = state
                     .caches
                     .related_candidates
-                    .try_get_with(
-                        format!("{generation}:{}", provider_to_str(&provider)),
-                        async {
-                            state
-                                .coordinator
-                                .store()
-                                .related_candidates(provider)
-                                .await
-                                .map(Arc::new)
-                        },
-                    )
+                    .try_get_with(provider_to_str(&provider).to_string(), async {
+                        state
+                            .coordinator
+                            .store()
+                            .related_candidates(provider)
+                            .await
+                            .map(Arc::new)
+                    })
                     .await
                     .map_err(|error| SeoLookupError::Internal(anyhow::anyhow!("{error:#}")))?;
                 let reports: Vec<RelatedReport> = rank_related(

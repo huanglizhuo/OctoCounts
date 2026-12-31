@@ -15,3 +15,5 @@ export function reportJsonLd(report: Pick<Report, "generatedAt" | "analysisKey" 
   refKind?: "tree" | "commit";
   languageCount?: number;
 }, knownLanguageSlugs?: ReadonlySet<string> | readonly string[]): Record<string, unknown>;
+
+export function withReferencedEntities(jsonLd: object): Record<string, unknown>;

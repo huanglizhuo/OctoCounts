@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { assertInternalRefsDefined } from "./jsonld-refs.mjs";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -466,7 +467,7 @@ test("report SSR replaces homepage schema and fallback content", async () => {
     languages: [{ name: "Rust", stats: { files: 80, lines: 16000, code: 12000, comments: 2500, blanks: 1500 } }],
   };
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => Response.json(report);
+  globalThis.fetch = async (url) => Response.json(new URL(url).pathname === "/api/seo/related" ? { reports: [] } : report);
   try {
     const response = await onRequest(await renderedContext("/github/octo-org/octo-repo"));
     const html = await response.text();
@@ -762,6 +763,12 @@ test("sitemap index lists the child sitemaps and keeps text assets out of every 
       const body = JSON.parse(init.body);
       return Response.json({ repos: body.repos });
     }
+    if (request.pathname === "/api/seo/languages") {
+      return Response.json({ minRepositories: 25, leaderboardSize: 100, languages: [
+        { language: "Rust", slug: "rust", repositories: 30, code: 1000, lines: 1200, lastReportAt: "2026-08-02T03:04:05Z" },
+        { language: "Go", slug: "go", repositories: 30, code: 900, lines: 1100, lastReportAt: "2026-09-01T03:04:05Z" },
+      ] });
+    }
     return Response.json([]);
   };
   try {
@@ -787,6 +794,7 @@ test("sitemap index lists the child sitemaps and keeps text assets out of every 
     assert.match(indexXml, new RegExp(`<loc>https://octocounts\\.com/sitemap-static\\.xml</loc>\\s*<lastmod>${expectedStaticMax}</lastmod>`));
     assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-compare\.xml<\/loc>\s*<\/sitemap>/);
     assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-reports-1\.xml<\/loc>\s*<lastmod>2026-12-26<\/lastmod>/);
+    assert.match(indexXml, /<loc>https:\/\/octocounts\.com\/sitemap-languages\.xml<\/loc>\s*<lastmod>2026-09-01<\/lastmod>/);
 
     for (const path of ["/sitemap-static.xml", "/sitemap-compare.xml", "/sitemap-reports-1.xml"]) {
       const xml = await (await onRequest(await renderedContext(path, {
@@ -1003,6 +1011,7 @@ function stubReportFetch(available) {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
     const request = new URL(url);
+    if (request.pathname === "/api/seo/related") return Response.json({ reports: [] });
     const fixture = available[`${request.searchParams.get("owner")}/${request.searchParams.get("repo")}`];
     return fixture ? Response.json(fixture) : new Response("report was not found", { status: 404 });
   };
@@ -1162,6 +1171,24 @@ test("unknown curated comparison slugs fall through to static asset handling", a
   const response = await onRequest(context);
   assert.equal(response.status, 404);
   assert.equal(await response.text(), "not found");
+});
+
+test("report and compare JSON-LD define every referenced node, without undefined values", async () => {
+  for (const [path, stub] of [
+    ["/compare/react-vs-vue", () => stubReportFetch(CURATED_FIXTURES)],
+    ["/github/octo-org/octo-repo", () => stubReportAndRelatedFetch({ reports: [] })],
+  ]) {
+    const restore = stub();
+    try {
+      const html = await (await onRequest(await renderedContext(path))).text();
+      assertInternalRefsDefined(html);
+      assert.doesNotMatch(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1], /undefined/, path);
+      // Cloudflare email obfuscation must leave "@scope/pkg@1.2.3" text alone.
+      assert.match(html, /<!--email_off--><div id="root">[\s\S]*<\/div><!--\/email_off-->/, path);
+    } finally {
+      restore();
+    }
+  }
 });
 
 test("curated comparison view model and markdown twin carry identical facts", async () => {
@@ -1766,6 +1793,7 @@ test("report SSR links similar repository reports when the related API answers",
   let html;
   try {
     const response = await onRequest(await renderedContext("/github/octo-org/octo-repo"));
+    assert.match(response.headers.get("cache-control"), /s-maxage=86400/);
     html = await response.text();
   } finally {
     restore();
@@ -1818,7 +1846,7 @@ test("report HTML and Markdown survive a stalled optional related request", { ti
     for (const suffix of ["", ".md"]) {
       const response = await onRequest(await renderedContext(`/github/octo-org/octo-repo${suffix}`));
       assert.equal(response.status, 200);
-      assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600");
+      assert.equal(response.headers.get("cache-control"), "public, max-age=60, s-maxage=300");
       const body = await response.text();
       assert.match(body, /octo-org\/octo-repo/);
       assert.match(body, /15,000/);
@@ -3013,7 +3041,7 @@ test("nginx routes Chinese pages and explicit Markdown without falling back to t
   assert.ok(nginx.includes('location = /zh { rewrite ^ /home-zh.html break; }'));
   assert.ok(nginx.includes('add_header X-Robots-Tag "noindex, nofollow" always;'));
   assert.ok(nginx.includes('text/markdown md;'));
-  for (const slug of ["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools"]) {
+  for (const slug of ["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools", "glossary"]) {
     assert.ok(nginx.includes(`location = /zh/docs/${slug} {`));
     assert.ok(nginx.includes(`try_files /zh/docs/${slug}.html =404;`));
     assert.ok(nginx.includes(`if ($arg_format = md) { rewrite ^ /zh/docs/${slug}.md last; }`));
@@ -3023,7 +3051,7 @@ test("nginx routes Chinese pages and explicit Markdown without falling back to t
 
 test("localized pages have self canonicals and reciprocal, complete language alternates", async () => {
   const manifest = JSON.parse(await readFile(new URL("content/content-manifest.json", ROOT), "utf8"));
-  for (const slug of ["", "docs/github-sloc-counter", "docs/methodology", "docs/faq", "docs/cli", "docs/mcp-server", "docs/github-action", "docs/best-sloc-counter-tools"]) {
+  for (const slug of ["", "docs/github-sloc-counter", "docs/methodology", "docs/faq", "docs/cli", "docs/mcp-server", "docs/github-action", "docs/best-sloc-counter-tools", "docs/glossary"]) {
     const enUrl = `https://octocounts.com/${slug}`;
     const zhUrl = `https://octocounts.com/zh${slug ? `/${slug}` : ""}`;
     for (const locale of ["en", "zh"]) {
@@ -3090,7 +3118,7 @@ test("Chinese redirects preserve unrelated queries and missing pages do not serv
 });
 
 test("Chinese guides serve HTML to all bots and explicit Markdown twins with noindex", async () => {
-  for (const slug of ["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools"]) {
+  for (const slug of ["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools", "glossary"]) {
     const path = `/zh/docs/${slug}`;
     for (const ua of [undefined, "Googlebot", "OAI-SearchBot", "ClaudeBot"]) {
       const response = await onRequest(docsAssetContext(path, ua));
@@ -3478,7 +3506,8 @@ test("stats keep serving the last validated totals briefly when the upstream fai
   const fresh = await onRequest(first);
   assert.equal(fresh.status, 200);
   const html = await fresh.text();
-  const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const doc = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const jsonLd = doc["@graph"]?.[0] ?? doc;
   assert.equal(jsonLd["@type"], "WebPage");
   assert.equal(jsonLd.mainEntity["@type"], "Dataset");
   assert.equal(jsonLd.mainEntity.breadcrumb, undefined, "breadcrumb belongs to the page, not the Dataset");

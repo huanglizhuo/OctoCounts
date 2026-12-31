@@ -171,7 +171,8 @@ test("?lng=zh Explore pages stay noindex with self-referencing canonical, zh-Han
     const html = await response.text();
     assert.match(html, /<meta name="robots" content="noindex,follow"/, path);
     assert.ok(html.includes(`<link rel="canonical" href="https://octocounts.com${path}" />`), path);
-    const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const doc = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    const jsonLd = doc["@graph"]?.[0] ?? doc;
     assert.equal(jsonLd.url, `https://octocounts.com${path}`, path);
     assert.equal(jsonLd.inLanguage, "zh-Hans", path);
     if (path.startsWith("/stats")) {

@@ -81,8 +81,8 @@ test("Organization and extension identities form one consistent entity graph", a
 
 test("every static TechArticle has image and publisher logo; English articles have id and language", async () => {
   const files = (await readdir(new URL("public/docs", ROOT))).filter((file) => file.endsWith(".html")).map((file) => `public/docs/${file}`);
-  files.push("public/zh/docs/github-sloc-counter.html", "public/zh/docs/methodology.html", "public/zh/docs/faq.html", "public/zh/docs/cli.html", "public/zh/docs/mcp-server.html", "public/zh/docs/github-action.html", "public/zh/docs/best-sloc-counter-tools.html", "public/research.html");
-  assert.equal(files.length, 30);
+  files.push("public/zh/docs/github-sloc-counter.html", "public/zh/docs/methodology.html", "public/zh/docs/faq.html", "public/zh/docs/cli.html", "public/zh/docs/mcp-server.html", "public/zh/docs/github-action.html", "public/zh/docs/best-sloc-counter-tools.html", "public/zh/docs/glossary.html", "public/research.html");
+  assert.equal(files.length, 31);
   for (const file of files) {
     const nodes = schemaNodes(await readFile(new URL(file, ROOT), "utf8"));
     const byId = new Map(nodes.filter((node) => node["@id"] && node["@type"]).map((node) => [node["@id"], node]));
@@ -257,6 +257,8 @@ test("static sitemap has reciprocal localized alternates and report dates stay t
   assert.match(xml, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
   for (const [english, chinese] of [
     ["https://octocounts.com/", "https://octocounts.com/zh"],
+    ["https://octocounts.com/docs", "https://octocounts.com/zh/docs"],
+    ["https://octocounts.com/docs/glossary", "https://octocounts.com/zh/docs/glossary"],
     ["https://octocounts.com/docs/faq", "https://octocounts.com/zh/docs/faq"],
     ["https://octocounts.com/docs/methodology", "https://octocounts.com/zh/docs/methodology"],
     ["https://octocounts.com/docs/github-sloc-counter", "https://octocounts.com/zh/docs/github-sloc-counter"],

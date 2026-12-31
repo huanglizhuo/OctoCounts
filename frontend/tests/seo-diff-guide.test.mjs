@@ -32,7 +32,7 @@ test("the diff page explains the measurement before the tool and publishes only 
     for (const paragraph of section.paragraphs) assert.ok(text.includes(paragraph), paragraph.slice(0, 60));
   }
   const nodes = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(match => JSON.parse(match[1]))[0]["@graph"];
-  assert.deepEqual(nodes.map(node => node["@type"]).sort(), ["FAQPage", "WebApplication", "WebPage"]);
+  assert.deepEqual(nodes.map(node => node["@type"]).sort(), ["FAQPage", "Organization", "WebApplication", "WebPage", "WebSite"]);
   const faq = nodes.find(node => node["@type"] === "FAQPage");
   assert.equal(faq["@id"], "https://octocounts.com/diff#faq");
   assert.deepEqual(faq.mainEntity.map(item => [item.name, item.acceptedAnswer.text]), DIFF_GUIDE.faq.map(item => [item.question, item.answer]));

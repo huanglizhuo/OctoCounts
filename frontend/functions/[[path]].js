@@ -1,6 +1,6 @@
 import { renderExplore, explorePreloads, validateExploreList, validateExploreStats } from "../.generated/explore-ssr.js";
 import { trendingSloc, trendingReportPath, trendingIsStale, validateTrendingSnapshot } from "./trending-sloc.js";
-import { ORGANIZATION_LOGO, ORGANIZATION_SAME_AS, reportJsonLd } from "./report-schema.js";
+import { ORGANIZATION_LOGO, ORGANIZATION_SAME_AS, reportJsonLd, withReferencedEntities } from "./report-schema.js";
 import { CORE_REPORT_INDEX_MIN_STARS, engineName, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, MIN_RELATED_PEER_CODE_LINES, primaryLanguage, reportCapsuleText, reportFaq, reportHistorySummaryText, reportInsightsText, reportPageDescription, reportPageTitle, reportSourceLinks, reportTokenEstimateText, REPORT_RETENTION_TEXT, reportPolicyText } from "./report-copy.js";
 import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, STATS_DESCRIPTION, STATS_TITLE, TRENDING_TITLE, trendingDescription, trendingOgImage, trendingOgImageAlt, trendingTopRepositories, listLead, statsDescription, statsUpdatedAt, trendingLead } from "./explore-meta.js";
 import { comparePolicies } from "./counting-policy.js";
@@ -23,10 +23,12 @@ const BOOT_SCRIPT_HASH = "'sha256-FicpDD0E+LHnCtkOksH8XSyhcyVf9WTvN8AaGh5KJj8='"
 // Per-URL content lastmod, mirroring frontend/content/content-manifest.json
 // (seo.test.mjs asserts the two stay in sync). A date moves ONLY when that
 // page's content really changes — never blanket-refresh all of them (SG-07).
-const ZH_DOC_PAGES = new Set(["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools", "github-token-counter", "codebase-cost-estimator", "largest-codebases", "api", "tokei-vs-cloc-vs-scc", "count-lines-of-code-github", "tokei-online"]);
+const ZH_DOC_PAGES = new Set(["github-sloc-counter", "methodology", "faq", "cli", "mcp-server", "github-action", "best-sloc-counter-tools", "github-token-counter", "codebase-cost-estimator", "largest-codebases", "api", "tokei-vs-cloc-vs-scc", "count-lines-of-code-github", "tokei-online", "glossary"]);
 // Static pages outside /docs that have a Chinese twin under /zh.
-const ZH_ROOT_PAGES = new Set(["research", "about"]);
+const ZH_ROOT_PAGES = new Set(["research", "about", "docs"]);
 const STATIC_SITEMAP_ENTRIES = [
+  { loc: "https://octocounts.com/zh/docs", lastmod: "2026-12-31" },
+  { loc: "https://octocounts.com/zh/docs/glossary", lastmod: "2026-12-31" },
   { loc: "https://octocounts.com/zh/docs/cli", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh/docs/mcp-server", lastmod: "2026-12-26" },
   { loc: "https://octocounts.com/zh/docs/github-action", lastmod: "2026-12-26" },
@@ -79,7 +81,7 @@ const STATIC_SITEMAP_ENTRIES = [
   { loc: "https://octocounts.com/docs/largest-codebases", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/research", lastmod: "2026-12-20" },
   { loc: "https://octocounts.com/about", lastmod: "2026-12-26" },
-  { loc: "https://octocounts.com/privacy", lastmod: "2026-12-26" },
+  { loc: "https://octocounts.com/privacy", lastmod: "2026-12-31" },
   { loc: "https://octocounts.com/contact", lastmod: "2026-12-26" },
 ];
 
@@ -652,7 +654,8 @@ async function reportResponse(context, route, options = {}) {
   // The similar-repositories panel is an enhancement: the page must render
   // identically whether or not the related endpoint answers.
   const relatedStarted = Date.now();
-  const relatedReports = await fetchRelatedReports(context, { provider: route.provider, owner: report.owner, repo: report.repo });
+  const related = await fetchRelatedReports(context, { provider: route.provider, owner: report.owner, repo: report.repo });
+  const relatedReports = related ?? [];
   spans.related = Date.now() - relatedStarted;
   // A tree and the unqualified URL can serve the same saved measurement.
   // Keep the tree navigable, and consolidate only after matching the actual root record.
@@ -667,7 +670,10 @@ async function reportResponse(context, route, options = {}) {
     }
   }
   // Writes purge repository tags; template deployments purge octo-html.
-  const cacheControl = "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600";
+  // A failed related lookup renders without links, so that copy must not stick for a day.
+  const cacheControl = related
+    ? "public, max-age=60, s-maxage=86400, stale-while-revalidate=3600"
+    : "public, max-age=60, s-maxage=300";
   const dependencyTags = (await Promise.all([report, ...relatedReports].map(r => repositoryCacheTag(r.provider || "github", r.owner, r.repo)))).join(",");
   const knownLanguageSlugs = cachedLanguageSlugs(context);
   if (options.markdown) {
@@ -796,6 +802,7 @@ function reportMissingMarkdown(route) {
 const RELATED_CACHE_TTL_MS = 15 * 60_000;
 const RELATED_CACHE_MAX = 2_000;
 
+/// Null means the lookup failed or timed out; [] means there are no peers.
 async function fetchRelatedReports(context, route) {
   const scratch = envScratchMap(context.env);
   let relatedCache = scratch.get("related:cache");
@@ -818,10 +825,10 @@ async function fetchRelatedReports(context, route) {
     });
     if (!response.ok) {
       response.body?.cancel?.().catch(() => {});
-      return [];
+      return null;
     }
     const payload = await response.json();
-    if (!Array.isArray(payload?.reports)) return [];
+    if (!Array.isArray(payload?.reports)) return null;
     const reports = payload.reports
       .filter((item) => (Number(item?.totalCode) || 0) >= MIN_RELATED_PEER_CODE_LINES)
       .slice(0, 6);
@@ -835,7 +842,7 @@ async function fetchRelatedReports(context, route) {
     relatedCache.set(cacheKey, { at: Date.now(), reports });
     return reports;
   } catch {
-    return [];
+    return null;
   }
 }
 
@@ -2641,8 +2648,9 @@ function compareJsonLd(model) {
         url: model.canonical,
         license: "https://creativecommons.org/licenses/by/4.0/",
         dateModified: isoMilliseconds(model.updatedAt),
+        isAccessibleForFree: true,
         measurementTechnique: model.policyText,
-        keywords: ["source lines of code", "SLOC comparison", model.name, `${model.left.owner}/${model.left.repo}`, `${model.right.owner}/${model.right.repo}`],
+        keywords: ["source lines of code", "SLOC comparison", model.name, model.left.repoFullName, model.right.repoFullName],
         variableMeasured: ["files", "lines", "code", "comments", "blanks", "languages"],
         // Same merge rule as the report pages' Dataset: inline for standalone
         // validity, keyed to the homepage Organization @id with its sameAs (H4).
@@ -2661,6 +2669,10 @@ function compareJsonLd(model) {
         "@id": `${model.canonical}#webpage`,
         url: model.canonical,
         name: compareTitle(model.name),
+        description: model.description,
+        inLanguage: "en",
+        publisher: { "@id": ORGANIZATION_ID },
+        ...(model.updatedAt ? { dateModified: isoMilliseconds(model.updatedAt) } : {}),
         isPartOf: { "@id": "https://octocounts.com/#website" },
         breadcrumb: { "@id": `${model.canonical}#breadcrumbs` },
         mainEntity: { "@id": `${model.canonical}#dataset` },
@@ -3143,7 +3155,9 @@ async function sitemapIndexResponse(context) {
   const children = [
     { loc: "https://octocounts.com/sitemap-static.xml", lastmod: snapshot ? staticLastmod : undefined },
     { loc: "https://octocounts.com/sitemap-compare.xml", lastmod: maxLastmod([...compareLastmods(view.entries).values()].map((lastmod) => ({ lastmod }))) },
-    ...(languages && languages.languages.length ? [{ loc: "https://octocounts.com/sitemap-languages.xml" }] : []),
+    ...(languages && languages.languages.length
+      ? [{ loc: "https://octocounts.com/sitemap-languages.xml", lastmod: maxLastmod(languageSitemapEntries(languages)) }]
+      : []),
     ...coreShards.map((shard) => ({
       loc: `https://octocounts.com/${shard.file}.xml`,
       lastmod: shard.lastmod > REPORT_CONTENT_LASTMOD ? shard.lastmod : REPORT_CONTENT_LASTMOD,
@@ -3202,18 +3216,22 @@ async function reportsSitemapResponse(context, { tier = null, page }) {
   return view.entries.length ? urlsetResponse(view.entries) : sitemapNotFoundResponse();
 }
 
+/// lastmod is the newest report on that board; a backend that does not send it
+/// gets none, never a site-wide date. The sitemap index takes the newest.
+function languageSitemapEntries(index) {
+  return index.languages.map((entry) => ({
+    loc: `https://octocounts.com/languages/${entry.slug}`,
+    lastmod: Number.isFinite(Date.parse(entry.lastReportAt)) ? new Date(entry.lastReportAt).toISOString().slice(0, 10) : undefined,
+  }));
+}
+
 /// `/sitemap-languages.xml`: the language hub and one URL per leaderboard.
 async function languagesSitemapResponse(context) {
   const index = await fetchLanguageIndex(context);
   if (!index) return sitemapUnavailableResponse();
   // Without a leaderboard there is no hub page either (it answers 404).
   if (!index.languages.length) return sitemapNotFoundResponse();
-  // lastmod is the newest report on that board; a backend that does not send
-  // it gets none, never a site-wide date.
-  const entries = index.languages.map((entry) => ({
-    loc: `https://octocounts.com/languages/${entry.slug}`,
-    lastmod: Number.isFinite(Date.parse(entry.lastReportAt)) ? new Date(entry.lastReportAt).toISOString().slice(0, 10) : undefined,
-  }));
+  const entries = languageSitemapEntries(index);
   return urlsetResponse([{ loc: "https://octocounts.com/languages", lastmod: maxLastmod(entries) }, ...entries]);
 }
 
@@ -3550,7 +3568,7 @@ function injectHeadAndNoscript(index, meta) {
   html = setMeta(html, "name", "twitter:image", meta.ogImage);
   html = html.replace(/<link rel="canonical" href="[^"]*" \/>/i, () => `<link rel="canonical" href="${escapeAttr(meta.canonical)}" />`);
   if (meta.jsonLd) {
-    html = html.replace("</head>", () => `<script type="application/ld+json">${escapeScriptJson(meta.jsonLd)}</script>\n</head>`);
+    html = html.replace("</head>", () => `<script type="application/ld+json">${escapeScriptJson(withReferencedEntities(meta.jsonLd))}</script>\n</head>`);
   }
   // Crawler discovery for the markdown twin (?format=md / .md suffix).
   if (meta.mdAlternate) {
@@ -3568,7 +3586,11 @@ function injectHeadAndNoscript(index, meta) {
   const body = meta.bodyContent
     ? meta.explore ? meta.bodyContent : `<main id="main" class="oc-ssr">${meta.bodyContent}</main>`
     : "";
-  html = html.replace('<div id="root"></div>', () => `<div id="root"${meta.explore ? ` data-oc-ssr="explore" data-oc-hydrate="explore" data-oc-locale="${meta.explore}"` : ""}>${body}</div>`);
+  // email_off: Cloudflare's obfuscation reads package specs such as
+  // "@scope/name@1.2.3" as addresses and rewrites them. The markers sit outside
+  // #root so the tree React hydrates is untouched.
+  const root = `<div id="root"${meta.explore ? ` data-oc-ssr="explore" data-oc-hydrate="explore" data-oc-locale="${meta.explore}"` : ""}>${body}</div>`;
+  html = html.replace('<div id="root"></div>', () => body ? `<!--email_off-->${root}<!--/email_off-->` : root);
   if (meta.explore) html = html.replace(/<html lang="[^"]*"/, `<html lang="${meta.explore === "zh" ? "zh-Hans" : meta.explore}"`);
   return html;
 }

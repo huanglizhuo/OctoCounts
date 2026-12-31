@@ -6,6 +6,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { onRequest } from "../functions/[[path]].js";
 import { languageHubModel, languageLeaderboardModel, languageLeaderboardPath } from "../functions/language-pages.js";
+import { assertInternalRefsDefined } from "./jsonld-refs.mjs";
 
 const shell = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
@@ -187,6 +188,7 @@ test("the language hub renders one model for crawlers, Markdown readers and the 
   assert.equal(model.rows.length, 3);
   assert.ok(model.intro.includes("3 languages have at least 10 measured repositories, 551 repositories in all"));
 
+  assertInternalRefsDefined(html);
   const graph = jsonLd(html)["@graph"];
   const page = graph.find(node => node["@type"] === "CollectionPage");
   assert.equal(page.url, "https://octocounts.com/languages");
@@ -247,6 +249,7 @@ test("a language leaderboard names its repositories, its rule and its largest me
   // Both dates come from the rows and the template, not from the render time.
   assert.equal(response.headers.get("last-modified"), new Date("2026-12-26").toUTCString());
 
+  assertInternalRefsDefined(html);
   const graph = jsonLd(html)["@graph"];
   const page = graph.find(node => node["@type"] === "CollectionPage");
   assert.equal(page.dateModified, "2026-11-21T23:17:26.849Z");

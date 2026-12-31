@@ -6,7 +6,7 @@ OctoCounts is a free SLOC counter for public GitHub repositories, and this gloss
 
 > Precise definitions of source lines of code terms, and how each one appears in OctoCounts reports. OctoCounts counts public GitHub repositories with [blood-tokei](https://github.com/huanglizhuo/blood-tokei) at a pinned commit; see the [methodology](https://octocounts.com/docs/methodology) for the full counting policy.
 
-Canonical page: https://octocounts.com/docs/glossary
+Canonical page: https://octocounts.com/docs/glossary · [简体中文](https://octocounts.com/zh/docs/glossary)
 
 ## SLOC
 

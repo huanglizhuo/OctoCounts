@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SLOC 术语表：代码行数统计术语 | OctoCounts</title>
+    <meta name="description" content="SLOC 术语的准确定义：代码行、注释行、空白行、注释比例、tokei、cloc、scc、COCOMO、语言构成与 SLOC 增量。" />
+    <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1" />
+    <link rel="canonical" href="https://octocounts.com/zh/docs/glossary" />
+    <link rel="alternate" type="text/markdown" href="https://octocounts.com/zh/docs/glossary.md" />
+    <link rel="alternate" hreflang="en" href="https://octocounts.com/docs/glossary" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://octocounts.com/zh/docs/glossary" />
+    <link rel="alternate" hreflang="x-default" href="https://octocounts.com/docs/glossary" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="OctoCounts" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="SLOC 术语表 | OctoCounts" />
+    <meta property="og:description" content="SLOC 术语的准确定义：代码行、注释行、空白行、注释比例、tokei、cloc、scc、COCOMO、语言构成与 SLOC 增量。" />
+    <meta property="og:url" content="https://octocounts.com/zh/docs/glossary" />
+    <meta property="og:image" content="https://octocounts.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SLOC 术语表 | OctoCounts" />
+    <meta name="twitter:description" content="SLOC 术语的准确定义：代码行、注释行、空白行、注释比例、tokei、cloc、scc、COCOMO、语言构成与 SLOC 增量。" />
+    <meta name="twitter:image" content="https://octocounts.com/og-image.jpg" />
+    <meta name="twitter:image:alt" content="OctoCounts 源代码行数统计报告预览" />
+    <style>
+      :root { color-scheme: light dark; }
+      * { box-sizing: border-box; }
+      body { max-width: 920px; margin: 40px auto; padding: 0 20px 56px; font: 16px/1.65 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2328; background: #ffffff; overflow-x: hidden; }
+      nav, .meta, .note { color: #57606a; }
+      h1, h2, h3 { line-height: 1.2; color: #111827; }
+      h1 { font-size: clamp(2rem, 5vw, 3.1rem); letter-spacing: 0; margin: 0 0 16px; }
+      h2 { font-size: 1.45rem; margin: 36px 0 12px; }
+      a { color: #0969da; }
+      code, pre { background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 6px; }
+      code { padding: 1px 5px; overflow-wrap: anywhere; }
+      pre { max-width: 100%; padding: 14px; overflow: auto; }
+      pre code { overflow-wrap: normal; }
+      .note { border-left: 4px solid #1a7f37; padding: 12px 14px; background: #f6f8fa; }
+      footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #d0d7de; }
+      @media (prefers-color-scheme: dark) {
+        body { color: #e6edf3; background: #0d1117; }
+        h1, h2, h3 { color: #f0f6fc; }
+        nav, .meta, .note { color: #8b949e; }
+        code, pre, th, .note { background: #161b22; border-color: #30363d; }
+        footer { border-top-color: #30363d; }
+        a { color: #58a6ff; }
+      }
+    </style>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "TechArticle",
+      "inLanguage": "zh-Hans",
+      "@id": "https://octocounts.com/zh/docs/glossary#article",
+      "image": "https://octocounts.com/og-image.jpg",
+      "headline": "SLOC 术语表",
+      "description": "源代码行数术语的准确定义，以及每个术语在 OctoCounts 报告中的体现。",
+      "datePublished": "2026-12-31",
+      "dateModified": "2026-12-31",
+      "author": {
+        "@type": "Person",
+        "@id": "https://github.com/huanglizhuo",
+        "name": "huanglizhuo",
+        "url": "https://github.com/huanglizhuo",
+        "sameAs": [
+          "https://github.com/huanglizhuo",
+          "https://x.com/huang4fun"
+        ]
+      },
+      "publisher": {
+        "@type": "Organization",
+        "@id": "https://octocounts.com/#organization",
+        "name": "OctoCounts",
+        "url": "https://octocounts.com/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://octocounts.com/favicons/web-app-manifest-512x512.png",
+          "width": 512,
+          "height": 512
+        },
+        "sameAs": [
+          "https://github.com/huanglizhuo/OctoCounts",
+          "https://chromewebstore.google.com/detail/octocounts-%E2%80%94-github-sloc/gkgjpjdnaklagijmekoolhcpebmoldbj",
+          "https://microsoftedge.microsoft.com/addons/detail/octocounts-%E2%80%93-github-sloc-/ehifednhpbpekkadndaipnngopbhpoim",
+          "https://addons.mozilla.org/en-US/firefox/addon/octocounts-github-sloc/",
+          "https://www.npmjs.com/package/octocounts",
+          "https://www.npmjs.com/package/octocounts-mcp",
+          "https://github.com/huanglizhuo/octocounts-sloc-diff-action",
+          "https://github.com/marketplace/actions/octocounts-sloc-diff",
+          "https://registry.modelcontextprotocol.io/servers/io.github.huanglizhuo/octocounts-mcp",
+          "https://glama.ai/mcp/servers/huanglizhuo/OctoCounts",
+          "https://cursor.directory/mcp/octocounts-mcp",
+          "https://alternativeto.net/software/octocounts/about/"
+        ]
+      },
+      "mainEntityOfPage": "https://octocounts.com/zh/docs/glossary",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".answer"
+        ]
+      }
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "中文首页",
+          "item": "https://octocounts.com/zh"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "指南",
+          "item": "https://octocounts.com/zh/docs"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "SLOC 术语表",
+          "item": "https://octocounts.com/zh/docs/glossary"
+        }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "DefinedTermSet",
+      "name": "OctoCounts SLOC 术语表",
+      "description": "OctoCounts 报告中使用的源代码行数术语定义。",
+      "url": "https://octocounts.com/zh/docs/glossary",
+      "inLanguage": "zh-Hans",
+      "hasDefinedTerm": [
+        {
+          "@type": "DefinedTerm",
+          "name": "SLOC",
+          "description": "SLOC（Source Lines of Code，源代码行数）是通过统计程序源文件中的行数来衡量软件规模的指标。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "物理 SLOC 与逻辑 SLOC",
+          "description": "物理 SLOC 统计源文件中的原始文本行，逻辑 SLOC 统计的是可执行语句而不是行。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "代码行",
+          "description": "代码行是包含可执行语句或声明的源代码行，不包括注释和空白行。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "注释行",
+          "description": "注释行是只包含供人阅读的说明文字的源代码行，按各语言的注释语法识别。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "空白行",
+          "description": "空白行是只含空白字符、不带任何代码或注释内容的源代码行。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "注释比例",
+          "description": "注释比例是注释行在代码库中所占的份额，通常表示为注释行数除以总行数。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "tokei",
+          "description": "tokei 是用 Rust 编写的开源代码统计工具，可统计多种编程语言的文件数、总行数、代码行、注释行和空白行。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "cloc",
+          "description": "cloc（Count Lines of Code）是用 Perl 编写的开源命令行工具，可统计多种编程语言源码中的空白行、注释行和物理行。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "scc",
+          "description": "scc（Sloc Cloc and Code）是用 Go 编写的开源代码统计工具，除代码行、注释行和空白行外，还报告复杂度和 COCOMO 风格的成本估算。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "COCOMO",
+          "description": "COCOMO（Constructive Cost Model，构造性成本模型）是 Barry Boehm 于 1981 年发表的软件成本估算模型，根据估计的源代码行数预测开发工作量、工期和成本。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "仓库语言构成",
+          "description": "仓库语言构成是按语言列出的表格，展示仓库的文件、代码行、注释和空白行在各个识别出的编程语言之间如何分布。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        },
+        {
+          "@type": "DefinedTerm",
+          "name": "SLOC 增量",
+          "description": "SLOC 增量（SLOC delta）是代码库两个版本之间行数的变化，例如一个拉取请求新增或删除的代码行、注释行和空白行。",
+          "inDefinedTermSet": "https://octocounts.com/zh/docs/glossary"
+        }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      "@id": "https://octocounts.com/zh/docs/glossary#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "什么是 SLOC？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "SLOC（源代码行数）是通过统计程序源文件中的行数来衡量软件规模的指标。SLOC 报告通常区分代码行、注释行和空白行，只有写明统计规则时，不同项目之间才可比较。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "物理 SLOC 和逻辑 SLOC 有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "物理 SLOC 统计源文件中的原始文本行；逻辑 SLOC 统计可执行语句，因此一条逻辑语句可能跨多个物理行。OctoCounts 和 tokei 报告的都是划分为代码、注释和空白的物理行数。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "OctoCounts 用什么工具统计代码行数？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "OctoCounts 使用 blood-tokei 统计公开 GitHub 仓库。blood-tokei 是用 Rust 编写的代码统计工具，针对固定提交的源码归档运行。"
+          }
+        }
+      ]
+    }
+    </script>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Person",
+      "@id": "https://github.com/huanglizhuo",
+      "name": "huanglizhuo",
+      "url": "https://github.com/huanglizhuo",
+      "sameAs": [
+        "https://github.com/huanglizhuo",
+        "https://x.com/huang4fun"
+      ],
+      "knowsAbout": [
+        "source lines of code",
+        "code metrics",
+        "tokei",
+        "developer tools"
+      ]
+    }
+    </script>
+    <script type="module" src="/analytics.js"></script>
+  </head>
+  <body>
+    <nav aria-label="主导航"><a href="/zh">OctoCounts 中文首页</a> / <a href="/zh/docs">指南</a> / 术语表 · <a href="/docs/glossary" hreflang="en" lang="en">English</a></nav>
+    <main>
+      <p class="meta">更新于 2026-12-31 · 维护者：<a href="https://github.com/huanglizhuo">huanglizhuo</a></p>
+      <h1>SLOC 术语表</h1>
+      <p class="answer">OctoCounts 是免费的公开 GitHub 仓库代码行数（SLOC）统计工具，本术语表解释它的报告中使用的术语。所有计数都来自 <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a>——一个用 Rust 编写、沿用 tokei 15.0.0 规则的开源代码行数统计引擎，针对某个固定提交的源码归档运行；每份报告都按语言分别列出代码行、注释行和空白行，使总数可以对账。</p>
+      <p class="note">源代码行数相关术语的准确定义，以及每个术语在 OctoCounts 报告中的体现。OctoCounts 使用 <a href="https://github.com/huanglizhuo/blood-tokei">blood-tokei</a> 在固定提交上统计公开 GitHub 仓库；完整统计规则见<a href="/zh/docs/methodology">计数方法</a>。</p>
+
+      <section id="sloc">
+        <h2>SLOC</h2>
+        <p>SLOC（Source Lines of Code，源代码行数）是通过统计程序源文件中的行数来衡量软件规模的指标。由于原始行数混合了性质很不相同的内容，SLOC 报告通常会区分代码行、注释行和空白行；不加限定地说“代码行数”时，一般只指代码行。语言语法和工具规则都会影响总数，所以只有写明统计规则，不同项目的 SLOC 才可比较。OctoCounts 对每个仓库和每种语言分别报告代码、注释和空白行，让两份报告可以直接对比。</p>
+      </section>
+
+      <section id="physical-vs-logical-sloc">
+        <h2>物理 SLOC 与逻辑 SLOC</h2>
+        <p>物理 SLOC 统计源文件中的原始文本行，逻辑 SLOC 统计的是可执行语句而不是行。一条逻辑语句可能跨多个物理行，一个物理行也可能包含多条语句，因此在排版自由度高的语言中两者差异最大。物理 SLOC 计算成本更低，在不同工具间也更容易复现，所以多数统计工具默认采用它。OctoCounts 报告物理行数，并由 blood-tokei 划分为代码、注释和空白行。</p>
+      </section>
+
+      <section id="code-lines">
+        <h2>代码行</h2>
+        <p>代码行是包含可执行语句或声明的源代码行，不包括注释和空白行。人们说“代码行数”时通常指的就是它，它也是衡量代码库规模最有用的单一指标。哪些行算作代码取决于语言解析规则，因此在 docstring、注释后的行内代码等边界情况上，不同工具的结果可能略有差异。在 OctoCounts 报告中它对应 <code>code</code> 列，按语言和全仓库分别计算。</p>
+      </section>
+
+      <section id="comment-lines">
+        <h2>注释行</h2>
+        <p>注释行是只包含供人阅读的说明文字的源代码行，按各语言的注释语法识别。单行注释和块注释都计入；代码后带尾部注释的混合行，多数工具归为代码行。注释量更多反映文档习惯而非程序规模，最好与代码行一起看，不要单独解读。OctoCounts 为每种语言单独列出注释列，并可通过 <code>type=comments</code> 徽章展示。</p>
+      </section>
+
+      <section id="blank-lines">
+        <h2>空白行</h2>
+        <p>空白行是只含空白字符、不带任何代码或注释内容的源代码行。它们纯粹用于视觉分隔，因此在文件中的占比更多体现排版风格，而不是软件本身。空白行在算术上仍然重要：总行数等于代码行、注释行与空白行之和，省略空白行的报告会低估文件大小。OctoCounts 明确列出空白行，使总数始终能对账。</p>
+      </section>
+
+      <section id="comment-ratio">
+        <h2>注释比例</h2>
+        <p>注释比例是注释行在代码库中所占的份额，通常表示为注释行数除以总行数。它可以粗略反映文档密度，但大量自动生成的注释或许可证头部会把它抬高。代码占比是代码行数除以总行数；它并不是注释比例的补数，因为空白行在总数中占第三部分。OctoCounts 的 <code>type=ratio</code> 徽章显示的是代码占比，即代码行占仓库总行数的百分比。</p>
+      </section>
+
+      <section id="tokei">
+        <h2>tokei</h2>
+        <p>tokei 是用 Rust 编写的开源代码统计工具，可统计多种编程语言的文件数、总行数、代码行、注释行和空白行。它按各语言的专门规则给每一行分类，并并行处理目录。由于每个版本的统计规则明确且稳定，固定工具版本即可复现结果。OctoCounts 在固定提交解压后的源码归档上运行 blood-tokei（一个沿用 tokei 15.0.0 规则并新增语言的重写版本），并把引擎版本写入每份报告的缓存键。</p>
+      </section>
+
+      <section id="cloc">
+        <h2>cloc</h2>
+        <p><a href="https://github.com/AlDanial/cloc">cloc</a>（Count Lines of Code）是用 Perl 编写的开源命令行工具，可统计多种编程语言源码中的空白行、注释行和物理行。它发布于 2006 年，是历史最久的命令行统计工具之一，常被用作交叉核对代码统计结果的基准。和 tokei 一样，它按各语言的规则给行分类，因此在有歧义的行上，数字可能与其他工具略有差异。OctoCounts 使用 blood-tokei 而不是 cloc，但两者报告的指标一一对应，所以对同一份源码运行 cloc 是合理的交叉验证。</p>
+      </section>
+
+      <section id="scc">
+        <h2>scc</h2>
+        <p><a href="https://github.com/boyter/scc">scc</a>（Sloc Cloc and Code）是用 Go 编写的开源代码统计工具，除代码行、注释行和空白行外，还报告复杂度和 COCOMO 风格的成本估算。它在原始行数之上增加了派生指标，其成本和工作量数字来自对实测 SLOC 套用类似 COCOMO 的模型。OctoCounts 只报告行数；需要成本估算数字时，可以参考 scc 这类工具。</p>
+      </section>
+
+      <section id="cocomo">
+        <h2>COCOMO</h2>
+        <p>COCOMO（Constructive Cost Model，构造性成本模型）是 Barry Boehm 于 1981 年发表的软件成本估算模型，根据估计的源代码行数预测开发工作量、工期和成本。基本模型采用形如 工作量 = a &times; (KLOC)<sup>b</sup> 的公式，其中 KLOC 为千行源代码，常数取决于项目的开发模式。后续版本增加了成本驱动因子乘数，但 SLOC 仍是核心输入。OctoCounts 为公开 GitHub 仓库提供实测的 SLOC 输入，本身不计算 COCOMO 估算值。<a href="/zh/docs/codebase-cost-estimator">代码库成本估算器指南</a>演示了如何把基本 COCOMO 的有机模式公式应用到 OctoCounts 的实测结果上。</p>
+      </section>
+
+      <section id="language-breakdown">
+        <h2>仓库语言构成</h2>
+        <p>仓库语言构成是按语言列出的表格，展示仓库的文件、代码行、注释和空白行在各个识别出的编程语言之间如何分布。它能看出主要实现语言、辅助语言的存在，以及文档密集的代码位于何处。语言按文件扩展名和内容规则识别，因此除非排除，生成的或 vendored 的文件可能扭曲构成比例。每份 OctoCounts 报告都包含按代码行排序的语言构成，单一语言徽章可通过 <code>lang</code> 查询参数获取。</p>
+      </section>
+
+      <section id="sloc-delta">
+        <h2>SLOC 增量</h2>
+        <p>SLOC 增量（SLOC delta）是代码库两个版本之间行数的变化，例如一个拉取请求新增或删除的代码行、注释行和空白行。在代码评审中，增量比绝对数量更有信息量，因为它能显示一次改动增加的是代码、注释还是仅仅空白。跨版本比较增量要求两侧用同一工具、同一规则统计。OctoCounts 通过 <code>/diff</code> URL 支持版本比较：统计同一仓库的两个 ref，并展示行数的变化。</p>
+      </section>
+
+      <h2>常见问题</h2>
+
+      <h3>什么是 SLOC？</h3>
+      <p>SLOC（源代码行数）是通过统计程序源文件中的行数来衡量软件规模的指标。SLOC 报告通常区分代码行、注释行和空白行，只有写明统计规则时，不同项目之间才可比较。</p>
+
+      <h3>物理 SLOC 和逻辑 SLOC 有什么区别？</h3>
+      <p>物理 SLOC 统计源文件中的原始文本行；逻辑 SLOC 统计可执行语句，因此一条逻辑语句可能跨多个物理行。OctoCounts 和 tokei 报告的都是划分为代码、注释和空白的物理行数。</p>
+
+      <h3>OctoCounts 用什么工具统计代码行数？</h3>
+      <p>OctoCounts 使用 blood-tokei 统计公开 GitHub 仓库。blood-tokei 是用 Rust 编写的代码统计工具，针对固定提交的源码归档运行。</p>
+
+      <nav aria-label="相关页面"><ul>
+        <li><a href="/zh/docs/github-sloc-counter">GitHub SLOC 使用指南</a>：统计公开仓库的中文总指南。</li>
+        <li><a href="/zh/docs/count-lines-of-code-github">如何统计 GitHub 仓库的代码行数</a>：几种实用方法和确切命令。</li>
+        <li><a href="/zh/docs/tokei-online">tokei online</a>：无需安装即可在公开 GitHub 仓库上运行 tokei。</li>
+        <li><a href="/zh/docs/methodology">计数方法</a>：每份报告背后的完整统计规则。</li>
+        <li><a href="/zh/docs/faq">OctoCounts 常见问题</a>：关于计数、扩展、徽章和 API 的解答。</li>
+        <li><a href="/zh/docs">全部指南</a>：中文文档目录。</li>
+      </ul></nav>
+    </main>
+  </body>
+</html>

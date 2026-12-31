@@ -81,6 +81,10 @@ export function reportJsonLd(report, knownLanguageSlugs) {
         "@id": `${report.canonicalUrl}#webpage`,
         url: report.canonicalUrl,
         name: `${report.repoFullName} source line count`,
+        ...(report.description ? { description: report.description } : {}),
+        inLanguage: "en",
+        publisher: { "@id": "https://octocounts.com/#organization" },
+        ...(typeof report.generatedAt === "string" ? { dateModified: report.generatedAt.replace(/(\.\d{3})\d+/, "$1") } : {}),
         isPartOf: { "@id": "https://octocounts.com/#website" },
         breadcrumb: { "@id": `${report.canonicalUrl}#breadcrumbs` },
         mainEntity: { "@id": `${report.canonicalUrl}#dataset` },
@@ -105,4 +109,34 @@ export function reportJsonLd(report, knownLanguageSlugs) {
       },
     ],
   };
+}
+
+const ORGANIZATION_REF = "https://octocounts.com/#organization";
+const WEBSITE_REF = "https://octocounts.com/#website";
+
+/// The injected graph replaces index.html's, so a page that points at the
+/// site's Organization or WebSite has to carry that node itself. Returns the
+/// input unchanged when nothing is dangling. Values mirror index.html; founder
+/// is left out so no further reference needs defining.
+export function withReferencedEntities(jsonLd) {
+  const referenced = new Set();
+  const defined = new Set();
+  const visit = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (typeof node["@id"] === "string") (node["@type"] ? defined : referenced).add(node["@id"]);
+    Object.values(node).forEach(visit);
+  };
+  visit(jsonLd);
+  const extras = [];
+  if (referenced.has(WEBSITE_REF) && !defined.has(WEBSITE_REF)) {
+    const website = { "@type": "WebSite", "@id": WEBSITE_REF, name: "OctoCounts", url: "https://octocounts.com/", publisher: { "@id": ORGANIZATION_REF } };
+    visit(website);
+    extras.push(website);
+  }
+  if (referenced.has(ORGANIZATION_REF) && !defined.has(ORGANIZATION_REF)) {
+    extras.push({ "@type": "Organization", "@id": ORGANIZATION_REF, name: "OctoCounts", url: "https://octocounts.com/", logo: ORGANIZATION_LOGO, sameAs: ORGANIZATION_SAME_AS });
+  }
+  if (!extras.length) return jsonLd;
+  const { "@context": context = "https://schema.org", ...node } = jsonLd;
+  return { "@context": context, "@graph": [...(node["@graph"] ?? [node]), ...extras] };
 }

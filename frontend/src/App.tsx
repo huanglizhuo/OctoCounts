@@ -24,7 +24,7 @@ import { ExploreRoute } from "./growth/ExploreRoute";
 import { exploreKind } from "./growth/explorePages";
 import { usePrerenderedHome, useExtensionPromo } from "./prerenderContext";
 import { faqForLanguage, faqJsonLdScript } from "./homeFaq";
-import { reportJsonLd } from "../functions/report-schema.js";
+import { reportJsonLd, withReferencedEntities } from "../functions/report-schema.js";
 import { CORE_REPORT_INDEX_MIN_STARS, isCanonicalAnalysisOptions, MIN_INDEXABLE_REPORT_FILES, MIN_INDEXABLE_TAIL_CODE_LINES, reportCapsuleText, reportPageDescription, reportPageTitle } from "../functions/report-copy.js";
 import { buildSnapshotReportUrl } from "./report/shared";
 import "./styles.css";
@@ -842,7 +842,7 @@ export function App() {
                 <li><a href="/docs/count-lines-of-code-github">{t("footer.countLines")}</a></li>
                 <li><a href="/docs/github-language-bar-alternative">{t("footer.languageBar")}</a></li>
                 <li><a href={i18n.language === "zh" ? "/zh/docs/methodology" : "/docs/methodology"}>{t("footer.methodology")}</a></li>
-                <li><a href="/docs">{t("footer.allGuides")}</a></li>
+                <li><a href={i18n.language.startsWith("zh") ? "/zh/docs" : "/docs"}>{t("footer.allGuides")}</a></li>
               </ul>
             </div>
             <div className="footer-col">
@@ -1143,7 +1143,7 @@ function syncPageMetadata({
   if (report) {
     const script = document.createElement("script");
     script.type = "application/ld+json";
-    script.textContent = JSON.stringify(reportJsonLd({
+    script.textContent = JSON.stringify(withReferencedEntities(reportJsonLd({
       ...report,
       reportId: report.id,
       provider: normalizedProvider(report),
@@ -1153,7 +1153,7 @@ function syncPageMetadata({
       htmlUrl: report.repository.htmlUrl,
       canonicalUrl: canonical,
       description,
-    })).replace(/</g, "\\u003c");
+    }))).replace(/</g, "\\u003c");
     document.head.appendChild(script);
   }
 }

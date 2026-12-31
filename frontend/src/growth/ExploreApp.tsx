@@ -7,6 +7,7 @@ import { exploreKind, type ExploreKind } from "./explorePages";
 import { StatsPage, ReportListPage, TrendingPage, trendingSnapshotQueryOptions } from "../pages/explore";
 import { EXPLORE_BREADCRUMB_LABELS, EXPLORE_COLLECTION_META, TRENDING_TITLE, statsDescription, statsUpdatedAt, trendingDescription, trendingOgImage, trendingOgImageAlt } from "../../functions/explore-meta.js";
 import { trendingReportPath } from "../../functions/trending-sloc.js";
+import { withReferencedEntities } from "../../functions/report-schema.js";
 
 export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
   const { i18n } = useTranslation();
@@ -138,7 +139,7 @@ export function ExploreApp({ bootstrap }: { bootstrap?: ExploreBootstrap }) {
       document.querySelectorAll('script[type="application/ld+json"], link[rel="alternate"][type="application/rss+xml"]').forEach((node) => node.remove());
       const script = document.createElement("script");
       script.type = "application/ld+json";
-      script.textContent = JSON.stringify(exploreCollectionJsonLd(kind, canonical.href, title, description, trendingSnapshot, statsUpdatedAt(stats))).replace(/</g, "\\u003c");
+      script.textContent = JSON.stringify(withReferencedEntities(exploreCollectionJsonLd(kind, canonical.href, title, description, trendingSnapshot, statsUpdatedAt(stats)))).replace(/</g, "\\u003c");
       document.head.appendChild(script);
       if (kind === "trending") {
         const rss = document.createElement("link");

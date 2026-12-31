@@ -39,6 +39,8 @@ jobs:
           }
           check api https://api.octocounts.com/readyz ok
           check site https://octocounts.com/ ""
+          check languages https://octocounts.com/languages ""
+          check sitemap-languages https://octocounts.com/sitemap-languages.xml ""
           [ -z "$failures" ] && exit 0
           curl -s -m 10 -H "Title: octocounts down" -H "Priority: urgent" -H "Tags: rotating_light" \
             -d "External probe (GitHub Actions) failed:$failures" "$NTFY_URL" || true

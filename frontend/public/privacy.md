@@ -1,6 +1,6 @@
 # OctoCounts Privacy Policy
 
-Last updated December 26, 2026.
+Last updated December 31, 2026.
 
 ## Data Collection
 
@@ -13,6 +13,8 @@ Public repository analysis does not require GitHub login. The Chrome extension o
 ## Analytics
 
 The website uses [Umami](https://umami.is/) for aggregate page and interaction analytics. We use this to understand whether the web app, report pages, and install links are working. We do not use this data for personalized advertising.
+
+The website also loads Cloudflare Web Analytics, Cloudflare's cookieless beacon that measures page views and page performance.
 
 ## Aggregate Product Statistics
 

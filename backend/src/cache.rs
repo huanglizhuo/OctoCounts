@@ -98,9 +98,11 @@ pub struct AppCaches {
     pub seo_monoliths: Cache<String, Bytes>,
     pub seo_sitemap: Cache<String, Arc<SitemapInventory>>,
     pub seo_related: Cache<String, CachedRelated>,
-    /// The pool every `seo_related` miss ranks, one entry per provider and
-    /// generation. Building it is the expensive half of a related lookup;
-    /// ranking it is microseconds.
+    /// The pool every `seo_related` miss ranks, one entry per provider.
+    /// Building it is the expensive half of a related lookup (~1.5 s; ranking
+    /// is microseconds), so it expires by TTL only and `invalidate_reports`
+    /// leaves it: a peer up to 15 minutes old is harmless, while a rebuild per
+    /// write starves report pages of their links.
     pub related_candidates: Cache<String, Arc<Vec<RelatedCandidate>>>,
     /// The per-language leaderboard index (one entry) and each language's
     /// leaderboard. Both read materialized columns only, so a miss is cheap;
@@ -141,7 +143,6 @@ impl AppCaches {
         self.report_json.invalidate_all();
         self.seo_report.invalidate_all();
         self.seo_related.invalidate_all();
-        self.related_candidates.invalidate_all();
         self.seo_recent.invalidate_all();
         self.seo_popular.invalidate_all();
         self.seo_monoliths.invalidate_all();
@@ -183,9 +184,7 @@ impl AppCaches {
             // Sized for the whole report inventory: peers only change when new
             // reports land.
             seo_related: ttl_cache(10_000, Duration::from_secs(21_600)),
-            // Writes to `reports` change the generation; the TTL bounds what
-            // they cannot announce, such as a superseded SLOC snapshot moving
-            // which history sample is a repository's current report.
+            // The TTL is the only expiry: writes to `reports` do not drop it.
             related_candidates: ttl_cache(2, Duration::from_secs(900)),
             seo_repo_history: ttl_cache(5_000, Duration::from_secs(3_600)),
             og_png: ttl_cache(500, Duration::from_secs(86_400)),
@@ -205,4 +204,20 @@ where
         .time_to_live(ttl)
         .eviction_policy(EvictionPolicy::lru())
         .build()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn report_writes_keep_the_related_candidate_pool() {
+        let caches = AppCaches::new();
+        caches
+            .related_candidates
+            .insert("github".into(), Arc::new(Vec::new()))
+            .await;
+        caches.invalidate_reports();
+        assert!(caches.related_candidates.get("github").await.is_some());
+    }
 }
