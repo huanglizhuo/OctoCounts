@@ -1,35 +1,18 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2026-12-31T09:20:52.096Z",
-  "date": "2026-12-31",
+  "generatedAt": "2027-01-01T09:42:48.276Z",
+  "date": "2027-01-01",
   "repositories": [
     {
       "rank": 1,
-      "owner": "cursor",
-      "name": "plugins",
-      "fullName": "cursor/plugins",
-      "description": "Cursor plugin specification and official plugins",
-      "language": "TypeScript",
-      "starsToday": 2574,
-      "totalStars": 33501,
-      "htmlUrl": "https://github.com/cursor/plugins",
-      "publicPath": "/github/cursor/plugins",
-      "sloc": {
-        "code": 38768,
-        "generatedAt": "2026-12-06T10:17:58.070Z",
-        "reportId": "47eb2ba8d3f1d670a9517baa8baec3ad7771026931701b16fa4791484047e9de"
-      }
-    },
-    {
-      "rank": 2,
       "owner": "0x0funky",
       "name": "agent-sprite-forge",
       "fullName": "0x0funky/agent-sprite-forge",
       "description": "Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole games you can play in the browser.",
       "language": "Python",
-      "starsToday": 2326,
-      "totalStars": 15339,
+      "starsToday": 1260,
+      "totalStars": 16291,
       "htmlUrl": "https://github.com/0x0funky/agent-sprite-forge",
       "publicPath": "/github/0x0funky/agent-sprite-forge",
       "sloc": {
@@ -39,14 +22,14 @@
       }
     },
     {
-      "rank": 3,
+      "rank": 2,
       "owner": "mattpocock",
       "name": "skills",
       "fullName": "mattpocock/skills",
       "description": "Skills for Real Engineers. Straight from my .agents directory.",
       "language": "Shell",
-      "starsToday": 1689,
-      "totalStars": 362925,
+      "starsToday": 1489,
+      "totalStars": 363954,
       "htmlUrl": "https://github.com/mattpocock/skills",
       "publicPath": "/github/mattpocock/skills",
       "sloc": {
@@ -56,167 +39,133 @@
       }
     },
     {
+      "rank": 3,
+      "owner": "KeygraphHQ",
+      "name": "shannon",
+      "fullName": "KeygraphHQ/shannon",
+      "description": "Shannon is an AI pentester for web applications and APIs. It analyzes your source code, identifies attack vectors, and executes real exploits to prove vulnerabilities before they reach production.",
+      "language": "TypeScript",
+      "starsToday": 207,
+      "totalStars": 56156,
+      "htmlUrl": "https://github.com/KeygraphHQ/shannon",
+      "publicPath": "/github/KeygraphHQ/shannon",
+      "sloc": {
+        "code": 47848,
+        "generatedAt": "2026-12-13T15:55:25.099Z",
+        "reportId": "ebf2ebb4382de2c3e02062f6ef006b7cf72677b0e0e23177873e1b14a9dee38b"
+      }
+    },
+    {
       "rank": 4,
-      "owner": "OpenBMB",
-      "name": "VoxCPM",
-      "fullName": "OpenBMB/VoxCPM",
-      "description": "VoxCPM2: Tokenizer-Free TTS for Multilingual Speech Generation, Creative Voice Design, and True-to-Life Cloning",
-      "language": "Python",
-      "starsToday": 495,
-      "totalStars": 47016,
-      "htmlUrl": "https://github.com/OpenBMB/VoxCPM",
-      "publicPath": "/github/OpenBMB/VoxCPM",
-      "sloc": {
-        "code": 9839,
-        "generatedAt": "2026-12-28T23:34:52.845Z",
-        "reportId": "deed207f995e49b67ce6f6242a88158bdcb822802029f627c7c42067e4b74a3c"
-      }
-    },
-    {
-      "rank": 5,
-      "owner": "pbakaus",
-      "name": "impeccable",
-      "fullName": "pbakaus/impeccable",
-      "description": "The design vocabulary for your coding agent. Steer with polish and bolder, review with critique and audit, catch AI slop before it ships.",
-      "language": "Rust",
-      "starsToday": 1065,
-      "totalStars": 134378,
-      "htmlUrl": "https://github.com/pbakaus/impeccable",
-      "publicPath": "/github/pbakaus/impeccable",
-      "sloc": {
-        "code": 434979,
-        "generatedAt": "2026-12-30T09:16:33.224Z",
-        "reportId": "bf89429c24556d4094fab2451dc449991663f385ad7ad01c083f5a828e58e987"
-      }
-    },
-    {
-      "rank": 6,
-      "owner": "BitterSecurity",
-      "name": "Decepticon",
-      "fullName": "BitterSecurity/Decepticon",
-      "description": "Autonomous Hacking Agent for Red Team",
-      "language": "Python",
-      "starsToday": 2052,
-      "totalStars": 32598,
-      "htmlUrl": "https://github.com/BitterSecurity/Decepticon",
-      "publicPath": "/github/BitterSecurity/Decepticon",
-      "sloc": {
-        "code": 363174,
-        "generatedAt": "2026-12-30T09:16:17.096Z",
-        "reportId": "f092e21381541eafe6486f9618d0a4203e2f49871d5305c7cf23fd60b58de1b6"
-      }
-    },
-    {
-      "rank": 7,
-      "owner": "infiniflow",
-      "name": "ragflow",
-      "fullName": "infiniflow/ragflow",
-      "description": "RAGFlow is an agent-native database: a Retrieval-Augmented Generation (RAG) engine that grew into context infrastructure.",
-      "language": "Go",
-      "starsToday": 635,
-      "totalStars": 97404,
-      "htmlUrl": "https://github.com/infiniflow/ragflow",
-      "publicPath": "/github/infiniflow/ragflow",
-      "sloc": {
-        "code": 1609614,
-        "generatedAt": "2026-12-30T09:16:25.009Z",
-        "reportId": "2c97de3012aed911f0faefe2cb1faacd8830b9055bab56f2622cdc83e1d1cd71"
-      }
-    },
-    {
-      "rank": 8,
-      "owner": "thisnick",
-      "name": "agent-wechat",
-      "fullName": "thisnick/agent-wechat",
-      "description": "Paused. Updates: thisnick.me/updates",
-      "language": "HTML",
-      "starsToday": 1024,
-      "totalStars": 5826,
-      "htmlUrl": "https://github.com/thisnick/agent-wechat",
-      "publicPath": "/github/thisnick/agent-wechat",
-      "sloc": {
-        "code": 823234,
-        "generatedAt": "2026-12-29T04:41:40.861Z",
-        "reportId": "404a86dc3013b01b60ab4229a005fff9b5bb2fef11aa584a964fe288d43eed56"
-      }
-    },
-    {
-      "rank": 9,
-      "owner": "coreyhaines31",
-      "name": "marketingskills",
-      "fullName": "coreyhaines31/marketingskills",
-      "description": "Marketing skills for Claude Code and AI agents. CRO, copywriting, SEO, analytics, and growth engineering.",
-      "language": "JavaScript",
-      "starsToday": 313,
-      "totalStars": 70225,
-      "htmlUrl": "https://github.com/coreyhaines31/marketingskills",
-      "publicPath": "/github/coreyhaines31/marketingskills",
-      "sloc": {
-        "code": 42313,
-        "generatedAt": "2026-12-31T09:21:04.433Z",
-        "reportId": "7118f17ce7d5e1dfb85504a1cb93e056af29f1e6b589143a8a96dd5695678852"
-      }
-    },
-    {
-      "rank": 10,
       "owner": "opendatalab",
       "name": "MinerU",
       "fullName": "opendatalab/MinerU",
       "description": "Transforms complex documents like PDFs and Office docs into LLM-ready markdown/JSON for your Agentic workflows.",
       "language": "Python",
-      "starsToday": 403,
-      "totalStars": 90116,
+      "starsToday": 968,
+      "totalStars": 90829,
       "htmlUrl": "https://github.com/opendatalab/MinerU",
       "publicPath": "/github/opendatalab/MinerU",
       "sloc": {
-        "code": 82960,
-        "generatedAt": "2026-12-28T22:36:33.635Z",
-        "reportId": "5cb0e781ba5aefb309664457937d3b280ad33c48fa8dcbe7c82f987d2f1c42a4"
+        "code": 106806,
+        "generatedAt": "2026-12-31T09:21:10.562Z",
+        "reportId": "74e25ad6e585b939c35484f33ee67c7ea59d9342fd8a3e38476c67ac22fdcf26"
       }
     },
     {
-      "rank": 11,
+      "rank": 5,
+      "owner": "soxoj",
+      "name": "maigret",
+      "fullName": "soxoj/maigret",
+      "description": "🕵️‍♂️ Collect a dossier on a person by username from 30K websites",
+      "language": "Python",
+      "starsToday": 152,
+      "totalStars": 43198,
+      "htmlUrl": "https://github.com/soxoj/maigret",
+      "publicPath": "/github/soxoj/maigret",
+      "sloc": {
+        "code": 83904,
+        "generatedAt": "2026-12-31T20:24:29.561Z",
+        "reportId": "cda307744de4f3f08521a6527b8b0478c51cfc8f82e4396be98db193ca3d3bad"
+      }
+    },
+    {
+      "rank": 6,
       "owner": "firecrawl",
       "name": "firecrawl",
       "fullName": "firecrawl/firecrawl",
       "description": "Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your agents to the web, and to Alexandria, our library of everything else.",
       "language": "TypeScript",
-      "starsToday": 515,
-      "totalStars": 226787,
+      "starsToday": 1189,
+      "totalStars": 227670,
       "htmlUrl": "https://github.com/firecrawl/firecrawl",
       "publicPath": "/github/firecrawl/firecrawl",
       "sloc": {
-        "code": 209458,
-        "generatedAt": "2026-12-29T12:55:22.459Z",
-        "reportId": "638117134cee63f0f211d9ea4d7b10251b58f07ae8116ba9fd899f3bd083ab32"
+        "code": 247208,
+        "generatedAt": "2026-12-31T09:21:11.253Z",
+        "reportId": "87fae7bf4c5d4bcccff82c888219ffef04225b830e05949bff8424697b4123e6"
       }
     },
     {
-      "rank": 12,
-      "owner": "obra",
-      "name": "superpowers",
-      "fullName": "obra/superpowers",
-      "description": "An agentic skills framework & software development methodology that works.",
-      "language": "Shell",
-      "starsToday": 541,
-      "totalStars": 346363,
-      "htmlUrl": "https://github.com/obra/superpowers",
-      "publicPath": "/github/obra/superpowers",
+      "rank": 7,
+      "owner": "shinyobjectz",
+      "name": "raea",
+      "fullName": "shinyobjectz/raea",
+      "description": "Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games in TypeScript, with Solid and Three.js, rendered on your own GPU. macOS, Linux and Windows.",
+      "language": "TypeScript",
+      "starsToday": 318,
+      "totalStars": 9969,
+      "htmlUrl": "https://github.com/shinyobjectz/raea",
+      "publicPath": "/github/shinyobjectz/raea",
       "sloc": {
-        "code": 3052,
-        "generatedAt": "2026-12-28T12:43:26.804Z",
-        "reportId": "695fe3179f9fef10049c8ae32fd30f94c3c4ff566ed6e52d64d93b5f73c97682"
+        "code": 65102,
+        "generatedAt": "2027-01-01T09:43:03.629Z",
+        "reportId": "1c335d2fc8332e0a81ae53850c07f10651e48232069c45135ff163801122c787"
       }
     },
     {
-      "rank": 13,
+      "rank": 8,
+      "owner": "hatchet-dev",
+      "name": "hatchet",
+      "fullName": "hatchet-dev/hatchet",
+      "description": "🪓 An orchestration engine for background tasks, AI agents, and durable workflows",
+      "language": "Go",
+      "starsToday": 35,
+      "totalStars": 8870,
+      "htmlUrl": "https://github.com/hatchet-dev/hatchet",
+      "publicPath": "/github/hatchet-dev/hatchet",
+      "sloc": {
+        "code": 836824,
+        "generatedAt": "2027-01-01T09:43:09.454Z",
+        "reportId": "d8f77f01ff324801755ab86d5cfcf330e47f96e308fd7a46613448729b2da60f"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "bytedance",
+      "name": "deer-flow",
+      "fullName": "bytedance/deer-flow",
+      "description": "An open-source long-horizon SuperAgent harness that researches, codes, and creates. With the help of sandboxes, memories, tools, skill, subagents and message gateway, it handles different levels of tasks that could take minutes to hours.",
+      "language": "Python",
+      "starsToday": 376,
+      "totalStars": 88463,
+      "htmlUrl": "https://github.com/bytedance/deer-flow",
+      "publicPath": "/github/bytedance/deer-flow",
+      "sloc": {
+        "code": 452410,
+        "generatedAt": "2026-12-15T13:14:31.630Z",
+        "reportId": "92f51f83b3fdd73cd1630f979bd486db28c276c6a812fe1a0c5ec559ce661cfe"
+      }
+    },
+    {
+      "rank": 10,
       "owner": "physicsdolphin",
       "name": "nv-uefi-unlocker",
       "fullName": "physicsdolphin/nv-uefi-unlocker",
       "description": "UEFI pre-driver NVIDIA GPU unlocker ( SS+rebar+GPC/TPC etc.) for Windows Linux Hackintosh and all EFI-bootable system (Rust): SEC2 scrubber -> FWSEC/WPR2 -> signed Booter -> general-purpose arbitrary-PLM-attack falcgen-payload. Verified on most RTX 20 30 40 & GTX 16 Series.",
       "language": "Rust",
-      "starsToday": 1170,
-      "totalStars": 6633,
+      "starsToday": 1774,
+      "totalStars": 8245,
       "htmlUrl": "https://github.com/physicsdolphin/nv-uefi-unlocker",
       "publicPath": "/github/physicsdolphin/nv-uefi-unlocker",
       "sloc": {
@@ -226,54 +175,20 @@
       }
     },
     {
-      "rank": 14,
-      "owner": "yushui2022",
-      "name": "Moltskin-Browser",
-      "fullName": "yushui2022/Moltskin-Browser",
-      "description": "Open-source anti-detect fingerprint browser built on patched Chromium — isolated profiles, proxies & local runtime for AI agents (Claude, GPT/Codex, Antigravity & MCP).",
+      "rank": 11,
+      "owner": "OpenBMB",
+      "name": "MiniCPM-o",
+      "fullName": "OpenBMB/MiniCPM-o",
+      "description": "See, listen, and speak while thinking and acting.",
       "language": "Python",
-      "starsToday": 520,
-      "totalStars": 3031,
-      "htmlUrl": "https://github.com/yushui2022/Moltskin-Browser",
-      "publicPath": "/github/yushui2022/Moltskin-Browser",
+      "starsToday": 213,
+      "totalStars": 28172,
+      "htmlUrl": "https://github.com/OpenBMB/MiniCPM-o",
+      "publicPath": "/github/OpenBMB/MiniCPM-o",
       "sloc": {
-        "code": 315329,
-        "generatedAt": "2026-12-29T02:06:21.502Z",
-        "reportId": "2d5f59f298b2c8a947839a47b4517168fd02e7b3afe648ee4c82afaf97ac8578"
-      }
-    },
-    {
-      "rank": 15,
-      "owner": "NousResearch",
-      "name": "hermes-agent",
-      "fullName": "NousResearch/hermes-agent",
-      "description": "The agent that grows with you",
-      "language": "Python",
-      "starsToday": 776,
-      "totalStars": 278436,
-      "htmlUrl": "https://github.com/NousResearch/hermes-agent",
-      "publicPath": "/github/NousResearch/hermes-agent",
-      "sloc": {
-        "code": 3063194,
-        "generatedAt": "2026-12-30T09:16:36.758Z",
-        "reportId": "12145415d43eaca40336df1d780fe49e50183cab4e6a978f6f35811d919d6d06"
-      }
-    },
-    {
-      "rank": 16,
-      "owner": "togg53192-cmd",
-      "name": "jailbreaks",
-      "fullName": "togg53192-cmd/jailbreaks",
-      "description": "LIST OF ALL MY JAILBREAKS",
-      "language": null,
-      "starsToday": 1164,
-      "totalStars": 33461,
-      "htmlUrl": "https://github.com/togg53192-cmd/jailbreaks",
-      "publicPath": "/github/togg53192-cmd/jailbreaks",
-      "sloc": {
-        "code": 0,
-        "generatedAt": "2026-12-31T09:21:25.797Z",
-        "reportId": "cf67cee9abb5a5bcfcb80265e42262e5605867470c5d01ea5c6f0b670b123e93"
+        "code": 31846,
+        "generatedAt": "2027-01-01T03:17:38.815Z",
+        "reportId": "f0b6403ff19a1d847f673ca9b7fa6ab0b5206873479d88bdc6fc2fa7b5438d60"
       }
     }
   ]
