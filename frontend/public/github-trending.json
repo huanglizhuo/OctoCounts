@@ -1,24 +1,24 @@
 {
   "source": "https://github.com/trending",
   "period": "daily",
-  "generatedAt": "2027-01-01T09:42:48.276Z",
-  "date": "2027-01-01",
+  "generatedAt": "2027-01-02T09:04:00.165Z",
+  "date": "2027-01-02",
   "repositories": [
     {
       "rank": 1,
-      "owner": "0x0funky",
-      "name": "agent-sprite-forge",
-      "fullName": "0x0funky/agent-sprite-forge",
-      "description": "Agent skills that turn a request into 2D game art: characters, moves, maps, and now whole games you can play in the browser.",
-      "language": "Python",
-      "starsToday": 1260,
-      "totalStars": 16291,
-      "htmlUrl": "https://github.com/0x0funky/agent-sprite-forge",
-      "publicPath": "/github/0x0funky/agent-sprite-forge",
+      "owner": "physicsdolphin",
+      "name": "nv-uefi-unlocker",
+      "fullName": "physicsdolphin/nv-uefi-unlocker",
+      "description": "UEFI pre-driver NVIDIA GPU unlocker ( SS+rebar+GPC/TPC etc.) for Windows Linux Hackintosh and all EFI-bootable system (Rust): SEC2 scrubber -> FWSEC/WPR2 -> signed Booter -> general-purpose arbitrary-PLM-attack falcgen-payload. Verified on most RTX 20 30 40 & GTX 16 Series.",
+      "language": "Rust",
+      "starsToday": 1564,
+      "totalStars": 10147,
+      "htmlUrl": "https://github.com/physicsdolphin/nv-uefi-unlocker",
+      "publicPath": "/github/physicsdolphin/nv-uefi-unlocker",
       "sloc": {
-        "code": 149373,
-        "generatedAt": "2026-12-30T09:16:14.613Z",
-        "reportId": "451b2aca8c8fc1ccd5ea657aecd9bfda4c1fe93f7d187b05f48dd2e754f50ab4"
+        "code": 129875,
+        "generatedAt": "2027-01-02T09:04:05.873Z",
+        "reportId": "7b481042e2814d03f9fca011170f6ad4245b598d542a9a28c63c8fda9524dd42"
       }
     },
     {
@@ -28,8 +28,8 @@
       "fullName": "mattpocock/skills",
       "description": "Skills for Real Engineers. Straight from my .agents directory.",
       "language": "Shell",
-      "starsToday": 1489,
-      "totalStars": 363954,
+      "starsToday": 1051,
+      "totalStars": 365341,
       "htmlUrl": "https://github.com/mattpocock/skills",
       "publicPath": "/github/mattpocock/skills",
       "sloc": {
@@ -40,98 +40,183 @@
     },
     {
       "rank": 3,
-      "owner": "KeygraphHQ",
-      "name": "shannon",
-      "fullName": "KeygraphHQ/shannon",
-      "description": "Shannon is an AI pentester for web applications and APIs. It analyzes your source code, identifies attack vectors, and executes real exploits to prove vulnerabilities before they reach production.",
-      "language": "TypeScript",
-      "starsToday": 207,
-      "totalStars": 56156,
-      "htmlUrl": "https://github.com/KeygraphHQ/shannon",
-      "publicPath": "/github/KeygraphHQ/shannon",
-      "sloc": {
-        "code": 47848,
-        "generatedAt": "2026-12-13T15:55:25.099Z",
-        "reportId": "ebf2ebb4382de2c3e02062f6ef006b7cf72677b0e0e23177873e1b14a9dee38b"
-      }
-    },
-    {
-      "rank": 4,
-      "owner": "opendatalab",
-      "name": "MinerU",
-      "fullName": "opendatalab/MinerU",
-      "description": "Transforms complex documents like PDFs and Office docs into LLM-ready markdown/JSON for your Agentic workflows.",
-      "language": "Python",
-      "starsToday": 968,
-      "totalStars": 90829,
-      "htmlUrl": "https://github.com/opendatalab/MinerU",
-      "publicPath": "/github/opendatalab/MinerU",
-      "sloc": {
-        "code": 106806,
-        "generatedAt": "2026-12-31T09:21:10.562Z",
-        "reportId": "74e25ad6e585b939c35484f33ee67c7ea59d9342fd8a3e38476c67ac22fdcf26"
-      }
-    },
-    {
-      "rank": 5,
-      "owner": "soxoj",
-      "name": "maigret",
-      "fullName": "soxoj/maigret",
-      "description": "🕵️‍♂️ Collect a dossier on a person by username from 30K websites",
-      "language": "Python",
-      "starsToday": 152,
-      "totalStars": 43198,
-      "htmlUrl": "https://github.com/soxoj/maigret",
-      "publicPath": "/github/soxoj/maigret",
-      "sloc": {
-        "code": 83904,
-        "generatedAt": "2026-12-31T20:24:29.561Z",
-        "reportId": "cda307744de4f3f08521a6527b8b0478c51cfc8f82e4396be98db193ca3d3bad"
-      }
-    },
-    {
-      "rank": 6,
       "owner": "firecrawl",
       "name": "firecrawl",
       "fullName": "firecrawl/firecrawl",
       "description": "Firecrawl is the knowledge infrastructure to make your agents smarter. It connects your agents to the web, and to Alexandria, our library of everything else.",
       "language": "TypeScript",
-      "starsToday": 1189,
-      "totalStars": 227670,
+      "starsToday": 909,
+      "totalStars": 228703,
       "htmlUrl": "https://github.com/firecrawl/firecrawl",
       "publicPath": "/github/firecrawl/firecrawl",
       "sloc": {
-        "code": 247208,
-        "generatedAt": "2026-12-31T09:21:11.253Z",
-        "reportId": "87fae7bf4c5d4bcccff82c888219ffef04225b830e05949bff8424697b4123e6"
+        "code": 239165,
+        "generatedAt": "2027-01-02T09:04:06.593Z",
+        "reportId": "5d8c3a0b5ae05319aa4fb442880716b275904d96b58a458432ef8acc902c34e6"
+      }
+    },
+    {
+      "rank": 4,
+      "owner": "t8y2",
+      "name": "motty",
+      "fullName": "t8y2/motty",
+      "description": "SSH, SFTP, port forwarding, VNC/RDP, AI assistant and MCP in one native window — Go desktop app on Viva, no webview. Also runs in a browser via Docker.",
+      "language": "Go",
+      "starsToday": 124,
+      "totalStars": 7148,
+      "htmlUrl": "https://github.com/t8y2/motty",
+      "publicPath": "/github/t8y2/motty",
+      "sloc": {
+        "code": 907196,
+        "generatedAt": "2027-01-02T09:04:10.046Z",
+        "reportId": "b4cb826d29663343f761423b474f068dafefcbc033feeb29e48569ed7a40a63a"
+      }
+    },
+    {
+      "rank": 5,
+      "owner": "AlexsJones",
+      "name": "llmfit",
+      "fullName": "AlexsJones/llmfit",
+      "description": "Hundreds of models & providers. One command to find what runs on your hardware.",
+      "language": "Rust",
+      "starsToday": 45,
+      "totalStars": 42607,
+      "htmlUrl": "https://github.com/AlexsJones/llmfit",
+      "publicPath": "/github/AlexsJones/llmfit",
+      "sloc": {
+        "code": 279695,
+        "generatedAt": "2027-01-02T09:04:11.136Z",
+        "reportId": "acd32c3c678bfbfb67f8f9cab4323d55ac41f3f9ae93b0febbf20ff369914cf4"
+      }
+    },
+    {
+      "rank": 6,
+      "owner": "OpenBMB",
+      "name": "MiniCPM-o",
+      "fullName": "OpenBMB/MiniCPM-o",
+      "description": "See, listen, and speak while thinking and acting.",
+      "language": "Python",
+      "starsToday": 362,
+      "totalStars": 28457,
+      "htmlUrl": "https://github.com/OpenBMB/MiniCPM-o",
+      "publicPath": "/github/OpenBMB/MiniCPM-o",
+      "sloc": {
+        "code": 31846,
+        "generatedAt": "2027-01-01T03:17:38.815Z",
+        "reportId": "f0b6403ff19a1d847f673ca9b7fa6ab0b5206873479d88bdc6fc2fa7b5438d60"
       }
     },
     {
       "rank": 7,
-      "owner": "shinyobjectz",
-      "name": "raea",
-      "fullName": "shinyobjectz/raea",
-      "description": "Render Anything Engine: tell your AI what to make. Videos, motion graphics, 3D and games in TypeScript, with Solid and Three.js, rendered on your own GPU. macOS, Linux and Windows.",
+      "owner": "KeygraphHQ",
+      "name": "shannon",
+      "fullName": "KeygraphHQ/shannon",
+      "description": "Shannon is an AI pentester for web applications and APIs. It analyzes your source code, identifies attack vectors, and executes real exploits to prove vulnerabilities before they reach production.",
       "language": "TypeScript",
-      "starsToday": 318,
-      "totalStars": 9969,
-      "htmlUrl": "https://github.com/shinyobjectz/raea",
-      "publicPath": "/github/shinyobjectz/raea",
+      "starsToday": 444,
+      "totalStars": 56599,
+      "htmlUrl": "https://github.com/KeygraphHQ/shannon",
+      "publicPath": "/github/KeygraphHQ/shannon",
       "sloc": {
-        "code": 65102,
-        "generatedAt": "2027-01-01T09:43:03.629Z",
-        "reportId": "1c335d2fc8332e0a81ae53850c07f10651e48232069c45135ff163801122c787"
+        "code": 47849,
+        "generatedAt": "2027-01-01T09:42:57.892Z",
+        "reportId": "4410c9a1a3fe2eecb1682930109034192b8853ba82458d9f011948f41666345a"
       }
     },
     {
       "rank": 8,
+      "owner": "soxoj",
+      "name": "maigret",
+      "fullName": "soxoj/maigret",
+      "description": "🕵️‍♂️ Collect a dossier on a person by username from 30K websites",
+      "language": "Python",
+      "starsToday": 684,
+      "totalStars": 44001,
+      "htmlUrl": "https://github.com/soxoj/maigret",
+      "publicPath": "/github/soxoj/maigret",
+      "sloc": {
+        "code": 370453,
+        "generatedAt": "2027-01-01T09:42:59.670Z",
+        "reportId": "58d49306cb6ffb34a6f8ede507834d46f290bc9f4d43a3d39aac0ad2499e21ed"
+      }
+    },
+    {
+      "rank": 9,
+      "owner": "google",
+      "name": "osv-scanner",
+      "fullName": "google/osv-scanner",
+      "description": "Vulnerability scanner written in Go which uses the data provided by https://osv.dev",
+      "language": "Go",
+      "starsToday": 144,
+      "totalStars": 12764,
+      "htmlUrl": "https://github.com/google/osv-scanner",
+      "publicPath": "/github/google/osv-scanner",
+      "sloc": {
+        "code": 668647,
+        "generatedAt": "2026-12-31T11:40:52.614Z",
+        "reportId": "d0dc7001feee3b03ca8152bd490a4b514a3077de4a030d4c7c82bc138d2b6139"
+      }
+    },
+    {
+      "rank": 10,
+      "owner": "LadybirdBrowser",
+      "name": "ladybird",
+      "fullName": "LadybirdBrowser/ladybird",
+      "description": "Truly independent web browser",
+      "language": "Rust",
+      "starsToday": 161,
+      "totalStars": 73736,
+      "htmlUrl": "https://github.com/LadybirdBrowser/ladybird",
+      "publicPath": "/github/LadybirdBrowser/ladybird",
+      "sloc": {
+        "code": 3082993,
+        "generatedAt": "2026-12-28T09:53:27.791Z",
+        "reportId": "301459400bcf7ab9c076ac3f0690a096509ed3ee9e8e5f6efa6fb3d7c4dcfde5"
+      }
+    },
+    {
+      "rank": 11,
+      "owner": "unslothai",
+      "name": "unsloth",
+      "fullName": "unslothai/unsloth",
+      "description": "Run and train LLMs and diffusion models locally. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, Gemma 4, FLUX and more.",
+      "language": "Python",
+      "starsToday": 200,
+      "totalStars": 86734,
+      "htmlUrl": "https://github.com/unslothai/unsloth",
+      "publicPath": "/github/unslothai/unsloth",
+      "sloc": {
+        "code": 2050277,
+        "generatedAt": "2026-12-09T14:45:22.552Z",
+        "reportId": "34eed4d87ab1be45552dfe7d7656e291795d38b96254d8dcb1fa2a38503ed697"
+      }
+    },
+    {
+      "rank": 12,
+      "owner": "huggingface",
+      "name": "speech-to-speech",
+      "fullName": "huggingface/speech-to-speech",
+      "description": "Build voice agents with open-source models",
+      "language": "Python",
+      "starsToday": 195,
+      "totalStars": 14926,
+      "htmlUrl": "https://github.com/huggingface/speech-to-speech",
+      "publicPath": "/github/huggingface/speech-to-speech",
+      "sloc": {
+        "code": 44956,
+        "generatedAt": "2026-12-28T19:48:01.940Z",
+        "reportId": "8c388fa157133d0324dd908e8969db4db6c8b4820853fdc7283a30a44fd10e0f"
+      }
+    },
+    {
+      "rank": 13,
       "owner": "hatchet-dev",
       "name": "hatchet",
       "fullName": "hatchet-dev/hatchet",
       "description": "🪓 An orchestration engine for background tasks, AI agents, and durable workflows",
       "language": "Go",
-      "starsToday": 35,
-      "totalStars": 8870,
+      "starsToday": 309,
+      "totalStars": 9245,
       "htmlUrl": "https://github.com/hatchet-dev/hatchet",
       "publicPath": "/github/hatchet-dev/hatchet",
       "sloc": {
@@ -141,54 +226,37 @@
       }
     },
     {
-      "rank": 9,
-      "owner": "bytedance",
-      "name": "deer-flow",
-      "fullName": "bytedance/deer-flow",
-      "description": "An open-source long-horizon SuperAgent harness that researches, codes, and creates. With the help of sandboxes, memories, tools, skill, subagents and message gateway, it handles different levels of tasks that could take minutes to hours.",
+      "rank": 14,
+      "owner": "NVIDIA",
+      "name": "SkillEvaluator",
+      "fullName": "NVIDIA/SkillEvaluator",
+      "description": "Multi-tier framework for evaluating AI agent skills and plugins with quality gates, security scanning, harness compatibility checks, semantic overlap detection, synthetic evaluation dataset generation, and live agent evaluation that measures how skills affect agent behavior. Ships reusable CI templates that bring every check to any repository.",
       "language": "Python",
-      "starsToday": 376,
-      "totalStars": 88463,
-      "htmlUrl": "https://github.com/bytedance/deer-flow",
-      "publicPath": "/github/bytedance/deer-flow",
+      "starsToday": 177,
+      "totalStars": 6107,
+      "htmlUrl": "https://github.com/NVIDIA/SkillEvaluator",
+      "publicPath": "/github/NVIDIA/SkillEvaluator",
       "sloc": {
-        "code": 452410,
-        "generatedAt": "2026-12-15T13:14:31.630Z",
-        "reportId": "92f51f83b3fdd73cd1630f979bd486db28c276c6a812fe1a0c5ec559ce661cfe"
+        "code": 256248,
+        "generatedAt": "2027-01-02T09:04:36.681Z",
+        "reportId": "5e9eb9aca3d2e4d645b1fd42355eab9cce9b223e70ff31c5de3c85e77b3a54b3"
       }
     },
     {
-      "rank": 10,
-      "owner": "physicsdolphin",
-      "name": "nv-uefi-unlocker",
-      "fullName": "physicsdolphin/nv-uefi-unlocker",
-      "description": "UEFI pre-driver NVIDIA GPU unlocker ( SS+rebar+GPC/TPC etc.) for Windows Linux Hackintosh and all EFI-bootable system (Rust): SEC2 scrubber -> FWSEC/WPR2 -> signed Booter -> general-purpose arbitrary-PLM-attack falcgen-payload. Verified on most RTX 20 30 40 & GTX 16 Series.",
-      "language": "Rust",
-      "starsToday": 1774,
-      "totalStars": 8245,
-      "htmlUrl": "https://github.com/physicsdolphin/nv-uefi-unlocker",
-      "publicPath": "/github/physicsdolphin/nv-uefi-unlocker",
+      "rank": 15,
+      "owner": "DavidHDev",
+      "name": "react-bits",
+      "fullName": "DavidHDev/react-bits",
+      "description": "The largest open-source library of animated, interactive, and customizable React & Next.js components for building standout web products and experiences. Built for humans and AI agents.",
+      "language": "JavaScript",
+      "starsToday": 397,
+      "totalStars": 57010,
+      "htmlUrl": "https://github.com/DavidHDev/react-bits",
+      "publicPath": "/github/DavidHDev/react-bits",
       "sloc": {
-        "code": 99890,
-        "generatedAt": "2026-12-31T09:21:18.299Z",
-        "reportId": "2bf44faddc5255424f1112fd5bf40c71d998700cba05edc2c79d8a7ae3391209"
-      }
-    },
-    {
-      "rank": 11,
-      "owner": "OpenBMB",
-      "name": "MiniCPM-o",
-      "fullName": "OpenBMB/MiniCPM-o",
-      "description": "See, listen, and speak while thinking and acting.",
-      "language": "Python",
-      "starsToday": 213,
-      "totalStars": 28172,
-      "htmlUrl": "https://github.com/OpenBMB/MiniCPM-o",
-      "publicPath": "/github/OpenBMB/MiniCPM-o",
-      "sloc": {
-        "code": 31846,
-        "generatedAt": "2027-01-01T03:17:38.815Z",
-        "reportId": "f0b6403ff19a1d847f673ca9b7fa6ab0b5206873479d88bdc6fc2fa7b5438d60"
+        "code": 1002628,
+        "generatedAt": "2027-01-02T09:04:56.138Z",
+        "reportId": "eddd9aa86f9fea5917f4b682be46aa0c1113fbcad4eeb4289e21755b56953a27"
       }
     }
   ]

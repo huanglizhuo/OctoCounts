@@ -1,12 +1,16 @@
-# GitHub Trending daily snapshot generated 2027-01-01T09:42:48.276Z
-0x0funky/agent-sprite-forge
-mattpocock/skills
-KeygraphHQ/shannon
-opendatalab/MinerU
-soxoj/maigret
-firecrawl/firecrawl
-shinyobjectz/raea
-hatchet-dev/hatchet
-bytedance/deer-flow
+# GitHub Trending daily snapshot generated 2027-01-02T09:04:00.165Z
 physicsdolphin/nv-uefi-unlocker
+mattpocock/skills
+firecrawl/firecrawl
+t8y2/motty
+AlexsJones/llmfit
 OpenBMB/MiniCPM-o
+KeygraphHQ/shannon
+soxoj/maigret
+google/osv-scanner
+LadybirdBrowser/ladybird
+unslothai/unsloth
+huggingface/speech-to-speech
+hatchet-dev/hatchet
+NVIDIA/SkillEvaluator
+DavidHDev/react-bits
